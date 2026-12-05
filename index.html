@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS para lectura automática de flota.xlsx -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=aEdYlCG7ojC5AZAROgYqrTvGzqPbL4M0MT6BDWoUet3hFC4DGqAbhI27qw2lwT4x5CwurCiuhRggDPfba-okbGr9RcqQ8pzgGrKgvCW5wS1vvr_Ma56uv-D1NUQDd4qNQyx6MpaFnwYYH99HUat6vq2paW0i8Ye1jdjLD_uX43c0tKH_vymGP3nwsQT-EKmJ_sFdfkpmNxwqyjC5uXJNGlepjbT5eGf2EdJuu5eigMRniQbHYLgegHL1hmN_F1DGUP557UJkxQeyw5eQDUUuzffCwbh05jrzkl-7Rq2yRCHpXHNvcDNPadcYx7zbMBxS" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_QfBw_cOWfHMzpVCz-moW8EX3aTiewE1VZNzd5BLiLYrvVelaV64njVMQrWwuJdoDudo2ZACVLUUnzDirqTh4bOzINzR-uavZzVacCYhcoYNq6MdAC7wokp_bfGI6ivMGLdWBGfc3tm6s7Y1td7NL5S3MD1bnCYddfAC0hWI5ryEbVgRfzxSE9it_bnl3ZM3oJN34jwdw5jQMPn9CXKpvWnC7mOmKHeXlmoUTqht18oHVDe-2KG6mFEC_zB3j8nyX_fWl39gpeAfW0raaScs6DreO3aYgGC5gHdcZZQavnE0zrykLToR9Zv6mChCDx6q" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -244,22 +244,13 @@
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase">Tipo de Atención SAP</label>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase">Condición de Atención *</label>
                                 <span id="badge-prog-semanal" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">AUTO • PROGRAMA SEMANAL</span>
                             </div>
-                            <select id="tipo-atencion" onchange="onChangeTipoMantenimiento()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
-                                <option value="ZPM2">ZPM2 - Programado</option>
-                                <option value="ZPM1">ZPM1 - Correctivo / Falla (No Programado)</option>
-                                <option value="ZPM4">ZPM4 - Diagnóstico / Inspección (No Programado)</option>
+                            <select id="tipo-atencion" onchange="onChangeTipoMantenimiento()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold">
+                                <option value="PROGRAMADO">Programado</option>
+                                <option value="NO PROGRAMADO">No Programado</option>
                             </select>
-                            <div id="box-motivo-programado" class="mt-2 bg-emerald-50 border border-emerald-300 rounded-lg p-2 space-y-1.5">
-                                <label class="block text-[10px] font-extrabold text-emerald-900 uppercase">Motivo del Programado *</label>
-                                <select id="motivo-programado" onchange="onChangeMotivoProgramado()" class="w-full bg-white border border-emerald-300 rounded px-2 py-1 text-xs font-bold text-slate-800">
-                                    <option value="MANTENIMIENTO PREVENTIVO">Mantenimiento Preventivo</option>
-                                    <option value="OTRO">Otro (Programado)</option>
-                                </select>
-                                <input type="text" id="motivo-programado-otro" placeholder="Especifique el motivo programado..." class="hidden w-full bg-white border border-emerald-300 rounded px-2 py-1 text-xs" />
-                            </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Frente / Lugar Intervención</label>
@@ -287,6 +278,17 @@
                             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fecha y Hora Ingreso</label>
                             <input type="datetime-local" id="input-fecha-ingreso" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
                         </div>
+                    </div>
+
+                    <!-- SECCIÓN ADICIONAL: MOTIVO DE INGRESO / PROGRAMACIÓN (LEÍDO DE PROGRAMA SEMANAL O MANUAL) -->
+                    <div class="bg-amber-50/70 border border-amber-300 rounded-xl p-3 mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <label class="block text-[10px] font-extrabold text-amber-950 uppercase">
+                                <i class="fa-solid fa-clipboard-question text-amber-600 mr-1"></i>Motivo de Atención / Programación *
+                            </label>
+                            <span id="badge-motivo-fuente" class="text-[10px] font-semibold text-amber-900">Se autocompleta desde el archivo de Programa Semanal o se llena manualmente</span>
+                        </div>
+                        <input type="text" id="input-motivo-atencion" placeholder="Ej. PM 250 HR, Cambio de manguera hidráulica, Evaluación de frenos, Falla eléctrica..." class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none" />
                     </div>
 
                     <!-- BLOQUE SEGURIDAD + LECTURA EXCLUSIVA HR / KM -->
@@ -1606,6 +1608,8 @@
             const selTipo = document.getElementById('tipo-atencion');
             const badgeProg = document.getElementById('badge-prog-semanal');
             const otInput = document.getElementById('ot-principal');
+            const motivoInput = document.getElementById('input-motivo-atencion');
+            const badgeMotivo = document.getElementById('badge-motivo-fuente');
             const normCod = normalizarCodigo(eq.codigo);
             const normPla = normalizarCodigo(eq.placa);
 
@@ -1615,7 +1619,7 @@
             );
 
             if (matchProg) {
-                if (selTipo) selTipo.value = 'ZPM2';
+                if (selTipo) selTipo.value = 'PROGRAMADO';
                 if (badgeProg) {
                     badgeProg.textContent = 'PROGRAMADO (EN PROGRAMA SEMANAL)';
                     badgeProg.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white';
@@ -1623,11 +1627,25 @@
                 if (matchProg.ot && otInput && !otInput.value.trim()) {
                     otInput.value = matchProg.ot;
                 }
+                if (motivoInput) {
+                    motivoInput.value = matchProg.motivo || '';
+                }
+                if (badgeMotivo) {
+                    badgeMotivo.textContent = matchProg.motivo
+                        ? '✓ Motivo leído automáticamente desde Programa Semanal (editable si requiere detalle)'
+                        : 'Equipo en Programa Semanal: complete el motivo de programación';
+                }
             } else {
-                if (selTipo) selTipo.value = 'ZPM1';
+                if (selTipo) selTipo.value = 'NO PROGRAMADO';
                 if (badgeProg) {
                     badgeProg.textContent = 'NO PROGRAMADO (FUERA DE PROGRAMA)';
                     badgeProg.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-600 text-white';
+                }
+                if (motivoInput) {
+                    motivoInput.value = '';
+                }
+                if (badgeMotivo) {
+                    badgeMotivo.textContent = 'Equipo No Programado: ingrese el motivo / falla de ingreso';
                 }
             }
             onChangeTipoMantenimiento();
@@ -1737,30 +1755,14 @@
 
         function onChangeTipoMantenimiento() {
             const tipo = document.getElementById('tipo-atencion')?.value;
-            const boxMotivoProg = document.getElementById('box-motivo-programado');
-            if (tipo === 'ZPM2') {
-                boxMotivoProg?.classList.remove('hidden');
-                onChangeMotivoProgramado();
-            } else {
-                boxMotivoProg?.classList.add('hidden');
-                document.getElementById('f3-container-pm')?.classList.add('hidden');
-                document.getElementById('f3-container-co')?.classList.remove('hidden');
-            }
-        }
-
-        function onChangeMotivoProgramado() {
-            const motivo = document.getElementById('motivo-programado')?.value;
-            const otroInput = document.getElementById('motivo-programado-otro');
             const pmBox = document.getElementById('f3-container-pm');
             const coBox = document.getElementById('f3-container-co');
-            if (motivo === 'OTRO') {
-                otroInput?.classList.remove('hidden');
-                pmBox?.classList.add('hidden');
-                coBox?.classList.remove('hidden');
-            } else {
-                otroInput?.classList.add('hidden');
+            if (tipo === 'PROGRAMADO' || tipo === 'ZPM2') {
                 pmBox?.classList.remove('hidden');
                 coBox?.classList.add('hidden');
+            } else {
+                pmBox?.classList.add('hidden');
+                coBox?.classList.remove('hidden');
             }
         }
 
@@ -1891,6 +1893,8 @@
             if (!equipoActual) return showToast('Seleccione primero un equipo del Maestro flota.xlsx.', 'warning');
             const ot = document.getElementById('ot-principal')?.value.trim();
             if (!ot) return showToast('Ingrese el N° de Orden de Trabajo Principal (OT 1).', 'warning');
+            const motivo = document.getElementById('input-motivo-atencion')?.value.trim();
+            if (!motivo) return showToast('Complete el Motivo de Atención / Programación.', 'warning');
             if (!document.getElementById('chk-seguridad')?.checked) return showToast('Debe confirmar el Candado de Seguridad (IPERC / PETAR / LOTO).', 'error');
 
             if (equipoActual.unidad === 'HR' && !document.getElementById('input-hr')?.value) {
@@ -2061,11 +2065,7 @@
             const ot2 = document.getElementById('ot-secundaria').value.trim();
             const otCombined = ot2 ? `${ot1} / ${ot2}` : ot1;
             const tipo = document.getElementById('tipo-atencion').value;
-            const motivoProgSel = document.getElementById('motivo-programado')?.value || 'MANTENIMIENTO PREVENTIVO';
-            const motivoProgOtro = document.getElementById('motivo-programado-otro')?.value.trim() || '';
-            const motivoProgramado = tipo === 'ZPM2'
-                ? (motivoProgSel === 'OTRO' ? `OTRO${motivoProgOtro ? ': ' + motivoProgOtro : ''}` : 'MANTENIMIENTO PREVENTIVO')
-                : '';
+            const motivoAtencion = document.getElementById('input-motivo-atencion')?.value.trim() || '';
             const frente = document.getElementById('frente-trabajo').value;
             const area = document.getElementById('input-area-usuaria').value.trim() || equipoActual.areaUsuaria;
             const usuarioCliente = document.getElementById('input-operador').value.trim() || equipoActual.operador;
@@ -2162,7 +2162,7 @@
                     frente,
                     unidad: equipoActual.unidad,
                     tipo,
-                    motivoProgramado,
+                    motivoAtencion,
                     tecnico: allTechs,
                     seguridadOk: true,
                     lecturaAnterior: equipoActual.ultimaLectura,
@@ -2207,6 +2207,7 @@
             document.getElementById('select-equipo').value = '';
             document.getElementById('ot-principal').value = '';
             document.getElementById('ot-secundaria').value = '';
+            document.getElementById('input-motivo-atencion').value = '';
             document.getElementById('chk-seguridad').checked = false;
             document.getElementById('f1-obs-ingreso').value = '';
             document.getElementById('f2-observaciones-pendientes').value = '';
@@ -2278,6 +2279,7 @@
                                 </div>
                                 <div class="text-xs text-slate-700 bg-white p-2 rounded border border-slate-200">
                                     <div><strong>Técnicos:</strong> ${o.tecnico} (${o.hh} H-H) • <strong>Lectura:</strong> ${o.unidad === 'NA' ? 'N/A' : o.lecturaActual.toLocaleString() + ' ' + o.unidad}</div>
+                                    ${o.motivoAtencion ? `<div class="mt-0.5 text-blue-900"><strong>Motivo (${o.tipo}):</strong> ${o.motivoAtencion}</div>` : ''}
                                     <div class="mt-0.5"><strong>Trabajos:</strong> ${o.actividades}</div>
                                     ${o.obsPendientesF2 ? `<div class="mt-0.5 text-rose-700"><strong>Pendientes / Obs:</strong> ${o.obsPendientesF2}</div>` : ''}
                                 </div>
@@ -2309,7 +2311,7 @@
                 repBody.innerHTML = sec1.length === 0
                     ? `<tr><td colspan="13" class="py-4 px-3 text-center text-slate-400 italic">Sin intervenciones registradas en el turno.</td></tr>`
                     : sec1.map(o => {
-                        const pNp = o.tipo === 'ZPM2' ? (o.motivoProgramado && o.motivoProgramado !== 'MANTENIMIENTO PREVENTIVO' ? `P (${o.motivoProgramado})` : 'P (PM)') : 'NP';
+                        const pNp = (o.tipo === 'PROGRAMADO' || (o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2')) ? 'P' : 'NP';
                         const kmVal = o.unidad === 'KM' ? o.lecturaActual.toLocaleString('es-PE') : '--';
                         const hrVal = o.unidad === 'HR' ? o.lecturaActual.toLocaleString('es-PE') : '--';
                         const lugar = o.frente === 'CAMPO' ? `CAMPO (${o.areaOperativa})` : 'TALLER PACOCHA';
@@ -2360,7 +2362,7 @@
                 `REPORTE DIARIO DE MANTENIMIENTO RESERSUR - SPCC ILO (${getFormattedDate()})`,
                 `====================================================================`,
                 `1. EQUIPOS PROGRAMADOS / ATENDIDOS EN TALLER PACOCHA (${workOrders.length}):`,
-                ...workOrders.map(o => `- ${o.equipoCodigo} (${o.equipoPlaca}) | ${o.equipoDesc} | OT: ${o.ot} | ${o.tipo === 'ZPM2' ? 'P' : 'NP'} | ${o.unidad === 'NA' ? 'N/A' : o.lecturaActual + ' ' + o.unidad} | Estado: ${o.estatusOperativo} | Téc: ${o.tecnico}`)
+                ...workOrders.map(o => `- ${o.equipoCodigo} (${o.equipoPlaca}) | ${o.equipoDesc} | OT: ${o.ot} | ${(o.tipo === 'PROGRAMADO' || (o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2')) ? 'P' : 'NP'} | ${o.unidad === 'NA' ? 'N/A' : o.lecturaActual + ' ' + o.unidad} | Estado: ${o.estatusOperativo} | Téc: ${o.tecnico}`)
             ];
             navigator.clipboard.writeText(lines.join('\n'));
             showToast('Reporte Diario copiado al portapapeles.', 'success');
@@ -2374,7 +2376,7 @@
                 `"${(o.equipoDesc || '').replace(/"/g, '""')}"`,
                 o.ot,
                 o.fecha,
-                o.tipo === 'ZPM2' ? 'P' : 'NP',
+                (o.tipo === 'PROGRAMADO' || (o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2')) ? 'P' : 'NP',
                 o.unidad === 'KM' ? o.lecturaActual : '',
                 o.unidad === 'HR' ? o.lecturaActual : '',
                 o.criticidad,
@@ -2648,6 +2650,7 @@
                         <div><strong>Ingreso:</strong> ${o.fechaIngreso} ${o.horaIngreso}h</div>
                         <div><strong>Salida:</strong> ${o.fechaSalida ? o.fechaSalida + ' ' + o.horaSalida + 'h' : 'En Taller'}</div>
                         <div><strong>Estatus Final:</strong> <strong>${o.estatusOperativo}</strong></div>
+                        <div class="col-span-3"><strong>Condición / Motivo de Atención:</strong> ${o.tipo} — ${o.motivoAtencion || 'No especificado'}</div>
                     </div>
                     ${receptionTableHTML}
                     <div class="text-[9.5px] border border-slate-300 p-1.5"><strong>Observaciones de Ingreso:</strong> ${o.obsIngreso || 'Sin observaciones al ingreso.'}</div>
@@ -3185,25 +3188,61 @@
             const sheet = wb.Sheets[wb.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
             const lista = [];
+            let motivoColIdx = -1;
+
             rows.forEach(r => {
                 const cells = r.map(c => (c || '').toString().trim());
                 if (!cells.some(Boolean)) return;
-                // Detecta código de equipo conocido en flotaMaestra o columnas estándar
-                let eqMatch = null;
-                for (const c of cells) {
-                    const norm = normalizarCodigo(c);
-                    if (!norm) continue;
-                    eqMatch = flotaMaestra.find(e => e.normCodigo === norm || e.normPlaca === norm);
-                    if (eqMatch) break;
+
+                // Detectar fila de encabezados para ubicar columna de Motivo / Actividad / Trabajo / Pauta / Descripción
+                const hdrIdx = cells.findIndex(c => /^(MOTIVO|ACTIVIDAD|TRABAJO|DESCRIPCI[OÓ]N|PAUTA|MANTENIMIENTO|TAREA|OBSERVACI[OÓ]N|DETALLE)$/i.test(c) || /MOTIVO|ACTIVIDAD|PAUTA|TRABAJO/i.test(c));
+                if (hdrIdx !== -1 && cells.some(c => /^C[OÓ]DIGO|EQUIPO|PLACA|FLOTA$/i.test(c))) {
+                    motivoColIdx = hdrIdx;
+                    return;
                 }
+
+                // Detecta código de equipo conocido en flotaMaestra
+                let eqMatch = null;
+                let eqColIdx = -1;
+                for (let idx = 0; idx < cells.length; idx++) {
+                    const norm = normalizarCodigo(cells[idx]);
+                    if (!norm) continue;
+                    const found = flotaMaestra.find(e => e.normCodigo === norm || e.normPlaca === norm);
+                    if (found) {
+                        eqMatch = found;
+                        eqColIdx = idx;
+                        break;
+                    }
+                }
+
                 if (eqMatch) {
                     const otCell = cells.find(c => /^\d{7,10}$/.test(c)) || '';
+                    let motivoVal = '';
+                    if (motivoColIdx !== -1 && cells[motivoColIdx]) {
+                        motivoVal = cells[motivoColIdx];
+                    } else {
+                        // Si no hubo encabezado explícito, busca la celda descriptiva más relevante (distinta de código, placa, OT y descripción maestra)
+                        const candidatos = cells.filter((c, i) =>
+                            i !== eqColIdx &&
+                            c !== otCell &&
+                            normalizarCodigo(c) !== eqMatch.normCodigo &&
+                            normalizarCodigo(c) !== eqMatch.normPlaca &&
+                            c.toUpperCase() !== eqMatch.desc.toUpperCase() &&
+                            c.length >= 3 &&
+                            !/^\d+(\.\d+)?$/.test(c)
+                        );
+                        if (candidatos.length > 0) {
+                            motivoVal = candidatos.sort((a, b) => b.length - a.length)[0];
+                        }
+                    }
+
                     lista.push({
                         codigo: eqMatch.codigo,
                         placa: eqMatch.placa,
                         normCodigo: eqMatch.normCodigo,
                         normPlaca: eqMatch.normPlaca,
                         ot: otCell,
+                        motivo: motivoVal,
                         semana: document.getElementById('adm-filter-week')?.value || ''
                     });
                 }
@@ -3291,8 +3330,8 @@
             // --- ANALÍTICA SEMANAL ---
             const wkOrders = workOrders.filter(o => getISOWeekString(o.fecha) === targetWeek);
             const progCount = programaSemanal.length || parseInt(document.getElementById('kpi-prog-ots')?.value) || 0;
-            const wkProgExec = wkOrders.filter(o => o.tipo === 'ZPM2').length;
-            const wkNoProg = wkOrders.filter(o => o.tipo !== 'ZPM2').length;
+            const wkProgExec = wkOrders.filter(o => (o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2')).length;
+            const wkNoProg = wkOrders.filter(o => (o.tipo !== 'PROGRAMADO' && o.tipo !== 'ZPM2')).length;
             const wkCumpl = progCount > 0 ? Math.min(100, Math.round((wkProgExec / progCount) * 100)) : 0;
 
             document.getElementById('wk-kpi-prog').textContent = progCount;
@@ -3347,7 +3386,7 @@
             // --- ANALÍTICA MENSUAL ---
             const moOrders = workOrders.filter(o => (o.fecha || '').startsWith(targetMonth));
             const moTotal = moOrders.length;
-            const moPm = moOrders.filter(o => o.tipo === 'ZPM2').length;
+            const moPm = moOrders.filter(o => (o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2')).length;
             const moPmPct = moTotal > 0 ? Math.round((moPm / moTotal) * 100) : 0;
             const moHH = moOrders.reduce((s, o) => s + (parseFloat(o.hh) || 0), 0);
             const moBkl = moOrders.filter(o => o.backlogParts && o.backlogParts.length > 0).length;
@@ -3361,7 +3400,7 @@
             moOrders.forEach(o => {
                 const wk = getISOWeekString(o.fecha) || 'Sem';
                 if (!semanasMap[wk]) semanasMap[wk] = { p: 0, np: 0 };
-                if (o.tipo === 'ZPM2') semanasMap[wk].p += 1;
+                if ((o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2')) semanasMap[wk].p += 1;
                 else semanasMap[wk].np += 1;
             });
             const wkKeys = Object.keys(semanasMap).sort();
