@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS para lectura automática de flota.xlsx -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=gdJ2sJj37I0yk307MVnuZJG63oOvYCW7Gxh5IH246VxkImeEyN18UTncvoiXEnA6xKCcmWmAwaRKlV0GngjUbjPJCPcIj5Aq9GZqplVGaJJZf9oTZ9PYVYgQJ5MvfNlhNDlzWpfsRQKkrB0I3_8zkwP-ZAiV6VRagEXBe_KLNt-vYuiXVkz2QTlloT3Gk-e20d28O8k27TeW8LGM37IQGzOGAOdCeXJj23eMAOPp5Ah7d8HGEd-5OKkYZg--npt3rwjr9Wd2ES8sXC-IImKLkvMyqaZKBKnp5TTWUS5vnjeDwUT0VaR5PqSyuynC-ZmM" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=ZuWLT37ViUqlXm8csby2plbEr2-uo3TBPuZ8QmXpj3vYg8pyCF10i2De6SBaLGJCdx0KNcFbN7rDl5gSXhElSb7rhmf7X3cCQJfd_UOIkL16iL3aW6v7uM-OmqyOS3Kie3UPMFbNruR4LES25nf3YH7c2mzZF1-u8dkO5amELHkYvDXEjPnQBwhApGCyC1wql4oD8tdVzkK1S8TZcSUjbWAq26me0I1sTQeNKh2Vv3Y4vgX19w9pmYKLe88J5GWCUowpd4grY2sdVYQs8-UvFl7LQ9SY3r5kEaLyJfC51FYhTi55Rwrm9bLIGCB2txq2" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
@@ -242,11 +243,14 @@
                             <input type="text" id="ot-secundaria" oninput="syncFormato2Header()" placeholder="Ej: 40018988 (2da OT en estadía)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono outline-none focus:border-blue-600" />
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tipo de Atención SAP</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase">Tipo de Atención SAP</label>
+                                <span id="badge-prog-semanal" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">AUTO • PROGRAMA SEMANAL</span>
+                            </div>
                             <select id="tipo-atencion" onchange="onChangeTipoMantenimiento()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
                                 <option value="ZPM2">ZPM2 - Preventivo Programado</option>
-                                <option value="ZPM1">ZPM1 - Correctivo / Falla</option>
-                                <option value="ZPM4">ZPM4 - Diagnóstico / Inspección</option>
+                                <option value="ZPM1">ZPM1 - Correctivo / Falla (No Programado)</option>
+                                <option value="ZPM4">ZPM4 - Diagnóstico / Inspección (No Programado)</option>
                             </select>
                         </div>
                         <div>
@@ -729,6 +733,128 @@
         <!-- ===================================================================== -->
         <section id="view-adminlog" class="role-view hidden space-y-5">
             <div id="admin-kpi-wrapper" class="space-y-5">
+                <!-- Sub-pestañas de Administración: Resumen Turno | Resultados por Semana | Resultados por Mes -->
+                <div class="bg-white rounded-xl p-2 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+                        <button type="button" onclick="switchAdminSubTab('diario')" id="adm-subbtn-diario" class="bg-slate-900 text-amber-400 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-gauge-high mr-1.5"></i>Resumen Diario y Expedientes
+                        </button>
+                        <button type="button" onclick="switchAdminSubTab('semanal')" id="adm-subbtn-semanal" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-calendar-week mr-1.5"></i>Resultados por Semana (KPIs y Gráficos)
+                        </button>
+                        <button type="button" onclick="switchAdminSubTab('mensual')" id="adm-subbtn-mensual" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-calendar-days mr-1.5"></i>Resultados por Mes (KPIs y Gráficos)
+                        </button>
+                    </div>
+                    <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
+                        Programa Semanal: 0 equipos
+                    </span>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: SEMANAL -->
+                <div id="adm-subview-semanal" class="hidden space-y-5">
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                            <div>
+                                <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Analítica Semanal • Base "Programa Semanal"</span>
+                                <h3 class="text-base font-extrabold text-slate-900 mt-1">Cumplimiento y KPIs por Semana</h3>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="text-xs font-bold text-slate-600">Semana:</label>
+                                <input type="week" id="adm-filter-week" onchange="renderAdminPeriodAnalytics()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold">
+                                <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-lg cursor-pointer flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <span>Importar Programa Semanal (.xlsx)</span>
+                                    <input type="file" accept=".xlsx,.xls,.csv" onchange="importarProgramaSemanalExcel(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase">Programados Semana</span>
+                                <div id="wk-kpi-prog" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+                                <span class="text-[10px] font-bold text-emerald-800 uppercase">Atendidos Programados (P)</span>
+                                <div id="wk-kpi-ejec-p" class="text-2xl font-extrabold text-emerald-700 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-200">
+                                <span class="text-[10px] font-bold text-amber-800 uppercase">No Programados (NP)</span>
+                                <div id="wk-kpi-np" class="text-2xl font-extrabold text-amber-700 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
+                                <span class="text-[10px] font-bold text-blue-800 uppercase">Cumplimiento Programa</span>
+                                <div id="wk-kpi-cumpl" class="text-2xl font-extrabold text-blue-800 mt-0.5">0%</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Programado vs. No Programado (Semana)</h4>
+                                <div class="h-60"><canvas id="chart-semanal-tipo"></canvas></div>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Horas-Hombre (H-H) y OTs por Día</h4>
+                                <div class="h-60"><canvas id="chart-semanal-dias"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div id="adm-semana-ext-slot" class="bg-blue-50/60 border border-dashed border-blue-300 rounded-xl p-3 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
+                            <span><i class="fa-solid fa-puzzle-piece mr-1.5"></i><strong>Módulo Semanal Extendido:</strong> Espacio preparado para funciones adicionales semanales.</span>
+                            <span id="wk-prog-list-preview" class="font-mono text-[10px] bg-white px-2.5 py-1 rounded border border-blue-200">Sin unidades cargadas</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: MENSUAL -->
+                <div id="adm-subview-mensual" class="hidden space-y-5">
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                            <div>
+                                <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Consolidado Mensual • SPCC Ilo</span>
+                                <h3 class="text-base font-extrabold text-slate-900 mt-1">Resultados Operativos y KPIs por Mes</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-bold text-slate-600">Mes:</label>
+                                <input type="month" id="adm-filter-month" onchange="renderAdminPeriodAnalytics()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase">Total Intervenciones Mes</span>
+                                <div id="mo-kpi-total" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+                                <span class="text-[10px] font-bold text-emerald-800 uppercase">% Preventivo Programado</span>
+                                <div id="mo-kpi-pm-pct" class="text-2xl font-extrabold text-emerald-700 mt-0.5">0%</div>
+                            </div>
+                            <div class="bg-blue-50 p-3.5 rounded-xl border border-blue-200">
+                                <span class="text-[10px] font-bold text-blue-800 uppercase">Total H-H Mes</span>
+                                <div id="mo-kpi-hh" class="text-2xl font-extrabold text-blue-800 mt-0.5">0.0</div>
+                            </div>
+                            <div class="bg-rose-50 p-3.5 rounded-xl border border-rose-200">
+                                <span class="text-[10px] font-bold text-rose-800 uppercase">Backlogs Generados Mes</span>
+                                <div id="mo-kpi-bkl" class="text-2xl font-extrabold text-rose-700 mt-0.5">0</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Evolución Semanal del Mes (Programado vs. No Programado)</h4>
+                                <div class="h-60"><canvas id="chart-mensual-semanas"></canvas></div>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Atenciones por Área Usuaria SPCC</h4>
+                                <div class="h-60"><canvas id="chart-mensual-areas"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: RESUMEN DIARIO (EXISTENTE) -->
+                <div id="adm-subview-diario" class="space-y-5">
                 <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
                         <div class="flex items-center gap-2">
@@ -911,6 +1037,7 @@
                             <table class="w-full text-left text-[11px]"><tbody id="adm-daily-pend-tbody" class="divide-y divide-amber-100"></tbody></table>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
 
@@ -1172,7 +1299,12 @@
 
         // ESTADO GLOBAL
         let flotaMaestra = [];
+        let programaSemanal = [];
         let equipoActual = null;
+        let chartSemanalTipo = null;
+        let chartSemanalDias = null;
+        let chartMensualSemanas = null;
+        let chartMensualAreas = null;
         let workOrders = [];
         let sparePartsInventory = [];
         let currentBacklogParts = [];
@@ -1455,9 +1587,42 @@
                 badgeMed.textContent = 'SIN CONTADOR (NA)';
             }
 
+            evaluarProgramaSemanalEquipo(eq);
             renderMechanicF1Checklist();
             syncFormato2Header();
             checkExistingOTMerge();
+        }
+
+        function evaluarProgramaSemanalEquipo(eq) {
+            if (!eq) return;
+            const selTipo = document.getElementById('tipo-atencion');
+            const badgeProg = document.getElementById('badge-prog-semanal');
+            const otInput = document.getElementById('ot-principal');
+            const normCod = normalizarCodigo(eq.codigo);
+            const normPla = normalizarCodigo(eq.placa);
+
+            const matchProg = programaSemanal.find(p =>
+                (p.normCodigo && p.normCodigo === normCod) ||
+                (p.normPlaca && p.normPlaca === normPla)
+            );
+
+            if (matchProg) {
+                if (selTipo) selTipo.value = 'ZPM2';
+                if (badgeProg) {
+                    badgeProg.textContent = 'PROGRAMADO (EN PROGRAMA SEMANAL)';
+                    badgeProg.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white';
+                }
+                if (matchProg.ot && otInput && !otInput.value.trim()) {
+                    otInput.value = matchProg.ot;
+                }
+            } else {
+                if (selTipo) selTipo.value = 'ZPM1';
+                if (badgeProg) {
+                    badgeProg.textContent = 'NO PROGRAMADO (FUERA DE PROGRAMA)';
+                    badgeProg.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-600 text-white';
+                }
+            }
+            onChangeTipoMantenimiento();
         }
 
         function createEmptyMatrix(formCode = 'UI-F-RES-02') {
@@ -1508,19 +1673,58 @@
             const textEl = document.getElementById('mec-merge-text');
             activeMergingOrderId = null;
 
-            if (!equipoActual || !ot1) {
+            if (!equipoActual) {
                 if (banner) banner.classList.add('hidden');
                 return;
             }
 
-            const existing = workOrders.find(o => o.equipoCodigo === equipoActual.codigo && o.ot === ot1 && o.estadoSupervisor === 'PENDIENTE');
+            // Busca expediente abierto en la nube para este equipo (con o sin OT escrita aún, para sincronizar entre dispositivos)
+            const existing = workOrders.find(o =>
+                o.equipoCodigo === equipoActual.codigo &&
+                o.estadoSupervisor === 'PENDIENTE' &&
+                (!ot1 || o.ot === ot1 || o.ot1 === ot1)
+            );
+
             if (existing) {
                 activeMergingOrderId = existing.id;
+                const otInput = document.getElementById('ot-principal');
+                if (otInput && !otInput.value.trim() && existing.ot1) {
+                    otInput.value = existing.ot1;
+                }
                 if (banner) banner.classList.remove('hidden');
-                if (textEl) textEl.textContent = `Ya existe el expediente abierto ${equipoActual.codigo}_${ot1} iniciado por ${existing.tecnico}. Al guardar, su intervención se fusionará en este mismo registro sin duplicar recepción.`;
+                const mecDone = (existing.f2Mecanica || []).length;
+                const elecDone = (existing.f2Electrica || []).length;
+                if (textEl) {
+                    textEl.innerHTML = `Expediente compartido activo <strong>${equipoActual.codigo}_${existing.ot}</strong> (iniciado por <strong>${existing.tecnico}</strong> • Mecánica: ${mecDone} tarea(s), Eléctrica: ${elecDone} tarea(s)). <button type="button" onclick="cargarExpedienteCompartidoEnCurso('${existing.id}')" class="underline font-extrabold text-blue-950 ml-1">Cargar avance actual del equipo</button>`;
+                }
             } else if (banner) {
                 banner.classList.add('hidden');
             }
+        }
+
+        function cargarExpedienteCompartidoEnCurso(orderId) {
+            const ex = workOrders.find(o => o.id === orderId);
+            if (!ex) return;
+            if (ex.ot1) document.getElementById('ot-principal').value = ex.ot1;
+            if (ex.ot2) document.getElementById('ot-secundaria').value = ex.ot2;
+            if (ex.lecturaActual && equipoActual) {
+                if (equipoActual.unidad === 'HR') document.getElementById('input-hr').value = ex.lecturaActual;
+                if (equipoActual.unidad === 'KM') document.getElementById('input-km').value = ex.lecturaActual;
+            }
+            if (ex.combustible) document.getElementById('nivel-combustible').value = ex.combustible;
+            document.getElementById('chk-seguridad').checked = true;
+            if (ex.matrixF1 && ex.matrixF1.length === currentF1Matrix.length) {
+                currentF1Matrix = JSON.parse(JSON.stringify(ex.matrixF1));
+                renderMechanicF1Checklist();
+            }
+            if (ex.f11Checklist && ex.f11Checklist.length === currentF11Items.length) {
+                currentF11Items = JSON.parse(JSON.stringify(ex.f11Checklist));
+                renderMechanicF11Checklist();
+            }
+            step1Validated = true;
+            updateStepLockUI();
+            syncFormato2Header();
+            showToast(`Avance sincronizado de ${ex.equipoCodigo}_${ex.ot}. Agregue sus tareas de Mecánica o Eléctrica y guarde para fusionar.`, 'success');
         }
 
         function onChangeTipoMantenimiento() {
@@ -1873,7 +2077,10 @@
 
             const nroBacklog = useBacklog ? `BKL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}` : '';
 
-            const existingIdx = workOrders.findIndex(o => o.equipoCodigo === equipoActual.codigo && o.ot === otCombined && o.estadoSupervisor === 'PENDIENTE');
+            const existingIdx = workOrders.findIndex(o =>
+                o.estadoSupervisor === 'PENDIENTE' &&
+                (o.id === activeMergingOrderId || (o.equipoCodigo === equipoActual.codigo && (o.ot === otCombined || o.ot1 === ot1)))
+            );
             if (existingIdx !== -1) {
                 const ex = workOrders[existingIdx];
                 ex.f2Mecanica = [...(ex.f2Mecanica || []), ...validMec];
@@ -1888,6 +2095,13 @@
                     ex.backlogFundamento = fundamentoBkl;
                     ex.backlogPhoto = currentBacklogPhoto;
                     if (!ex.nroBacklog) ex.nroBacklog = nroBacklog;
+                }
+                if (currentF1Matrix && ex.matrixF1 && currentF1Matrix.length === ex.matrixF1.length) {
+                    ex.matrixF1.forEach((it, i) => {
+                        if (currentF1Matrix[i].ingreso) it.ingreso = currentF1Matrix[i].ingreso;
+                        if (currentF1Matrix[i].salida) it.salida = currentF1Matrix[i].salida;
+                        if (currentF1Matrix[i].obs) it.obs = currentF1Matrix[i].obs;
+                    });
                 }
                 ex.f11Checklist.forEach((it, i) => { if (currentF11Items[i]?.tecOk) it.tecOk = true; });
                 saveState();
@@ -2443,10 +2657,10 @@
                         }).join('')}
                     </div>
                     <div class="text-[9.5px] border border-slate-300 p-1.5"><strong>Observaciones Control de Calidad / Supervisión:</strong> ${o.f11Obs || ''} ${o.obsSupervisor ? ' | ' + o.obsSupervisor : ''}</div>
-                    <div class="grid grid-cols-3 gap-3 pt-4 text-center text-[10px]">
-                        <div class="border-t border-slate-800 pt-1"><strong>TÉCNICO RESPONSABLE</strong><br>${o.tecnico}</div>
-                        <div class="border-t border-slate-800 pt-1"><strong>V°B° SALIDA / OPERADOR</strong><br>${o.usuarioCliente}</div>
-                        <div class="border-t border-slate-800 pt-1"><strong>V°B° SUPERVISOR RESERSUR</strong><br>${o.supervisorFirma || 'Pendiente de firma'}</div>
+                    <div class="grid grid-cols-3 gap-3 pt-6 text-center text-[10px]">
+                        <div class="border-t border-slate-800 pt-1.5"><strong>TÉCNICO RESPONSABLE</strong></div>
+                        <div class="border-t border-slate-800 pt-1.5"><strong>OPERADOR / USUARIO SPCC</strong></div>
+                        <div class="border-t border-slate-800 pt-1.5"><strong>SUPERVISOR RESERSUR</strong></div>
                     </div>
                 </div>
             `;
@@ -2831,9 +3045,11 @@
                         localStorage.setItem('resersur_taller_wo_v10', JSON.stringify(workOrders));
                         localStorage.setItem('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
                         refreshAllViews();
+                        checkExistingOTMerge();
                     }
                 }
             } catch (e) {}
+            cargarProgramaSemanal();
         }
 
         function loadState() {
@@ -2896,6 +3112,270 @@
             renderAdminLogView();
         }
 
+        // =====================================================================
+        // BASE DE DATOS "PROGRAMA SEMANAL" (NUBE FIREBASE + EXCEL)
+        // =====================================================================
+        async function cargarProgramaSemanal() {
+            try {
+                const cached = localStorage.getItem('resersur_programa_semanal_v1');
+                if (cached) programaSemanal = JSON.parse(cached);
+            } catch (e) {}
+
+            // Intentar cargar desde Firebase nodo /programa_semanal.json
+            if (firebaseDbUrl) {
+                const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
+                try {
+                    const res = await fetch(`${cleanUrl}/programa_semanal.json`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data) && data.length > 0) {
+                            programaSemanal = data;
+                            localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // Si no hay en Firebase, intentar leer ./programa_semanal.xlsx si existe en GitHub
+            if (programaSemanal.length === 0) {
+                try {
+                    const resp = await fetch(`./programa_semanal.xlsx?v=${new Date().toISOString().slice(0, 13)}`);
+                    if (resp.ok) {
+                        const buf = await resp.arrayBuffer();
+                        programaSemanal = parsearExcelProgramaSemanal(buf);
+                        localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                    }
+                } catch (e) {}
+            }
+            actualizarIndicadorProgramaSemanal();
+        }
+
+        function parsearExcelProgramaSemanal(arrayBuffer) {
+            const wb = XLSX.read(arrayBuffer, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            const lista = [];
+            rows.forEach(r => {
+                const cells = r.map(c => (c || '').toString().trim());
+                if (!cells.some(Boolean)) return;
+                // Detecta código de equipo conocido en flotaMaestra o columnas estándar
+                let eqMatch = null;
+                for (const c of cells) {
+                    const norm = normalizarCodigo(c);
+                    if (!norm) continue;
+                    eqMatch = flotaMaestra.find(e => e.normCodigo === norm || e.normPlaca === norm);
+                    if (eqMatch) break;
+                }
+                if (eqMatch) {
+                    const otCell = cells.find(c => /^\d{7,10}$/.test(c)) || '';
+                    lista.push({
+                        codigo: eqMatch.codigo,
+                        placa: eqMatch.placa,
+                        normCodigo: eqMatch.normCodigo,
+                        normPlaca: eqMatch.normPlaca,
+                        ot: otCell,
+                        semana: document.getElementById('adm-filter-week')?.value || ''
+                    });
+                }
+            });
+            return lista;
+        }
+
+        async function importarProgramaSemanalExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const buf = await file.arrayBuffer();
+                const parsed = parsearExcelProgramaSemanal(buf);
+                if (parsed.length === 0) {
+                    showToast('No se encontraron códigos de equipos válidos en el archivo.', 'warning');
+                    return;
+                }
+                programaSemanal = parsed;
+                localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                if (firebaseDbUrl && !isDemoModeActive) {
+                    const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
+                    await fetch(`${cleanUrl}/programa_semanal.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(programaSemanal)
+                    });
+                }
+                actualizarIndicadorProgramaSemanal();
+                renderAdminPeriodAnalytics();
+                if (equipoActual) evaluarProgramaSemanalEquipo(equipoActual);
+                showToast(`Base "programa semanal" actualizada (${programaSemanal.length} equipos programados).`, 'success');
+            } catch (e) {
+                showToast('Error al leer el Excel de Programa Semanal.', 'error');
+            }
+        }
+
+        function actualizarIndicadorProgramaSemanal() {
+            const badge = document.getElementById('badge-admin-prog-count');
+            if (badge) badge.textContent = `Programa Semanal: ${programaSemanal.length} equipos`;
+            const prev = document.getElementById('wk-prog-list-preview');
+            if (prev) {
+                prev.textContent = programaSemanal.length > 0
+                    ? `Programados: ${programaSemanal.map(p => p.codigo).join(', ')}`
+                    : 'Sin unidades cargadas en Programa Semanal';
+            }
+        }
+
+        // =====================================================================
+        // SUB-PESTAÑAS Y GRÁFICOS DE ADMINISTRACIÓN (SEMANAL Y MENSUAL)
+        // =====================================================================
+        function switchAdminSubTab(tab) {
+            ['diario', 'semanal', 'mensual'].forEach(t => {
+                document.getElementById(`adm-subview-${t}`)?.classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`adm-subbtn-${t}`);
+                if (btn) {
+                    btn.className = (t === tab)
+                        ? 'bg-slate-900 text-amber-400 px-3.5 py-2 rounded-lg transition'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition';
+                }
+            });
+            if (tab === 'semanal' || tab === 'mensual') {
+                renderAdminPeriodAnalytics();
+            }
+        }
+
+        function getISOWeekString(dateStr) {
+            const d = new Date((dateStr || getFormattedDate()) + 'T12:00:00');
+            if (isNaN(d)) return '';
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+        }
+
+        function renderAdminPeriodAnalytics() {
+            const weekInput = document.getElementById('adm-filter-week');
+            const monthInput = document.getElementById('adm-filter-month');
+            if (weekInput && !weekInput.value) weekInput.value = getISOWeekString(getFormattedDate());
+            if (monthInput && !monthInput.value) monthInput.value = getFormattedDate().slice(0, 7);
+
+            const targetWeek = weekInput?.value || getISOWeekString(getFormattedDate());
+            const targetMonth = monthInput?.value || getFormattedDate().slice(0, 7);
+
+            // --- ANALÍTICA SEMANAL ---
+            const wkOrders = workOrders.filter(o => getISOWeekString(o.fecha) === targetWeek);
+            const progCount = programaSemanal.length || parseInt(document.getElementById('kpi-prog-ots')?.value) || 0;
+            const wkProgExec = wkOrders.filter(o => o.tipo === 'ZPM2').length;
+            const wkNoProg = wkOrders.filter(o => o.tipo !== 'ZPM2').length;
+            const wkCumpl = progCount > 0 ? Math.min(100, Math.round((wkProgExec / progCount) * 100)) : 0;
+
+            document.getElementById('wk-kpi-prog').textContent = progCount;
+            document.getElementById('wk-kpi-ejec-p').textContent = wkProgExec;
+            document.getElementById('wk-kpi-np').textContent = wkNoProg;
+            document.getElementById('wk-kpi-cumpl').textContent = `${wkCumpl}%`;
+
+            const ctxSemTipo = document.getElementById('chart-semanal-tipo');
+            if (ctxSemTipo && window.Chart) {
+                if (chartSemanalTipo) chartSemanalTipo.destroy();
+                chartSemanalTipo = new Chart(ctxSemTipo, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Programado Ejecutado (P)', 'No Programado (NP)', 'Pendiente Programa'],
+                        datasets: [{
+                            data: [wkProgExec, wkNoProg, Math.max(0, progCount - wkProgExec)],
+                            backgroundColor: ['#10b981', '#f59e0b', '#cbd5e1']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            const diasLabels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+            const hhPorDia = [0, 0, 0, 0, 0, 0, 0];
+            wkOrders.forEach(o => {
+                const d = new Date((o.fecha || getFormattedDate()) + 'T12:00:00');
+                if (!isNaN(d)) {
+                    const idx = (d.getDay() + 6) % 7;
+                    hhPorDia[idx] += (parseFloat(o.hh) || 0);
+                }
+            });
+
+            const ctxSemDias = document.getElementById('chart-semanal-dias');
+            if (ctxSemDias && window.Chart) {
+                if (chartSemanalDias) chartSemanalDias.destroy();
+                chartSemanalDias = new Chart(ctxSemDias, {
+                    type: 'bar',
+                    data: {
+                        labels: diasLabels,
+                        datasets: [{
+                            label: 'Horas-Hombre (H-H)',
+                            data: hhPorDia,
+                            backgroundColor: '#1e3a8a',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            // --- ANALÍTICA MENSUAL ---
+            const moOrders = workOrders.filter(o => (o.fecha || '').startsWith(targetMonth));
+            const moTotal = moOrders.length;
+            const moPm = moOrders.filter(o => o.tipo === 'ZPM2').length;
+            const moPmPct = moTotal > 0 ? Math.round((moPm / moTotal) * 100) : 0;
+            const moHH = moOrders.reduce((s, o) => s + (parseFloat(o.hh) || 0), 0);
+            const moBkl = moOrders.filter(o => o.backlogParts && o.backlogParts.length > 0).length;
+
+            document.getElementById('mo-kpi-total').textContent = moTotal;
+            document.getElementById('mo-kpi-pm-pct').textContent = `${moPmPct}%`;
+            document.getElementById('mo-kpi-hh').textContent = moHH.toFixed(1);
+            document.getElementById('mo-kpi-bkl').textContent = moBkl;
+
+            const semanasMap = {};
+            moOrders.forEach(o => {
+                const wk = getISOWeekString(o.fecha) || 'Sem';
+                if (!semanasMap[wk]) semanasMap[wk] = { p: 0, np: 0 };
+                if (o.tipo === 'ZPM2') semanasMap[wk].p += 1;
+                else semanasMap[wk].np += 1;
+            });
+            const wkKeys = Object.keys(semanasMap).sort();
+
+            const ctxMoSem = document.getElementById('chart-mensual-semanas');
+            if (ctxMoSem && window.Chart) {
+                if (chartMensualSemanas) chartMensualSemanas.destroy();
+                chartMensualSemanas = new Chart(ctxMoSem, {
+                    type: 'bar',
+                    data: {
+                        labels: wkKeys.length ? wkKeys : ['Sin datos en el mes'],
+                        datasets: [
+                            { label: 'Programado (P)', data: wkKeys.map(k => semanasMap[k].p), backgroundColor: '#10b981' },
+                            { label: 'No Programado (NP)', data: wkKeys.map(k => semanasMap[k].np), backgroundColor: '#f59e0b' }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+                });
+            }
+
+            const areaMap = {};
+            moOrders.forEach(o => {
+                const ar = o.areaOperativa || 'SIN ÁREA';
+                areaMap[ar] = (areaMap[ar] || 0) + 1;
+            });
+            const areaKeys = Object.keys(areaMap);
+
+            const ctxMoArea = document.getElementById('chart-mensual-areas');
+            if (ctxMoArea && window.Chart) {
+                if (chartMensualAreas) chartMensualAreas.destroy();
+                chartMensualAreas = new Chart(ctxMoArea, {
+                    type: 'pie',
+                    data: {
+                        labels: areaKeys.length ? areaKeys : ['Sin datos'],
+                        datasets: [{
+                            data: areaKeys.length ? areaKeys.map(k => areaMap[k]) : [1],
+                            backgroundColor: ['#1e3a8a', '#10b981', '#f59e0b', '#e11d48', '#6366f1', '#14b8a6']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             updateClock();
             setInterval(updateClock, 1000);
@@ -2909,7 +3389,7 @@
             renderMechanicF1Checklist();
             renderMechanicF11Checklist();
             loadState();
-            sincronizarFlotaExcel();
+            sincronizarFlotaExcel().then(() => cargarProgramaSemanal());
             applyRoleAccessControl();
             refreshAllViews();
             if (firebaseDbUrl) {
