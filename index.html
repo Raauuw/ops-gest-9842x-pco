@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS para lectura automática de flota.xlsx -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=ZuWLT37ViUqlXm8csby2plbEr2-uo3TBPuZ8QmXpj3vYg8pyCF10i2De6SBaLGJCdx0KNcFbN7rDl5gSXhElSb7rhmf7X3cCQJfd_UOIkL16iL3aW6v7uM-OmqyOS3Kie3UPMFbNruR4LES25nf3YH7c2mzZF1-u8dkO5amELHkYvDXEjPnQBwhApGCyC1wql4oD8tdVzkK1S8TZcSUjbWAq26me0I1sTQeNKh2Vv3Y4vgX19w9pmYKLe88J5GWCUowpd4grY2sdVYQs8-UvFl7LQ9SY3r5kEaLyJfC51FYhTi55Rwrm9bLIGCB2txq2" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=aEdYlCG7ojC5AZAROgYqrTvGzqPbL4M0MT6BDWoUet3hFC4DGqAbhI27qw2lwT4x5CwurCiuhRggDPfba-okbGr9RcqQ8pzgGrKgvCW5wS1vvr_Ma56uv-D1NUQDd4qNQyx6MpaFnwYYH99HUat6vq2paW0i8Ye1jdjLD_uX43c0tKH_vymGP3nwsQT-EKmJ_sFdfkpmNxwqyjC5uXJNGlepjbT5eGf2EdJuu5eigMRniQbHYLgegHL1hmN_F1DGUP557UJkxQeyw5eQDUUuzffCwbh05jrzkl-7Rq2yRCHpXHNvcDNPadcYx7zbMBxS" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -248,10 +248,18 @@
                                 <span id="badge-prog-semanal" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">AUTO • PROGRAMA SEMANAL</span>
                             </div>
                             <select id="tipo-atencion" onchange="onChangeTipoMantenimiento()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
-                                <option value="ZPM2">ZPM2 - Preventivo Programado</option>
+                                <option value="ZPM2">ZPM2 - Programado</option>
                                 <option value="ZPM1">ZPM1 - Correctivo / Falla (No Programado)</option>
                                 <option value="ZPM4">ZPM4 - Diagnóstico / Inspección (No Programado)</option>
                             </select>
+                            <div id="box-motivo-programado" class="mt-2 bg-emerald-50 border border-emerald-300 rounded-lg p-2 space-y-1.5">
+                                <label class="block text-[10px] font-extrabold text-emerald-900 uppercase">Motivo del Programado *</label>
+                                <select id="motivo-programado" onchange="onChangeMotivoProgramado()" class="w-full bg-white border border-emerald-300 rounded px-2 py-1 text-xs font-bold text-slate-800">
+                                    <option value="MANTENIMIENTO PREVENTIVO">Mantenimiento Preventivo</option>
+                                    <option value="OTRO">Otro (Programado)</option>
+                                </select>
+                                <input type="text" id="motivo-programado-otro" placeholder="Especifique el motivo programado..." class="hidden w-full bg-white border border-emerald-300 rounded px-2 py-1 text-xs" />
+                            </div>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Frente / Lugar Intervención</label>
@@ -1729,14 +1737,30 @@
 
         function onChangeTipoMantenimiento() {
             const tipo = document.getElementById('tipo-atencion')?.value;
+            const boxMotivoProg = document.getElementById('box-motivo-programado');
+            if (tipo === 'ZPM2') {
+                boxMotivoProg?.classList.remove('hidden');
+                onChangeMotivoProgramado();
+            } else {
+                boxMotivoProg?.classList.add('hidden');
+                document.getElementById('f3-container-pm')?.classList.add('hidden');
+                document.getElementById('f3-container-co')?.classList.remove('hidden');
+            }
+        }
+
+        function onChangeMotivoProgramado() {
+            const motivo = document.getElementById('motivo-programado')?.value;
+            const otroInput = document.getElementById('motivo-programado-otro');
             const pmBox = document.getElementById('f3-container-pm');
             const coBox = document.getElementById('f3-container-co');
-            if (tipo === 'ZPM2') {
-                pmBox?.classList.remove('hidden');
-                coBox?.classList.add('hidden');
-            } else {
+            if (motivo === 'OTRO') {
+                otroInput?.classList.remove('hidden');
                 pmBox?.classList.add('hidden');
                 coBox?.classList.remove('hidden');
+            } else {
+                otroInput?.classList.add('hidden');
+                pmBox?.classList.remove('hidden');
+                coBox?.classList.add('hidden');
             }
         }
 
@@ -2037,6 +2061,11 @@
             const ot2 = document.getElementById('ot-secundaria').value.trim();
             const otCombined = ot2 ? `${ot1} / ${ot2}` : ot1;
             const tipo = document.getElementById('tipo-atencion').value;
+            const motivoProgSel = document.getElementById('motivo-programado')?.value || 'MANTENIMIENTO PREVENTIVO';
+            const motivoProgOtro = document.getElementById('motivo-programado-otro')?.value.trim() || '';
+            const motivoProgramado = tipo === 'ZPM2'
+                ? (motivoProgSel === 'OTRO' ? `OTRO${motivoProgOtro ? ': ' + motivoProgOtro : ''}` : 'MANTENIMIENTO PREVENTIVO')
+                : '';
             const frente = document.getElementById('frente-trabajo').value;
             const area = document.getElementById('input-area-usuaria').value.trim() || equipoActual.areaUsuaria;
             const usuarioCliente = document.getElementById('input-operador').value.trim() || equipoActual.operador;
@@ -2133,6 +2162,7 @@
                     frente,
                     unidad: equipoActual.unidad,
                     tipo,
+                    motivoProgramado,
                     tecnico: allTechs,
                     seguridadOk: true,
                     lecturaAnterior: equipoActual.ultimaLectura,
@@ -2279,7 +2309,7 @@
                 repBody.innerHTML = sec1.length === 0
                     ? `<tr><td colspan="13" class="py-4 px-3 text-center text-slate-400 italic">Sin intervenciones registradas en el turno.</td></tr>`
                     : sec1.map(o => {
-                        const pNp = o.tipo === 'ZPM2' ? 'P' : 'NP';
+                        const pNp = o.tipo === 'ZPM2' ? (o.motivoProgramado && o.motivoProgramado !== 'MANTENIMIENTO PREVENTIVO' ? `P (${o.motivoProgramado})` : 'P (PM)') : 'NP';
                         const kmVal = o.unidad === 'KM' ? o.lecturaActual.toLocaleString('es-PE') : '--';
                         const hrVal = o.unidad === 'HR' ? o.lecturaActual.toLocaleString('es-PE') : '--';
                         const lugar = o.frente === 'CAMPO' ? `CAMPO (${o.areaOperativa})` : 'TALLER PACOCHA';
