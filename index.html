@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS para lectura automática de flota.xlsx -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_QfBw_cOWfHMzpVCz-moW8EX3aTiewE1VZNzd5BLiLYrvVelaV64njVMQrWwuJdoDudo2ZACVLUUnzDirqTh4bOzINzR-uavZzVacCYhcoYNq6MdAC7wokp_bfGI6ivMGLdWBGfc3tm6s7Y1td7NL5S3MD1bnCYddfAC0hWI5ryEbVgRfzxSE9it_bnl3ZM3oJN34jwdw5jQMPn9CXKpvWnC7mOmKHeXlmoUTqht18oHVDe-2KG6mFEC_zB3j8nyX_fWl39gpeAfW0raaScs6DreO3aYgGC5gHdcZZQavnE0zrykLToR9Zv6mChCDx6q" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=OIerXV5PyVREhHs0gJG1P6V8C24KwohR_xiznBjCztzQi9mNRjUNVzyW5bCmCsVxaaBu3mMHW4wInW5dg33t8H1w1KMzCGhFoIoeybJntDxJ5saDZA-5vWE8OsDeJttxWjNcckLNHd2l23XIK4YMvqVgjdUNfHXwWbfFEkDl5_65bkEN_m8XBDW_52O2ScHYwssk_XsfxCGV3T3WhljlUJNiQt5FpnerVKATNI-qju5LjGqTBu105d_JYZqa9asoQoBYv9ZukEOmrOmcxNQPkN9Xfm5fgb9biuZGGMBbgoutIpmhqpFY-5wp73VwYJcC" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -3148,104 +3148,159 @@
         // =====================================================================
         // BASE DE DATOS "PROGRAMA SEMANAL" (NUBE FIREBASE + EXCEL)
         // =====================================================================
+        function normalizarRegistroPrograma(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const cod = (raw.codigo || raw.CODIGO || raw.Codigo || raw.equipo || raw.EQUIPO || '').toString().trim();
+            const pla = (raw.placa || raw.PLACA || raw.Placa || '').toString().trim();
+            const normCod = raw.normCodigo || normalizarCodigo(cod);
+            const normPla = raw.normPlaca || normalizarCodigo(pla);
+            if (!normCod && !normPla) return null;
+
+            const ot = (raw.ot || raw.OT || raw.orden || raw.ORDEN || raw.otSap || '').toString().trim();
+            const motivo = (
+                raw.motivo || raw.MOTIVO || raw.Motivo ||
+                raw.mantenimiento || raw.MANTENIMIENTO || raw.Mantenimiento ||
+                raw.actividad || raw.ACTIVIDAD || raw.Actividad ||
+                raw.trabajo || raw.TRABAJO || raw.Trabajo ||
+                raw.pauta || raw.PAUTA || raw.Pauta ||
+                raw.descripcion || raw.DESCRIPCION || raw.Descripcion ||
+                raw.detalle || raw.DETALLE || raw.observacion || raw.OBSERVACION || ''
+            ).toString().trim();
+
+            return {
+                codigo: cod || pla,
+                placa: pla,
+                normCodigo: normCod,
+                normPlaca: normPla,
+                ot,
+                motivo,
+                semana: raw.semana || ''
+            };
+        }
+
         async function cargarProgramaSemanal() {
             try {
                 const cached = localStorage.getItem('resersur_programa_semanal_v1');
-                if (cached) programaSemanal = JSON.parse(cached);
+                if (cached) {
+                    const parsedCache = JSON.parse(cached);
+                    if (Array.isArray(parsedCache)) {
+                        programaSemanal = parsedCache.map(normalizarRegistroPrograma).filter(Boolean);
+                    }
+                }
             } catch (e) {}
 
-            // Intentar cargar desde Firebase nodo /programa_semanal.json
+            // 1. Cargar desde Firebase nodo /programa_semanal.json (soporta Array u Objeto)
             if (firebaseDbUrl) {
                 const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
                 try {
                     const res = await fetch(`${cleanUrl}/programa_semanal.json`);
                     if (res.ok) {
                         const data = await res.json();
-                        if (Array.isArray(data) && data.length > 0) {
-                            programaSemanal = data;
-                            localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                        if (data) {
+                            const arr = Array.isArray(data) ? data : Object.values(data);
+                            const normList = arr.map(normalizarRegistroPrograma).filter(Boolean);
+                            if (normList.length > 0) {
+                                programaSemanal = normList;
+                                localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                            }
                         }
                     }
                 } catch (e) {}
             }
 
-            // Si no hay en Firebase, intentar leer ./programa_semanal.xlsx si existe en GitHub
-            if (programaSemanal.length === 0) {
+            // 2. Intentar leer siempre ./programa_semanal.xlsx o ./programa%20semanal.xlsx desde GitHub para extraer motivos actualizados
+            for (const fileName of ['programa_semanal.xlsx', 'programa semanal.xlsx']) {
                 try {
-                    const resp = await fetch(`./programa_semanal.xlsx?v=${new Date().toISOString().slice(0, 13)}`);
+                    const resp = await fetch(`./${encodeURIComponent(fileName)}?v=${Date.now()}`);
                     if (resp.ok) {
                         const buf = await resp.arrayBuffer();
-                        programaSemanal = parsearExcelProgramaSemanal(buf);
-                        localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                        const fromXlsx = parsearExcelProgramaSemanal(buf);
+                        if (fromXlsx.length > 0) {
+                            programaSemanal = fromXlsx;
+                            localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                            break;
+                        }
                     }
                 } catch (e) {}
             }
+
             actualizarIndicadorProgramaSemanal();
+            if (equipoActual) evaluarProgramaSemanalEquipo(equipoActual);
         }
 
         function parsearExcelProgramaSemanal(arrayBuffer) {
             const wb = XLSX.read(arrayBuffer, { type: 'array' });
-            const sheet = wb.Sheets[wb.SheetNames[0]];
-            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
             const lista = [];
-            let motivoColIdx = -1;
 
-            rows.forEach(r => {
-                const cells = r.map(c => (c || '').toString().trim());
-                if (!cells.some(Boolean)) return;
+            wb.SheetNames.forEach(sheetName => {
+                const sheet = wb.Sheets[sheetName];
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                let motivoColIdx = -1;
+                let otColIdx = -1;
 
-                // Detectar fila de encabezados para ubicar columna de Motivo / Actividad / Trabajo / Pauta / Descripción
-                const hdrIdx = cells.findIndex(c => /^(MOTIVO|ACTIVIDAD|TRABAJO|DESCRIPCI[OÓ]N|PAUTA|MANTENIMIENTO|TAREA|OBSERVACI[OÓ]N|DETALLE)$/i.test(c) || /MOTIVO|ACTIVIDAD|PAUTA|TRABAJO/i.test(c));
-                if (hdrIdx !== -1 && cells.some(c => /^C[OÓ]DIGO|EQUIPO|PLACA|FLOTA$/i.test(c))) {
-                    motivoColIdx = hdrIdx;
-                    return;
-                }
+                rows.forEach(r => {
+                    const cells = r.map(c => (c || '').toString().trim());
+                    if (!cells.some(Boolean)) return;
 
-                // Detecta código de equipo conocido en flotaMaestra
-                let eqMatch = null;
-                let eqColIdx = -1;
-                for (let idx = 0; idx < cells.length; idx++) {
-                    const norm = normalizarCodigo(cells[idx]);
-                    if (!norm) continue;
-                    const found = flotaMaestra.find(e => e.normCodigo === norm || e.normPlaca === norm);
-                    if (found) {
-                        eqMatch = found;
-                        eqColIdx = idx;
-                        break;
+                    // Detectar fila de encabezados
+                    const hasEqHeader = cells.some(c => /C[OÓ]DIGO|EQUIPO|PLACA|FLOTA|UNIDAD|ACTIVO/i.test(c));
+                    if (hasEqHeader) {
+                        const mIdx = cells.findIndex(c => /MOTIVO|MANTENIMIENTO|ACTIVIDAD|TRABAJO|PAUTA|DESCRIPCI[OÓ]N|TAREA|OBSERVACI[OÓ]N|DETALLE|TIPO.*MANT|SERVICIO|ALCANCE/i.test(c));
+                        if (mIdx !== -1) motivoColIdx = mIdx;
+                        const oIdx = cells.findIndex(c => /^(OT|N[°º]?\s*OT|ORDEN|OT\s*SAP)$/i.test(c));
+                        if (oIdx !== -1) otColIdx = oIdx;
+                        return;
                     }
-                }
 
-                if (eqMatch) {
-                    const otCell = cells.find(c => /^\d{7,10}$/.test(c)) || '';
-                    let motivoVal = '';
-                    if (motivoColIdx !== -1 && cells[motivoColIdx]) {
-                        motivoVal = cells[motivoColIdx];
-                    } else {
-                        // Si no hubo encabezado explícito, busca la celda descriptiva más relevante (distinta de código, placa, OT y descripción maestra)
-                        const candidatos = cells.filter((c, i) =>
-                            i !== eqColIdx &&
-                            c !== otCell &&
-                            normalizarCodigo(c) !== eqMatch.normCodigo &&
-                            normalizarCodigo(c) !== eqMatch.normPlaca &&
-                            c.toUpperCase() !== eqMatch.desc.toUpperCase() &&
-                            c.length >= 3 &&
-                            !/^\d+(\.\d+)?$/.test(c)
-                        );
-                        if (candidatos.length > 0) {
-                            motivoVal = candidatos.sort((a, b) => b.length - a.length)[0];
+                    // Detecta código o placa de equipo conocido en flotaMaestra
+                    let eqMatch = null;
+                    let eqColIdx = -1;
+                    for (let idx = 0; idx < cells.length; idx++) {
+                        const norm = normalizarCodigo(cells[idx]);
+                        if (!norm) continue;
+                        const found = flotaMaestra.find(e => e.normCodigo === norm || e.normPlaca === norm);
+                        if (found) {
+                            eqMatch = found;
+                            eqColIdx = idx;
+                            break;
                         }
                     }
 
-                    lista.push({
-                        codigo: eqMatch.codigo,
-                        placa: eqMatch.placa,
-                        normCodigo: eqMatch.normCodigo,
-                        normPlaca: eqMatch.normPlaca,
-                        ot: otCell,
-                        motivo: motivoVal,
-                        semana: document.getElementById('adm-filter-week')?.value || ''
-                    });
-                }
+                    if (eqMatch) {
+                        const otCell = (otColIdx !== -1 && cells[otColIdx]) ? cells[otColIdx] : (cells.find(c => /^\d{7,12}$/.test(c)) || '');
+                        let motivoVal = '';
+
+                        if (motivoColIdx !== -1 && cells[motivoColIdx] && normalizarCodigo(cells[motivoColIdx]) !== eqMatch.normCodigo && normalizarCodigo(cells[motivoColIdx]) !== eqMatch.normPlaca) {
+                            motivoVal = cells[motivoColIdx];
+                        } else {
+                            // Buscar cualquier celda con texto de motivo/mantenimiento (PM, 250HR, Cambio, Inspección, etc.)
+                            const candidatos = cells.filter((c, i) => {
+                                if (i === eqColIdx || c === otCell || !c) return false;
+                                const n = normalizarCodigo(c);
+                                if (n === eqMatch.normCodigo || n === eqMatch.normPlaca) return false;
+                                if (c.toUpperCase() === eqMatch.desc.toUpperCase()) return false;
+                                if (/^\d+(\.\d+)?$/.test(c)) return false;
+                                if (/^(ACTIVO|ALTA|MEDIA|BAJA|HR|KM|SEMIPESADA|LIVIANA|AUXILIAR|PROGRAMADO|SI|NO)$/i.test(c)) return false;
+                                return c.length >= 2;
+                            });
+                            if (candidatos.length > 0) {
+                                // Prioriza celdas con palabras clave de mantenimiento o la más descriptiva
+                                const kwMatch = candidatos.find(c => /PM|HR|KM|MANT|CAMBIO|INSP|REV|REP|CORRECT|PREVENT|SIST|MOTOR|HIDR|FREN|ACEITE|FILTRO/i.test(c));
+                                motivoVal = kwMatch || candidatos.sort((a, b) => b.length - a.length)[0];
+                            }
+                        }
+
+                        lista.push({
+                            codigo: eqMatch.codigo,
+                            placa: eqMatch.placa,
+                            normCodigo: eqMatch.normCodigo,
+                            normPlaca: eqMatch.normPlaca,
+                            ot: otCell,
+                            motivo: motivoVal,
+                            semana: document.getElementById('adm-filter-week')?.value || ''
+                        });
+                    }
+                });
             });
             return lista;
         }
