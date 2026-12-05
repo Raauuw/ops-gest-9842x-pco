@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS para lectura automática de flota.xlsx -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=gdJ2sJj37I0yk307MVnuZJG63oOvYCW7Gxh5IH246VxkImeEyN18UTncvoiXEnA6xKCcmWmAwaRKlV0GngjUbjPJCPcIj5Aq9GZqplVGaJJZf9oTZ9PYVYgQJ5MvfNlhNDlzWpfsRQKkrB0I3_8zkwP-ZAiV6VRagEXBe_KLNt-vYuiXVkz2QTlloT3Gk-e20d28O8k27TeW8LGM37IQGzOGAOdCeXJj23eMAOPp5Ah7d8HGEd-5OKkYZg--npt3rwjr9Wd2ES8sXC-IImKLkvMyqaZKBKnp5TTWUS5vnjeDwUT0VaR5PqSyuynC-ZmM" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -79,10 +79,11 @@
                     <span id="liveClock" class="font-mono text-xs text-amber-400 font-bold"></span>
                     <span id="flota-sync-status" class="text-[11px] text-emerald-400">Sincronizado con flota.xlsx</span>
                 </div>
-                <!-- Botón Sincronización Nube -->
-                <button onclick="openCloudConfigModal()" id="btn-cloud-status" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-2.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Sincronización Firebase en Tiempo Real">
+                <!-- Botón Nube Bloqueado con Contraseña de Administración -->
+                <button onclick="requestCloudConfigAuth()" id="btn-cloud-status" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-2.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Configuración de Base de Datos Bloqueada (Requiere clave de Administración)">
                     <i class="fa-solid fa-cloud text-amber-400"></i>
-                    <span id="cloud-status-label" class="hidden md:inline">Nube Activa</span>
+                    <span id="cloud-status-label">Nube Activa</span>
+                    <i class="fa-solid fa-lock text-[10px] text-amber-400"></i>
                 </button>
                 <!-- Selector de Perfil / Control de Acceso por Rol -->
                 <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5">
@@ -142,212 +143,241 @@
     <main class="max-w-7xl mx-auto w-full px-3 sm:px-4 py-5 flex-1">
 
         <!-- ===================================================================== -->
-        <!-- VISTA 1: TÉCNICO EN BAHÍA (MECÁNICO / ELÉCTRICO - FORMATOS OFICIALES) -->
+        <!-- VISTA 1: TÉCNICO EN BAHÍA (NAVEGACIÓN POR PASOS ATRÁS / SIGUIENTE)     -->
         <!-- ===================================================================== -->
-        <section id="view-mecanico" class="role-view space-y-5">
+        <section id="view-mecanico" class="role-view space-y-4">
 
-            <!-- BLOQUE SUPERIOR (IMAGEN 1 - CONSERVADO INTACTO) -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
-                    <div>
-                        <h2 class="font-extrabold text-base text-slate-900">Ingreso y Ejecución de Orden de Trabajo</h2>
-                        <p class="text-xs text-slate-500">Busca el código o placa (ej. <span class="font-mono font-bold text-blue-700">ZZ1433</span>) para cargar el activo desde <code class="bg-slate-100 px-1 rounded">flota.xlsx</code>.</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span id="mec-form-code-badge" class="bg-slate-900 text-amber-400 font-mono text-xs font-bold px-3 py-1 rounded-lg">Plantilla: UI-F-RES-02</span>
-                        <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full">Expediente Digital Integrado</span>
-                    </div>
-                </div>
+            <!-- BARRA DE PROGRESO MÓVIL (PASOS 1 -> 2 -> 3) -->
+            <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center text-xs font-extrabold">
+                <button type="button" onclick="irAPasoTaller(1)" id="stepper-btn-1" class="bg-slate-900 text-amber-400 py-2 px-2 rounded-lg transition shadow">
+                    <span class="block text-[10px] opacity-80">PASO 1</span>
+                    <span class="truncate block">Recepción / Salida</span>
+                </button>
+                <button type="button" onclick="irAPasoTaller(2)" id="stepper-btn-2" class="bg-slate-100 text-slate-500 py-2 px-2 rounded-lg transition">
+                    <span class="block text-[10px] opacity-80">PASO 2</span>
+                    <span class="truncate block">OT (UI-F-RES-13)</span>
+                </button>
+                <button type="button" onclick="irAPasoTaller(3)" id="stepper-btn-3" class="bg-slate-100 text-slate-500 py-2 px-2 rounded-lg transition">
+                    <span class="block text-[10px] opacity-80">PASO 3</span>
+                    <span class="truncate block">Calidad (UI-F-RES-11)</span>
+                </button>
+            </div>
 
-                <!-- Alerta de Fusión Automática Mecánico + Eléctrico -->
-                <div id="mec-merge-banner" class="hidden bg-blue-50 border-l-4 border-blue-600 p-3 rounded-r-xl text-xs text-blue-900 flex items-start gap-2.5 mb-4">
-                    <i class="fa-solid fa-code-merge text-blue-600 mt-0.5 text-sm"></i>
-                    <div>
-                        <strong class="block font-extrabold">Fusión Automática Activa (Mecánico + Eléctrico en un Solo Expediente)</strong>
-                        <span id="mec-merge-text"></span>
-                    </div>
-                </div>
+            <!-- ==================== PASO 1: IDENTIFICACIÓN + SEGURIDAD + RECEPCIÓN/SALIDA ==================== -->
+            <div id="wizard-step-1" class="space-y-4">
 
-                <!-- BUSCADOR Y FILTRO MAESTRO (IMAGEN 1) -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
-                    <div class="md:col-span-3">
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Filtrar Subfamilia</label>
-                        <select id="filtro-subfamilia" onchange="filtrarEquipos()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold outline-none">
-                            <option value="">Todas las Subfamilias</option>
-                        </select>
-                    </div>
-
-                    <div class="md:col-span-4">
-                        <label class="block text-[10px] font-bold text-blue-800 uppercase mb-1">
-                            <i class="fa-solid fa-magnifying-glass mr-1"></i>Código / Placa (Autocompletado) *
-                        </label>
-                        <input type="text" id="buscador-equipo" oninput="buscarYAutocompletar()" placeholder="Ej: ZZ1433, CPI1016, FLIZZ..." class="w-full bg-white border-2 border-blue-600 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider outline-none" />
-                        <p id="feedback-busqueda" class="text-[10px] text-slate-500 mt-1">Escribe el código para selección automática.</p>
-                    </div>
-
-                    <div class="md:col-span-5">
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipo / Placa (Maestro flota.xlsx) *</label>
-                        <select id="select-equipo" onchange="seleccionarEquipoDesdeDropdown()" class="w-full bg-white border-2 border-amber-400 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 outline-none">
-                            <option value="">-- Seleccionar Equipo --</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- FICHA TÉCNICA DEL EQUIPO SELECCIONADO (IMAGEN 1) -->
-                <div id="ficha-equipo-box" class="hidden bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 mb-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span class="text-xs font-extrabold text-blue-950 uppercase"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Ficha Maestra del Activo</span>
-                        <div class="flex gap-2">
-                            <span id="ficha-criticidad" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">CRITICIDAD: -</span>
-                            <span id="ficha-medidor-tag" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-900 text-white">MEDIDOR: -</span>
+                <!-- BLOQUE SUPERIOR -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <h2 class="font-extrabold text-base text-slate-900">Ingreso y Ejecución de Orden de Trabajo</h2>
+                            <p class="text-xs text-slate-500">Busca el código o placa (ej. <span class="font-mono font-bold text-blue-700">ZZ1433</span>) para cargar el activo desde <code class="bg-slate-100 px-1 rounded">flota.xlsx</code>.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="mec-form-code-badge" class="bg-slate-900 text-amber-400 font-mono text-xs font-bold px-3 py-1 rounded-lg">Plantilla: UI-F-RES-02</span>
+                            <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full">Expediente Digital Integrado</span>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
-                        <div><span class="text-slate-500 block text-[10px]">CÓDIGO / PLACA</span><strong id="ficha-cod-placa">-</strong></div>
-                        <div class="md:col-span-2"><span class="text-slate-500 block text-[10px]">DESCRIPCIÓN / MARCA / MODELO</span><strong id="ficha-desc">-</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">FLOTA / SUBFAMILIA</span><strong id="ficha-flota">-</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">ÁREA USUARIA SPCC</span><strong id="ficha-area">-</strong></div>
-                        <div><span class="text-slate-500 block text-[10px]">AÑO / COMBUSTIBLE</span><strong id="ficha-anio-comb">-</strong></div>
-                    </div>
-                </div>
 
-                <!-- CABECERA DE ORDEN DE TRABAJO (IMAGEN 1) -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">N° Orden de Trabajo Principal (OT 1) *</label>
-                        <input type="text" id="ot-principal" oninput="checkExistingOTMerge(); syncFormato2Header();" placeholder="Ej: 40018940" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold outline-none focus:border-blue-600" />
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">OT Secundaria / Día 2 (Si aplica)</label>
-                        <input type="text" id="ot-secundaria" oninput="syncFormato2Header()" placeholder="Ej: 40018988 (2da OT en estadía)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono outline-none focus:border-blue-600" />
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tipo de Atención SAP</label>
-                        <select id="tipo-atencion" onchange="onChangeTipoMantenimiento()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
-                            <option value="ZPM2">ZPM2 - Preventivo Programado</option>
-                            <option value="ZPM1">ZPM1 - Correctivo / Falla</option>
-                            <option value="ZPM4">ZPM4 - Diagnóstico / Inspección</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Frente / Lugar Intervención</label>
-                        <select id="frente-trabajo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
-                            <option value="TALLER">Taller Base Pacocha</option>
-                            <option value="CAMPO">Campo / Planta SPCC (Refinería / Fundición / Puerto)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Área Usuaria SPCC</label>
-                        <input type="text" id="input-area-usuaria" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Operador Asignado</label>
-                        <input type="text" id="input-operador" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Técnico Responsable *</label>
-                        <input type="text" id="input-tecnico" placeholder="Nombre del mecánico / electricista" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fecha y Hora Ingreso</label>
-                        <input type="datetime-local" id="input-fecha-ingreso" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
-                    </div>
-                </div>
-
-                <!-- BLOQUE SEGURIDAD + LECTURA EXCLUSIVA HR / KM (IMAGEN 2 - CONSERVADO INTACTO) -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="bg-slate-900 text-white p-4 rounded-xl border border-slate-700">
-                        <div class="flex items-center justify-between mb-2">
-                            <h3 class="text-xs font-bold text-amber-400 uppercase"><i class="fa-solid fa-lock mr-1.5"></i>Candado de Seguridad (IPERC / PETAR / LOTO)</h3>
-                            <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">OBLIGATORIO</span>
+                    <!-- Alerta de Fusión Automática Mecánico + Eléctrico -->
+                    <div id="mec-merge-banner" class="hidden bg-blue-50 border-l-4 border-blue-600 p-3 rounded-r-xl text-xs text-blue-900 flex items-start gap-2.5 mb-4">
+                        <i class="fa-solid fa-code-merge text-blue-600 mt-0.5 text-sm"></i>
+                        <div>
+                            <strong class="block font-extrabold">Fusión Automática Activa (Mecánico + Eléctrico en un Solo Expediente)</strong>
+                            <span id="mec-merge-text"></span>
                         </div>
-                        <label class="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer mb-3">
-                            <input type="checkbox" id="chk-seguridad" class="mt-0.5 rounded text-amber-500" />
-                            <span>Confirmo charla de 5 minutos, bloqueo de energías (LOTO), tacos en ruedas y verificación de EPP antes de intervenir.</span>
-                        </label>
-                        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
-                            <span class="text-[11px] text-slate-400 font-semibold">Nivel de Combustible al Ingreso:</span>
-                            <select id="nivel-combustible" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs font-bold text-white">
-                                <option value="F (Lleno)">4/4 (Lleno)</option>
-                                <option value="3/4">3/4</option>
-                                <option value="1/2" selected>1/2</option>
-                                <option value="1/4">1/4</option>
-                                <option value="E (Reserva)">Reserva</option>
+                    </div>
+
+                    <!-- BUSCADOR Y FILTRO MAESTRO -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4">
+                        <div class="md:col-span-3">
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Filtrar Subfamilia</label>
+                            <select id="filtro-subfamilia" onchange="filtrarEquipos()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold outline-none">
+                                <option value="">Todas las Subfamilias</option>
+                            </select>
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <label class="block text-[10px] font-bold text-blue-800 uppercase mb-1">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i>Código / Placa (Autocompletado) *
+                            </label>
+                            <input type="text" id="buscador-equipo" oninput="buscarYAutocompletar()" placeholder="Ej: ZZ1433, CPI1016, FLIZZ..." class="w-full bg-white border-2 border-blue-600 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider outline-none" />
+                            <p id="feedback-busqueda" class="text-[10px] text-slate-500 mt-1">Escribe el código para selección automática.</p>
+                        </div>
+
+                        <div class="md:col-span-5">
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipo / Placa (Maestro flota.xlsx) *</label>
+                            <select id="select-equipo" onchange="seleccionarEquipoDesdeDropdown()" class="w-full bg-white border-2 border-amber-400 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 outline-none">
+                                <option value="">-- Seleccionar Equipo --</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="bg-slate-900 text-white p-4 rounded-xl border border-slate-700">
-                        <div class="flex items-center justify-between mb-2">
-                            <h3 class="text-xs font-bold text-amber-400 uppercase"><i class="fa-solid fa-gauge mr-1.5"></i>Lectura Actual (Solo KM o HR)</h3>
-                            <span id="badge-tipo-medidor" class="text-[10px] bg-blue-800 text-blue-200 px-2 py-0.5 rounded font-bold">SELECCIONE EQUIPO</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[10px] text-slate-300 uppercase mb-1">Horómetro Actual (HR)</label>
-                                <input type="number" step="0.1" id="input-hr" oninput="syncFormato2Header()" placeholder="0.0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono font-bold text-emerald-400 outline-none" />
-                            </div>
-                            <div>
-                                <label class="block text-[10px] text-slate-300 uppercase mb-1">Kilometraje Actual (KM)</label>
-                                <input type="number" step="1" id="input-km" oninput="syncFormato2Header()" placeholder="0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono font-bold text-sky-400 outline-none" />
+                    <!-- FICHA TÉCNICA DEL EQUIPO SELECCIONADO -->
+                    <div id="ficha-equipo-box" class="hidden bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-extrabold text-blue-950 uppercase"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Ficha Maestra del Activo</span>
+                            <div class="flex gap-2">
+                                <span id="ficha-criticidad" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">CRITICIDAD: -</span>
+                                <span id="ficha-medidor-tag" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-900 text-white">MEDIDOR: -</span>
                             </div>
                         </div>
-                        <p class="text-[10px] text-slate-400 mt-2">El sistema habilita exclusivamente el medidor asignado al equipo en <code class="text-amber-300">flota.xlsx</code>.</p>
+                        <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+                            <div><span class="text-slate-500 block text-[10px]">CÓDIGO / PLACA</span><strong id="ficha-cod-placa">-</strong></div>
+                            <div class="md:col-span-2"><span class="text-slate-500 block text-[10px]">DESCRIPCIÓN / MARCA / MODELO</span><strong id="ficha-desc">-</strong></div>
+                            <div><span class="text-slate-500 block text-[10px]">FLOTA / SUBFAMILIA</span><strong id="ficha-flota">-</strong></div>
+                            <div><span class="text-slate-500 block text-[10px]">ÁREA USUARIA SPCC</span><strong id="ficha-area">-</strong></div>
+                            <div><span class="text-slate-500 block text-[10px]">AÑO / COMBUSTIBLE</span><strong id="ficha-anio-comb">-</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- CABECERA DE ORDEN DE TRABAJO -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">N° Orden de Trabajo Principal (OT 1) *</label>
+                            <input type="text" id="ot-principal" oninput="checkExistingOTMerge(); syncFormato2Header();" placeholder="Ej: 40018940" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold outline-none focus:border-blue-600" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">OT Secundaria / Día 2 (Si aplica)</label>
+                            <input type="text" id="ot-secundaria" oninput="syncFormato2Header()" placeholder="Ej: 40018988 (2da OT en estadía)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono outline-none focus:border-blue-600" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tipo de Atención SAP</label>
+                            <select id="tipo-atencion" onchange="onChangeTipoMantenimiento()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
+                                <option value="ZPM2">ZPM2 - Preventivo Programado</option>
+                                <option value="ZPM1">ZPM1 - Correctivo / Falla</option>
+                                <option value="ZPM4">ZPM4 - Diagnóstico / Inspección</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Frente / Lugar Intervención</label>
+                            <select id="frente-trabajo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
+                                <option value="TALLER">Taller Base Pacocha</option>
+                                <option value="CAMPO">Campo / Planta SPCC (Refinería / Fundición / Puerto)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Área Usuaria SPCC</label>
+                            <input type="text" id="input-area-usuaria" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Operador Asignado</label>
+                            <input type="text" id="input-operador" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Técnico Responsable *</label>
+                            <input type="text" id="input-tecnico" placeholder="Nombre del mecánico / electricista" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fecha y Hora Ingreso</label>
+                            <input type="datetime-local" id="input-fecha-ingreso" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE SEGURIDAD + LECTURA EXCLUSIVA HR / KM -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-900 text-white p-4 rounded-xl border border-slate-700">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xs font-bold text-amber-400 uppercase"><i class="fa-solid fa-lock mr-1.5"></i>Candado de Seguridad (IPERC / PETAR / LOTO)</h3>
+                                <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">OBLIGATORIO</span>
+                            </div>
+                            <label class="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer mb-3">
+                                <input type="checkbox" id="chk-seguridad" class="mt-0.5 w-4 h-4 rounded text-amber-500" />
+                                <span>Confirmo charla de 5 minutos, bloqueo de energías (LOTO), tacos en ruedas y verificación de EPP antes de intervenir.</span>
+                            </label>
+                            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                                <span class="text-[11px] text-slate-400 font-semibold">Nivel de Combustible al Ingreso:</span>
+                                <select id="nivel-combustible" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs font-bold text-white">
+                                    <option value="F (Lleno)">4/4 (Lleno)</option>
+                                    <option value="3/4">3/4</option>
+                                    <option value="1/2" selected>1/2</option>
+                                    <option value="1/4">1/4</option>
+                                    <option value="E (Reserva)">Reserva</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900 text-white p-4 rounded-xl border border-slate-700">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xs font-bold text-amber-400 uppercase"><i class="fa-solid fa-gauge mr-1.5"></i>Lectura Actual (Solo KM o HR)</h3>
+                                <span id="badge-tipo-medidor" class="text-[10px] bg-blue-800 text-blue-200 px-2 py-0.5 rounded font-bold">SELECCIONE EQUIPO</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] text-slate-300 uppercase mb-1">Horómetro Actual (HR)</label>
+                                    <input type="number" step="0.1" id="input-hr" oninput="syncFormato2Header()" placeholder="0.0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono font-bold text-emerald-400 outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-300 uppercase mb-1">Kilometraje Actual (KM)</label>
+                                    <input type="number" step="1" id="input-km" oninput="syncFormato2Header()" placeholder="0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono font-bold text-sky-400 outline-none" />
+                                </div>
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-2">El sistema habilita exclusivamente el medidor asignado al equipo en <code class="text-amber-300">flota.xlsx</code>.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHECKLIST OFICIAL DE RECEPCIÓN Y SALIDA (SIN SCROLL INTERNO PARA MÓVIL) -->
+                <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase text-amber-600">Paso 1 Obligatorio • Puerta de Bahía</span>
+                            <h3 id="step1-dynamic-title" class="text-sm sm:text-base font-extrabold text-slate-900">INGRESO Y SALIDA DE VEHICULO (UI-F-RES-02 • 86 Ítems)</h3>
+                            <p id="step1-dynamic-subtitle" class="text-xs text-slate-500">Para Montacargas cambia automáticamente a INGRESO Y SALIDA DE MONTACARGAS (UI-F-RES-01).</p>
+                        </div>
+                        <span id="step1-status-badge" class="bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold px-2.5 py-1 rounded-full">
+                            <i class="fa-solid fa-lock mr-1"></i> Pendiente de Validación
+                        </span>
+                    </div>
+
+                    <!-- Barra de control checklist -->
+                    <div class="bg-slate-800 text-white px-3 py-2.5 rounded-t-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span id="f1-table-banner" class="font-bold"><i class="fa-solid fa-table-list text-amber-400 mr-1.5"></i> INGRESO Y SALIDA DE VEHICULO</span>
+                        <div id="f1-legend-badges" class="flex flex-wrap gap-1.5 text-[10px]"></div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="markAllF1IngresoGood()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded text-[11px]">
+                                <i class="fa-solid fa-check-double mr-1"></i><span id="btn-mark-all-text">Marcar Todo [✓]</span>
+                            </button>
+                            <button type="button" id="btn-mark-all-salida" onclick="markAllF1SalidaGood()" class="hidden bg-sky-600 hover:bg-sky-500 text-white font-bold px-2.5 py-1.5 rounded text-[11px]">
+                                <i class="fa-solid fa-check-double mr-1"></i>Marcar Salida [B]
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="f1-checklist-container" class="border border-slate-300 rounded-b-xl divide-y divide-slate-200"></div>
+
+                    <div class="space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+                        <div class="flex flex-wrap gap-3 font-mono font-bold">
+                            <span>Pend. Ingreso: <strong id="count-pend" class="text-amber-600">0</strong></span>
+                            <span id="wrap-count-pend-salida" class="hidden">Pend. Salida: <strong id="count-pend-salida" class="text-sky-700">0</strong></span>
+                            <span>[<span id="lbl-stat-1">✓</span>]: <strong id="count-b" class="text-emerald-600">0</strong></span>
+                            <span>[<span id="lbl-stat-2">A</span>]: <strong id="count-m" class="text-rose-600">0</strong></span>
+                            <span>[<span id="lbl-stat-3">X</span>]: <strong id="count-f" class="text-orange-600">0</strong></span>
+                            <span>[<span id="lbl-stat-4">NA</span>]: <strong id="count-na" class="text-slate-600">0</strong></span>
+                        </div>
+                        <input type="text" id="f1-obs-ingreso" placeholder="Observaciones generales indicadas por usuario/operador al ingreso..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                        <div class="flex justify-end pt-1">
+                            <button type="button" onclick="validateStep1AndNext()" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-5 py-3 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                <span>Validar Paso 1 y Siguiente</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- PASO 1: FORMATO OFICIAL DE RECEPCIÓN Y ENTREGA (UI-F-RES-01 MONTACARGAS 39 ÍTEMS vs UI-F-RES-02 GENERAL 86 ÍTEMS) -->
-            <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+            <!-- ==================== PASO 2: ORDEN DE TRABAJO (UI-F-RES-13) + BACKLOG (UI-F-RES-03) ==================== -->
+            <div id="wizard-step-2" class="hidden bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
-                        <span class="text-[10px] font-extrabold uppercase text-amber-600">Paso 1 Obligatorio • Puerta de Bahía</span>
-                        <h3 id="step1-dynamic-title" class="text-sm sm:text-base font-extrabold text-slate-900">Formato UI-F-RES-02 (Orden Recepción y Entrega • 86 Ítems)</h3>
-                        <p id="step1-dynamic-subtitle" class="text-xs text-slate-500">Para Montacargas cambia automáticamente a UI-F-RES-01 (39 Ítems con escala B / M / F / NA).</p>
-                    </div>
-                    <span id="step1-status-badge" class="bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold px-2.5 py-1 rounded-full">
-                        <i class="fa-solid fa-lock mr-1"></i> Pendiente de Validación
-                    </span>
-                </div>
-
-                <!-- Barra de control checklist ingreso -->
-                <div class="bg-slate-800 text-white px-3 py-2 rounded-t-xl flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span id="f1-table-banner" class="font-bold"><i class="fa-solid fa-table-list text-amber-400 mr-1.5"></i> UI-F-RES-02 • 86 Ítems Recepción y Entrega</span>
-                    <div id="f1-legend-badges" class="flex flex-wrap gap-1.5 text-[10px]"></div>
-                    <button type="button" onclick="markAllF1IngresoGood()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded text-[11px]">
-                        <i class="fa-solid fa-check-double mr-1"></i><span id="btn-mark-all-text">Marcar todo [✓] Conforme</span>
-                    </button>
-                </div>
-
-                <div id="f1-checklist-container" class="border border-slate-300 rounded-b-xl max-h-72 overflow-y-auto divide-y divide-slate-200"></div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs">
-                    <div class="flex flex-wrap gap-3 font-mono font-bold">
-                        <span>Pendientes: <strong id="count-pend" class="text-amber-600">0</strong></span>
-                        <span>[<span id="lbl-stat-1">✓</span>]: <strong id="count-b" class="text-emerald-600">0</strong></span>
-                        <span>[<span id="lbl-stat-2">A</span>]: <strong id="count-m" class="text-rose-600">0</strong></span>
-                        <span>[<span id="lbl-stat-3">X</span>]: <strong id="count-f" class="text-orange-600">0</strong></span>
-                        <span>[<span id="lbl-stat-4">NA</span>]: <strong id="count-na" class="text-slate-600">0</strong></span>
-                    </div>
-                    <input type="text" id="f1-obs-ingreso" placeholder="Observaciones generales indicadas por usuario/operador al ingreso..." class="flex-1 min-w-[240px] bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
-                    <button type="button" onclick="validateStep1()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-lg shadow transition">
-                        <i class="fa-solid fa-unlock-keyhole mr-1"></i> Validar Recepción y Desbloquear
-                    </button>
-                </div>
-            </div>
-
-            <!-- PASO 2: EJECUCIÓN ORDEN DE TRABAJO (UI-F-RES-13 + CARTILLA ZPM2 + BACKLOG UI-F-RES-03 CON FOTO) -->
-            <div id="step2-card" class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4 opacity-50 pointer-events-none transition">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                    <div>
-                        <span class="text-[10px] font-extrabold uppercase text-blue-600">Paso 2 • Ejecución Técnica</span>
+                        <span class="text-[10px] font-extrabold uppercase text-blue-600">Paso 2 de 3 • Ejecución Técnica</span>
                         <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Orden de Trabajo (UI-F-RES-13) y Solicitud de Backlog (UI-F-RES-03)</h3>
                     </div>
-                    <span id="step2-lock-label" class="bg-slate-900 text-slate-300 text-xs font-bold px-3 py-1 rounded-lg">
-                        <i class="fa-solid fa-lock text-amber-400 mr-1"></i> Bloqueado hasta validar Paso 1
+                    <span class="bg-emerald-900 text-emerald-200 text-xs font-bold px-3 py-1 rounded-lg">
+                        <i class="fa-solid fa-check mr-1"></i> Paso 1 Validado
                     </span>
                 </div>
 
@@ -493,13 +523,25 @@
                         <ul id="f5-parts-list" class="space-y-1 text-xs"></ul>
                     </div>
                 </div>
+
+                <!-- BOTONES ATRÁS / SIGUIENTE PASO 2 -->
+                <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="irAPasoTaller(1)" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs sm:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Atrás (Paso 1)</span>
+                    </button>
+                    <button type="button" onclick="irAPasoTaller(3)" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow">
+                        <span>Siguiente (Control Calidad)</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- PASO 3: HOJA DE CONTROL DE CALIDAD TÉCNICO (UI-F-RES-11 - 6 SISTEMAS / 66 ÍTEMS) -->
-            <div id="step3-card" class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4 opacity-50 pointer-events-none transition">
+            <!-- ==================== PASO 3: HOJA DE CONTROL DE CALIDAD (UI-F-RES-11 - 6 SISTEMAS / 66 ÍTEMS) ==================== -->
+            <div id="wizard-step-3" class="hidden bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
-                        <span class="text-[10px] font-extrabold uppercase text-emerald-600">Paso 3 • Verificación Técnica Final</span>
+                        <span class="text-[10px] font-extrabold uppercase text-emerald-600">Paso 3 de 3 • Verificación Técnica Final</span>
                         <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Hoja de Control de Calidad (UI-F-RES-11 • 6 Sistemas / 66 Ítems)</h3>
                     </div>
                     <button type="button" onclick="markAllF11TechGood()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg">
@@ -507,14 +549,20 @@
                     </button>
                 </div>
 
-                <div id="mec-f11-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1"></div>
+                <div id="mec-f11-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-200">
-                    <input type="text" id="f11-obs-tecnico" placeholder="Observaciones finales de control de calidad del técnico..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
-                    <button type="button" onclick="submitMechanicWorkOrder()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-paper-plane"></i>
-                        <span>Guardar Expediente y Enviar a Supervisor</span>
-                    </button>
+                <div class="space-y-3 pt-3 border-t border-slate-200">
+                    <input type="text" id="f11-obs-tecnico" placeholder="Observaciones finales de control de calidad del técnico..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="irAPasoTaller(2)" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Atrás (Paso 2)</span>
+                        </button>
+                        <button type="button" onclick="submitMechanicWorkOrder()" class="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Guardar Expediente y Enviar a Supervisor</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -542,7 +590,6 @@
                 </div>
             </div>
 
-            <!-- Bandeja de Aprobación QC y Liberación -->
             <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
                 <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
                     <i class="fa-solid fa-signature text-amber-500"></i>
@@ -551,7 +598,6 @@
                 <div id="sup-queue-container" class="space-y-3"></div>
             </div>
 
-            <!-- Reporte Diario Oficial Resersur (4 Bloques) -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-4 p-4 sm:p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
@@ -568,7 +614,6 @@
                     </div>
                 </div>
 
-                <!-- Bloque 1 -->
                 <div class="space-y-1.5">
                     <h4 class="text-xs font-extrabold text-slate-800 uppercase">1. Equipos Programados / Atendidos en Taller Pacocha (<span id="rep-sec1-count">0</span>)</h4>
                     <div class="overflow-x-auto border border-slate-200 rounded-lg">
@@ -595,7 +640,6 @@
                     </div>
                 </div>
 
-                <!-- Bloques 2, 3 y 4 -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div class="border border-rose-200 rounded-lg overflow-hidden">
                         <div class="bg-rose-900 text-white px-3 py-1.5 text-xs font-bold">2. Equipos Inoperativos (<span id="rep-sec2-count">0</span>)</div>
@@ -618,7 +662,6 @@
         <!-- ===================================================================== -->
         <section id="view-planeamiento" class="role-view hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- Cola de Reservas SAP por Backlog UI-F-RES-03 -->
                 <div class="lg:col-span-5 bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
                     <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                         <i class="fa-solid fa-boxes-packing text-rose-600"></i>
@@ -627,7 +670,6 @@
                     <div id="plan-backlog-list" class="space-y-2.5"></div>
                 </div>
 
-                <!-- Repositorio Digital Indexado -->
                 <div class="lg:col-span-7 bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -653,7 +695,6 @@
                 </div>
             </div>
 
-            <!-- Exportación Lote Lecturas SAP IK11 -->
             <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -687,7 +728,6 @@
         <!-- VISTA 4: ADMINISTRACIÓN (KPIs TOTALES) Y LOGÍSTICA (INVENTARIO)       -->
         <!-- ===================================================================== -->
         <section id="view-adminlog" class="role-view hidden space-y-5">
-            <!-- Bloque Exclusivo Administración -->
             <div id="admin-kpi-wrapper" class="space-y-5">
                 <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
@@ -710,7 +750,6 @@
                     </div>
                 </div>
 
-                <!-- 3 Tarjetas de Pulso Operativo Diario -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="bg-emerald-950 text-white p-4 rounded-xl border border-emerald-700 shadow-sm flex items-center justify-between">
                         <div>
@@ -740,7 +779,6 @@
                     </div>
                 </div>
 
-                <!-- 4 Tarjetas KPI Ejecutivos -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
                         <div class="flex items-center justify-between">
@@ -782,7 +820,7 @@
 
                     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-extrabold text-slate-500 uppercase">Backlog & Repuestos Listos</span>
+                            <span class="text-[11px] font-extrabold text-slate-500 uppercase">Backlog &amp; Repuestos Listos</span>
                             <i class="fa-solid fa-boxes-stacked text-rose-600"></i>
                         </div>
                         <div class="flex items-baseline gap-2">
@@ -793,7 +831,6 @@
                     </div>
                 </div>
 
-                <!-- Resumen de Expedientes PDF -->
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -820,7 +857,6 @@
                     </div>
                 </div>
 
-                <!-- Reporte Diario Integrado en Administración -->
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-4 p-4 sm:p-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
@@ -882,7 +918,7 @@
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-4 p-4 sm:p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
-                        <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control de Stock Multi-Almacén & Hoja de Ruta VMI</span>
+                        <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control de Stock Multi-Almacén &amp; Hoja de Ruta VMI</span>
                         <h3 class="text-base font-extrabold text-slate-900 mt-1">Inventario de Repuestos Disponibles y Puntos de Entrega SPCC</h3>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -953,7 +989,7 @@
         </section>
     </main>
 
-    <!-- MODAL DE CONTRASEÑA PARA PERFILES PROTEGIDOS Y MODO DEMO -->
+    <!-- MODAL DE CONTRASEÑA PARA PERFILES PROTEGIDOS, NUBE Y MODO DEMO -->
     <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center gap-3">
@@ -976,7 +1012,7 @@
         </div>
     </div>
 
-    <!-- MODAL CONFIGURACIÓN NUBE -->
+    <!-- MODAL CONFIGURACIÓN NUBE (SOLO TRAS AUTENTICACIÓN DE ADMINISTRACIÓN) -->
     <div id="cloudModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center gap-3">
@@ -1142,6 +1178,7 @@
         let currentBacklogParts = [];
         let currentBacklogPhoto = '';
         let step1Validated = false;
+        let currentWizardStep = 1;
         let currentFormCode = 'UI-F-RES-02';
         let currentF1Matrix = [];
         let currentF11Items = [];
@@ -1213,6 +1250,29 @@
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
             }, 4200);
+        }
+
+        // =====================================================================
+        // NAVEGACIÓN DE PASOS EN TALLER (ATRÁS / SIGUIENTE PARA MÓVIL)
+        // =====================================================================
+        function irAPasoTaller(paso) {
+            if (paso > 1 && !step1Validated) {
+                showToast('Complete y valide el Paso 1 (Recepción / Salida) antes de avanzar.', 'warning');
+                return;
+            }
+            currentWizardStep = paso;
+            [1, 2, 3].forEach(p => {
+                document.getElementById(`wizard-step-${p}`).classList.toggle('hidden', p !== paso);
+                const btn = document.getElementById(`stepper-btn-${p}`);
+                if (p === paso) {
+                    btn.className = 'bg-slate-900 text-amber-400 py-2 px-2 rounded-lg transition shadow';
+                } else if (p < paso || step1Validated) {
+                    btn.className = 'bg-emerald-50 text-emerald-800 border border-emerald-300 py-2 px-2 rounded-lg transition';
+                } else {
+                    btn.className = 'bg-slate-100 text-slate-500 py-2 px-2 rounded-lg transition';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         // =====================================================================
@@ -1369,10 +1429,10 @@
 
             const is01 = currentFormCode === 'UI-F-RES-01';
             document.getElementById('step1-dynamic-title').textContent = is01
-                ? 'Formato UI-F-RES-01 (Ingreso y Salida de Montacargas • 39 Ítems)'
-                : 'Formato UI-F-RES-02 (Orden Recepción y Entrega • 86 Ítems)';
+                ? 'INGRESO Y SALIDA DE MONTACARGAS (UI-F-RES-01 • 39 Ítems)'
+                : 'INGRESO Y SALIDA DE VEHICULO (UI-F-RES-02 • 86 Ítems)';
             document.getElementById('step1-dynamic-subtitle').textContent = is01
-                ? 'Escala oficial Montacargas: [B] Bueno | [M] Malo | [F] Falta | [NA] No Aplica.'
+                ? 'Complete las columnas independientes de INGRESO y SALIDA [B / M / F / NA].'
                 : 'Escala oficial Flota General: [✓] Conforme | [A] Averiado | [X] No Tiene + Cantidad.';
 
             const inHr = document.getElementById('input-hr');
@@ -1476,14 +1536,22 @@
             }
         }
 
+        // =====================================================================
+        // RENDER CHECKLIST PASO 1 (CON INGRESO Y SALIDA INDEPENDIENTES EN MONTACARGAS)
+        // =====================================================================
         function renderMechanicF1Checklist() {
             const container = document.getElementById('f1-checklist-container');
             const legendBox = document.getElementById('f1-legend-badges');
+            const btnSalida = document.getElementById('btn-mark-all-salida');
+            const wrapPendSal = document.getElementById('wrap-count-pend-salida');
             if (!container) return;
 
             const is01 = currentFormCode === 'UI-F-RES-01';
-            document.getElementById('f1-table-banner').innerHTML = `<i class="fa-solid fa-table-list text-amber-400 mr-1.5"></i> ${is01 ? 'UI-F-RES-01 • 39 Componentes Montacarga' : 'UI-F-RES-02 • 86 Ítems Recepción y Entrega'}`;
-            document.getElementById('btn-mark-all-text').textContent = is01 ? 'Marcar todo [B] Bueno' : 'Marcar todo [✓] Conforme';
+            document.getElementById('f1-table-banner').innerHTML = `<i class="fa-solid fa-table-list text-amber-400 mr-1.5"></i> ${is01 ? 'INGRESO Y SALIDA DE MONTACARGAS (UI-F-RES-01)' : 'INGRESO Y SALIDA DE VEHICULO (UI-F-RES-02)'}`;
+            document.getElementById('btn-mark-all-text').textContent = is01 ? 'Marcar Ingreso [B]' : 'Marcar Todo [✓]';
+            if (btnSalida) btnSalida.classList.toggle('hidden', !is01);
+            if (wrapPendSal) wrapPendSal.classList.toggle('hidden', !is01);
+
             document.getElementById('lbl-stat-1').textContent = is01 ? 'B' : '✓';
             document.getElementById('lbl-stat-2').textContent = is01 ? 'M' : 'A';
             document.getElementById('lbl-stat-3').textContent = is01 ? 'F' : 'X';
@@ -1499,16 +1567,12 @@
             let lastSec = '';
             container.innerHTML = currentF1Matrix.map((item, idx) => {
                 const secHeader = item.section !== lastSec
-                    ? `<div class="bg-slate-200 px-3 py-1 text-[10px] font-extrabold text-slate-800 uppercase sticky top-0">${item.section}</div>`
+                    ? `<div class="bg-slate-200 px-3 py-1.5 text-[11px] font-extrabold text-slate-800 uppercase">${item.section}</div>`
                     : '';
                 lastSec = item.section;
 
-                const qtyInput = !is01
-                    ? `<input type="text" value="${item.qty || '1'}" onchange="updateF1Qty(${idx}, this.value)" class="w-10 text-center bg-slate-100 border border-slate-300 rounded py-0.5 text-[11px] font-mono font-bold" title="Cantidad">`
-                    : '';
-
-                const btns = opts.map(code => {
-                    const active = item.ingreso === code;
+                const renderBtns = (campo, valActual) => opts.map(code => {
+                    const active = valActual === code;
                     let cls = 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200';
                     if (active) {
                         if (code === 'B' || code === '✓') cls = 'bg-emerald-600 text-white border-emerald-700';
@@ -1516,16 +1580,34 @@
                         else if (code === 'F' || code === 'X') cls = 'bg-orange-600 text-white border-orange-700';
                         else cls = 'bg-slate-700 text-white border-slate-800';
                     }
-                    return `<button type="button" onclick="setF1Rating(${idx}, '${code}')" class="px-2 py-0.5 text-[11px] font-mono font-extrabold border rounded transition ${cls}">${code}</button>`;
+                    return `<button type="button" onclick="setF1Rating(${idx}, '${campo}', '${code}')" class="px-2.5 py-1 text-xs font-mono font-extrabold border rounded transition ${cls}">${code}</button>`;
                 }).join('');
 
+                if (is01) {
+                    return `${secHeader}
+                        <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50">
+                            <span class="font-bold text-slate-800 sm:w-56">${item.name}</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center gap-1 bg-amber-50/70 px-2 py-1 rounded border border-amber-200">
+                                    <span class="text-[10px] font-extrabold text-amber-900 uppercase mr-1">INGRESO:</span>
+                                    ${renderBtns('ingreso', item.ingreso)}
+                                </div>
+                                <div class="flex items-center gap-1 bg-sky-50/70 px-2 py-1 rounded border border-sky-200">
+                                    <span class="text-[10px] font-extrabold text-sky-900 uppercase mr-1">SALIDA:</span>
+                                    ${renderBtns('salida', item.salida)}
+                                </div>
+                            </div>
+                            <input type="text" value="${item.obs || ''}" onchange="updateF1Obs(${idx}, this.value)" placeholder="Observación..." class="w-full sm:w-44 bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs">
+                        </div>`;
+                }
+
                 return `${secHeader}
-                    <div class="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50">
-                        <span class="font-medium text-slate-800 flex-1 min-w-[180px]">${item.name}</span>
+                    <div class="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50">
+                        <span class="font-medium text-slate-800 flex-1">${item.name}</span>
                         <div class="flex items-center gap-1.5">
-                            ${qtyInput}
-                            <div class="flex gap-1">${btns}</div>
-                            <input type="text" value="${item.obs || ''}" onchange="updateF1Obs(${idx}, this.value)" placeholder="Obs..." class="w-28 sm:w-36 bg-white border border-slate-200 rounded px-2 py-0.5 text-[11px]">
+                            <input type="text" value="${item.qty || '1'}" onchange="updateF1Qty(${idx}, this.value)" class="w-11 text-center bg-slate-100 border border-slate-300 rounded py-1 text-xs font-mono font-bold" title="Cantidad">
+                            <div class="flex gap-1">${renderBtns('ingreso', item.ingreso)}</div>
+                            <input type="text" value="${item.obs || ''}" onchange="updateF1Obs(${idx}, this.value)" placeholder="Obs..." class="w-28 sm:w-36 bg-white border border-slate-200 rounded px-2 py-1 text-xs">
                         </div>
                     </div>`;
             }).join('');
@@ -1533,10 +1615,10 @@
             updateF1Counters();
         }
 
-        function setF1Rating(idx, val) {
+        function setF1Rating(idx, campo, val) {
             if (!currentF1Matrix[idx]) return;
-            currentF1Matrix[idx].ingreso = val;
-            if (val === 'X' || val === 'F') currentF1Matrix[idx].qty = '0';
+            currentF1Matrix[idx][campo] = val;
+            if (campo === 'ingreso' && (val === 'X' || val === 'F')) currentF1Matrix[idx].qty = '0';
             renderMechanicF1Checklist();
         }
 
@@ -1547,11 +1629,19 @@
             const goodVal = currentFormCode === 'UI-F-RES-01' ? 'B' : '✓';
             currentF1Matrix.forEach(item => { if (!item.ingreso) item.ingreso = goodVal; });
             renderMechanicF1Checklist();
-            showToast(`Ítems pendientes marcados como [${goodVal}].`, 'success');
+            showToast(`Columna INGRESO marcada como [${goodVal}].`, 'success');
+        }
+
+        function markAllF1SalidaGood() {
+            currentF1Matrix.forEach(item => { if (!item.salida) item.salida = 'B'; });
+            renderMechanicF1Checklist();
+            showToast('Columna SALIDA marcada como [B].', 'success');
         }
 
         function updateF1Counters() {
             document.getElementById('count-pend').textContent = currentF1Matrix.filter(i => !i.ingreso).length;
+            const pendSalEl = document.getElementById('count-pend-salida');
+            if (pendSalEl) pendSalEl.textContent = currentF1Matrix.filter(i => !i.salida).length;
             document.getElementById('count-b').textContent = currentF1Matrix.filter(i => i.ingreso === 'B' || i.ingreso === '✓').length;
             document.getElementById('count-m').textContent = currentF1Matrix.filter(i => i.ingreso === 'M' || i.ingreso === 'A').length;
             document.getElementById('count-f').textContent = currentF1Matrix.filter(i => i.ingreso === 'F' || i.ingreso === 'X').length;
@@ -1560,28 +1650,16 @@
 
         function updateStepLockUI() {
             const badge = document.getElementById('step1-status-badge');
-            const s2 = document.getElementById('step2-card');
-            const s3 = document.getElementById('step3-card');
-            const lockLbl = document.getElementById('step2-lock-label');
-
             if (step1Validated) {
                 badge.className = 'bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold px-2.5 py-1 rounded-full';
                 badge.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i> Recepción Validada';
-                s2.classList.remove('opacity-50', 'pointer-events-none');
-                s3.classList.remove('opacity-50', 'pointer-events-none');
-                lockLbl.className = 'bg-emerald-900 text-emerald-200 text-xs font-bold px-3 py-1 rounded-lg';
-                lockLbl.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Paso 2 y 3 Desbloqueados';
             } else {
                 badge.className = 'bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold px-2.5 py-1 rounded-full';
                 badge.innerHTML = '<i class="fa-solid fa-lock mr-1"></i> Pendiente de Validación';
-                s2.classList.add('opacity-50', 'pointer-events-none');
-                s3.classList.add('opacity-50', 'pointer-events-none');
-                lockLbl.className = 'bg-slate-900 text-slate-300 text-xs font-bold px-3 py-1 rounded-lg';
-                lockLbl.innerHTML = '<i class="fa-solid fa-lock text-amber-400 mr-1"></i> Bloqueado hasta validar Paso 1';
             }
         }
 
-        function validateStep1() {
+        function validateStep1AndNext() {
             if (!equipoActual) return showToast('Seleccione primero un equipo del Maestro flota.xlsx.', 'warning');
             const ot = document.getElementById('ot-principal')?.value.trim();
             if (!ot) return showToast('Ingrese el N° de Orden de Trabajo Principal (OT 1).', 'warning');
@@ -1594,13 +1672,14 @@
                 return showToast('Ingrese la lectura actual del Kilometraje (KM).', 'error');
             }
 
-            const pend = currentF1Matrix.filter(i => !i.ingreso).length;
-            if (pend > 0) return showToast(`Faltan ${pend} ítems por evaluar en el checklist ${currentFormCode}.`, 'warning');
+            const pendIngreso = currentF1Matrix.filter(i => !i.ingreso).length;
+            if (pendIngreso > 0) return showToast(`Faltan ${pendIngreso} ítems por evaluar en INGRESO.`, 'warning');
 
             step1Validated = true;
             updateStepLockUI();
             syncFormato2Header();
-            showToast(`Recepción (${currentFormCode}) validada. Formatos UI-F-RES-13 y UI-F-RES-11 desbloqueados.`, 'success');
+            showToast('Paso 1 validado. Avanzando a Orden de Trabajo (UI-F-RES-13).', 'success');
+            irAPasoTaller(2);
         }
 
         function initFormato2Tables() {
@@ -1730,9 +1809,9 @@
                         </div>
                         <div class="space-y-1">
                             ${items.map(it => `
-                                <label class="flex items-center justify-between text-[11px] bg-white px-2 py-1 rounded border border-slate-100 cursor-pointer">
+                                <label class="flex items-center justify-between text-[11px] bg-white px-2 py-1.5 rounded border border-slate-100 cursor-pointer">
                                     <span class="truncate pr-2">${it.name}</span>
-                                    <input type="checkbox" ${it.tecOk ? 'checked' : ''} onchange="toggleF11TechItem(${it.idx}, this.checked)" class="w-3.5 h-3.5 text-emerald-600 rounded">
+                                    <input type="checkbox" ${it.tecOk ? 'checked' : ''} onchange="toggleF11TechItem(${it.idx}, this.checked)" class="w-4 h-4 text-emerald-600 rounded">
                                 </label>`).join('')}
                         </div>
                     </div>`;
@@ -1898,10 +1977,11 @@
             renderMechanicF1Checklist();
             renderMechanicF11Checklist();
             updateStepLockUI();
+            irAPasoTaller(1);
         }
 
         // =====================================================================
-        // VISTA 2: SUPERVISOR DE CAMPO (EXACTO AL ORIGINAL)
+        // VISTA 2: SUPERVISOR DE CAMPO
         // =====================================================================
         function approveSupervisorOrder(orderId, finalStatus) {
             const idx = workOrders.findIndex(o => o.id === orderId);
@@ -1914,7 +1994,9 @@
             workOrders[idx].fechaSalida = getFormattedDate();
             workOrders[idx].horaSalida = getCurrentTime();
             workOrders[idx].f11Checklist.forEach(it => { if (it.tecOk) it.qcOk = true; });
-            workOrders[idx].matrixF1.forEach(it => { if (!it.salida) it.salida = it.ingreso; });
+            if ((workOrders[idx].formCode || 'UI-F-RES-02') !== 'UI-F-RES-01') {
+                workOrders[idx].matrixF1.forEach(it => { if (!it.salida) it.salida = it.ingreso; });
+            }
             saveState();
             showToast(`Unidad ${workOrders[idx].equipoCodigo} firmada y declarada ${finalStatus}.`, finalStatus === 'OPERATIVO' ? 'success' : 'warning');
         }
@@ -2068,7 +2150,7 @@
         }
 
         // =====================================================================
-        // VISTA 3: PLANEAMIENTO (EXACTO AL ORIGINAL)
+        // VISTA 3: PLANEAMIENTO
         // =====================================================================
         function createSapReservation(orderId) {
             const idx = workOrders.findIndex(o => o.id === orderId);
@@ -2177,7 +2259,7 @@
         }
 
         // =====================================================================
-        // MODAL EXPEDIENTE DIGITAL UNIFICADO A4 (EXACTO AL ORIGINAL)
+        // MODAL EXPEDIENTE DIGITAL UNIFICADO A4
         // =====================================================================
         function openDossierModal(orderId) {
             const o = workOrders.find(item => item.id === orderId);
@@ -2195,7 +2277,7 @@
                         ? `<tr class="bg-slate-200 font-bold text-[9px]"><td colspan="4" class="border border-slate-400 px-1.5 py-0.5">${it.section}</td></tr>`
                         : '';
                     lastSec = it.section;
-                    const salidaVal = it.salida || (o.estadoSupervisor === 'APROBADO' ? it.ingreso : '--');
+                    const salidaVal = it.salida || '--';
                     return `${secHdr}
                         <tr>
                             <td class="border border-slate-400 px-1.5 py-0.5">${it.name}</td>
@@ -2310,7 +2392,7 @@
                         </div>
                     </div>
                     <div class="bg-slate-900 text-white px-2.5 py-1 font-bold text-[11px]">
-                        1° ${is01 ? 'FORMATO DE INGRESO Y SALIDA DE MONTACARGAS • CÓDIGO: UI-F-RES-01 (Ver. 00)' : 'ORDEN - RECEPCIÓN Y ENTREGA • CÓDIGO: UI-F-RES-02 (Ver. 01)'}
+                        1° ${is01 ? 'INGRESO Y SALIDA DE MONTACARGAS • CÓDIGO: UI-F-RES-01 (Ver. 00)' : 'INGRESO Y SALIDA DE VEHICULO • CÓDIGO: UI-F-RES-02 (Ver. 01)'}
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-[10px] bg-slate-50 p-2 border border-slate-300">
                         <div><strong>Equipo / Placa:</strong> ${o.equipoCodigo} (${o.equipoPlaca})</div>
@@ -2375,7 +2457,7 @@
         function closeDossierModal() { document.getElementById('dossierModal').classList.add('hidden'); }
 
         // =====================================================================
-        // VISTA 4: ADMINISTRACIÓN Y LOGÍSTICA (EXACTO AL ORIGINAL)
+        // VISTA 4: ADMINISTRACIÓN Y LOGÍSTICA
         // =====================================================================
         function addInventoryItem() {
             const sapCode = document.getElementById('inv-sap-code').value.trim() || 'S/C';
@@ -2555,8 +2637,17 @@
         }
 
         // =====================================================================
-        // CONTROL DE ROLES INDEPENDIENTES CON CONTRASEÑA & NUBE FIREBASE
+        // CONTROL DE ROLES INDEPENDIENTES CON CONTRASEÑA & BLOQUEO DE NUBE
         // =====================================================================
+        function requestCloudConfigAuth() {
+            pendingTargetProfile = 'CLOUD_CONFIG';
+            document.getElementById('auth-modal-title').textContent = 'Configuración de Nube (Bloqueada)';
+            document.getElementById('auth-pin-input').value = '';
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            document.getElementById('authModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('auth-pin-input').focus(), 50);
+        }
+
         function handleProfileSelectionChange() {
             const selectEl = document.getElementById('activeUserProfile');
             const chosen = selectEl.value;
@@ -2586,6 +2677,18 @@
 
             const entered = document.getElementById('auth-pin-input').value.trim();
             const errEl = document.getElementById('auth-error-msg');
+
+            if (pendingTargetProfile === 'CLOUD_CONFIG') {
+                if (entered === PROFILE_PASSWORDS.ADMIN) {
+                    pendingTargetProfile = null;
+                    document.getElementById('authModal').classList.add('hidden');
+                    openCloudConfigModal();
+                } else {
+                    errEl.textContent = 'Contraseña de Administración requerida para modificar la nube.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
 
             if (pendingTargetProfile === 'DEMO_MODE') {
                 if (entered === '101123') {
