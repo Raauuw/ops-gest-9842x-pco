@@ -10,131 +10,158 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
-    .tab-active { background-color: #1e3a8a; color: #ffffff; border-color: #1e3a8a; }
+    body { font-family: 'Inter', sans-serif; background-color: #eef2f6; }
+    .tab-active { background-color: #f59e0b; color: #0f172a; font-weight: 800; }
     .badge-pulse { animation: pulse 2s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .formato-pill-active { background-color: #1e3a8a; color: #ffffff; border-color: #1e3a8a; }
   </style>
 </head>
 <body class="text-slate-800">
 
-  <!-- BARRA SUPERIOR -->
-  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <!-- ==================== CABECERA PRINCIPAL Y CONTROL DE ROLES ==================== -->
+  <header class="bg-slate-950 text-white shadow-xl sticky top-0 z-50 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="bg-amber-500 text-slate-950 p-2 rounded-lg font-extrabold text-lg">
+        <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl font-black text-lg shadow">
           <i class="fa-solid fa-wrench"></i>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-base md:text-lg tracking-tight">RESERSUR TALLER DIGITAL</h1>
-            <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full">SPCC ILO</span>
+            <h1 class="font-extrabold text-sm md:text-base tracking-tight">RESERSUR TALLER DIGITAL</h1>
+            <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold px-2 py-0.5 rounded">MODO PRODUCCIÓN</span>
           </div>
-          <p class="text-xs text-slate-400">Unidad Operativa Ilo • Taller Base Pacocha • Control Flota & SAP PM</p>
+          <p class="text-[11px] text-slate-400">Unidad Operativa SPCC Ilo • Taller Base Pacocha • Maestro <span class="text-amber-400 font-semibold">flota.xlsx</span></p>
         </div>
       </div>
 
+      <!-- INDICADORES DE ESTADO Y SELECTOR DE PERFIL/ROL -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span id="status-flota" class="flex items-center gap-1.5 bg-blue-950 border border-blue-700 text-blue-200 px-2.5 py-1 rounded-full font-semibold">
+        <span id="status-flota" class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-blue-300 px-2.5 py-1 rounded-full font-semibold">
           <i class="fa-solid fa-file-excel text-emerald-400"></i>
           <span id="flota-count-badge">Cargando flota.xlsx...</span>
         </span>
+
         <span id="status-nube" class="flex items-center gap-1.5 bg-emerald-950 border border-emerald-700 text-emerald-300 px-2.5 py-1 rounded-full font-semibold">
           <span class="w-2 h-2 rounded-full bg-emerald-400 badge-pulse"></span>
           <span>Nube Activa</span>
         </span>
-        <button onclick="sincronizarFlotaExcel(true)" title="Recargar flota.xlsx desde GitHub" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-2.5 py-1 rounded-lg font-medium transition">
-          <i class="fa-solid fa-rotate mr-1"></i>Actualizar Maestro
+
+        <!-- SELECTOR DE ROL OPERATIVO -->
+        <div class="flex items-center gap-1.5 bg-slate-900 border border-amber-500/50 rounded-lg px-2.5 py-1">
+          <i class="fa-solid fa-user-shield text-amber-400"></i>
+          <span class="text-[10px] text-slate-400 uppercase font-bold">Perfil:</span>
+          <select id="selector-rol" onchange="cambiarRolActivo()" class="bg-transparent text-amber-300 font-bold text-xs outline-none cursor-pointer">
+            <option value="TODOS" class="bg-slate-900 text-white">Acceso Libre (Supervisor / Admin)</option>
+            <option value="TECNICO" class="bg-slate-900 text-white">Técnico / Mecánico (Bahía)</option>
+            <option value="LOGISTICA" class="bg-slate-900 text-white">Logística / Almacén VMI</option>
+            <option value="PLANNER" class="bg-slate-900 text-white">Planeamiento (SAP PM)</option>
+          </select>
+        </div>
+
+        <button onclick="sincronizarFlotaExcel(true)" title="Forzar relectura de flota.xlsx" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-2.5 py-1 rounded-lg font-semibold transition">
+          <i class="fa-solid fa-rotate"></i>
         </button>
       </div>
     </div>
 
-    <!-- NAVEGACIÓN DE MÓDULOS -->
-    <nav class="bg-slate-800 border-t border-slate-700">
-      <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 py-1.5 text-xs font-semibold">
-        <button onclick="cambiarTab('taller')" id="tab-btn-taller" class="tab-active px-3.5 py-2 rounded-lg border border-transparent whitespace-nowrap transition">
-          <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i>1. Formatos Taller (UI-F-RES-01/02/13)
+    <!-- BARRA DE MÓDULOS POR ÁREA -->
+    <nav class="bg-slate-900 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1.5 py-1.5 text-xs font-semibold">
+        <button onclick="cambiarModulo('taller')" id="nav-taller" class="tab-active px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+          <i class="fa-solid fa-clipboard-check mr-1.5"></i>1. Formatos Taller (Mecánico / Eléctrico)
         </button>
-        <button onclick="cambiarTab('backlog')" id="tab-btn-backlog" class="text-slate-300 hover:bg-slate-700 px-3.5 py-2 rounded-lg border border-transparent whitespace-nowrap transition">
-          <i class="fa-solid fa-camera mr-1.5"></i>2. Backlog & Sustento (UI-F-RES-03)
+        <button onclick="cambiarModulo('logistica')" id="nav-logistica" class="text-slate-300 hover:bg-slate-800 px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+          <i class="fa-solid fa-truck-ramp-box mr-1.5"></i>2. Logística & Almacén VMI (Hoja de Ruta)
         </button>
-        <button onclick="cambiarTab('logistica')" id="tab-btn-logistica" class="text-slate-300 hover:bg-slate-700 px-3.5 py-2 rounded-lg border border-transparent whitespace-nowrap transition">
-          <i class="fa-solid fa-truck-fast mr-1.5"></i>3. Logística VMI & Hoja de Ruta
+        <button onclick="cambiarModulo('planeamiento')" id="nav-planeamiento" class="text-slate-300 hover:bg-slate-800 px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+          <i class="fa-solid fa-server mr-1.5"></i>3. Planeamiento (Archivo Digital y SAP)
         </button>
-        <button onclick="cambiarTab('planeamiento')" id="tab-btn-planeamiento" class="text-slate-300 hover:bg-slate-700 px-3.5 py-2 rounded-lg border border-transparent whitespace-nowrap transition">
-          <i class="fa-solid fa-database mr-1.5"></i>4. Planeamiento SAP (IK11 / Archivo)
+        <button onclick="cambiarModulo('admin')" id="nav-admin" class="text-slate-300 hover:bg-slate-800 px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+          <i class="fa-solid fa-chart-line mr-1.5"></i>4. Administración & KPIs Flota
         </button>
       </div>
     </nav>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
 
-    <!-- ==================== MÓDULO 1: FORMATOS TALLER ==================== -->
-    <section id="sec-taller" class="space-y-5">
+    <!-- BANNER DE PERFIL ACTIVO -->
+    <div id="banner-rol" class="bg-blue-950 text-blue-100 border border-blue-800 rounded-xl px-4 py-2 text-xs flex items-center justify-between">
+      <span><i class="fa-solid fa-id-badge text-amber-400 mr-2"></i><strong id="texto-rol-activo">Perfil Supervisor / Acceso Total:</strong> Visualizando todos los módulos operativos y formatos oficiales.</span>
+      <span class="text-[11px] text-blue-300 font-mono" id="reloj-turno"></span>
+    </div>
+
+    <!-- ==================== MÓDULO 1: FORMATOS OFICIALES DE TALLER ==================== -->
+    <section id="mod-taller" class="space-y-5">
+
+      <!-- TARJETA 1: SELECCIÓN DE EQUIPO DESDE FLOTA.XLSX Y DATOS DE ORDEN -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
           <div>
-            <h2 class="font-bold text-base text-slate-900">Ingreso y Ejecución de Orden de Trabajo</h2>
-            <p class="text-xs text-slate-500">Escribe el código o placa (ej. <span class="font-mono font-bold text-blue-700">ZZ1433</span>) para autocompletar automáticamente los datos maestros.</p>
+            <h2 class="font-extrabold text-base text-slate-900">Ingreso y Ejecución de Orden de Trabajo</h2>
+            <p class="text-xs text-slate-500">Busca el código o placa (ej. <span class="font-mono font-bold text-blue-700">ZZ1433</span>) para cargar el activo desde <code class="bg-slate-100 px-1 rounded">flota.xlsx</code>.</p>
           </div>
-          <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">Plantilla: UI-F-RES-01 / 02 / 13</span>
+          <div class="flex items-center gap-2">
+            <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full">Expediente Digital Integrado</span>
+          </div>
         </div>
 
-        <!-- BUSCADOR Y SELECCIÓN DE EQUIPO -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5">
+        <!-- BUSCADOR Y FILTRO MAESTRO -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
           <div class="md:col-span-3">
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filtrar Subfamilia</label>
-            <select id="filtro-subfamilia" onchange="filtrarEquipos()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-blue-600 outline-none">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Filtrar Subfamilia</label>
+            <select id="filtro-subfamilia" onchange="filtrarEquipos()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold outline-none">
               <option value="">Todas las Subfamilias</option>
             </select>
           </div>
 
           <div class="md:col-span-4">
-            <label class="block text-[11px] font-bold text-blue-800 uppercase mb-1">
-              <i class="fa-solid fa-magnifying-glass mr-1"></i>Buscar Código o Placa (Autocompleta) *
+            <label class="block text-[10px] font-bold text-blue-800 uppercase mb-1">
+              <i class="fa-solid fa-magnifying-glass mr-1"></i>Código / Placa (Autocompletado) *
             </label>
-            <input type="text" id="buscador-equipo" oninput="buscarYAutocompletar()" placeholder="Ej: ZZ1433, CPI1016, FLIZZ..." class="w-full bg-white border-2 border-blue-500 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wide focus:ring-2 focus:ring-blue-600 outline-none" />
-            <p id="feedback-busqueda" class="text-[11px] text-slate-500 mt-1">Escribe un código para selección automática.</p>
+            <input type="text" id="buscador-equipo" oninput="buscarYAutocompletar()" placeholder="Ej: ZZ1433, CPI1016, FLIZZ..." class="w-full bg-white border-2 border-blue-600 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider outline-none" />
+            <p id="feedback-busqueda" class="text-[10px] text-slate-500 mt-1">Escribe el código para selección automática.</p>
           </div>
 
           <div class="md:col-span-5">
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Equipo Seleccionado (Maestro flota.xlsx) *</label>
-            <select id="select-equipo" onchange="seleccionarEquipoDesdeDropdown()" class="w-full bg-white border border-amber-400 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 outline-none">
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipo / Placa (Maestro flota.xlsx) *</label>
+            <select id="select-equipo" onchange="seleccionarEquipoDesdeDropdown()" class="w-full bg-white border-2 border-amber-400 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 outline-none">
               <option value="">-- Seleccionar Equipo --</option>
             </select>
           </div>
         </div>
 
-        <!-- FICHA AUTOCOMPLETADA DEL ACTIVO -->
-        <div id="ficha-equipo-box" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-4 mb-5">
+        <!-- FICHA TÉCNICA DEL EQUIPO SELECCIONADO -->
+        <div id="ficha-equipo-box" class="hidden bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 mb-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-extrabold text-blue-900 uppercase">
-              <i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Activo Validado desde Maestro Excel
-            </span>
-            <span id="ficha-criticidad" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">CRITICIDAD: -</span>
+            <span class="text-xs font-extrabold text-blue-950 uppercase"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Ficha Maestra del Activo</span>
+            <div class="flex gap-2">
+              <span id="ficha-criticidad" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">CRITICIDAD: -</span>
+              <span id="ficha-medidor-tag" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-900 text-white">MEDIDOR: -</span>
+            </div>
           </div>
-          <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+          <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
             <div><span class="text-slate-500 block text-[10px]">CÓDIGO / PLACA</span><strong id="ficha-cod-placa">-</strong></div>
-            <div><span class="text-slate-500 block text-[10px]">DESCRIPCIÓN / MODELO</span><strong id="ficha-desc">-</strong></div>
+            <div class="md:col-span-2"><span class="text-slate-500 block text-[10px]">DESCRIPCIÓN / MARCA / MODELO</span><strong id="ficha-desc">-</strong></div>
             <div><span class="text-slate-500 block text-[10px]">FLOTA / SUBFAMILIA</span><strong id="ficha-flota">-</strong></div>
             <div><span class="text-slate-500 block text-[10px]">ÁREA USUARIA SPCC</span><strong id="ficha-area">-</strong></div>
-            <div><span class="text-slate-500 block text-[10px]">MEDIDOR EXCLUSIVO</span><strong id="ficha-medidor" class="text-blue-800">-</strong></div>
+            <div><span class="text-slate-500 block text-[10px]">AÑO / COMBUSTIBLE</span><strong id="ficha-anio-comb">-</strong></div>
           </div>
         </div>
 
-        <!-- DATOS DE LA ORDEN DE TRABAJO (SOPORTE HASTA 2 OTs) -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
+        <!-- CABECERA DE ORDEN DE TRABAJO (SOPORTE HASTA 2 OTs POR ESTADÍA) -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">N° Orden de Trabajo Principal (OT 1) *</label>
-            <input type="text" id="ot-principal" placeholder="Ej: 40018940" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold focus:ring-2 focus:ring-blue-600 outline-none" />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">N° Orden de Trabajo Principal (OT 1) *</label>
+            <input type="text" id="ot-principal" placeholder="Ej: 40018940" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold outline-none focus:border-blue-600" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">OT Secundaria / Día 2 (Opcional)</label>
-            <input type="text" id="ot-secundaria" placeholder="Ej: 40018988 (si aplica)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-blue-600 outline-none" />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">OT Secundaria / Día 2 (Si aplica)</label>
+            <input type="text" id="ot-secundaria" placeholder="Ej: 40018988 (2da OT en estadía)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono outline-none focus:border-blue-600" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tipo de Atención</label>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tipo de Atención SAP</label>
             <select id="tipo-atencion" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
               <option value="ZPM2 - Preventivo Programado">ZPM2 - Preventivo Programado</option>
               <option value="ZPM1 - Correctivo / Falla">ZPM1 - Correctivo / Falla</option>
@@ -142,7 +169,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Frente / Lugar Intervención</label>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Frente / Lugar Intervención</label>
             <select id="frente-trabajo" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
               <option value="Taller Base Pacocha">Taller Base Pacocha</option>
               <option value="Refinería Ilo">Refinería Ilo</option>
@@ -153,97 +180,231 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Área Usuaria SPCC</label>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Área Usuaria SPCC</label>
             <input type="text" id="input-area-usuaria" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Operador Asignado</label>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Operador Asignado</label>
             <input type="text" id="input-operador" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Técnico Responsable *</label>
-            <input type="text" id="input-tecnico" placeholder="Nombre del mecánico" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Técnico Responsable *</label>
+            <input type="text" id="input-tecnico" placeholder="Nombre del mecánico / electricista" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nivel de Combustible</label>
-            <select id="nivel-combustible" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
-              <option value="4/4 (Lleno)">4/4 (Lleno)</option>
-              <option value="3/4">3/4</option>
-              <option value="1/2" selected>1/2</option>
-              <option value="1/4">1/4</option>
-              <option value="Reserva">Reserva</option>
-            </select>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fecha y Hora Ingreso</label>
+            <input type="datetime-local" id="input-fecha-ingreso" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
           </div>
         </div>
 
-        <!-- CONTROL EXCLUSIVO DE HORÓMETRO O KILOMETRAJE + SEGURIDAD -->
+        <!-- SEGURIDAD Y LECTURA EXCLUSIVA HR / KM -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-          <div class="bg-slate-900 text-white p-4 rounded-xl">
-            <h3 class="text-xs font-bold text-amber-400 uppercase mb-2">
-              <i class="fa-solid fa-shield-halved mr-1.5"></i>Seguridad & Checklist Recepción (UI-F-RES-01/02)
-            </h3>
-            <div class="space-y-2 text-xs">
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="chk-iperc" class="rounded text-amber-500" />
-                <span>IPERC Continuo / PETAR / LOTO bloqueado y verificado</span>
-              </label>
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" id="chk-inspeccion" class="rounded text-amber-500" />
-                <span>Inspección visual de ingreso (neumáticos, fugas, extintor, luces) OK</span>
-              </label>
+          <div class="bg-slate-900 text-white p-4 rounded-xl border border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-amber-400 uppercase"><i class="fa-solid fa-lock mr-1.5"></i>Candado de Seguridad (IPERC / PETAR / LOTO)</h3>
+              <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">OBLIGATORIO</span>
+            </div>
+            <label class="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer mb-3">
+              <input type="checkbox" id="chk-seguridad" class="mt-0.5 rounded text-amber-500" />
+              <span>Confirmo charla de 5 minutos, bloqueo de energías (LOTO), tacos en ruedas y verificación de EPP antes de intervenir.</span>
+            </label>
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+              <span class="text-[11px] text-slate-400 font-semibold">Nivel de Combustible al Ingreso:</span>
+              <select id="nivel-combustible" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs font-bold text-white">
+                <option value="4/4 (Lleno)">4/4 (Lleno)</option>
+                <option value="3/4">3/4</option>
+                <option value="1/2" selected>1/2</option>
+                <option value="1/4">1/4</option>
+                <option value="Reserva">Reserva</option>
+              </select>
             </div>
           </div>
 
-          <div class="bg-slate-900 text-white p-4 rounded-xl">
+          <div class="bg-slate-900 text-white p-4 rounded-xl border border-slate-700">
             <div class="flex items-center justify-between mb-2">
-              <h3 class="text-xs font-bold text-amber-400 uppercase">
-                <i class="fa-solid fa-gauge-high mr-1.5"></i>Lectura Contador (Exclusivo HR o KM)
-              </h3>
+              <h3 class="text-xs font-bold text-amber-400 uppercase"><i class="fa-solid fa-gauge mr-1.5"></i>Lectura Actual (Solo KM o HR)</h3>
               <span id="badge-tipo-medidor" class="text-[10px] bg-blue-800 text-blue-200 px-2 py-0.5 rounded font-bold">SELECCIONE EQUIPO</span>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div id="box-horometro">
+              <div>
                 <label class="block text-[10px] text-slate-300 uppercase mb-1">Horómetro Actual (HR)</label>
                 <input type="number" step="0.1" id="input-hr" placeholder="0.0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono font-bold text-emerald-400 outline-none" />
               </div>
-              <div id="box-kilometraje">
+              <div>
                 <label class="block text-[10px] text-slate-300 uppercase mb-1">Kilometraje Actual (KM)</label>
                 <input type="number" step="1" id="input-km" placeholder="0" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm font-mono font-bold text-sky-400 outline-none" />
               </div>
             </div>
+            <p class="text-[10px] text-slate-400 mt-2">El sistema habilita exclusivamente el medidor asignado al equipo en <code class="text-amber-300">flota.xlsx</code>.</p>
           </div>
         </div>
 
-        <!-- TRABAJOS EJECUTADOS -->
-        <div class="mb-4">
-          <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Descripción Técnica de Trabajos Ejecutados (UI-F-RES-13) *</label>
-          <textarea id="desc-trabajos" rows="3" placeholder="Detalle actividades realizadas en OT principal y (si aplica) OT secundaria..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-blue-600 outline-none"></textarea>
+        <!-- SELECTOR DE FORMATOS OFICIALES RESERSUR -->
+        <div class="border-t border-slate-200 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold text-slate-800 uppercase"><i class="fa-solid fa-folder-open text-blue-700 mr-1.5"></i>Formatos Oficiales a Llenar en Intervención:</span>
+            <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+              <button type="button" onclick="cambiarSubFormato('f01')" id="btn-sub-f01" class="formato-pill-active px-3 py-1.5 rounded-lg border border-slate-300 transition">
+                UI-F-RES-01/02 (Recepción y Entrega)
+              </button>
+              <button type="button" onclick="cambiarSubFormato('f13')" id="btn-sub-f13" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-200 transition">
+                UI-F-RES-13 (Orden de Trabajo)
+              </button>
+              <button type="button" onclick="cambiarSubFormato('f03')" id="btn-sub-f03" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-200 transition">
+                UI-F-RES-03 (Backlog + Foto)
+              </button>
+              <button type="button" onclick="cambiarSubFormato('f11')" id="btn-sub-f11" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-200 transition">
+                UI-F-RES-11 (Conformidad Salida)
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-FORMATO 1: UI-F-RES-01 / 02 CHECKLIST DE RECEPCIÓN Y ENTREGA -->
+          <div id="panel-sub-f01" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold text-blue-900 uppercase">UI-F-RES-01 / UI-F-RES-02 — Inspección Física de Recepción y Entrega</h4>
+              <button type="button" onclick="marcarTodoChecklistOK()" class="text-[11px] bg-emerald-100 text-emerald-800 hover:bg-emerald-200 font-bold px-2.5 py-1 rounded">
+                <i class="fa-solid fa-check-double mr-1"></i>Marcar Todo Operativo (OK)
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs" id="grid-checklist-recepcion">
+              <!-- Se genera dinámicamente por JS con los sistemas del equipo -->
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Observaciones / Daños Preexistentes de Recepción</label>
+              <input type="text" id="obs-recepcion" placeholder="Ej: Rayón en guardafango izquierdo, extintor vigente, sin fugas visibles..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <!-- SUB-FORMATO 2: UI-F-RES-13 ORDEN DE TRABAJO (EJECUCIÓN Y HORAS-HOMBRE) -->
+          <div id="panel-sub-f13" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <h4 class="text-xs font-extrabold text-blue-900 uppercase">UI-F-RES-13 — Ejecución Técnica de Orden de Trabajo (SAP PM)</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Sistema / Parte Objeto</label>
+                <select id="f13-sistema" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                  <option value="Motor Diésel / Combustible">Motor Diésel / Combustible</option>
+                  <option value="Sistema Hidráulico / Mangueras">Sistema Hidráulico / Mangueras</option>
+                  <option value="Transmisión / Tren de Potencia">Transmisión / Tren de Potencia</option>
+                  <option value="Sistema Eléctrico / Arranque / Luces">Sistema Eléctrico / Arranque / Luces</option>
+                  <option value="Frenos / Dirección / Suspensión">Frenos / Dirección / Suspensión</option>
+                  <option value="Mantenimiento Preventivo General (Filtros/Aceites)">Mantenimiento Preventivo General (Filtros/Aceites)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Horas-Hombre Invertidas (IW41)</label>
+                <input type="number" step="0.5" id="f13-hh" value="2.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Repuestos / Filtros Utilizados (Stock Semanal)</label>
+                <input type="text" id="f13-repuestos-usados" placeholder="Ej: Filtro aceite 1R-1808, 18L Aceite 15W40..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Descripción Detallada de Trabajos Realizados (OT 1 y OT 2 si aplica) *</label>
+              <textarea id="desc-trabajos" rows="3" placeholder="Detalle las actividades ejecutadas, mediciones, pruebas operativas y estado final..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs"></textarea>
+            </div>
+          </div>
+
+          <!-- SUB-FORMATO 3: UI-F-RES-03 BACKLOG CON SUSTENTO Y FOTO OBLIGATORIA -->
+          <div id="panel-sub-f03" class="hidden bg-amber-50/70 border border-amber-300 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold text-amber-950 uppercase">UI-F-RES-03 — Solicitud de Repuesto Backlog (Retiro Almacén Consignado VMI)</h4>
+              <span class="bg-red-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded">FOTO + SUSTENTO OBLIGATORIO SPCC</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Repuesto Requerido / N° Parte / Cód. SAP</label>
+                <input type="text" id="bk-repuesto" placeholder="Ej: Bomba de agua 352-0211" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cantidad y Condición del Equipo</label>
+                <div class="flex gap-2">
+                  <input type="number" id="bk-cantidad" value="1" min="1" class="w-16 bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
+                  <select id="bk-criticidad" class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-semibold">
+                    <option value="Operativo con restricción">Operativo con restricción</option>
+                    <option value="Equipo Inoperativo (Urgente)">Equipo Inoperativo (Urgente)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-blue-900 uppercase mb-1"><i class="fa-solid fa-camera mr-1"></i>Prueba Fotográfica Obligatoria *</label>
+                <input type="file" id="bk-foto" accept="image/*" capture="environment" onchange="previsualizarFotoBacklog(event)" class="w-full bg-white border border-slate-300 rounded-lg p-1 text-[11px]" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+              <div class="md:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fundamento Técnico del Backlog *</label>
+                <textarea id="bk-fundamento" rows="2" placeholder="Explique técnicamente la falla encontrada y por qué no estaba cubierta en la programación semanal..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"></textarea>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div id="bk-preview-box" class="hidden flex items-center gap-2">
+                  <img id="bk-preview-img" class="h-14 w-14 object-cover rounded border border-slate-400" />
+                  <span class="text-[10px] text-emerald-800 font-bold">Foto cargada</span>
+                </div>
+                <button type="button" onclick="registrarBacklog()" class="ml-auto bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow">
+                  <i class="fa-solid fa-plus mr-1"></i>Añadir Backlog
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-FORMATO 4: UI-F-RES-11 CONFORMIDAD DE SALIDA Y ENTREGA -->
+          <div id="panel-sub-f11" class="hidden bg-emerald-50/70 border border-emerald-300 rounded-xl p-4 space-y-3">
+            <h4 class="text-xs font-extrabold text-emerald-950 uppercase">UI-F-RES-11 — Conformidad de Entrega y Liberación Operativa</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Estado de Liberación del Equipo</label>
+                <select id="f11-estado" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-emerald-800">
+                  <option value="OPERATIVO AL 100%">OPERATIVO AL 100%</option>
+                  <option value="OPERATIVO CON BACKLOG PENDIENTE">OPERATIVO CON BACKLOG PENDIENTE</option>
+                  <option value="INOPERATIVO / ESPERA REPUESTO">INOPERATIVO / ESPERA REPUESTO</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Supervisor Resersur que Libera</label>
+                <input type="text" id="f11-supervisor" placeholder="Nombre del Supervisor de Taller" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Recibido Conformidad (Operador / SPCC)</label>
+                <input type="text" id="f11-receptor" placeholder="Nombre quien recibe unidad" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="flex flex-wrap justify-end gap-3">
-          <button onclick="limpiarFormularioTaller()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100">Limpiar</button>
-          <button onclick="guardarOrdenTrabajo()" class="px-5 py-2.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold shadow">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Guardar Intervención y Sincronizar
+        <!-- BOTONERA DE GUARDADO Y EXPORTACIÓN PDF -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-200">
+          <button type="button" onclick="limpiarFormularioTaller()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100">
+            Limpiar Formulario
           </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="guardarExpedienteCompleto()" class="px-5 py-2.5 rounded-lg bg-blue-900 hover:bg-blue-950 text-white text-xs font-extrabold shadow-md">
+              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Guardar Expediente Completo (UI-F-RES-01/02/13/11)
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- HISTORIAL DE INTERVENCIONES REGISTRADAS -->
+      <!-- TABLA DE EXPEDIENTES REGISTRADOS -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <h3 class="font-bold text-sm text-slate-900 mb-3">Intervenciones Registradas en Turno</h3>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-sm text-slate-900">Expedientes Digitales Registrados en Turno</h3>
+          <span class="text-[11px] text-slate-500">Incluye generación de PDF unificado para auditoría SPCC</span>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-100 text-slate-600 uppercase text-[10px]">
-                <th class="p-2.5 rounded-tl-lg">Fecha/Hora</th>
+                <th class="p-2.5">Fecha/Hora</th>
                 <th class="p-2.5">Equipo / Placa</th>
                 <th class="p-2.5">OT(s) SAP</th>
                 <th class="p-2.5">Lectura (HR/KM)</th>
-                <th class="p-2.5">Área Usuaria</th>
+                <th class="p-2.5">Estado Salida</th>
                 <th class="p-2.5">Técnico</th>
-                <th class="p-2.5 rounded-tr-lg text-right">Acciones</th>
+                <th class="p-2.5 text-right">Expediente PDF / Acción</th>
               </tr>
             </thead>
             <tbody id="tabla-intervenciones" class="divide-y divide-slate-100"></tbody>
@@ -252,71 +413,13 @@
       </div>
     </section>
 
-    <!-- ==================== MÓDULO 2: BACKLOG & SUSTENTO FOTOGRÁFICO ==================== -->
-    <section id="sec-backlog" class="hidden space-y-5">
+    <!-- ==================== MÓDULO 2: LOGÍSTICA & ALMACÉN VMI ==================== -->
+    <section id="mod-logistica" class="hidden space-y-5">
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
           <div>
-            <h2 class="font-bold text-base text-slate-900">Solicitud de Repuestos Backlog (UI-F-RES-03)</h2>
-            <p class="text-xs text-slate-500">Para retiro del almacén consignado VMI (Patio Puerto), SPCC exige <strong>fundamento técnico + prueba fotográfica</strong>.</p>
-          </div>
-          <span class="bg-red-100 text-red-800 text-xs font-bold px-3 py-1 rounded-full">Sustento Obligatorio SPCC</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Código Equipo *</label>
-            <input type="text" id="bk-equipo" placeholder="Ej: ZZ1433" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold uppercase" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Repuesto / N° Parte / Código SAP *</label>
-            <input type="text" id="bk-repuesto" placeholder="Ej: Filtro Hidráulico 1R-0774" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Cantidad & Criticidad</label>
-            <div class="flex gap-2">
-              <input type="number" id="bk-cantidad" value="1" min="1" class="w-20 border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold" />
-              <select id="bk-criticidad" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
-                <option value="Operativo con restricción">Operativo con restricción</option>
-                <option value="Equipo Inoperativo (Urgente)">Equipo Inoperativo (Urgente)</option>
-                <option value="Preventivo Próximo">Preventivo Próximo</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Fundamento Técnico del Backlog *</label>
-            <textarea id="bk-fundamento" rows="3" placeholder="Explique técnicamente por qué se requiere el componente fuera de la pauta semanal..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs"></textarea>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-blue-800 uppercase mb-1">
-              <i class="fa-solid fa-camera mr-1"></i>Prueba Fotográfica Obligatoria (Cámara / Archivo) *
-            </label>
-            <input type="file" id="bk-foto" accept="image/*" capture="environment" onchange="previsualizarFotoBacklog(event)" class="w-full text-xs border border-slate-300 rounded-lg p-2 bg-slate-50" />
-            <div id="bk-preview-box" class="mt-2 hidden flex items-center gap-3">
-              <img id="bk-preview-img" class="h-16 w-16 object-cover rounded-lg border border-slate-300" />
-              <span class="text-[11px] text-emerald-700 font-semibold"><i class="fa-solid fa-check-circle mr-1"></i>Evidencia adjunta lista para SPCC</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex justify-end">
-          <button onclick="registrarBacklog()" class="px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">
-            <i class="fa-solid fa-paper-plane mr-1.5"></i>Enviar Backlog a Planeamiento
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== MÓDULO 3: LOGÍSTICA VMI & HOJA DE RUTA ==================== -->
-    <section id="sec-logistica" class="hidden space-y-5">
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
-          <div>
-            <h2 class="font-bold text-base text-slate-900">Hoja de Ruta de Recojo — Puntos de Entrega SPCC</h2>
-            <p class="text-xs text-slate-500">Control trazable por punto físico (<strong>Patio Puerto</strong>, <strong>Refinería</strong>, <strong>Fundición</strong>) para eliminar viajes a ciegas de movilidad Resersur.</p>
+            <h2 class="font-extrabold text-base text-slate-900">Hoja de Ruta de Recojo — Puntos de Entrega SPCC (Modelo VMI)</h2>
+            <p class="text-xs text-slate-500">Elimina viajes a ciegas: consolida repuestos aprobados del tercero por punto físico (**Patio Puerto**, **Refinería**, **Fundición**) y notifica al Planner al llegar a Pacocha.</p>
           </div>
           <select id="filtro-punto-entrega" onchange="renderizarLogistica()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold bg-slate-50">
             <option value="">Todos los Puntos de Entrega</option>
@@ -333,7 +436,7 @@
               <tr class="bg-slate-100 text-slate-600 uppercase text-[10px]">
                 <th class="p-2.5">Equipo</th>
                 <th class="p-2.5">Repuesto Solicitado</th>
-                <th class="p-2.5">Sustento / Foto</th>
+                <th class="p-2.5">Evidencia / Sustento</th>
                 <th class="p-2.5">N° Reserva / Vale SAP</th>
                 <th class="p-2.5">Punto de Entrega SPCC</th>
                 <th class="p-2.5">Estado Logístico</th>
@@ -345,33 +448,59 @@
       </div>
     </section>
 
-    <!-- ==================== MÓDULO 4: PLANEAMIENTO SAP ==================== -->
-    <section id="sec-planeamiento" class="hidden space-y-5">
+    <!-- ==================== MÓDULO 3: PLANEAMIENTO SAP PM ==================== -->
+    <section id="mod-planeamiento" class="hidden space-y-5">
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
           <div>
-            <h2 class="font-bold text-base text-slate-900">Lote Tabulado para Carga SAP (`IK11` / `IK18`)</h2>
-            <p class="text-xs text-slate-500">Lecturas depuradas listas para copiar y pegar en SAP PM (excluye equipos sin medidor).</p>
+            <h2 class="font-extrabold text-base text-slate-900">Carga Masiva de Lecturas SAP (`IK11` / `IK18`)</h2>
+            <p class="text-xs text-slate-500">Registros auditados con horómetro o kilometraje exclusivo listos para copiar y pegar en SAP.</p>
           </div>
-          <button onclick="copiarLoteIK11()" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
+          <button onclick="copiarLoteIK11()" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow">
             <i class="fa-solid fa-copy mr-1.5"></i>Copiar Tabla IK11
           </button>
         </div>
-
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs font-mono" id="tabla-ik11">
+          <table class="w-full text-left border-collapse text-xs font-mono">
             <thead>
-              <tr class="bg-slate-800 text-white text-[10px]">
+              <tr class="bg-slate-900 text-white text-[10px]">
                 <th class="p-2.5">EQUIPO</th>
                 <th class="p-2.5">PLACA</th>
-                <th class="p-2.5">TIPO CONTADOR</th>
+                <th class="p-2.5">PTO. MEDIDA</th>
                 <th class="p-2.5">LECTURA</th>
                 <th class="p-2.5">FECHA</th>
-                <th class="p-2.5">OT SAP</th>
+                <th class="p-2.5">OT PRINCIPAL</th>
+                <th class="p-2.5">OT SECUNDARIA</th>
               </tr>
             </thead>
             <tbody id="tbody-ik11" class="divide-y divide-slate-200"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÓDULO 4: ADMINISTRACIÓN & KPIs FLOTA ==================== -->
+    <section id="mod-admin" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Flota Activa (flota.xlsx)</span>
+          <div class="text-2xl font-black text-slate-900 mt-1" id="kpi-total-flota">0</div>
+          <span class="text-[11px] text-emerald-700 font-semibold">Sincronizada desde GitHub</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Expedientes Cerrados</span>
+          <div class="text-2xl font-black text-blue-900 mt-1" id="kpi-total-ots">0</div>
+          <span class="text-[11px] text-slate-500">Formatos 01/02/13/11 digitales</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Backlogs con Sustento</span>
+          <div class="text-2xl font-black text-amber-600 mt-1" id="kpi-total-backlogs">0</div>
+          <span class="text-[11px] text-slate-500">Con evidencia fotográfica SPCC</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Equipos Criticidad Alta</span>
+          <div class="text-2xl font-black text-red-600 mt-1" id="kpi-alta-criticidad">0</div>
+          <span class="text-[11px] text-slate-500">Prioridad en taller Pacocha</span>
         </div>
       </div>
     </section>
@@ -389,7 +518,18 @@
     let backlogs = [];
     let fotoBacklogBase64 = "";
 
-    // Normaliza cadenas quitando guiones, espacios y pasando a mayúsculas (ej. "zz-1433" -> "ZZ1433")
+    const ITEMS_CHECKLIST = [
+      "Niveles de Aceite (Motor/Hidráulico)",
+      "Sistema de Refrigeración / Radiador",
+      "Sistema de Frenos y Dirección",
+      "Neumáticos / Presión / Espárragos",
+      "Luces, Circulina y Alarma Retroceso",
+      "Extintor, Botiquín, Conos y Tacos",
+      "Cabina, Cinturón, Espejos y Plumillas",
+      "Fugas de Fluidos / Mangueras",
+      "Batería, Bornes y Sistema Arranque"
+    ];
+
     function normalizarCodigo(str) {
       return (str || "").toString().toUpperCase().replace(/[^A-Z0-9]/g, "");
     }
@@ -397,11 +537,11 @@
     // ==================== 1. LECTURA AUTOMÁTICA DE ./flota.xlsx ====================
     async function sincronizarFlotaExcel(forzar = false) {
       const badge = document.getElementById("flota-count-badge");
-      badge.textContent = "Sincronizando flota.xlsx...";
+      badge.textContent = "Leyendo flota.xlsx...";
       try {
         const url = `./flota.xlsx?v=${forzar ? Date.now() : new Date().toISOString().slice(0,13)}`;
         const resp = await fetch(url);
-        if (!resp.ok) throw new Error("No se encontró flota.xlsx en la raíz del repositorio");
+        if (!resp.ok) throw new Error("No se encontró flota.xlsx");
         const buffer = await resp.arrayBuffer();
         const workbook = XLSX.read(buffer, { type: "array" });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -412,7 +552,6 @@
           const r = rows[i];
           const col0 = (r[0] || "").toString().trim();
           const col1 = (r[1] || "").toString().trim();
-          // Ignora filas vacías, títulos agrupadores ("AUXILIAR | COMPRESORAS...") y cabeceras repetidas ("CODIGO")
           if (!col0 || !col1 || col0.toUpperCase() === "CODIGO" || col0.includes("|")) continue;
 
           const ptoMedidaRaw = (r[6] || "").toString().trim().toUpperCase();
@@ -444,14 +583,8 @@
           flotaMaestra = equiposParseados;
           localStorage.setItem("resersur_flota_cache", JSON.stringify(flotaMaestra));
           badge.textContent = `Flota Activa: ${flotaMaestra.length} equipos (flota.xlsx)`;
-          // Sincroniza silenciosamente en Firebase para respaldo
-          fetch(`${FIREBASE_URL}/flota_maestra_meta.json`, {
-            method: "PUT",
-            body: JSON.stringify({ total: flotaMaestra.length, actualizado: new Date().toISOString() })
-          }).catch(() => {});
         }
       } catch (err) {
-        console.warn("Usando caché local de flota:", err);
         const cache = localStorage.getItem("resersur_flota_cache");
         if (cache) {
           flotaMaestra = JSON.parse(cache);
@@ -462,6 +595,7 @@
       }
       poblarSubfamilias();
       filtrarEquipos();
+      actualizarKPIs();
     }
 
     function poblarSubfamilias() {
@@ -486,26 +620,24 @@
       return filtrados;
     }
 
-    // ==================== 2. AUTOCOMPLETADO INMEDIATO AL ESCRIBIR CÓDIGO ====================
+    // ==================== 2. AUTOCOMPLETADO INMEDIATO ====================
     function buscarYAutocompletar() {
-      const raw = document.getElementById("buscador-equipo").value;
-      const qNorm = normalizarCodigo(raw);
+      const qNorm = normalizarCodigo(document.getElementById("buscador-equipo").value);
       const filtrados = filtrarEquipos();
       const feedback = document.getElementById("feedback-busqueda");
 
       if (!qNorm) {
-        feedback.textContent = "Escribe un código para selección automática.";
-        feedback.className = "text-[11px] text-slate-500 mt-1";
+        feedback.textContent = "Escribe el código para selección automática.";
+        feedback.className = "text-[10px] text-slate-500 mt-1";
         return;
       }
 
-      // Busca coincidencia exacta por código o placa
       const exacto = flotaMaestra.find(e => e.normCodigo === qNorm || e.normPlaca === qNorm);
       if (exacto) {
         document.getElementById("select-equipo").value = exacto.codigo;
         aplicarEquipoSeleccionado(exacto);
         feedback.innerHTML = `<i class="fa-solid fa-bolt text-emerald-600"></i> Coincidencia exacta: <strong>${exacto.codigo}</strong> cargado automáticamente.`;
-        feedback.className = "text-[11px] text-emerald-700 font-semibold mt-1";
+        feedback.className = "text-[10px] text-emerald-700 font-bold mt-1";
         return;
       }
 
@@ -513,10 +645,10 @@
         document.getElementById("select-equipo").value = filtrados[0].codigo;
         aplicarEquipoSeleccionado(filtrados[0]);
         feedback.innerHTML = `<i class="fa-solid fa-check text-emerald-600"></i> Único resultado: <strong>${filtrados[0].codigo}</strong> seleccionado.`;
-        feedback.className = "text-[11px] text-emerald-700 font-semibold mt-1";
+        feedback.className = "text-[10px] text-emerald-700 font-bold mt-1";
       } else {
         feedback.textContent = `${filtrados.length} coincidencia(s) encontrada(s)...`;
-        feedback.className = "text-[11px] text-blue-700 mt-1";
+        feedback.className = "text-[10px] text-blue-700 mt-1";
       }
     }
 
@@ -533,15 +665,13 @@
       document.getElementById("ficha-desc").textContent = `${eq.descripcion} (${eq.marca} ${eq.modelo})`;
       document.getElementById("ficha-flota").textContent = `${eq.flota} • ${eq.subfamilia}`;
       document.getElementById("ficha-area").textContent = eq.areaUsuaria || eq.area || "-";
-      document.getElementById("ficha-medidor").textContent = eq.medidor;
+      document.getElementById("ficha-anio-comb").textContent = `${eq.anio || "-"} / ${eq.combustible || "-"}`;
       document.getElementById("ficha-criticidad").textContent = `CRITICIDAD: ${eq.criticidad}`;
+      document.getElementById("ficha-medidor-tag").textContent = `MEDIDOR: ${eq.medidor}`;
 
-      // Rellena campos del formulario
       document.getElementById("input-area-usuaria").value = eq.areaUsuaria || eq.area || "";
       document.getElementById("input-operador").value = eq.operador || "";
-      document.getElementById("bk-equipo").value = eq.codigo;
 
-      // Bloquea/habilita exclusivamente Horómetro o Kilometraje
       const inHr = document.getElementById("input-hr");
       const inKm = document.getElementById("input-km");
       const badgeMed = document.getElementById("badge-tipo-medidor");
@@ -549,46 +679,83 @@
       inKm.value = "";
 
       if (eq.medidor === "HR") {
-        inHr.disabled = false;
-        inHr.classList.remove("opacity-40");
-        inKm.disabled = true;
-        inKm.classList.add("opacity-40");
+        inHr.disabled = false; inHr.classList.remove("opacity-40");
+        inKm.disabled = true; inKm.classList.add("opacity-40");
         badgeMed.textContent = "SOLO HORÓMETRO (HR)";
       } else if (eq.medidor === "KM") {
-        inKm.disabled = false;
-        inKm.classList.remove("opacity-40");
-        inHr.disabled = true;
-        inHr.classList.add("opacity-40");
+        inKm.disabled = false; inKm.classList.remove("opacity-40");
+        inHr.disabled = true; inHr.classList.add("opacity-40");
         badgeMed.textContent = "SOLO KILOMETRAJE (KM)";
       } else {
-        inHr.disabled = true;
-        inKm.disabled = true;
-        inHr.classList.add("opacity-40");
-        inKm.classList.add("opacity-40");
+        inHr.disabled = true; inKm.disabled = true;
+        inHr.classList.add("opacity-40"); inKm.classList.add("opacity-40");
         badgeMed.textContent = "SIN MEDIDOR (AUXILIAR)";
       }
     }
 
-    // ==================== 3. GUARDAR ORDEN DE TRABAJO & SINCRONIZAR FIREBASE ====================
-    async function guardarOrdenTrabajo() {
+    // ==================== 3. CHECKLIST Y SUB-FORMATOS OFICIALES ====================
+    function construirChecklistRecepcion() {
+      const grid = document.getElementById("grid-checklist-recepcion");
+      grid.innerHTML = ITEMS_CHECKLIST.map((item, idx) => `
+        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
+          <span class="font-medium text-slate-700 text-[11px]">${idx + 1}. ${item}</span>
+          <select id="chk-item-${idx}" class="border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-bold">
+            <option value="OK">OK</option>
+            <option value="OBS">OBS</option>
+            <option value="N/A">N/A</option>
+          </select>
+        </div>
+      `).join("");
+    }
+
+    function marcarTodoChecklistOK() {
+      ITEMS_CHECKLIST.forEach((_, idx) => {
+        document.getElementById(`chk-item-${idx}`).value = "OK";
+      });
+    }
+
+    function cambiarSubFormato(id) {
+      ["f01", "f13", "f03", "f11"].forEach(f => {
+        document.getElementById(`panel-sub-${f}`).classList.toggle("hidden", f !== id);
+        const btn = document.getElementById(`btn-sub-${f}`);
+        if (f === id) {
+          btn.classList.add("formato-pill-active");
+          btn.classList.remove("bg-slate-100", "text-slate-700");
+        } else {
+          btn.classList.remove("formato-pill-active");
+          btn.classList.add("bg-slate-100", "text-slate-700");
+        }
+      });
+    }
+
+    // ==================== 4. GUARDAR EXPEDIENTE COMPLETO Y PDF ====================
+    async function guardarExpedienteCompleto() {
       if (!equipoActual) return alert("Seleccione o busque un equipo válido primero.");
+      if (!document.getElementById("chk-seguridad").checked) return alert("Debe confirmar el Candado de Seguridad (IPERC / LOTO) antes de guardar.");
       const ot1 = document.getElementById("ot-principal").value.trim();
       const tecnico = document.getElementById("input-tecnico").value.trim();
       const desc = document.getElementById("desc-trabajos").value.trim();
-      if (!ot1 || !tecnico || !desc) return alert("Complete OT Principal, Técnico Responsable y Descripción de Trabajos.");
+      if (!ot1 || !tecnico || !desc) return alert("Complete N° OT Principal, Técnico Responsable y Descripción de Trabajos (en pestaña UI-F-RES-13).");
 
       const hr = document.getElementById("input-hr").value;
       const km = document.getElementById("input-km").value;
       if (equipoActual.medidor === "HR" && !hr) return alert("Ingrese el Horómetro actual (HR).");
       if (equipoActual.medidor === "KM" && !km) return alert("Ingrese el Kilometraje actual (KM).");
 
-      const registro = {
+      const checklistData = ITEMS_CHECKLIST.map((item, idx) => ({
+        item,
+        estado: document.getElementById(`chk-item-${idx}`).value
+      }));
+
+      const expediente = {
         id: Date.now(),
         fecha: new Date().toLocaleString("es-PE"),
         fechaCorta: new Date().toISOString().slice(0, 10),
         codigo: equipoActual.codigo,
         placa: equipoActual.placa,
         descripcion: equipoActual.descripcion,
+        flota: equipoActual.flota,
+        subfamilia: equipoActual.subfamilia,
         ot1,
         ot2: document.getElementById("ot-secundaria").value.trim(),
         tipoAtencion: document.getElementById("tipo-atencion").value,
@@ -596,31 +763,80 @@
         areaUsuaria: document.getElementById("input-area-usuaria").value,
         operador: document.getElementById("input-operador").value,
         tecnico,
+        combustible: document.getElementById("nivel-combustible").value,
         medidor: equipoActual.medidor,
         lectura: equipoActual.medidor === "HR" ? hr : (equipoActual.medidor === "KM" ? km : "N/A"),
-        combustible: document.getElementById("nivel-combustible").value,
-        desc
+        checklist: checklistData,
+        obsRecepcion: document.getElementById("obs-recepcion").value.trim(),
+        sistemaF13: document.getElementById("f13-sistema").value,
+        hhF13: document.getElementById("f13-hh").value,
+        repuestosUsados: document.getElementById("f13-repuestos-usados").value.trim(),
+        desc,
+        estadoSalida: document.getElementById("f11-estado").value,
+        supervisor: document.getElementById("f11-supervisor").value.trim(),
+        receptor: document.getElementById("f11-receptor").value.trim()
       };
 
-      intervenciones.unshift(registro);
+      intervenciones.unshift(expediente);
       renderizarIntervenciones();
       renderizarIK11();
+      actualizarKPIs();
 
-      try {
-        await fetch(`${FIREBASE_URL}/intervenciones/${registro.id}.json`, {
-          method: "PUT",
-          body: JSON.stringify(registro)
-        });
-      } catch (e) { console.error(e); }
+      fetch(`${FIREBASE_URL}/intervenciones/${expediente.id}.json`, {
+        method: "PUT",
+        body: JSON.stringify(expediente)
+      }).catch(() => {});
 
       limpiarFormularioTaller();
-      alert(`Orden ${ot1} registrada y sincronizada correctamente.`);
+      alert(`Expediente completo (UI-F-RES-01/02/13/11) guardado para OT ${ot1}.`);
+    }
+
+    function generarPDFExpediente(id) {
+      const exp = intervenciones.find(i => i.id === id);
+      if (!exp) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 26, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.text("RESERSUR S.A.C. — EXPEDIENTE DIGITAL DE MANTENIMIENTO (SPCC ILO)", 12, 12);
+      doc.setFontSize(9);
+      doc.text(`Formatos Integrados: UI-F-RES-01 / 02 / 13 / 11  |  Fecha: ${exp.fecha}`, 12, 19);
+
+      doc.setTextColor(20, 20, 20);
+      doc.setFontSize(10);
+      let y = 35;
+      doc.text(`Equipo / Placa: ${exp.codigo} / ${exp.placa} — ${exp.descripcion}`, 12, y); y += 6;
+      doc.text(`OT Principal: ${exp.ot1}   |   OT Secundaria: ${exp.ot2 || "N/A"}   |   Tipo: ${exp.tipoAtencion}`, 12, y); y += 6;
+      doc.text(`Lectura (${exp.medidor}): ${exp.lectura}   |   Combustible: ${exp.combustible}   |   Área Usuaria: ${exp.areaUsuaria}`, 12, y); y += 6;
+      doc.text(`Técnico Ejecutor: ${exp.tecnico}   |   Operador: ${exp.operador || "-"}   |   Estado Salida: ${exp.estadoSalida}`, 12, y); y += 10;
+
+      doc.setFontSize(11);
+      doc.text("1. RESUMEN CHECKLIST RECEPCIÓN Y ENTREGA (UI-F-RES-01/02)", 12, y); y += 6;
+      doc.setFontSize(9);
+      (exp.checklist || []).forEach(c => {
+        doc.text(`• ${c.item}: [${c.estado}]`, 14, y);
+        y += 5;
+      });
+      y += 4;
+      doc.setFontSize(11);
+      doc.text("2. ORDEN DE TRABAJO Y ACTIVIDADES EJECUTADAS (UI-F-RES-13)", 12, y); y += 6;
+      doc.setFontSize(9);
+      doc.text(`Sistema: ${exp.sistemaF13 || "-"} | Horas-Hombre: ${exp.hhF13 || "-"} HH`, 14, y); y += 5;
+      const splitDesc = doc.splitTextToSize(`Trabajos: ${exp.desc}`, 180);
+      doc.text(splitDesc, 14, y);
+
+      doc.save(`Expediente_${exp.codigo}_OT_${exp.ot1}.pdf`);
     }
 
     function limpiarFormularioTaller() {
       document.getElementById("ot-principal").value = "";
       document.getElementById("ot-secundaria").value = "";
       document.getElementById("desc-trabajos").value = "";
+      document.getElementById("obs-recepcion").value = "";
+      document.getElementById("f13-repuestos-usados").value = "";
       document.getElementById("input-hr").value = "";
       document.getElementById("input-km").value = "";
     }
@@ -628,7 +844,7 @@
     function renderizarIntervenciones() {
       const tbody = document.getElementById("tabla-intervenciones");
       if (!intervenciones.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">Sin intervenciones registradas aún.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">Sin expedientes registrados aún.</td></tr>`;
         return;
       }
       tbody.innerHTML = intervenciones.map(r => `
@@ -637,23 +853,27 @@
           <td class="p-2.5 font-bold">${r.codigo} <span class="text-slate-400 font-normal">(${r.placa})</span></td>
           <td class="p-2.5 font-mono font-bold text-blue-800">${r.ot1}${r.ot2 ? ` + ${r.ot2}` : ""}</td>
           <td class="p-2.5 font-mono font-bold">${r.lectura} ${r.medidor !== "SIN MEDIDOR" ? r.medidor : ""}</td>
-          <td class="p-2.5">${r.areaUsuaria}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">${r.estadoSalida || "OPERATIVO"}</span></td>
           <td class="p-2.5">${r.tecnico}</td>
-          <td class="p-2.5 text-right">
-            <button onclick="eliminarIntervencion(${r.id})" class="text-red-600 hover:underline font-semibold">Eliminar</button>
+          <td class="p-2.5 text-right space-x-2">
+            <button onclick="generarPDFExpediente(${r.id})" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded font-bold text-[11px]">
+              <i class="fa-solid fa-file-pdf text-red-400 mr-1"></i>PDF
+            </button>
+            <button onclick="eliminarIntervencion(${r.id})" class="text-red-600 hover:underline font-semibold">Borrar</button>
           </td>
         </tr>
       `).join("");
     }
 
-    async function eliminarIntervencion(id) {
+    function eliminarIntervencion(id) {
       intervenciones = intervenciones.filter(i => i.id !== id);
       renderizarIntervenciones();
       renderizarIK11();
+      actualizarKPIs();
       fetch(`${FIREBASE_URL}/intervenciones/${id}.json`, { method: "DELETE" }).catch(() => {});
     }
 
-    // ==================== 4. BACKLOG CON FOTO OBLIGATORIA & LOGÍSTICA VMI ====================
+    // ==================== 5. BACKLOG CON FOTO OBLIGATORIA & LOGÍSTICA VMI ====================
     function previsualizarFotoBacklog(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -666,16 +886,16 @@
       reader.readAsDataURL(file);
     }
 
-    async function registrarBacklog() {
-      const equipo = document.getElementById("bk-equipo").value.trim().toUpperCase();
+    function registrarBacklog() {
+      if (!equipoActual) return alert("Seleccione primero un equipo en la cabecera.");
       const repuesto = document.getElementById("bk-repuesto").value.trim();
       const fundamento = document.getElementById("bk-fundamento").value.trim();
-      if (!equipo || !repuesto || !fundamento) return alert("Complete Equipo, Repuesto y Fundamento Técnico.");
-      if (!fotoBacklogBase64) return alert("SPCC exige adjuntar prueba fotográfica obligatoria para aprobar el Backlog.");
+      if (!repuesto || !fundamento) return alert("Complete Repuesto y Fundamento Técnico del Backlog.");
+      if (!fotoBacklogBase64) return alert("SPCC exige prueba fotográfica obligatoria para aprobar el Backlog.");
 
       const item = {
         id: Date.now(),
-        equipo,
+        equipo: equipoActual.codigo,
         repuesto,
         cantidad: document.getElementById("bk-cantidad").value,
         criticidad: document.getElementById("bk-criticidad").value,
@@ -688,6 +908,7 @@
 
       backlogs.unshift(item);
       renderizarLogistica();
+      actualizarKPIs();
       fetch(`${FIREBASE_URL}/backlogs/${item.id}.json`, { method: "PUT", body: JSON.stringify(item) }).catch(() => {});
 
       document.getElementById("bk-repuesto").value = "";
@@ -695,7 +916,7 @@
       document.getElementById("bk-foto").value = "";
       fotoBacklogBase64 = "";
       document.getElementById("bk-preview-box").classList.add("hidden");
-      alert("Backlog enviado con sustento fotográfico.");
+      alert("Backlog registrado con sustento fotográfico y enviado a Logística/Planeamiento.");
     }
 
     function renderizarLogistica() {
@@ -703,14 +924,19 @@
       const lista = backlogs.filter(b => !filtro || b.puntoEntrega === filtro);
       const tbody = document.getElementById("tabla-logistica");
       if (!lista.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay repuestos en ruta para este filtro.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay repuestos en ruta para este punto de entrega.</td></tr>`;
         return;
       }
       tbody.innerHTML = lista.map(b => `
         <tr>
           <td class="p-2.5 font-bold">${b.equipo}</td>
           <td class="p-2.5 font-semibold">${b.repuesto} (x${b.cantidad})</td>
-          <td class="p-2.5 text-slate-600 max-w-xs truncate" title="${b.fundamento}">${b.fundamento}</td>
+          <td class="p-2.5 text-slate-600 max-w-xs">
+            <div class="flex items-center gap-2">
+              ${b.foto ? `<img src="${b.foto}" class="w-9 h-9 rounded object-cover border" />` : ""}
+              <span class="truncate" title="${b.fundamento}">${b.fundamento}</span>
+            </div>
+          </td>
           <td class="p-2.5">
             <input type="text" value="${b.reservaSap}" onchange="actualizarCampoBacklog(${b.id}, 'reservaSap', this.value)" class="border border-slate-300 rounded px-2 py-1 text-xs font-mono w-32" />
           </td>
@@ -741,12 +967,12 @@
       }
     }
 
-    // ==================== 5. PLANEAMIENTO SAP IK11 ====================
+    // ==================== 6. PLANEAMIENTO SAP IK11 Y KPIs ====================
     function renderizarIK11() {
       const validos = intervenciones.filter(i => i.medidor === "HR" || i.medidor === "KM");
       const tbody = document.getElementById("tbody-ik11");
       if (!validos.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Sin lecturas de horómetro o kilometraje para exportar.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">Sin lecturas de horómetro o kilometraje para exportar.</td></tr>`;
         return;
       }
       tbody.innerHTML = validos.map(v => `
@@ -757,6 +983,7 @@
           <td class="p-2 font-bold text-emerald-700">${v.lectura}</td>
           <td class="p-2">${v.fechaCorta}</td>
           <td class="p-2">${v.ot1}</td>
+          <td class="p-2">${v.ot2 || "-"}</td>
         </tr>
       `).join("");
     }
@@ -765,15 +992,47 @@
       const validos = intervenciones.filter(i => i.medidor === "HR" || i.medidor === "KM");
       const texto = validos.map(v => `${v.codigo}\t${v.placa}\t${v.medidor}\t${v.lectura}\t${v.fechaCorta}\t${v.ot1}`).join("\n");
       navigator.clipboard.writeText(texto);
-      alert("Lote IK11 copiado al portapapeles listo para pegar en Excel/SAP.");
+      alert("Lote IK11 copiado al portapapeles.");
     }
 
-    // ==================== NAVEGACIÓN & CARGA INICIAL ====================
-    function cambiarTab(tab) {
-      ["taller", "backlog", "logistica", "planeamiento"].forEach(t => {
-        document.getElementById(`sec-${t}`).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById(`tab-btn-${t}`);
-        if (t === tab) {
+    function actualizarKPIs() {
+      document.getElementById("kpi-total-flota").textContent = flotaMaestra.length;
+      document.getElementById("kpi-total-ots").textContent = intervenciones.length;
+      document.getElementById("kpi-total-backlogs").textContent = backlogs.length;
+      document.getElementById("kpi-alta-criticidad").textContent = flotaMaestra.filter(e => e.criticidad === "ALTA").length;
+    }
+
+    // ==================== 7. CONTROL DE ROLES Y NAVEGACIÓN ====================
+    function cambiarRolActivo() {
+      const rol = document.getElementById("selector-rol").value;
+      const texto = document.getElementById("texto-rol-activo");
+      const permisos = {
+        TODOS: ["taller", "logistica", "planeamiento", "admin"],
+        TECNICO: ["taller"],
+        LOGISTICA: ["logistica"],
+        PLANNER: ["planeamiento", "logistica"]
+      };
+      const descripciones = {
+        TODOS: "Perfil Supervisor / Acceso Total: Visualizando todos los módulos operativos y formatos oficiales.",
+        TECNICO: "Perfil Técnico Activo: Acceso exclusivo a Formatos de Taller (UI-F-RES-01/02/13/03/11).",
+        LOGISTICA: "Perfil Logística VMI Activo: Gestión de Hoja de Ruta y Puntos de Entrega SPCC.",
+        PLANNER: "Perfil Planeamiento SAP Activo: Carga masiva IK11, expedientes y seguimiento de reservas."
+      };
+
+      texto.textContent = descripciones[rol];
+      const permitidos = permisos[rol];
+      ["taller", "logistica", "planeamiento", "admin"].forEach(m => {
+        const navBtn = document.getElementById(`nav-${m}`);
+        navBtn.classList.toggle("hidden", !permitidos.includes(m));
+      });
+      cambiarModulo(permitidos[0]);
+    }
+
+    function cambiarModulo(mod) {
+      ["taller", "logistica", "planeamiento", "admin"].forEach(m => {
+        document.getElementById(`mod-${m}`).classList.toggle("hidden", m !== mod);
+        const btn = document.getElementById(`nav-${m}`);
+        if (m === mod) {
           btn.classList.add("tab-active");
           btn.classList.remove("text-slate-300");
         } else {
@@ -791,13 +1050,21 @@
         ]);
         if (rInt) intervenciones = Object.values(rInt).sort((a, b) => b.id - a.id);
         if (rBk) backlogs = Object.values(rBk).sort((a, b) => b.id - a.id);
-      } catch (e) { console.warn("Modo offline inicial"); }
+      } catch (e) {}
       renderizarIntervenciones();
       renderizarLogistica();
       renderizarIK11();
+      actualizarKPIs();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      construirChecklistRecepcion();
+      const ahora = new Date();
+      ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+      document.getElementById("input-fecha-ingreso").value = ahora.toISOString().slice(0, 16);
+      setInterval(() => {
+        document.getElementById("reloj-turno").textContent = new Date().toLocaleString("es-PE");
+      }, 1000);
       sincronizarFlotaExcel(false);
       cargarDatosFirebase();
     });
