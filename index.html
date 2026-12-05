@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=dsajlzFcZo-HhII5H-5O5Xnn-gXrPYiP1yfW7TPIW_4Du5rkJgWP7SwuzNXl27XKRgBjv3R9zlm3JFZ7v7d4SEd0cKA00wRzh7OSOLOXNf3Tg0nmfdN-hAtIs0qaEA_And4jFglVx16knIdBixeh8YRDb_ONzoko7s1imub6-7KjsOwWShDzUktn8ko6gBgVwNX6PEmPIE74E1E8EOzQYnYRFjtxoEUnQnoCHf_a0mErEc0rxL9jjYrMJekAgPqMqgKgDo7iqQKARKa0NY17vugl4owZY2Tgr8eJxU4AVIpt-19XDo414c3xWGEA6Elg" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=EFhWnac9km1p19baVK6pA6-dxfneqsMV0ED0RXc9ojbDq7ZvbmonvlVDAVF-mOw8EYqU5BAGoE5uYFy6kLAJmsef_8d-FnA17Z9ugd6B_2X7S679hSIfWYcUCbotc3fkFQGKBf8uVWRTPIk1j9MwsJUimIwNA-HB7fBLq0tC8i1jcjC-XqqcBpl9jEf--L1vDM7bH8O67vFnu73H_FTntiac460gblVPcERQOjvYR3MIQW9dI5hEbm5ScqD8TBF7kl0O3yvrldZSl_G0AgTmjjM6yTZvKv-Doy2jT156q5FQLSRjuR1juOvRNM2FCApw7-pzpoT9kuUU7JIvpplekg" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <!-- Google Fonts & Font Awesome cargados de forma asíncrona sin bloquear el renderizado en iOS -->
@@ -65,7 +65,7 @@
         body { -webkit-tap-highlight-color: transparent; padding-bottom: env(safe-area-inset-bottom); }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+<body style="background-color:#f1f5f9;color:#1e293b;margin:0;" class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
     <!-- Notificación Toast Flotante -->
     <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
@@ -1212,16 +1212,16 @@
         const safeStorage = {
             _mem: {},
             get(key) {
-                try { return window.safeStorage.get(key); }
+                try { return window.localStorage.getItem(key); }
                 catch (e) { return Object.prototype.hasOwnProperty.call(this._mem, key) ? this._mem[key] : null; }
             },
             set(key, val) {
                 this._mem[key] = String(val);
-                try { window.safeStorage.set(key, String(val)); } catch (e) {}
+                try { window.localStorage.setItem(key, String(val)); } catch (e) {}
             },
             remove(key) {
                 delete this._mem[key];
-                try { window.safeStorage.remove(key); } catch (e) {}
+                try { window.localStorage.removeItem(key); } catch (e) {}
             }
         };
 
