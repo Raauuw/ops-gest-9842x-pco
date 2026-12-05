@@ -2,16 +2,22 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
-    <!-- Tailwind CSS & SheetJS para lectura automática de flota.xlsx -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=OIerXV5PyVREhHs0gJG1P6V8C24KwohR_xiznBjCztzQi9mNRjUNVzyW5bCmCsVxaaBu3mMHW4wInW5dg33t8H1w1KMzCGhFoIoeybJntDxJ5saDZA-5vWE8OsDeJttxWjNcckLNHd2l23XIK4YMvqVgjdUNfHXwWbfFEkDl5_65bkEN_m8XBDW_52O2ScHYwssk_XsfxCGV3T3WhljlUJNiQt5FpnerVKATNI-qju5LjGqTBu105d_JYZqa9asoQoBYv9ZukEOmrOmcxNQPkN9Xfm5fgb9biuZGGMBbgoutIpmhqpFY-5wp73VwYJcC" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=dsajlzFcZo-HhII5H-5O5Xnn-gXrPYiP1yfW7TPIW_4Du5rkJgWP7SwuzNXl27XKRgBjv3R9zlm3JFZ7v7d4SEd0cKA00wRzh7OSOLOXNf3Tg0nmfdN-hAtIs0qaEA_And4jFglVx16knIdBixeh8YRDb_ONzoko7s1imub6-7KjsOwWShDzUktn8ko6gBgVwNX6PEmPIE74E1E8EOzQYnYRFjtxoEUnQnoCHf_a0mErEc0rxL9jjYrMJekAgPqMqgKgDo7iqQKARKa0NY17vugl4owZY2Tgr8eJxU4AVIpt-19XDo414c3xWGEA6Elg" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <!-- Google Fonts & Font Awesome cargados de forma asíncrona sin bloquear el renderizado en iOS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    </noscript>
     <script>
         tailwind.config = {
             theme: {
@@ -51,6 +57,12 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+        /* Optimización táctil para iOS y teléfonos en taller */
+        @media (max-width: 640px) {
+            input, select, textarea { font-size: 16px !important; } /* Evita zoom automático en iOS Safari */
+            button, select { min-height: 38px; }
+        }
+        body { -webkit-tap-highlight-color: transparent; padding-bottom: env(safe-area-inset-bottom); }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -60,7 +72,7 @@
 
     <!-- Barra Superior Institucional -->
     <header class="bg-slate-900 text-white shadow-lg border-b-4 border-amber-500 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <div class="flex items-center gap-3">
                 <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl font-extrabold text-xl shadow-inner flex items-center justify-center">
                     <i class="fa-solid fa-wrench"></i>
@@ -1194,6 +1206,36 @@
     </div>
 
     <script>
+        // =====================================================================
+        // UTILIDADES SEGURAS PARA iOS NAVEGACIÓN PRIVADA Y RED MÓVIL
+        // =====================================================================
+        const safeStorage = {
+            _mem: {},
+            get(key) {
+                try { return window.safeStorage.get(key); }
+                catch (e) { return Object.prototype.hasOwnProperty.call(this._mem, key) ? this._mem[key] : null; }
+            },
+            set(key, val) {
+                this._mem[key] = String(val);
+                try { window.safeStorage.set(key, String(val)); } catch (e) {}
+            },
+            remove(key) {
+                delete this._mem[key];
+                try { window.safeStorage.remove(key); } catch (e) {}
+            }
+        };
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+            try {
+                const resp = await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+                return resp;
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        }
+
         // 1A. FORMATO ESPECIAL MONTACARGAS: UI-F-RES-01 (39 ÍTEMS)
         const UI_F_RES_01_SECTIONS = [
             { section: '1. CABINA Y MANDOS', items: ['Cabina', 'Asiento', 'Controles', 'Neumáticos', 'Espejos y parabrisas', 'Paneles de control'] },
@@ -1333,7 +1375,7 @@
         let isDemoModeActive = false;
 
         const DEFAULT_FIREBASE_URL = 'https://base-de-datos-resersurilo-default-rtdb.firebaseio.com';
-        let firebaseDbUrl = localStorage.getItem('resersur_firebase_url') || DEFAULT_FIREBASE_URL;
+        let firebaseDbUrl = safeStorage.get('resersur_firebase_url') || DEFAULT_FIREBASE_URL;
 
         const PROFILE_PASSWORDS = {
             SUPERVISOR: 'SUP2026',
@@ -1420,10 +1462,19 @@
         // =====================================================================
         // SINCRONIZACIÓN AUTOMÁTICA CON ./flota.xlsx EN GITHUB
         // =====================================================================
+        async function esperarLibreriaXLSX(maxMs = 3000) {
+            const start = Date.now();
+            while (typeof window.XLSX === 'undefined' && (Date.now() - start) < maxMs) {
+                await new Promise(r => setTimeout(r, 100));
+            }
+            return typeof window.XLSX !== 'undefined';
+        }
+
         async function sincronizarFlotaExcel() {
             const statusEl = document.getElementById('flota-sync-status');
             try {
-                const resp = await fetch(`./flota.xlsx?v=${new Date().toISOString().slice(0, 13)}`);
+                await esperarLibreriaXLSX(3500);
+                const resp = await fetchWithTimeout(`./flota.xlsx?v=${new Date().toISOString().slice(0, 13)}`);
                 if (!resp.ok) throw new Error('No se encontró flota.xlsx');
                 const buffer = await resp.arrayBuffer();
                 const workbook = XLSX.read(buffer, { type: 'array' });
@@ -1467,13 +1518,13 @@
 
                 if (parsed.length > 0) {
                     flotaMaestra = parsed;
-                    localStorage.setItem('resersur_flota_cache_v10', JSON.stringify(flotaMaestra));
+                    safeStorage.set('resersur_flota_cache_v10', JSON.stringify(flotaMaestra));
                     if (statusEl) statusEl.textContent = `Sincronizado con flota.xlsx (${flotaMaestra.length} activos)`;
                     const hdrCount = document.getElementById('header-fleet-count');
                     if (hdrCount) hdrCount.textContent = flotaMaestra.length;
                 }
             } catch (e) {
-                const cache = localStorage.getItem('resersur_flota_cache_v10');
+                const cache = safeStorage.get('resersur_flota_cache_v10');
                 if (cache) flotaMaestra = JSON.parse(cache);
             }
             poblarSubfamilias();
@@ -3043,8 +3094,8 @@
 
         function saveState() {
             if (!isDemoModeActive) {
-                localStorage.setItem('resersur_taller_wo_v10', JSON.stringify(workOrders));
-                localStorage.setItem('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
+                safeStorage.set('resersur_taller_wo_v10', JSON.stringify(workOrders));
+                safeStorage.set('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
                 pushStateToCloud();
             }
             refreshAllViews();
@@ -3066,7 +3117,7 @@
             if (!firebaseDbUrl || isDemoModeActive) return;
             const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
             try {
-                const res = await fetch(`${cleanUrl}/resersur_taller_state.json`);
+                const res = await fetchWithTimeout(`${cleanUrl}/resersur_taller_state.json`, {}, 4500);
                 if (!res.ok) return;
                 const data = await res.json();
                 if (data) {
@@ -3075,8 +3126,8 @@
                     if (JSON.stringify(remoteWO) !== JSON.stringify(workOrders) || JSON.stringify(remoteInv) !== JSON.stringify(sparePartsInventory)) {
                         workOrders = remoteWO;
                         sparePartsInventory = remoteInv;
-                        localStorage.setItem('resersur_taller_wo_v10', JSON.stringify(workOrders));
-                        localStorage.setItem('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
+                        safeStorage.set('resersur_taller_wo_v10', JSON.stringify(workOrders));
+                        safeStorage.set('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
                         refreshAllViews();
                         checkExistingOTMerge();
                     }
@@ -3087,8 +3138,8 @@
 
         function loadState() {
             try {
-                const savedWO = localStorage.getItem('resersur_taller_wo_v10');
-                const savedInv = localStorage.getItem('resersur_taller_inv_v10');
+                const savedWO = safeStorage.get('resersur_taller_wo_v10');
+                const savedInv = safeStorage.get('resersur_taller_inv_v10');
                 workOrders = savedWO ? JSON.parse(savedWO) : [];
                 sparePartsInventory = savedInv ? JSON.parse(savedInv) : [];
             } catch (e) {
@@ -3124,13 +3175,13 @@
         function saveCloudDbUrl(e) {
             if (e) e.preventDefault();
             firebaseDbUrl = document.getElementById('cloud-url-input').value.trim().replace(/\/+$/, '');
-            localStorage.setItem('resersur_firebase_url', firebaseDbUrl);
+            safeStorage.set('resersur_firebase_url', firebaseDbUrl);
             closeCloudConfigModal();
             pullStateFromCloud();
         }
         function disconnectCloudDb() {
             firebaseDbUrl = '';
-            localStorage.removeItem('resersur_firebase_url');
+            safeStorage.remove('resersur_firebase_url');
             closeCloudConfigModal();
         }
 
@@ -3180,7 +3231,7 @@
 
         async function cargarProgramaSemanal() {
             try {
-                const cached = localStorage.getItem('resersur_programa_semanal_v1');
+                const cached = safeStorage.get('resersur_programa_semanal_v1');
                 if (cached) {
                     const parsedCache = JSON.parse(cached);
                     if (Array.isArray(parsedCache)) {
@@ -3193,7 +3244,7 @@
             if (firebaseDbUrl) {
                 const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
                 try {
-                    const res = await fetch(`${cleanUrl}/programa_semanal.json`);
+                    const res = await fetchWithTimeout(`${cleanUrl}/programa_semanal.json`, {}, 4000);
                     if (res.ok) {
                         const data = await res.json();
                         if (data) {
@@ -3201,7 +3252,7 @@
                             const normList = arr.map(normalizarRegistroPrograma).filter(Boolean);
                             if (normList.length > 0) {
                                 programaSemanal = normList;
-                                localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                                safeStorage.set('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
                             }
                         }
                     }
@@ -3211,13 +3262,13 @@
             // 2. Intentar leer siempre ./programa_semanal.xlsx o ./programa%20semanal.xlsx desde GitHub para extraer motivos actualizados
             for (const fileName of ['programa_semanal.xlsx', 'programa semanal.xlsx']) {
                 try {
-                    const resp = await fetch(`./${encodeURIComponent(fileName)}?v=${Date.now()}`);
+                    const resp = await fetchWithTimeout(`./${encodeURIComponent(fileName)}?v=${Date.now()}`, {}, 4000);
                     if (resp.ok) {
                         const buf = await resp.arrayBuffer();
                         const fromXlsx = parsearExcelProgramaSemanal(buf);
                         if (fromXlsx.length > 0) {
                             programaSemanal = fromXlsx;
-                            localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                            safeStorage.set('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
                             break;
                         }
                     }
@@ -3316,7 +3367,7 @@
                     return;
                 }
                 programaSemanal = parsed;
-                localStorage.setItem('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
+                safeStorage.set('resersur_programa_semanal_v1', JSON.stringify(programaSemanal));
                 if (firebaseDbUrl && !isDemoModeActive) {
                     const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
                     await fetch(`${cleanUrl}/programa_semanal.json`, {
@@ -3500,27 +3551,39 @@
             }
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            updateClock();
-            setInterval(updateClock, 1000);
-            const ahora = new Date();
-            ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
-            document.getElementById('input-fecha-ingreso').value = ahora.toISOString().slice(0, 16);
+        function iniciarAplicacion() {
+            try {
+                updateClock();
+                setInterval(updateClock, 1000);
+                const ahora = new Date();
+                ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+                const fIngEl = document.getElementById('input-fecha-ingreso');
+                if (fIngEl) fIngEl.value = ahora.toISOString().slice(0, 16);
 
-            currentF1Matrix = createEmptyMatrix('UI-F-RES-02');
-            currentF11Items = createF11Checklist(false);
-            initFormato2Tables();
-            renderMechanicF1Checklist();
-            renderMechanicF11Checklist();
-            loadState();
-            sincronizarFlotaExcel().then(() => cargarProgramaSemanal());
-            applyRoleAccessControl();
-            refreshAllViews();
-            if (firebaseDbUrl) {
-                pullStateFromCloud();
-                setInterval(pullStateFromCloud, 6000);
+                currentF1Matrix = createEmptyMatrix('UI-F-RES-02');
+                currentF11Items = createF11Checklist(false);
+                initFormato2Tables();
+                renderMechanicF1Checklist();
+                renderMechanicF11Checklist();
+                loadState();
+                applyRoleAccessControl();
+                refreshAllViews();
+
+                sincronizarFlotaExcel().then(() => cargarProgramaSemanal()).catch(() => {});
+                if (firebaseDbUrl) {
+                    pullStateFromCloud();
+                    setInterval(pullStateFromCloud, 6000);
+                }
+            } catch (err) {
+                console.error('Error de arranque móvil:', err);
             }
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', iniciarAplicacion);
+        } else {
+            iniciarAplicacion();
+        }
     </script>
 </body>
 </html>
