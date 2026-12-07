@@ -1566,11 +1566,10 @@
                             <i class="fa-solid fa-lock"></i><span>Habilitar Edición de Inventario</span>
                         </button>
                         <select id="inv-filter-almacen" onchange="renderAdminLogView()" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800">
-                            <option value="ALL">Todos los Talleres / Puntos Entrega</option>
-                            <option value="Taller Base Pacocha">Taller Base Pacocha</option>
-                            <option value="Almacén Patio Puerto">Almacén Patio Puerto (VMI)</option>
-                            <option value="Almacén Refinería">Almacén Refinería</option>
-                            <option value="Almacén Fundición">Almacén Fundición</option>
+                            <option value="ALL">Todos los Almacenes</option>
+                            <option value="Punto 1">Punto 1</option>
+                            <option value="Punto 2">Punto 2</option>
+                            <option value="Taller Pacocha">Taller Pacocha</option>
                         </select>
                     </div>
                 </div>
@@ -1592,10 +1591,9 @@
                     <div class="sm:col-span-2">
                         <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Punto Entrega / Taller</label>
                         <select id="inv-ubicacion" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold">
-                            <option value="Taller Base Pacocha">Taller Base Pacocha</option>
-                            <option value="Almacén Patio Puerto">Almacén Patio Puerto</option>
-                            <option value="Almacén Refinería">Almacén Refinería</option>
-                            <option value="Almacén Fundición">Almacén Fundición</option>
+                            <option value="Punto 1">Punto 1</option>
+                            <option value="Punto 2">Punto 2</option>
+                            <option value="Taller Pacocha">Taller Pacocha</option>
                         </select>
                     </div>
                     <div class="sm:col-span-1">
@@ -3304,6 +3302,7 @@
         function renderPlannerView() {
             const bklContainer = document.getElementById('plan-backlog-list');
             const archiveTbody = document.getElementById('plan-archive-tbody');
+            renderPlaneamientoInventarioIntegrado();
             const ik11Tbody = document.getElementById('plan-ik11-tbody');
             const searchQuery = (document.getElementById('plan-search')?.value || '').toLowerCase().trim();
 
@@ -3381,7 +3380,138 @@
             }
         }
 
-        function copyIK11Batch() {
+        function renderPlaneamientoInventarioIntegrado() {
+            const targetSection = document.getElementById('view-planeamiento');
+            if (!targetSection) return;
+            let box = document.getElementById('plan-inventario-integrado-box');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'plan-inventario-integrado-box';
+                box.className = 'bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden space-y-4 p-4 sm:p-5';
+                targetSection.appendChild(box);
+            }
+
+            const locSel = (document.getElementById('plan-inv-filter')?.value) || 'ALL';
+            const rows = locSel === 'ALL'
+                ? sparePartsInventory
+                : sparePartsInventory.filter(i => i.ubicacion === locSel);
+
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Inventario y Disponibilidad • Planeamiento</span>
+                        <h3 class="text-base font-extrabold text-slate-900 mt-1">Disponibilidad de Repuestos e Insumos (Punto 1, Punto 2, Taller Pacocha)</h3>
+                    </div>
+                    <select id="plan-inv-filter" onchange="renderPlaneamientoInventarioIntegrado()" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800">
+                        <option value="ALL" ${locSel === 'ALL' ? 'selected' : ''}>Todos los Almacenes</option>
+                        <option value="Punto 1" ${locSel === 'Punto 1' ? 'selected' : ''}>Punto 1</option>
+                        <option value="Punto 2" ${locSel === 'Punto 2' ? 'selected' : ''}>Punto 2</option>
+                        <option value="Taller Pacocha" ${locSel === 'Taller Pacocha' ? 'selected' : ''}>Taller Pacocha</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 items-end text-xs">
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Código SAP</label>
+                        <input type="text" id="plan-inv-sap" placeholder="Ej. 10045892" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Repuesto / Insumo *</label>
+                        <input type="text" id="plan-inv-desc" placeholder="Descripción de repuesto o insumo..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipo / OT</label>
+                        <input type="text" id="plan-inv-ot" placeholder="Equipo / OT" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Almacén</label>
+                        <select id="plan-inv-loc" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold">
+                            <option value="Punto 1">Punto 1</option>
+                            <option value="Punto 2">Punto 2</option>
+                            <option value="Taller Pacocha">Taller Pacocha</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Cant.</label>
+                        <input type="number" id="plan-inv-qty" min="0" value="1" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-center font-bold">
+                    </div>
+                    <div class="sm:col-span-1">
+                        <button type="button" onclick="agregarRepuestoDesdePlaneamiento()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-1.5 rounded-lg">+</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                <th class="py-2.5 px-3">Código SAP</th>
+                                <th class="py-2.5 px-3">Repuesto / Insumo</th>
+                                <th class="py-2.5 px-3">Equipo / OT</th>
+                                <th class="py-2.5 px-3">Almacén</th>
+                                <th class="py-2.5 px-3 text-center">Cant.</th>
+                                <th class="py-2.5 px-3 text-center">Estado</th>
+                                <th class="py-2.5 px-3 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${rows.length === 0
+                                ? `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No hay repuestos ni insumos registrados en este almacén.</td></tr>`
+                                : rows.map(item => `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-2 px-3 font-mono font-bold">${item.sapCode}</td>
+                                        <td class="py-2 px-3 font-semibold text-slate-900">${item.desc}</td>
+                                        <td class="py-2 px-3 font-mono text-blue-800">${item.equipoOt}</td>
+                                        <td class="py-2 px-3">
+                                            <select onchange="changeInventoryLocation('${item.id}', this.value)" class="bg-slate-100 border border-slate-300 rounded px-2 py-1 text-xs font-bold">
+                                                <option value="Punto 1" ${item.ubicacion === 'Punto 1' ? 'selected' : ''}>Punto 1</option>
+                                                <option value="Punto 2" ${item.ubicacion === 'Punto 2' ? 'selected' : ''}>Punto 2</option>
+                                                <option value="Taller Pacocha" ${item.ubicacion === 'Taller Pacocha' ? 'selected' : ''}>Taller Pacocha</option>
+                                            </select>
+                                        </td>
+                                        <td class="py-2 px-3 text-center font-mono font-extrabold">${item.qty}</td>
+                                        <td class="py-2 px-3 text-center font-bold">${item.estado}</td>
+                                        <td class="py-2 px-3 text-right">
+                                            <select onchange="changeInventoryStatus('${item.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold cursor-pointer">
+                                                <option value="DISPONIBLE" ${item.estado === 'DISPONIBLE' ? 'selected' : ''}>Disponible</option>
+                                                <option value="EN TRANSITO / RECOJO" ${item.estado === 'EN TRANSITO / RECOJO' ? 'selected' : ''}>En Tránsito</option>
+                                                <option value="AGOTADO" ${item.estado === 'AGOTADO' ? 'selected' : ''}>Agotado</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function agregarRepuestoDesdePlaneamiento() {
+            const sapCode = (document.getElementById('plan-inv-sap')?.value || '').trim() || 'S/C';
+            const desc = (document.getElementById('plan-inv-desc')?.value || '').trim();
+            const equipoOt = (document.getElementById('plan-inv-ot')?.value || '').trim() || 'Stock General';
+            const ubicacion = document.getElementById('plan-inv-loc')?.value || 'Punto 1';
+            const qty = Math.max(0, parseInt(document.getElementById('plan-inv-qty')?.value || '1') || 0);
+            if (!desc) return showToast('Ingrese la descripción del repuesto o insumo.', 'warning');
+
+            sparePartsInventory.unshift({
+                id: 'INV-' + Date.now(),
+                sapCode,
+                partNum: sapCode,
+                desc,
+                equipoOt,
+                ubicacion,
+                qty,
+                estado: qty === 0 ? 'AGOTADO' : 'DISPONIBLE'
+            });
+            if (document.getElementById('plan-inv-sap')) document.getElementById('plan-inv-sap').value = '';
+            if (document.getElementById('plan-inv-desc')) document.getElementById('plan-inv-desc').value = '';
+            if (document.getElementById('plan-inv-ot')) document.getElementById('plan-inv-ot').value = '';
+            if (document.getElementById('plan-inv-qty')) document.getElementById('plan-inv-qty').value = 1;
+            saveState();
+            showToast(`Registrado en ${ubicacion}.`, 'success');
+        }
+
+                function copyIK11Batch() {
             const ik11Orders = workOrders.filter(o => o.unidad !== 'NA' && o.lecturaActual > 0);
             if (ik11Orders.length === 0) return showToast('No hay lecturas válidas para exportar.', 'warning');
             const lines = ik11Orders.map(o => `${o.equipoCodigo}\t${o.fecha}\t${o.horaIngreso}:00\t${o.lecturaActual}\t${o.unidad}\t${o.ot}`);
@@ -3707,7 +3837,7 @@
                 ? sparePartsInventory
                 : sparePartsInventory.filter(i => i.ubicacion === filterLoc);
 
-            const canEditInventory = currentAuthorizedProfile === 'LOGISTICA' || (currentAuthorizedProfile === 'ADMIN' && adminInvEditUnlocked);
+            const canEditInventory = currentAuthorizedProfile === 'PLANEAMIENTO' || currentAuthorizedProfile === 'LOGISTICA' || (currentAuthorizedProfile === 'ADMIN' && adminInvEditUnlocked) || (usuarioActivoInfo && Array.isArray(usuarioActivoInfo.rolesList) && usuarioActivoInfo.rolesList.includes('PLANEAMIENTO'));
 
             const addFormWrapper = document.getElementById('inv-add-form-wrapper');
             if (addFormWrapper) addFormWrapper.classList.toggle('hidden', !canEditInventory);
@@ -3739,10 +3869,9 @@
 
                     const locCell = canEditInventory
                         ? `<select onchange="changeInventoryLocation('${item.id}', this.value)" class="bg-slate-100 border border-slate-300 rounded px-2 py-1 text-xs font-bold text-slate-800">
-                                <option value="Taller Base Pacocha" ${item.ubicacion === 'Taller Base Pacocha' ? 'selected' : ''}>Taller Base Pacocha</option>
-                                <option value="Almacén Patio Puerto" ${item.ubicacion === 'Almacén Patio Puerto' ? 'selected' : ''}>Almacén Patio Puerto</option>
-                                <option value="Almacén Refinería" ${item.ubicacion === 'Almacén Refinería' ? 'selected' : ''}>Almacén Refinería</option>
-                                <option value="Almacén Fundición" ${item.ubicacion === 'Almacén Fundición' ? 'selected' : ''}>Almacén Fundición</option>
+                                <option value="Punto 1" ${item.ubicacion === 'Punto 1' ? 'selected' : ''}>Punto 1</option>
+                                <option value="Punto 2" ${item.ubicacion === 'Punto 2' ? 'selected' : ''}>Punto 2</option>
+                                <option value="Taller Pacocha" ${item.ubicacion === 'Taller Pacocha' ? 'selected' : ''}>Taller Pacocha</option>
                            </select>`
                         : `<span class="font-bold text-slate-700">${item.ubicacion}</span>`;
 
@@ -5140,26 +5269,62 @@
                 return;
             }
 
-            // Buscar en base de datos de usuarios con rol asignado
+            // Buscar en base de datos de usuarios con rol asignado (soporta rol único o doble rol: array o string separado por coma/barra)
             const foundSys = (usuariosSistema || []).find(u =>
                 (u.login || '').toLowerCase() === usr.toLowerCase() && (u.password || '') === pass
             );
             if (foundSys) {
-                currentAuthorizedProfile = foundSys.rol || 'TECNICO';
-                usuarioActivoInfo = { ...foundSys };
+                const rawRoles = Array.isArray(foundSys.roles)
+                    ? foundSys.roles
+                    : (Array.isArray(foundSys.rol)
+                        ? foundSys.rol
+                        : ((foundSys.roles || foundSys.rol || 'TECNICO').toString().split(/[,/|]+/)));
+                const rolesList = rawRoles.map(r => r.toString().trim().toUpperCase()).filter(Boolean);
+                const primaryRole = rolesList[0] || 'TECNICO';
+
+                currentAuthorizedProfile = primaryRole;
+                usuarioActivoInfo = { ...foundSys, rolesList };
                 const btnCust = document.getElementById('btn-user-custom');
                 const hdrUsr = document.getElementById('hdr-usuario-activo');
                 if (btnCust) btnCust.classList.remove('hidden');
                 if (hdrUsr) hdrUsr.textContent = foundSys.nombre || foundSys.login;
-                if (currentAuthorizedProfile === 'TECNICO') {
-                    tecnicoSesionActual = { nombre: foundSys.nombre, login: foundSys.login, especialidad: foundSys.especialidad || 'TECNICO MECANICO' };
-                    safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
-                }
+
                 cerrarModalLoginTecnico();
                 applyRoleAccessControl();
+
+                // Habilitar pestañas adicionales si el usuario tiene doble rol
+                const tabMec = document.getElementById('tab-mecanico');
+                const tabSup = document.getElementById('tab-supervisor');
+                const tabPlan = document.getElementById('tab-planeamiento');
+                const tabAdm = document.getElementById('tab-adminlog');
+                const tabAdmLabel = document.getElementById('tab-adminlog-label');
+                const adminKpiWrapper = document.getElementById('admin-kpi-wrapper');
+                const btnAdminInvEdit = document.getElementById('btn-toggle-admin-inv-edit');
+
+                rolesList.forEach(rl => {
+                    if (rl === 'TECNICO' && tabMec) tabMec.classList.remove('hidden');
+                    if (rl === 'SUPERVISOR' && tabSup) tabSup.classList.remove('hidden');
+                    if (rl === 'PLANEAMIENTO' && tabPlan) tabPlan.classList.remove('hidden');
+                    if (rl === 'LOGISTICA' && tabAdm) {
+                        tabAdm.classList.remove('hidden');
+                        if (tabAdmLabel && !rolesList.includes('ADMIN')) tabAdmLabel.textContent = 'Logística (Inventario y Puntos Entrega VMI)';
+                    }
+                    if (rl === 'ADMIN' && tabAdm) {
+                        tabAdm.classList.remove('hidden');
+                        if (tabAdmLabel) tabAdmLabel.textContent = '4. Administración (Resumen Total, Reporte Diario y KPIs)';
+                        if (adminKpiWrapper) adminKpiWrapper.classList.remove('hidden');
+                        if (btnAdminInvEdit) btnAdminInvEdit.classList.remove('hidden');
+                    }
+                });
+
+                if (rolesList.includes('TECNICO')) {
+                    tecnicoSesionActual = { nombre: foundSys.nombre, login: foundSys.login, especialidad: foundSys.especialidad || 'TECNICO MECANICO' };
+                    safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
+                    aplicarSesionTecnicoUI();
+                }
+
                 aplicarPermisosMaestroBotones();
-                if (currentAuthorizedProfile === 'TECNICO') aplicarSesionTecnicoUI();
-                showToast(`Sesión iniciada: ${foundSys.nombre}.`, 'success');
+                showToast(`Sesión iniciada: ${foundSys.nombre} (${rolesList.join(' + ')}).`, 'success');
                 return;
             }
 
