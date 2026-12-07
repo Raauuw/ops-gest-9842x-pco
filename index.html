@@ -1390,6 +1390,9 @@
                             <label class="block text-[10px] font-bold text-slate-500 uppercase">Capacidad Neta (H-H)</label>
                             <input type="number" id="kpi-cap-hh" min="1" value="481" oninput="renderAdminLogView()" class="w-24 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-extrabold text-slate-900">
                         </div>
+                        <button type="button" onclick="borrarRegistrosPruebaAdmin()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash"></i><span>Borrar Registros</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1654,13 +1657,6 @@
                 <div>
                     <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Contraseña</label>
                     <input type="password" id="tec-login-pass" placeholder="Contraseña..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Especialidad (si es usuario nuevo)</label>
-                    <select id="tec-login-esp" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-bold">
-                        <option value="TECNICO MECANICO">Técnico Mecánico</option>
-                        <option value="TECNICO ELECTRICISTA">Técnico Electricista</option>
-                    </select>
                 </div>
                 <p id="tec-login-error" class="hidden text-xs font-bold text-rose-600"></p>
                 <div class="flex justify-end gap-2 pt-1">
@@ -4979,6 +4975,18 @@
             if (modal) modal.classList.add('hidden');
         }
 
+        const ROLE_USER_MAP = {
+            'SUPERVISOR': 'SUPERVISOR',
+            'SUPERVISOR DE CAMPO': 'SUPERVISOR',
+            'PLANEAMIENTO': 'PLANEAMIENTO',
+            'PLANEAMIENTO SAP': 'PLANEAMIENTO',
+            'LOGISTICA': 'LOGISTICA',
+            'LOGÍSTICA': 'LOGISTICA',
+            'ADMIN': 'ADMIN',
+            'ADMINISTRACION': 'ADMIN',
+            'ADMINISTRACIÓN': 'ADMIN'
+        };
+
         function loginTecnicoSubmit(e) {
             if (e) e.preventDefault();
             const usr = (document.getElementById('tec-login-user')?.value || '').trim();
@@ -4988,16 +4996,40 @@
                 if (errEl) { errEl.textContent = 'Ingrese usuario y contraseña.'; errEl.classList.remove('hidden'); }
                 return;
             }
+
+            const usrUpper = usr.toUpperCase();
+            const matchedRole = ROLE_USER_MAP[usrUpper];
+            if (matchedRole) {
+                if (pass === PROFILE_PASSWORDS[matchedRole]) {
+                    currentAuthorizedProfile = matchedRole;
+                    const selProf = document.getElementById('activeUserProfile');
+                    if (selProf) selProf.value = matchedRole;
+                    cerrarModalLoginTecnico();
+                    applyRoleAccessControl();
+                    showToast(`Sesión iniciada como ${matchedRole}.`, 'success');
+                } else {
+                    if (errEl) { errEl.textContent = 'Contraseña incorrecta para el rol.'; errEl.classList.remove('hidden'); }
+                }
+                return;
+            }
+
             const found = (usuariosTecnicos || []).find(u =>
-                (u.login || '').toLowerCase() === usr.toLowerCase() && (u.password || '1234') === pass
+                (u.login || '').toLowerCase() === usr.toLowerCase() && (u.password || '') === pass
             );
-            const nombreFinal = found ? found.nombre : usr;
-            const espFinal = found ? found.especialidad : (document.getElementById('tec-login-esp')?.value || 'TECNICO MECANICO');
-            tecnicoSesionActual = { nombre: nombreFinal, login: usr, especialidad: espFinal };
+            if (!found) {
+                if (errEl) { errEl.textContent = 'Usuario técnico no registrado o contraseña incorrecta.'; errEl.classList.remove('hidden'); }
+                return;
+            }
+
+            currentAuthorizedProfile = 'TECNICO';
+            const selProf = document.getElementById('activeUserProfile');
+            if (selProf) selProf.value = 'TECNICO';
+            tecnicoSesionActual = { nombre: found.nombre, login: found.login, especialidad: found.especialidad };
             safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
+            applyRoleAccessControl();
             aplicarSesionTecnicoUI();
             cerrarModalLoginTecnico();
-            showToast(`Sesión iniciada: ${nombreFinal} (${espFinal}).`, 'success');
+            showToast(`Sesión iniciada: ${found.nombre} (${found.especialidad}).`, 'success');
         }
 
         function aplicarSesionTecnicoUI() {
@@ -5033,6 +5065,13 @@
             renderF2Tables();
         }
 
+                function borrarRegistrosPruebaAdmin() {
+            workOrders = [];
+            sparePartsInventory = [];
+            saveState();
+            showToast('Registros borrados desde Administración.', 'warning');
+        }
+
         function iniciarAplicacion() {
             try {
                 updateClock();
@@ -5051,6 +5090,7 @@
                 applyRoleAccessControl();
                 if (tecnicoSesionActual) aplicarSesionTecnicoUI();
                 refreshAllViews();
+                abrirModalLoginTecnico();
 
                 sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); }).catch(() => {});
                 if (firebaseDbUrl) {
