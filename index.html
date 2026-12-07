@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=daYyJTVJxCi5W85gS8Hq0M1fCjcE894GH7msra5K-UCbzPTlaf9dKK_APRHFYS0XHwlwdpFWRxJuG4yEY1piAUvu0JlRijflzgytlqffkkNcXioEWx6xrWzKacxoL9kOsX9RLcxQs7SmLkflXLGBXlpHbS_5tLIXQGoDEH9ayazCNfqfZOhJnX7puo4ONZUmep6XGpQ00Hxph8w3qkWLcce4mFYLKQySF3M56Nn3s2ZoogFqgERWgFhfqNz_dkTGzIb7ZEGi2LxjFHCtvj2SGH1KLHhlS__Cbm5DuuTu79XmlLUaArX8y5AchY_Y1suvcYhlKj9--1Y2Px43KwiCpw" charset="UTF-8"></script><style>
+    <style>
         /* Fallback CSS inmediato para renderizado instantáneo en iOS Safari / 4G antes de Tailwind */
         *, *::before, *::after { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; }
@@ -17,7 +17,7 @@
         input, select, textarea { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 16px; background: #fff; color: #0f172a; }
         button { cursor: pointer; border-radius: 8px; font-weight: 700; }
     </style>
-    <script src="https://cdn.tailwindcss.com" async></script>
+    <!-- Tailwind CDN removido para evitar cuelgues en Safari iOS -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <!-- Google Fonts & Font Awesome cargados de forma asíncrona sin bloquear el renderizado en iOS -->
@@ -1709,6 +1709,18 @@
         // =====================================================================
         // NAVEGACIÓN DE PASOS EN TALLER (ATRÁS / SIGUIENTE PARA MÓVIL)
         // =====================================================================
+                function cargarTareasMecanicasPreviasEnPaso2(rec) {
+            if (!rec) return;
+            if (Array.isArray(rec.f2Mecanica) && rec.f2Mecanica.length > 0) {
+                f2MecanicaRows = JSON.parse(JSON.stringify(rec.f2Mecanica));
+                renderF2Tables();
+            }
+            if (Array.isArray(rec.f2Electrica) && rec.f2Electrica.length > 0) {
+                f2ElectricaRows = JSON.parse(JSON.stringify(rec.f2Electrica));
+                renderF2Tables();
+            }
+        }
+
         function irAPasoTaller(paso) {
             if (paso === 1 && !equipoBloqueado && !equipoActual) {
                 showToast('Seleccione y bloquee primero un equipo en Programación / Ingreso.', 'warning');
@@ -1719,6 +1731,10 @@
                 return;
             }
             currentWizardStep = paso;
+            if (paso === 2 && activeMergingOrderId) {
+                const rec = workOrders.find(o => o.id === activeMergingOrderId);
+                cargarTareasMecanicasPreviasEnPaso2(rec);
+            }
             [0, 1, 2, 3].forEach(p => {
                 const el = document.getElementById(`wizard-step-${p}`);
                 if (el) el.classList.toggle('hidden', p !== paso);
@@ -1871,11 +1887,24 @@
                 activeMergingOrderId = workOrders[existingIdx].id;
             }
 
+            const existingRec = workOrders.find(o => o.id === activeMergingOrderId);
+            const yaTieneChecklist = existingRec && Array.isArray(existingRec.matrixF1) && existingRec.matrixF1.some(it => it.ingreso);
+            const yaTieneLectura = existingRec && existingRec.lecturaActual && Number(existingRec.lecturaActual) > 0;
+            if (yaTieneChecklist && yaTieneLectura) {
+                if (existingRec.lecturaActual && equipoActual) {
+                    if (equipoActual.unidad === 'HR') document.getElementById('input-hr').value = existingRec.lecturaActual;
+                    if (equipoActual.unidad === 'KM') document.getElementById('input-km').value = existingRec.lecturaActual;
+                }
+                step1Validated = true;
+                updateStepLockUI();
+                syncFormato2Header();
+                cargarTareasMecanicasPreviasEnPaso2(existingRec);
+            }
             setBloqueoCamposInicio(true);
             actualizarResumenPaso1();
             saveState();
             showToast(`Equipo ${equipoActual.codigo} bloqueado y publicado como MANTENIMIENTO EN PROCESO.`, 'success');
-            irAPasoTaller(1);
+            irAPasoTaller(yaTieneChecklist && yaTieneLectura ? 2 : 1);
         }
 
         function retomarEquipoEnProceso(orderId) {
@@ -1903,6 +1932,7 @@
             renderMechanicF11Checklist();
             renderEquiposEnProceso();
             syncFormato2Header();
+            cargarTareasMecanicasPreviasEnPaso2(ex);
             irAPasoTaller(1);
             showToast(`Cargado ${ex.equipoCodigo} (${ex.ot}) en MANTENIMIENTO EN PROCESO.`, 'info');
         }
@@ -4407,7 +4437,7 @@
                 sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); }).catch(() => {});
                 if (firebaseDbUrl) {
                     pullStateFromCloud();
-                    setInterval(pullStateFromCloud, 6000);
+                    setInterval(pullStateFromCloud, 15000);
                 }
             } catch (err) {
                 console.error('Error de arranque móvil:', err);
@@ -4422,3 +4452,4 @@
     </script>
 </body>
 </html>
+Procesados y analizados en código
