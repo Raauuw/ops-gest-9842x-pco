@@ -1342,16 +1342,28 @@
                                 <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Contraseña *</label>
                                 <input type="password" id="usr-tec-pass" placeholder="Clave..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono">
                             </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Rol(es) *</label>
+                                <select id="usr-sys-rol" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-bold">
+                                    <option value="TECNICO">TECNICO</option>
+                                    <option value="SUPERVISOR">SUPERVISOR</option>
+                                    <option value="PLANEAMIENTO">PLANEAMIENTO</option>
+                                    <option value="LOGISTICA">LOGISTICA</option>
+                                    <option value="ADMIN">ADMIN</option>
+                                    <option value="TECNICO, SUPERVISOR">TECNICO + SUPERVISOR</option>
+                                    <option value="PLANEAMIENTO, LOGISTICA">PLANEAMIENTO + LOGISTICA</option>
+                                </select>
+                            </div>
                             <div class="sm:col-span-3">
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Especialidad *</label>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Especialidad (si es Técnico)</label>
                                 <select id="usr-tec-rol" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold">
                                     <option value="TECNICO MECANICO">Técnico Mecánico</option>
                                     <option value="TECNICO ELECTRICISTA">Técnico Electricista</option>
                                 </select>
                             </div>
-                            <div class="sm:col-span-3">
-                                <button type="button" onclick="crearUsuarioTecnico()" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2 px-3 rounded-lg text-xs">
-                                    <i class="fa-solid fa-user-plus mr-1"></i>Guardar Usuario Técnico
+                            <div class="sm:col-span-12 flex justify-end">
+                                <button type="button" onclick="crearUsuarioTecnico()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2 px-4 rounded-lg text-xs">
+                                    <i class="fa-solid fa-user-plus mr-1"></i>Guardar Usuario y Rol
                                 </button>
                             </div>
                         </div>
@@ -4901,23 +4913,38 @@
             const nombre = document.getElementById('usr-tec-nombre')?.value.trim() || '';
             const login = document.getElementById('usr-tec-login')?.value.trim() || '';
             const password = document.getElementById('usr-tec-pass')?.value.trim() || '1234';
+            const rolSel = (document.getElementById('usr-sys-rol')?.value || 'TECNICO').trim();
+            const rolesArr = rolSel.split(',').map(r => r.trim().toUpperCase()).filter(Boolean);
+            const rolPrincipal = rolesArr[0] || 'TECNICO';
             const especialidad = document.getElementById('usr-tec-rol')?.value || 'TECNICO MECANICO';
             if (!nombre || !login) return showToast('Ingrese el nombre del personal y el usuario.', 'warning');
 
-            const newUsrObj = { id: 'USR-' + Date.now(), nombre, login, password, rol: 'TECNICO', especialidad };
-            usuariosTecnicos.push(newUsrObj);
+            const newUsrObj = {
+                id: 'USR-' + Date.now(),
+                nombre,
+                login,
+                password,
+                rol: rolPrincipal,
+                roles: rolesArr.length > 1 ? rolesArr : undefined,
+                especialidad
+            };
+            if (rolesArr.includes('TECNICO')) {
+                usuariosTecnicos.push(newUsrObj);
+                safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
+            }
             usuariosSistema.push(newUsrObj);
             guardarUsuariosSistemaFirebase();
             if (document.getElementById('usr-tec-pass')) document.getElementById('usr-tec-pass').value = '';
-            safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
             document.getElementById('usr-tec-nombre').value = '';
             document.getElementById('usr-tec-login').value = '';
             renderAdminUsuariosTecnicos();
-            showToast(`Usuario técnico "${nombre}" (${especialidad}) guardado.`, 'success');
+            showToast(`Usuario "${nombre}" (${rolesArr.join(' + ')}) guardado.`, 'success');
         }
 
         function eliminarUsuarioTecnico(id) {
             usuariosTecnicos = usuariosTecnicos.filter(u => u.id !== id);
+            usuariosSistema = usuariosSistema.filter(u => u.id !== id);
+            guardarUsuariosSistemaFirebase();
             safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
             renderAdminUsuariosTecnicos();
         }
@@ -4940,19 +4967,23 @@
         function renderAdminUsuariosTecnicos() {
             const tbody = document.getElementById('adm-usuarios-tec-tbody');
             if (!tbody) return;
-            tbody.innerHTML = usuariosTecnicos.length === 0
-                ? `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400 italic">No hay usuarios técnicos creados aún.</td></tr>`
-                : usuariosTecnicos.map(u => `
+            const listaMostrar = (usuariosSistema && usuariosSistema.length > 0) ? usuariosSistema : usuariosTecnicos;
+            tbody.innerHTML = listaMostrar.length === 0
+                ? `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400 italic">No hay usuarios creados aún.</td></tr>`
+                : listaMostrar.map(u => {
+                    const rLabel = Array.isArray(u.roles) ? u.roles.join(' + ') : (u.rol || 'TECNICO');
+                    const espLabel = (rLabel.includes('TECNICO') && u.especialidad) ? ` (${u.especialidad})` : '';
+                    return `
                     <tr class="hover:bg-slate-50">
                         <td class="py-2 px-3 font-bold text-slate-900">${u.nombre}</td>
                         <td class="py-2 px-3 font-mono text-blue-800">${u.login}</td>
-                        <td class="py-2 px-3 font-bold">${u.especialidad}</td>
+                        <td class="py-2 px-3 font-bold">${rLabel}${espLabel}</td>
                         <td class="py-2 px-3 text-right space-x-1.5">
                             <button type="button" onclick="usarUsuarioTecnicoEnFormulario('${u.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px]">Autocompletar</button>
                             <button type="button" onclick="eliminarUsuarioTecnico('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px]">Eliminar</button>
                         </td>
-                    </tr>
-                `).join('');
+                    </tr>`;
+                }).join('');
         }
 
         function renderAdminDetalleEquipos() {
