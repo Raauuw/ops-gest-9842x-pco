@@ -594,7 +594,7 @@
                                 <option value="INOPERATIVO">Estado Final Mec: INOPERATIVO</option>
                                 <option value="NO INTERVENIDO">No Intervenido</option>
                             </select>
-                            <button type="button" onclick="addF2TaskRow('mecanica')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded text-[11px]">+ Agregar Técnico</button>
+                            <button type="button" id="btn-add-f2-mecanica" onclick="addF2TaskRow('mecanica')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded text-[11px]">+ Agregar Técnico</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -623,7 +623,7 @@
                                 <option value="OPERATIVO">Estado Final Elec: OPERATIVO</option>
                                 <option value="INOPERATIVO">Estado Final Elec: INOPERATIVO</option>
                             </select>
-                            <button type="button" onclick="addF2TaskRow('electrica')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded text-[11px]">+ Agregar Electricista</button>
+                            <button type="button" id="btn-add-f2-electrica" onclick="addF2TaskRow('electrica')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded text-[11px]">+ Agregar Electricista</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -2213,7 +2213,8 @@
             irAPasoTaller(yaTieneChecklist && yaTieneLectura ? 2 : 1);
         }
 
-        function retomarEquipoEnProceso(orderId) {
+        async function retomarEquipoEnProceso(orderId) {
+            await pullStateFromCloud();
             const ex = workOrders.find(o => o.id === orderId);
             if (!ex) return;
             const eq = flotaMaestra.find(e => e.codigo === ex.equipoCodigo);
@@ -2224,7 +2225,17 @@
             if (ex.ot1 && ex.ot1 !== 'SIN-OT') document.getElementById('ot-principal').value = ex.ot1;
             if (ex.ot2) document.getElementById('ot-secundaria').value = ex.ot2;
             if (ex.motivoAtencion) document.getElementById('input-motivo-atencion').value = ex.motivoAtencion;
-            if (ex.tecnico && ex.tecnico !== 'Técnico Taller') document.getElementById('input-tecnico').value = ex.tecnico;
+            if (tecnicoSesionActual && tecnicoSesionActual.nombre) {
+                document.getElementById('input-tecnico').value = tecnicoSesionActual.nombre;
+            } else if (ex.tecnico && ex.tecnico !== 'Técnico Taller') {
+                document.getElementById('input-tecnico').value = ex.tecnico;
+            }
+            if (ex.obsIngreso && document.getElementById('f1-obs-ingreso')) {
+                document.getElementById('f1-obs-ingreso').value = ex.obsIngreso;
+            }
+            if (ex.combustible && document.getElementById('nivel-combustible')) {
+                document.getElementById('nivel-combustible').value = ex.combustible;
+            }
             if (ex.matrixF1 && ex.matrixF1.length === currentF1Matrix.length) {
                 currentF1Matrix = JSON.parse(JSON.stringify(ex.matrixF1));
             }
@@ -2232,13 +2243,14 @@
                 currentF11Items = JSON.parse(JSON.stringify(ex.f11Checklist));
             }
             activeMergingOrderId = ex.id;
-            const tieneChk = Array.isArray(ex.matrixF1) && ex.matrixF1.some(it => it.ingreso);
+            const tieneChk = Array.isArray(ex.matrixF1) && ex.matrixF1.every(it => Boolean(it.ingreso));
             const tieneLec = (ex.unidad === 'NA') || (ex.lecturaActual !== undefined && ex.lecturaActual !== null && Number(ex.lecturaActual) > 0);
             if (tieneLec && ex.lecturaActual && eq) {
                 if (eq.unidad === 'HR') document.getElementById('input-hr').value = ex.lecturaActual;
                 if (eq.unidad === 'KM') document.getElementById('input-km').value = ex.lecturaActual;
             }
-            if (tieneChk && tieneLec) {
+            const paso1Listo = Boolean(ex.paso1Validado) || (tieneChk && tieneLec);
+            if (paso1Listo) {
                 step1Validated = true;
                 updateStepLockUI();
             }
@@ -2249,8 +2261,14 @@
             renderEquiposEnProceso();
             syncFormato2Header();
             cargarTareasMecanicasPreviasEnPaso2(ex);
-            irAPasoTaller(tieneChk && tieneLec ? 2 : 1);
-            showToast(`Cargado ${ex.equipoCodigo} (${ex.ot}) en MANTENIMIENTO EN PROCESO.`, 'info');
+            if (tecnicoSesionActual) aplicarSesionTecnicoUI();
+            irAPasoTaller(paso1Listo ? 2 : 1);
+            showToast(
+                paso1Listo
+                    ? `Paso 1 ya registrado para ${ex.equipoCodigo} (${ex.ot}). Continuando en Paso 2.`
+                    : `Cargado ${ex.equipoCodigo} (${ex.ot}). Complete el Paso 1.`,
+                'info'
+            );
         }
 
         function renderEquiposEnProceso() {
@@ -2782,10 +2800,27 @@
             const pendIngreso = currentF1Matrix.filter(i => !i.ingreso).length;
             if (pendIngreso > 0) return showToast(`Faltan ${pendIngreso} ítems por evaluar en INGRESO.`, 'warning');
 
+            const lecVal = equipoActual.unidad === 'HR'
+                ? parseFloat(document.getElementById('input-hr')?.value || '0')
+                : (equipoActual.unidad === 'KM' ? parseFloat(document.getElementById('input-km')?.value || '0') : 0);
+            const idxActivo = workOrders.findIndex(o =>
+                o.id === activeMergingOrderId ||
+                (o.equipoCodigo === equipoActual.codigo && o.estatusOperativo === 'MANTENIMIENTO EN PROCESO')
+            );
+            if (idxActivo !== -1) {
+                workOrders[idxActivo].matrixF1 = JSON.parse(JSON.stringify(currentF1Matrix));
+                workOrders[idxActivo].obsIngreso = document.getElementById('f1-obs-ingreso')?.value.trim() || '';
+                workOrders[idxActivo].combustible = document.getElementById('nivel-combustible')?.value || '1/2';
+                if (lecVal > 0) workOrders[idxActivo].lecturaActual = lecVal;
+                workOrders[idxActivo].paso1Validado = true;
+                activeMergingOrderId = workOrders[idxActivo].id;
+                saveState();
+            }
+
             step1Validated = true;
             updateStepLockUI();
             syncFormato2Header();
-            showToast('Paso 1 validado. Avanzando a Orden de Trabajo (UI-F-RES-13).', 'success');
+            showToast('Paso 1 validado y sincronizado en la nube. Avanzando a Orden de Trabajo (UI-F-RES-13).', 'success');
             irAPasoTaller(2);
         }
 
@@ -5469,6 +5504,11 @@
                 return;
             }
             if (badge) badge.textContent = `${tecnicoSesionActual.nombre} • ${tecnicoSesionActual.especialidad}`;
+            const btnAddMec = document.getElementById('btn-add-f2-mecanica');
+            const btnAddElec = document.getElementById('btn-add-f2-electrica');
+            const esElec = tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
+            if (btnAddMec) btnAddMec.classList.toggle('hidden', esElec);
+            if (btnAddElec) btnAddElec.classList.toggle('hidden', !esElec);
             if (inpTec) {
                 inpTec.value = tecnicoSesionActual.nombre;
                 inpTec.readOnly = true;
