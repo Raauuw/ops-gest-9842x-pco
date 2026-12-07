@@ -245,6 +245,15 @@
         <!-- VISTA 1: TÉCNICO EN BAHÍA (NAVEGACIÓN POR PASOS ATRÁS / SIGUIENTE)     -->
         <!-- ===================================================================== -->
         <section id="view-mecanico" class="role-view space-y-4">
+            <div class="bg-slate-900 text-white rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border border-slate-700">
+                <div>
+                    <span class="text-amber-400 font-extrabold uppercase mr-1.5">Usuario Técnico:</span>
+                    <strong id="tec-sesion-badge" class="font-mono">Sin usuario técnico</strong>
+                </div>
+                <button type="button" onclick="abrirModalLoginTecnico()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg text-xs">
+                    <i class="fa-solid fa-right-to-bracket mr-1"></i>Ingresar / Cambiar Usuario Técnico
+                </button>
+            </div>
 
             <!-- BARRA DE PROGRESO MÓVIL (PROGRAMACIÓN/INGRESO -> PASO 1 -> PASO 2 -> PASO 3) -->
             <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
@@ -916,6 +925,9 @@
                         <button type="button" onclick="switchAdminSubTab('usuarios')" id="adm-subbtn-usuarios" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
                             <i class="fa-solid fa-users-gear mr-1.5"></i>Gestión de Usuarios (Técnicos)
                         </button>
+                        <button type="button" onclick="switchAdminSubTab('kpis_ext')" id="adm-subbtn-kpis_ext" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-percent mr-1.5"></i>KPIs Backlog e Intervención
+                        </button>
                     </div>
                     <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
                         Programa Semanal: 0 equipos
@@ -1227,13 +1239,12 @@
                     </div>
                 </div>
 
-                <!-- SUB-VISTA ADMIN: DETALLE POR EQUIPO, OTs, DÍAS Y SEGURIDAD -->
+                <!-- SUB-VISTA ADMIN: DETALLE POR EQUIPO, TRABAJO, SEGURIDAD Y PERSONAL -->
                 <div id="adm-subview-detalle" class="hidden space-y-5">
                     <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
                         <div class="border-b border-slate-200 pb-3">
                             <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Trazabilidad por Unidad • Seguridad IPERC / LOTO</span>
-                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Detalle por Equipo: OTs Registradas, Mecánicos por Día y Check de Seguridad</h3>
-                            <p class="text-xs text-slate-500">Muestra cuántas OTs tiene cada equipo, qué mecánicos/técnicos trabajaron en qué fecha y si todos los involucrados marcaron su check de seguridad.</p>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Detalle por Equipo: OTs, Técnicos por Día, Seguridad, Insumos y Backlog</h3>
                         </div>
                         <div class="overflow-x-auto border border-slate-200 rounded-xl">
                             <table class="w-full text-left border-collapse text-xs">
@@ -1242,11 +1253,66 @@
                                         <th class="py-2.5 px-3">Equipo / Placa</th>
                                         <th class="py-2.5 px-3 text-center">Cant. OTs</th>
                                         <th class="py-2.5 px-3">OTs Registradas</th>
-                                        <th class="py-2.5 px-3">Mecánicos / Técnicos por Día</th>
-                                        <th class="py-2.5 px-3 text-center">Check Seguridad (Todos)</th>
+                                        <th class="py-2.5 px-3">Técnicos por Día</th>
+                                        <th class="py-2.5 px-3">Detalle Trabajo (Técnico, Seguridad, Insumos, Backlog y Justificación)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="adm-detalle-equipos-tbody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="border-b border-slate-200 pb-3">
+                            <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Trazabilidad por Personal</span>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Detalle por Personal: Equipos, Días, OTs, Insumos/Repuestos y Backlogs</h3>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                        <th class="py-2.5 px-3">Personal / Técnico</th>
+                                        <th class="py-2.5 px-3">Equipos y Días Intervenidos</th>
+                                        <th class="py-2.5 px-3">OTs Relacionadas</th>
+                                        <th class="py-2.5 px-3">Insumos y Repuestos Usados</th>
+                                        <th class="py-2.5 px-3 text-center">Backlogs Generados</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adm-detalle-personal-tbody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: NUEVA PESTAÑA KPIs (% DE BACKLOG Y % DE EQUIPOS INTERVENIDOS POR PERSONAL) -->
+                <div id="adm-subview-kpis_ext" class="hidden space-y-5">
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="border-b border-slate-200 pb-3">
+                            <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">KPIs Gerenciales • Administración</span>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">% de Backlog y % de Equipos Intervenidos por Personal</h3>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
+                                <span class="text-[11px] font-extrabold text-rose-900 uppercase">% de Backlog</span>
+                                <div id="kpi-ext-pct-backlog" class="text-3xl font-black text-rose-700 mt-1">0.0%</div>
+                                <p id="kpi-ext-pct-backlog-sub" class="text-xs text-rose-800 mt-0.5">0 OTs con backlog / 0 OTs totales</p>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                                <span class="text-[11px] font-extrabold text-blue-900 uppercase">Equipos Intervenidos por Personal</span>
+                                <div id="kpi-ext-pct-personal-resumen" class="text-3xl font-black text-blue-800 mt-1">0 técnicos</div>
+                                <p id="kpi-ext-pct-personal-sub" class="text-xs text-blue-900 mt-0.5">Porcentaje de flota intervenida por cada técnico</p>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                        <th class="py-2.5 px-3">Personal / Técnico</th>
+                                        <th class="py-2.5 px-3 text-center">Equipos Intervenidos</th>
+                                        <th class="py-2.5 px-3 text-center">% Equipos Intervenidos</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adm-kpi-personal-tbody" class="divide-y divide-slate-200"></tbody>
                             </table>
                         </div>
                     </div>
@@ -1266,9 +1332,13 @@
                                 <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Personal Registrado / Nombre *</label>
                                 <input type="text" id="usr-tec-nombre" placeholder="Ej. Juan Pérez" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
                             </div>
-                            <div class="sm:col-span-3">
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Usuario / Código *</label>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Usuario *</label>
                                 <input type="text" id="usr-tec-login" placeholder="Ej. jperez" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Contraseña *</label>
+                                <input type="password" id="usr-tec-pass" placeholder="Clave..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono">
                             </div>
                             <div class="sm:col-span-3">
                                 <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Especialidad *</label>
@@ -1564,6 +1634,43 @@
     </main>
 
     <!-- MODAL DE CONTRASEÑA PARA PERFILES PROTEGIDOS, NUBE Y MODO DEMO -->
+        <!-- MODAL DE USUARIO Y CONTRASEÑA PARA TÉCNICO -->
+    <div id="tecLoginModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl font-extrabold">
+                    <i class="fa-solid fa-user-gear"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-sm text-slate-900">Acceso Técnico</h3>
+                    <p class="text-[11px] text-slate-500">Ingrese su usuario y contraseña asignados.</p>
+                </div>
+            </div>
+            <form onsubmit="loginTecnicoSubmit(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Usuario</label>
+                    <input type="text" id="tec-login-user" placeholder="Usuario técnico..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Contraseña</label>
+                    <input type="password" id="tec-login-pass" placeholder="Contraseña..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Especialidad (si es usuario nuevo)</label>
+                    <select id="tec-login-esp" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                        <option value="TECNICO MECANICO">Técnico Mecánico</option>
+                        <option value="TECNICO ELECTRICISTA">Técnico Electricista</option>
+                    </select>
+                </div>
+                <p id="tec-login-error" class="hidden text-xs font-bold text-rose-600"></p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="cerrarModalLoginTecnico()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-amber-400 px-4 py-2 rounded-lg text-xs font-extrabold">Ingresar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center gap-3">
@@ -2088,6 +2195,16 @@
                 currentF11Items = JSON.parse(JSON.stringify(ex.f11Checklist));
             }
             activeMergingOrderId = ex.id;
+            const tieneChk = Array.isArray(ex.matrixF1) && ex.matrixF1.some(it => it.ingreso);
+            const tieneLec = (ex.unidad === 'NA') || (ex.lecturaActual !== undefined && ex.lecturaActual !== null && Number(ex.lecturaActual) > 0);
+            if (tieneLec && ex.lecturaActual && eq) {
+                if (eq.unidad === 'HR') document.getElementById('input-hr').value = ex.lecturaActual;
+                if (eq.unidad === 'KM') document.getElementById('input-km').value = ex.lecturaActual;
+            }
+            if (tieneChk && tieneLec) {
+                step1Validated = true;
+                updateStepLockUI();
+            }
             setBloqueoCamposInicio(true);
             actualizarResumenPaso1();
             renderMechanicF1Checklist();
@@ -2095,7 +2212,7 @@
             renderEquiposEnProceso();
             syncFormato2Header();
             cargarTareasMecanicasPreviasEnPaso2(ex);
-            irAPasoTaller(1);
+            irAPasoTaller(tieneChk && tieneLec ? 2 : 1);
             showToast(`Cargado ${ex.equipoCodigo} (${ex.ot}) en MANTENIMIENTO EN PROCESO.`, 'info');
         }
 
@@ -2645,10 +2762,11 @@
 
         function addF2TaskRow(discipline) {
             const today = getFormattedDate();
+            const nom = (tecnicoSesionActual && tecnicoSesionActual.nombre) || document.getElementById('input-tecnico')?.value.trim() || 'Técnico';
             if (discipline === 'mecanica') {
-                f2MecanicaRows.push({ personal: '', fecha: today, tarea: '', hh: 1.5 });
+                f2MecanicaRows.push({ personal: nom, fecha: today, tarea: '', hh: 1.5, insumos: '', obs: '' });
             } else {
-                f2ElectricaRows.push({ personal: '', fecha: today, tarea: '', hh: 1.5 });
+                f2ElectricaRows.push({ personal: nom, fecha: today, tarea: '', hh: 1.5, insumos: '', obs: '' });
                 const sel = document.getElementById('f2-estado-electrica');
                 if (sel && sel.value === 'NO INTERVENIDO') sel.value = 'OPERATIVO';
             }
@@ -2670,14 +2788,27 @@
         function renderF2Tables() {
             const renderList = (arr, disc) => arr.length === 0
                 ? `<tr><td colspan="5" class="py-2.5 px-3 text-center text-slate-400 italic">Sin registros en esta especialidad (pulse "+ Agregar" si intervino).</td></tr>`
-                : arr.map((r, i) => `
+                : arr.map((r, i) => {
+                    const tecNombre = r.personal || ((tecnicoSesionActual && tecnicoSesionActual.nombre) || document.getElementById('input-tecnico')?.value.trim() || 'Técnico');
+                    const espEtiqueta = disc === 'mecanica' ? 'MECÁNICO' : 'ELÉCTRICO';
+                    return `
                     <tr>
-                        <td class="p-1.5"><input type="text" value="${r.personal}" onchange="updateF2Cell('${disc}', ${i}, 'personal', this.value)" placeholder="Nombre técnico..." class="w-full border border-slate-300 rounded px-2 py-1 text-xs"></td>
-                        <td class="p-1.5"><input type="date" value="${r.fecha}" onchange="updateF2Cell('${disc}', ${i}, 'fecha', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-xs font-mono"></td>
-                        <td class="p-1.5"><input type="text" value="${r.tarea}" onchange="updateF2Cell('${disc}', ${i}, 'tarea', this.value)" placeholder="Detalle técnico de actividad ejecutada..." class="w-full border border-slate-300 rounded px-2 py-1 text-xs"></td>
-                        <td class="p-1.5"><input type="number" step="0.5" min="0" value="${r.hh}" onchange="updateF2Cell('${disc}', ${i}, 'hh', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-xs font-mono text-center font-bold"></td>
-                        <td class="p-1.5 text-center"><button type="button" onclick="removeF2TaskRow('${disc}', ${i})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button></td>
-                    </tr>`).join('');
+                        <td class="p-1.5 align-top">
+                            <div class="bg-slate-100 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-slate-900">${tecNombre}</div>
+                            <span class="text-[9px] font-extrabold text-blue-800 uppercase">${espEtiqueta}</span>
+                        </td>
+                        <td class="p-1.5 align-top"><input type="date" value="${r.fecha}" onchange="updateF2Cell('${disc}', ${i}, 'fecha', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-xs font-mono"></td>
+                        <td class="p-1.5 space-y-1">
+                            <input type="text" value="${r.tarea}" onchange="updateF2Cell('${disc}', ${i}, 'tarea', this.value)" placeholder="Descripción de tareas solicitadas / realizadas..." class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                                <input type="text" value="${r.insumos || ''}" onchange="updateF2Cell('${disc}', ${i}, 'insumos', this.value)" placeholder="Insumos / repuestos utilizados..." class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px]">
+                                <input type="text" value="${r.obs || ''}" onchange="updateF2Cell('${disc}', ${i}, 'obs', this.value)" placeholder="Observación independiente del técnico..." class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[11px]">
+                            </div>
+                        </td>
+                        <td class="p-1.5 align-top"><input type="number" step="0.5" min="0" value="${r.hh}" onchange="updateF2Cell('${disc}', ${i}, 'hh', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-xs font-mono text-center font-bold"></td>
+                        <td class="p-1.5 align-top text-center"><button type="button" onclick="removeF2TaskRow('${disc}', ${i})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>`;
+                }).join('');
 
             const mecBody = document.getElementById('f2-mecanica-tbody');
             const elecBody = document.getElementById('f2-electrica-tbody');
@@ -2916,6 +3047,7 @@
                     backlogFundamento: fundamentoBkl,
                     backlogPhoto: currentBacklogPhoto,
                     nroBacklog,
+                    backlogSolicitante: allTechs,
                     backlogParts: useBacklog ? [...currentBacklogParts] : [],
                     f11Checklist: JSON.parse(JSON.stringify(currentF11Items)),
                     f11Obs,
@@ -4085,7 +4217,7 @@
         // SUB-PESTAÑAS Y GRÁFICOS DE ADMINISTRACIÓN (SEMANAL Y MENSUAL)
         // =====================================================================
         function switchAdminSubTab(tab) {
-            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios'].forEach(t => {
+            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext'].forEach(t => {
                 document.getElementById(`adm-subview-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`adm-subbtn-${t}`);
                 if (btn) {
@@ -4102,6 +4234,8 @@
                 renderAdminDetalleEquipos();
             } else if (tab === 'usuarios') {
                 renderAdminUsuariosTecnicos();
+            } else if (tab === 'kpis_ext') {
+                renderAdminKpisExtendidos();
             }
         }
 
@@ -4599,10 +4733,12 @@
         function crearUsuarioTecnico() {
             const nombre = document.getElementById('usr-tec-nombre')?.value.trim() || '';
             const login = document.getElementById('usr-tec-login')?.value.trim() || '';
+            const password = document.getElementById('usr-tec-pass')?.value.trim() || '1234';
             const especialidad = document.getElementById('usr-tec-rol')?.value || 'TECNICO MECANICO';
             if (!nombre || !login) return showToast('Ingrese el nombre del personal y el usuario.', 'warning');
 
-            usuariosTecnicos.push({ id: 'USR-' + Date.now(), nombre, login, especialidad });
+            usuariosTecnicos.push({ id: 'USR-' + Date.now(), nombre, login, password, especialidad });
+            if (document.getElementById('usr-tec-pass')) document.getElementById('usr-tec-pass').value = '';
             safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
             document.getElementById('usr-tec-nombre').value = '';
             document.getElementById('usr-tec-login').value = '';
@@ -4692,21 +4828,209 @@
                 const todosOk = eq.segList.length > 0 && eq.segList.every(s => s.ok);
                 const segDetalle = eq.segList.map(s => `${s.tecnico}: ${s.ok ? '✓' : '✕'}`).join(' • ');
 
+                const eqOrders = workOrders.filter(w => w.equipoCodigo === eq.codigo);
+                const detTrabajos = eqOrders.map(w => {
+                    const insumosLista = [
+                        w.repuestosUsados || '',
+                        ...(w.f2Mecanica || []).map(m => m.insumos || ''),
+                        ...(w.f2Electrica || []).map(e => e.insumos || '')
+                    ].filter(Boolean).join(' • ') || '--';
+                    const bklText = (w.backlogParts && w.backlogParts.length > 0)
+                        ? `${w.backlogParts.map(p => p.desc).join(', ')} (Justificación: ${w.backlogFundamento || '--'})`
+                        : 'Ninguno';
+                    const segOkOrder = Array.isArray(w.seguridadConfirmaciones) && w.seguridadConfirmaciones.length > 0
+                        ? w.seguridadConfirmaciones.every(sc => sc.ok)
+                        : !!w.seguridadOk;
+                    return `<div class="mb-1.5 pb-1.5 border-b border-slate-100 last:border-b-0">
+                        <div><strong>Técnico:</strong> ${w.tecnico || '--'} • <strong>Seguridad completa:</strong> ${segOkOrder ? 'Sí' : 'No'}</div>
+                        <div><strong>Insumos:</strong> ${insumosLista}</div>
+                        <div><strong>Backlog:</strong> ${bklText}</div>
+                    </div>`;
+                }).join('') || '--';
+
                 return `
-                    <tr class="hover:bg-slate-50">
+                    <tr class="hover:bg-slate-50 align-top">
                         <td class="py-2 px-3 font-mono font-bold text-slate-900">${eq.codigo} (${eq.placa})</td>
                         <td class="py-2 px-3 text-center font-mono font-extrabold text-blue-800">${eq.ots.size}</td>
                         <td class="py-2 px-3 font-mono">${[...eq.ots].join(', ') || '--'}</td>
-                        <td class="py-2 px-3">${diasHtml}</td>
-                        <td class="py-2 px-3 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${todosOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                                ${todosOk ? '✓ TODOS MARCARON' : '⚠ PENDIENTE / INCOMPLETO'}
-                            </span>
-                            <div class="text-[10px] text-slate-500 mt-0.5">${segDetalle}</div>
-                        </td>
+                        <td class="py-2 px-3">${diasHtml}<div class="text-[10px] text-slate-500 mt-1">Seguridad: ${todosOk ? 'Todos marcaron' : 'Incompleta'} (${segDetalle})</div></td>
+                        <td class="py-2 px-3">${detTrabajos}</td>
                     </tr>
                 `;
             }).join('');
+
+            renderAdminDetallePersonal();
+        }
+
+        function renderAdminDetallePersonal() {
+            const tbodyP = document.getElementById('adm-detalle-personal-tbody');
+            if (!tbodyP) return;
+            if (!workOrders || workOrders.length === 0) {
+                tbodyP.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400 italic">No hay registros de personal en este momento.</td></tr>`;
+                return;
+            }
+            const porTec = {};
+            const ensureTec = (nombre) => {
+                const k = (nombre || '').trim();
+                if (!k) return null;
+                if (!porTec[k]) porTec[k] = { nombre: k, eqDias: new Set(), ots: new Set(), insumos: new Set(), repuestos: new Set(), backlogs: 0 };
+                return porTec[k];
+            };
+
+            workOrders.forEach(o => {
+                const dia = o.fecha || getFormattedDate();
+                const hasBkl = !!(o.backlogParts && o.backlogParts.length > 0);
+                (o.tecnico || '').split('/').forEach(t => {
+                    const rec = ensureTec(t);
+                    if (rec) {
+                        rec.eqDias.add(`${o.equipoCodigo} (${dia})`);
+                        if (o.ot) rec.ots.add(o.ot);
+                        if (o.repuestosUsados) rec.repuestos.add(o.repuestosUsados);
+                        if (hasBkl) rec.backlogs += o.backlogParts.length;
+                    }
+                });
+                (o.f2Mecanica || []).forEach(m => {
+                    const rec = ensureTec(m.personal);
+                    if (rec) {
+                        rec.eqDias.add(`${o.equipoCodigo} (${m.fecha || dia})`);
+                        if (o.ot) rec.ots.add(o.ot);
+                        if (m.insumos) rec.insumos.add(m.insumos);
+                        if (o.repuestosUsados) rec.repuestos.add(o.repuestosUsados);
+                    }
+                });
+                (o.f2Electrica || []).forEach(e => {
+                    const rec = ensureTec(e.personal);
+                    if (rec) {
+                        rec.eqDias.add(`${o.equipoCodigo} (${e.fecha || dia})`);
+                        if (o.ot) rec.ots.add(o.ot);
+                        if (e.insumos) rec.insumos.add(e.insumos);
+                        if (o.repuestosUsados) rec.repuestos.add(o.repuestosUsados);
+                    }
+                });
+            });
+
+            tbodyP.innerHTML = Object.values(porTec).map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 font-bold text-slate-900">${p.nombre}</td>
+                    <td class="py-2 px-3">${[...p.eqDias].join(', ') || '--'}</td>
+                    <td class="py-2 px-3 font-mono">${[...p.ots].join(', ') || '--'}</td>
+                    <td class="py-2 px-3">
+                        <div><strong>Insumos:</strong> ${[...p.insumos].join(', ') || '--'}</div>
+                        <div><strong>Repuestos:</strong> ${[...p.repuestos].join(', ') || '--'}</div>
+                    </td>
+                    <td class="py-2 px-3 text-center font-mono font-extrabold text-rose-700">${p.backlogs}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderAdminKpisExtendidos() {
+            const totalOts = workOrders.length;
+            const bklOts = workOrders.filter(o => o.backlogParts && o.backlogParts.length > 0).length;
+            const pctBkl = totalOts > 0 ? ((bklOts / totalOts) * 100).toFixed(1) : '0.0';
+            const elBkl = document.getElementById('kpi-ext-pct-backlog');
+            const elBklSub = document.getElementById('kpi-ext-pct-backlog-sub');
+            if (elBkl) elBkl.textContent = `${pctBkl}%`;
+            if (elBklSub) elBklSub.textContent = `${bklOts} OTs con backlog / ${totalOts} OTs totales`;
+
+            const totalFlota = (flotaMaestra && flotaMaestra.length > 0) ? flotaMaestra.length : 228;
+            const porTecEq = {};
+            const addEqTec = (nombre, cod) => {
+                const k = (nombre || '').trim();
+                if (!k || !cod) return;
+                if (!porTecEq[k]) porTecEq[k] = new Set();
+                porTecEq[k].add(cod);
+            };
+            workOrders.forEach(o => {
+                (o.tecnico || '').split('/').forEach(t => addEqTec(t, o.equipoCodigo));
+                (o.f2Mecanica || []).forEach(m => addEqTec(m.personal, o.equipoCodigo));
+                (o.f2Electrica || []).forEach(e => addEqTec(e.personal, o.equipoCodigo));
+            });
+
+            const tecKeys = Object.keys(porTecEq);
+            const elRes = document.getElementById('kpi-ext-pct-personal-resumen');
+            if (elRes) elRes.textContent = `${tecKeys.length} técnico(s)`;
+
+            const tbodyKpi = document.getElementById('adm-kpi-personal-tbody');
+            if (tbodyKpi) {
+                tbodyKpi.innerHTML = tecKeys.length === 0
+                    ? `<tr><td colspan="3" class="py-4 px-3 text-center text-slate-400 italic">Sin intervenciones de personal registradas.</td></tr>`
+                    : tecKeys.map(k => {
+                        const cantEq = porTecEq[k].size;
+                        const pctEq = ((cantEq / totalFlota) * 100).toFixed(2);
+                        return `<tr class="hover:bg-slate-50">
+                            <td class="py-2 px-3 font-bold text-slate-900">${k}</td>
+                            <td class="py-2 px-3 text-center font-mono font-bold">${cantEq} / ${totalFlota}</td>
+                            <td class="py-2 px-3 text-center font-mono font-extrabold text-blue-800">${pctEq}%</td>
+                        </tr>`;
+                    }).join('');
+            }
+        }
+
+        
+        let tecnicoSesionActual = JSON.parse(safeStorage.get('resersur_tec_sesion_v1') || 'null');
+
+        function abrirModalLoginTecnico() {
+            const modal = document.getElementById('tecLoginModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function cerrarModalLoginTecnico() {
+            const modal = document.getElementById('tecLoginModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function loginTecnicoSubmit(e) {
+            if (e) e.preventDefault();
+            const usr = (document.getElementById('tec-login-user')?.value || '').trim();
+            const pass = (document.getElementById('tec-login-pass')?.value || '').trim();
+            const errEl = document.getElementById('tec-login-error');
+            if (!usr || !pass) {
+                if (errEl) { errEl.textContent = 'Ingrese usuario y contraseña.'; errEl.classList.remove('hidden'); }
+                return;
+            }
+            const found = (usuariosTecnicos || []).find(u =>
+                (u.login || '').toLowerCase() === usr.toLowerCase() && (u.password || '1234') === pass
+            );
+            const nombreFinal = found ? found.nombre : usr;
+            const espFinal = found ? found.especialidad : (document.getElementById('tec-login-esp')?.value || 'TECNICO MECANICO');
+            tecnicoSesionActual = { nombre: nombreFinal, login: usr, especialidad: espFinal };
+            safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
+            aplicarSesionTecnicoUI();
+            cerrarModalLoginTecnico();
+            showToast(`Sesión iniciada: ${nombreFinal} (${espFinal}).`, 'success');
+        }
+
+        function aplicarSesionTecnicoUI() {
+            const badge = document.getElementById('tec-sesion-badge');
+            const inpTec = document.getElementById('input-tecnico');
+            if (!tecnicoSesionActual) {
+                if (badge) badge.textContent = 'Sin usuario técnico';
+                return;
+            }
+            if (badge) badge.textContent = `${tecnicoSesionActual.nombre} • ${tecnicoSesionActual.especialidad}`;
+            if (inpTec) {
+                inpTec.value = tecnicoSesionActual.nombre;
+                inpTec.readOnly = true;
+                inpTec.classList.add('bg-slate-100');
+            }
+            // Pre-fill matching discipline table in Step 2 automatically with technician name and without asking name again
+            const today = getFormattedDate();
+            if (tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA') {
+                if (f2ElectricaRows.length === 0) {
+                    f2ElectricaRows = [{ personal: tecnicoSesionActual.nombre, fecha: today, tarea: '', hh: 1.5, insumos: '', obs: '' }];
+                } else {
+                    f2ElectricaRows[0].personal = tecnicoSesionActual.nombre;
+                }
+                const selE = document.getElementById('f2-estado-electrica');
+                if (selE && selE.value === 'NO INTERVENIDO') selE.value = 'OPERATIVO';
+            } else {
+                if (f2MecanicaRows.length === 0) {
+                    f2MecanicaRows = [{ personal: tecnicoSesionActual.nombre, fecha: today, tarea: '', hh: 2.0, insumos: '', obs: '' }];
+                } else {
+                    f2MecanicaRows[0].personal = tecnicoSesionActual.nombre;
+                }
+            }
+            renderF2Tables();
         }
 
         function iniciarAplicacion() {
@@ -4725,6 +5049,7 @@
                 renderMechanicF11Checklist();
                 loadState();
                 applyRoleAccessControl();
+                if (tecnicoSesionActual) aplicarSesionTecnicoUI();
                 refreshAllViews();
 
                 sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); }).catch(() => {});
