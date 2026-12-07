@@ -7,7 +7,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
-  
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=W_I62bbMCpp3YjvNeb8wvzNo337Ck0yMQnX8wyit7E72Gl_bqogaV4GqpXgEfzrjdXAYelPJWXd_MjBwrZnXVqF0CZoWC8P2-ulrybqIllp0JNfMrnJ69Gdlxm6gLXs0Po3I0qh9JhdTHOnclw8sM1atCGpVXWr18YSetq5vNpjtenNDzFw2hiSnocg6mSvGC0ofHaDSmsBFO8ZrcBom-nT0jZdjf4H17S2pU7BuYYu2iyu1TQWHpxBEnbw4rEsN4vEptvjzDuzGWHpie9a5j3yRlEuUW7cz5jrF9-J9KaiVlhJjPSDGAtguI0RLPAsALjS1DNhgBnmlCDY-B_pBHA" charset="UTF-8"></script><style>
+        /* Fallback CSS inmediato para renderizado instantáneo en iOS Safari / 4G antes de Tailwind */
+        *, *::before, *::after { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; }
+        header { background-color: #0f172a; color: #ffffff; border-bottom: 4px solid #f59e0b; padding: 10px 14px; }
+        main { max-width: 1280px; margin: 0 auto; padding: 14px; }
+        .hidden { display: none !important; }
+        input, select, textarea { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 16px; background: #fff; color: #0f172a; }
+        button { cursor: pointer; border-radius: 8px; font-weight: 700; }
     </style>
     <script src="https://cdn.tailwindcss.com" async></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
@@ -769,6 +777,9 @@
                         <button type="button" onclick="switchAdminSubTab('mensual')" id="adm-subbtn-mensual" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
                             <i class="fa-solid fa-calendar-days mr-1.5"></i>Resultados por Mes (KPIs y Gráficos)
                         </button>
+                        <button type="button" onclick="switchAdminSubTab('contractual')" id="adm-subbtn-contractual" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-award mr-1.5"></i>KPIs Contractuales y Gerencia (Cierre / SAP)
+                        </button>
                     </div>
                     <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
                         Programa Semanal: 0 equipos
@@ -872,6 +883,209 @@
                             <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
                                 <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Atenciones por Área Usuaria SPCC</h4>
                                 <div class="h-60"><canvas id="chart-mensual-areas"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: KPIS CONTRACTUALES Y GERENCIALES (CIERRE MENSUAL + CONECTOR SAP) -->
+                <div id="adm-subview-contractual" class="hidden space-y-5">
+                    <!-- Cabecera y estado de lectura desde GitHub / SAP -->
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="bg-slate-900 text-amber-400 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Tablero Gerencial &amp; Contractual SPCC Ilo</span>
+                                    <span id="sap-connector-badge" class="bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                                        <i class="fa-solid fa-plug mr-1"></i>Modo Archivos GitHub (Conector SAP Listo)
+                                    </span>
+                                </div>
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Indicadores Contractuales SPCC e Indicadores Gerenciales de Negocio</h3>
+                                <p class="text-xs text-slate-500">Lee automáticamente los archivos Excel del repositorio GitHub (<code class="bg-slate-100 px-1 rounded">disp_sap.xlsx</code>, <code class="bg-slate-100 px-1 rounded">prog_sap.xlsx</code>, <code class="bg-slate-100 px-1 rounded">calidad_sap.xlsx</code>, <code class="bg-slate-100 px-1 rounded">alim_sap.xlsx</code>) o permite carga manual.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="cargarArchivosCierreGitHub(true)" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-rotate"></i><span>Leer GitHub</span>
+                                </button>
+                                <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-lg cursor-pointer flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-file-excel"></i><span>Cargar Excel(s) Cierre</span>
+                                    <input type="file" multiple accept=".xlsx,.xls" onchange="importarArchivosCierreManual(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Estado de Fuentes Leídas desde GitHub -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                            <div id="src-card-disp" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between">
+                                <div><span class="text-[10px] font-bold text-slate-500 block">1. DISPONIBILIDAD (IW37N)</span><strong class="font-mono text-slate-800">disp_sap.xlsx</strong></div>
+                                <span id="src-status-disp" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Sin cargar</span>
+                            </div>
+                            <div id="src-card-prog" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between">
+                                <div><span class="text-[10px] font-bold text-slate-500 block">2. MTTO. PROGRAMADO</span><strong class="font-mono text-slate-800">prog_sap.xlsx</strong></div>
+                                <span id="src-status-prog" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Sin cargar</span>
+                            </div>
+                            <div id="src-card-cal" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between">
+                                <div><span class="text-[10px] font-bold text-slate-500 block">3. CALIDAD MTTO.</span><strong class="font-mono text-slate-800">calidad_sap.xlsx</strong></div>
+                                <span id="src-status-cal" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Sin cargar</span>
+                            </div>
+                            <div id="src-card-ali" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between">
+                                <div><span class="text-[10px] font-bold text-slate-500 block">4. ALIMENTACIÓN OTs</span><strong class="font-mono text-slate-800">alim_sap.xlsx</strong></div>
+                                <span id="src-status-ali" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Sin cargar</span>
+                            </div>
+                        </div>
+
+                        <!-- BLOQUE A: LOS 6 INDICADORES CONTRACTUALES OFICIALES SPCC ILO -->
+                        <div>
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-contract text-blue-700"></i>
+                                1. Indicadores Contractuales Oficiales (Cierre Mensual SPCC Ilo)
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <!-- KPI 01: Disp Baja -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">01. Disp. Física Criticidad Baja</span>
+                                        <span id="ckpi-badge-baja" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Tol. ≥ 87%</span>
+                                    </div>
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="ckpi-val-baja" class="text-2xl font-black text-slate-900">--%</span>
+                                        <span id="ckpi-sub-baja" class="text-[11px] font-mono text-slate-500">0 equipos • 0 h parada</span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden"><div id="ckpi-bar-baja" class="bg-blue-700 h-full" style="width:0%"></div></div>
+                                </div>
+
+                                <!-- KPI 02: Disp Media -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">02. Disp. Física Criticidad Media</span>
+                                        <span id="ckpi-badge-media" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Tol. ≥ 89%</span>
+                                    </div>
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="ckpi-val-media" class="text-2xl font-black text-slate-900">--%</span>
+                                        <span id="ckpi-sub-media" class="text-[11px] font-mono text-slate-500">0 equipos • 0 h parada</span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden"><div id="ckpi-bar-media" class="bg-blue-700 h-full" style="width:0%"></div></div>
+                                </div>
+
+                                <!-- KPI 03: Disp Alta -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">03. Disp. Física Criticidad Alta</span>
+                                        <span id="ckpi-badge-alta" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Tol. ≥ 87%</span>
+                                    </div>
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="ckpi-val-alta" class="text-2xl font-black text-slate-900">--%</span>
+                                        <span id="ckpi-sub-alta" class="text-[11px] font-mono text-slate-500">0 equipos • 0 h parada</span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden"><div id="ckpi-bar-alta" class="bg-blue-700 h-full" style="width:0%"></div></div>
+                                </div>
+
+                                <!-- KPI 04: Calidad -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">04. Calidad de Mantenimiento</span>
+                                        <span id="ckpi-badge-cal" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Tol. ≥ 95%</span>
+                                    </div>
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="ckpi-val-cal" class="text-2xl font-black text-slate-900">--%</span>
+                                        <span id="ckpi-sub-cal" class="text-[11px] font-mono text-slate-500">0 / 0 conformes</span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden"><div id="ckpi-bar-cal" class="bg-emerald-600 h-full" style="width:0%"></div></div>
+                                </div>
+
+                                <!-- KPI 05: Mtto Programado -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">05. Trabajo Mtto. Programado</span>
+                                        <span id="ckpi-badge-prog" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Tol. ≥ 90%</span>
+                                    </div>
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="ckpi-val-prog" class="text-2xl font-black text-slate-900">--%</span>
+                                        <span id="ckpi-sub-prog" class="text-[11px] font-mono text-slate-500">0 / 0 H-H</span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden"><div id="ckpi-bar-prog" class="bg-emerald-600 h-full" style="width:0%"></div></div>
+                                </div>
+
+                                <!-- KPI 06: Alimentación SAP -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">06. Alimentación OTs SAP</span>
+                                        <span id="ckpi-badge-ali" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Tol. ≥ 99%</span>
+                                    </div>
+                                    <div class="flex items-baseline justify-between">
+                                        <span id="ckpi-val-ali" class="text-2xl font-black text-slate-900">--%</span>
+                                        <span id="ckpi-sub-ali" class="text-[11px] font-mono text-slate-500">0 / 0 cerradas</span>
+                                    </div>
+                                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden"><div id="ckpi-bar-ali" class="bg-emerald-600 h-full" style="width:0%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BLOQUE B: KPIs GERENCIALES SUGERIDOS PARA EL NEGOCIO -->
+                        <div class="pt-2 border-t border-slate-200">
+                            <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-chart-pie text-amber-600"></i>
+                                2. Indicadores Gerenciales de Negocio (Control Interno Resersur)
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5">
+                                    <span class="text-[10px] font-extrabold text-rose-900 uppercase block">Unidades Parada Prolongada (0%)</span>
+                                    <div id="gkpi-parada-504" class="text-2xl font-black text-rose-700 mt-1">0</div>
+                                    <p id="gkpi-parada-504-sub" class="text-[11px] text-rose-800 mt-0.5">Equipos detenidos todo el mes (504 h)</p>
+                                </div>
+
+                                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5">
+                                    <span class="text-[10px] font-extrabold text-emerald-900 uppercase block">Disp. Real Flota Activa (Sin 0%)</span>
+                                    <div id="gkpi-disp-activa" class="text-2xl font-black text-emerald-700 mt-1">--%</div>
+                                    <p class="text-[11px] text-emerald-800 mt-0.5">Excluyendo unidades retenidas 504 h</p>
+                                </div>
+
+                                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+                                    <span class="text-[10px] font-extrabold text-amber-900 uppercase block">Peso Costo Backlog + SRM vs PM</span>
+                                    <div id="gkpi-costo-bl-srm" class="text-2xl font-black text-amber-700 mt-1">--%</div>
+                                    <p id="gkpi-costo-sub" class="text-[11px] text-amber-900 mt-0.5">Costo real IW37N: S/ 0.00</p>
+                                </div>
+
+                                <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5">
+                                    <span class="text-[10px] font-extrabold text-blue-900 uppercase block">OTs Sin Liquidar (NLIQ / PREC)</span>
+                                    <div id="gkpi-nliq-count" class="text-2xl font-black text-blue-800 mt-1">0</div>
+                                    <p id="gkpi-hh-desvio-sub" class="text-[11px] text-blue-900 mt-0.5">H-H Real vs Plan: 0 / 0 h</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- GRÁFICOS GERENCIALES DE CIERRE -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Disponibilidad Física por Familia vs. Umbral 87%</h4>
+                                <div class="h-64"><canvas id="chart-cierre-familias"></canvas></div>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <h4 class="text-xs font-extrabold text-slate-800 uppercase mb-2">Distribución de Costo Real SAP por Tipo OT (BL / SRM / PM / CO)</h4>
+                                <div class="h-64"><canvas id="chart-cierre-costos"></canvas></div>
+                            </div>
+                        </div>
+
+                        <!-- TABLA DE UNIDADES CON MAYOR PARADA -->
+                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                            <div class="bg-slate-800 text-white px-3.5 py-2 text-xs font-extrabold uppercase flex justify-between">
+                                <span>Top Unidades con Mayor Horas de Parada en el Mes</span>
+                                <span id="cierre-top-paradas-count" class="text-amber-400 font-mono">0 equipos con parada</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-100 text-slate-700 text-[10px] uppercase border-b border-slate-200">
+                                            <th class="py-2 px-3">Código</th>
+                                            <th class="py-2 px-3">Placa</th>
+                                            <th class="py-2 px-3">Familia</th>
+                                            <th class="py-2 px-3">Criticidad</th>
+                                            <th class="py-2 px-3 text-right">Horas Parada</th>
+                                            <th class="py-2 px-3 text-right">Disponibilidad %</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-cierre-paradas" class="divide-y divide-slate-200"></tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -3402,7 +3616,7 @@
         // SUB-PESTAÑAS Y GRÁFICOS DE ADMINISTRACIÓN (SEMANAL Y MENSUAL)
         // =====================================================================
         function switchAdminSubTab(tab) {
-            ['diario', 'semanal', 'mensual'].forEach(t => {
+            ['diario', 'semanal', 'mensual', 'contractual'].forEach(t => {
                 document.getElementById(`adm-subview-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`adm-subbtn-${t}`);
                 if (btn) {
@@ -3413,6 +3627,8 @@
             });
             if (tab === 'semanal' || tab === 'mensual') {
                 renderAdminPeriodAnalytics();
+            } else if (tab === 'contractual') {
+                renderAdminContractualKPIs();
             }
         }
 
@@ -3553,6 +3769,357 @@
             }
         }
 
+        // =====================================================================
+        // MOTOR DE KPIs CONTRACTUALES Y GERENCIALES (GITHUB EXCEL + CONECTOR SAP)
+        // =====================================================================
+        let cierreData = {
+            dispRows: [],
+            iwOrders: [],
+            progCentral: { horasProg: 0, horasDisp: 0, semanas: {} },
+            calidad: { total: 0, conformes: 0, nc: 0 },
+            alimentacion: { total: 0, cerradas: 0, abiertas: 0 },
+            fuentes: { disp: false, prog: false, cal: false, ali: false }
+        };
+        let chartCierreFamilias = null;
+        let chartCierreCostos = null;
+
+        async function cargarArchivosCierreGitHub(notificar = false) {
+            await esperarLibreriaXLSX(3500);
+            if (typeof window.XLSX === 'undefined') return;
+
+            const candidatos = {
+                disp: ['disp_sap.xlsx', 'DISPONIBILIDAD SAP NOVIEMBRE 2026 FINAL.xlsx'],
+                prog: ['prog_sap.xlsx', 'TRABAJO EN MANTENIMIENTO PROGRAMADO NOVIEMBRE 2026.xlsx'],
+                cal: ['calidad_sap.xlsx', 'CALIDAD DE MANTENIMIENTO NOVIEMBRE 2026.xlsx'],
+                ali: ['alim_sap.xlsx', 'ALIMENTACION SAP NOVIEMBRE 2026.xlsx']
+            };
+
+            for (const [tipo, nombres] of Object.entries(candidatos)) {
+                for (const nombre of nombres) {
+                    try {
+                        const resp = await fetchWithTimeout(`./${encodeURIComponent(nombre)}?v=${Date.now()}`, {}, 4000);
+                        if (resp.ok) {
+                            const buf = await resp.arrayBuffer();
+                            procesarWorkbookCierre(buf, nombre, tipo);
+                            break;
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            renderAdminContractualKPIs();
+            if (notificar) {
+                const cargados = Object.values(cierreData.fuentes).filter(Boolean).length;
+                showToast(`Sincronización GitHub completada: ${cargados} de 4 archivos de cierre detectados.`, cargados > 0 ? 'success' : 'warning');
+            }
+        }
+
+        async function importarArchivosCierreManual(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            await esperarLibreriaXLSX(3000);
+            for (const f of files) {
+                try {
+                    const buf = await f.arrayBuffer();
+                    procesarWorkbookCierre(buf, f.name, 'AUTO');
+                } catch (e) {}
+            }
+            renderAdminContractualKPIs();
+            showToast(`${files.length} archivo(s) de cierre procesados correctamente.`, 'success');
+        }
+
+        function procesarWorkbookCierre(arrayBuffer, fileName, hintTipo = 'AUTO') {
+            const wb = XLSX.read(arrayBuffer, { type: 'array' });
+            const sheets = wb.SheetNames;
+
+            // 1. Disponibilidad Física + IW37N
+            if (hintTipo === 'disp' || sheets.includes('DISPONIBILIDAD FISICA') || sheets.includes('IW37N - SAP')) {
+                if (sheets.includes('DISPONIBILIDAD FISICA')) {
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets['DISPONIBILIDAD FISICA'], { defval: '' });
+                    cierreData.dispRows = rows.filter(r => (r['CODIGO'] || '').toString().trim() !== '').map(r => {
+                        const famKey = Object.keys(r).find(k => k.trim().toUpperCase() === 'FAMILIA') || 'FAMILIA ';
+                        const hDispKey = Object.keys(r).find(k => k.trim().toUpperCase().includes('HORAS DISPONIBLES')) || 'HORAS DISPONIBLES DEL MES ';
+                        const hParada = parseFloat(r['HORAS']) || 0;
+                        const hDisp = parseFloat(r[hDispKey]) || 504;
+                        const dispPct = r['DISPONIBILIDAD EN %'] !== '' && !isNaN(parseFloat(r['DISPONIBILIDAD EN %']))
+                            ? parseFloat(r['DISPONIBILIDAD EN %'])
+                            : (hDisp > 0 ? (hDisp - hParada) / hDisp : 1);
+                        return {
+                            codigo: (r['CODIGO'] || '').toString().trim(),
+                            placa: (r['PLACA'] || '').toString().trim(),
+                            criticidad: (r['CRITICIDAD'] || 'MEDIA').toString().trim().toUpperCase(),
+                            familia: (r[famKey] || 'SIN FAMILIA').toString().trim().toUpperCase(),
+                            horasParada: hParada,
+                            horasDisp: hDisp,
+                            dispPct
+                        };
+                    });
+                }
+                if (sheets.includes('IW37N - SAP')) {
+                    const iwRows = XLSX.utils.sheet_to_json(wb.Sheets['IW37N - SAP'], { defval: '' });
+                    cierreData.iwOrders = iwRows.filter(r => /^\d{7,12}$/.test((r['Orden'] || '').toString().trim())).map(r => {
+                        const txt = (r['Txt.brv.oper.'] || '').toString().trim();
+                        const pref = (txt.split(/\s+/)[0] || 'OTRO').toUpperCase();
+                        return {
+                            orden: (r['Orden'] || '').toString().trim(),
+                            equipo: (r['Equipo'] || '').toString().trim(),
+                            prefijo: pref,
+                            status: (r['Status sistema'] || '').toString().trim(),
+                            costoReal: parseFloat(r['Cst.tot.reales']) || 0,
+                            hhReal: parseFloat(r['Trabajo real']) || 0,
+                            duracionNormal: parseFloat(r['Duración normal']) || 0
+                        };
+                    });
+                }
+                cierreData.fuentes.disp = true;
+            }
+
+            // 2. Trabajo en Mantenimiento Programado (CENTRAL)
+            if (hintTipo === 'prog' || sheets.includes('CENTRAL')) {
+                const sh = wb.Sheets['CENTRAL'] || wb.Sheets[sheets[0]];
+                const raw = XLSX.utils.sheet_to_json(sh, { header: 1, defval: '' });
+                let totalProg = 0;
+                let horasDisp = 0;
+                raw.forEach(r => {
+                    const c0 = (r[0] || '').toString().trim().toUpperCase();
+                    const c3 = (r[3] || '').toString().trim().toUpperCase();
+                    if (c0 === 'TOTAL') totalProg = parseFloat(r[1]) || 0;
+                    if (c3.includes('HORAS DISPONIBLES')) horasDisp = parseFloat(r[4]) || 0;
+                });
+                if (totalProg === 0) {
+                    raw.forEach(r => {
+                        if (/^\d{4}$/.test((r[0] || '').toString().trim())) {
+                            totalProg += parseFloat(r[1]) || 0;
+                        }
+                    });
+                }
+                cierreData.progCentral = { horasProg: totalProg, horasDisp: horasDisp || 2308.5 };
+                cierreData.fuentes.prog = true;
+            }
+
+            // 3. Calidad de Mantenimiento (GENERAL / NC)
+            if (hintTipo === 'cal' || sheets.includes('GENERAL') || fileName.toLowerCase().includes('calidad')) {
+                const shGen = wb.Sheets['GENERAL'] || wb.Sheets[sheets[0]];
+                const genRows = XLSX.utils.sheet_to_json(shGen, { defval: '' }).filter(r => r['Orden'] || r['Equipo']);
+                const conf = genRows.filter(r => (r['CONFORMIDAD'] || '').toString().trim().toUpperCase() === 'CONFORME').length;
+                let ncCount = 0;
+                if (sheets.includes('NC')) {
+                    ncCount = XLSX.utils.sheet_to_json(wb.Sheets['NC'], { defval: '' }).filter(r => r['Orden'] || r['Equipo']).length;
+                }
+                cierreData.calidad = { total: genRows.length, conformes: conf, nc: ncCount };
+                cierreData.fuentes.cal = true;
+            }
+
+            // 4. Alimentación SAP (NOTICF)
+            if (hintTipo === 'ali' || sheets.includes('NOTICF') || fileName.toLowerCase().includes('alimentacion') || fileName.toLowerCase().includes('alim')) {
+                const shNot = wb.Sheets['NOTICF'] || wb.Sheets[sheets[0]];
+                const notRows = XLSX.utils.sheet_to_json(shNot, { defval: '' }).filter(r => r['Orden'] || r['Equipo']);
+                const cerradas = notRows.reduce((s, r) => s + (parseFloat(r['CERRADA']) || 0), 0);
+                const abiertas = notRows.reduce((s, r) => s + (parseFloat(r['ABIERTA']) || 0), 0);
+                cierreData.alimentacion = { total: notRows.length, cerradas, abiertas };
+                cierreData.fuentes.ali = true;
+            }
+        }
+
+        function renderAdminContractualKPIs() {
+            // Actualizar badges de estado de fuentes
+            ['disp', 'prog', 'cal', 'ali'].forEach(k => {
+                const st = document.getElementById(`src-status-${k}`);
+                if (!st) return;
+                if (cierreData.fuentes[k]) {
+                    st.textContent = '✓ Cargado';
+                    st.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+                } else {
+                    st.textContent = 'Pendiente';
+                    st.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600';
+                }
+            });
+
+            // 1. Disponibilidad por Criticidad (01 Baja >=87%, 02 Media >=89%, 03 Alta >=87%)
+            const critConfig = [
+                { key: 'BAJA', id: 'baja', tol: 87 },
+                { key: 'MEDIA', id: 'media', tol: 89 },
+                { key: 'ALTA', id: 'alta', tol: 87 }
+            ];
+            critConfig.forEach(cfg => {
+                const subset = cierreData.dispRows.filter(r => r.criticidad === cfg.key);
+                const valEl = document.getElementById(`ckpi-val-${cfg.id}`);
+                const subEl = document.getElementById(`ckpi-sub-${cfg.id}`);
+                const barEl = document.getElementById(`ckpi-bar-${cfg.id}`);
+                const badgeEl = document.getElementById(`ckpi-badge-${cfg.id}`);
+                if (!valEl) return;
+
+                if (subset.length === 0) {
+                    valEl.textContent = '--%';
+                    subEl.textContent = '0 equipos • 0 h parada';
+                    barEl.style.width = '0%';
+                    return;
+                }
+                const totH = subset.reduce((s, r) => s + r.horasDisp, 0);
+                const parH = subset.reduce((s, r) => s + r.horasParada, 0);
+                const pct = totH > 0 ? ((totH - parH) / totH) * 100 : 100;
+                valEl.textContent = `${pct.toFixed(2)}%`;
+                subEl.textContent = `${subset.length} eq. • ${parH.toLocaleString('es-PE')} h parada`;
+                barEl.style.width = `${Math.min(100, pct)}%`;
+                const ok = pct >= cfg.tol;
+                badgeEl.textContent = `${ok ? '✓' : '⚠'} Tol. ≥ ${cfg.tol}%`;
+                badgeEl.className = ok
+                    ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+                    : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+            });
+
+            // 04. Calidad de Mantenimiento (>=95%)
+            const calTot = cierreData.calidad.total || workOrders.length;
+            const calConf = cierreData.calidad.total ? cierreData.calidad.conformes : workOrders.filter(o => o.estadoSupervisor === 'APROBADO').length;
+            if (calTot > 0) {
+                const calPct = (calConf / calTot) * 100;
+                document.getElementById('ckpi-val-cal').textContent = `${calPct.toFixed(2)}%`;
+                document.getElementById('ckpi-sub-cal').textContent = `${calConf} / ${calTot} conformes`;
+                document.getElementById('ckpi-bar-cal').style.width = `${Math.min(100, calPct)}%`;
+                const b = document.getElementById('ckpi-badge-cal');
+                b.textContent = `${calPct >= 95 ? '✓' : '⚠'} Tol. ≥ 95%`;
+                b.className = calPct >= 95
+                    ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+                    : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+            }
+
+            // 05. Trabajo en Mantenimiento Programado (>=90%)
+            const hProg = cierreData.progCentral.horasProg;
+            const hDisp = cierreData.progCentral.horasDisp;
+            if (hDisp > 0 && hProg > 0) {
+                const mpPct = (hProg / hDisp) * 100;
+                document.getElementById('ckpi-val-prog').textContent = `${mpPct.toFixed(2)}%`;
+                document.getElementById('ckpi-sub-prog').textContent = `${hProg.toLocaleString('es-PE')} / ${hDisp.toLocaleString('es-PE')} H-H`;
+                document.getElementById('ckpi-bar-prog').style.width = `${Math.min(100, mpPct)}%`;
+                const b = document.getElementById('ckpi-badge-prog');
+                b.textContent = `${mpPct >= 90 ? '✓' : '⚠'} Tol. ≥ 90%`;
+                b.className = mpPct >= 90
+                    ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+                    : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+            }
+
+            // 06. Alimentación OTs SAP (>=99%)
+            const aliTot = cierreData.alimentacion.total || workOrders.length;
+            const aliCer = cierreData.alimentacion.total ? cierreData.alimentacion.cerradas : workOrders.filter(o => o.ctecSAP).length;
+            if (aliTot > 0) {
+                const aliPct = (aliCer / aliTot) * 100;
+                document.getElementById('ckpi-val-ali').textContent = `${aliPct.toFixed(2)}%`;
+                document.getElementById('ckpi-sub-ali').textContent = `${aliCer} / ${aliTot} cerradas`;
+                document.getElementById('ckpi-bar-ali').style.width = `${Math.min(100, aliPct)}%`;
+                const b = document.getElementById('ckpi-badge-ali');
+                b.textContent = `${aliPct >= 99 ? '✓' : '⚠'} Tol. ≥ 99%`;
+                b.className = aliPct >= 99
+                    ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+                    : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+            }
+
+            // BLOQUE B: KPIs Gerenciales Sugeridos
+            const paradas504 = cierreData.dispRows.filter(r => r.horasParada >= r.horasDisp && r.horasDisp > 0);
+            const activas = cierreData.dispRows.filter(r => !(r.horasParada >= r.horasDisp && r.horasDisp > 0));
+            document.getElementById('gkpi-parada-504').textContent = paradas504.length;
+            document.getElementById('gkpi-parada-504-sub').textContent = paradas504.length > 0
+                ? `${paradas504.slice(0, 4).map(p => p.codigo).join(', ')}${paradas504.length > 4 ? '...' : ''}`
+                : 'Sin equipos detenidos todo el mes';
+
+            if (activas.length > 0) {
+                const hActDisp = activas.reduce((s, r) => s + r.horasDisp, 0);
+                const hActPar = activas.reduce((s, r) => s + r.horasParada, 0);
+                const dispActPct = ((hActDisp - hActPar) / hActDisp) * 100;
+                document.getElementById('gkpi-disp-activa').textContent = `${dispActPct.toFixed(2)}%`;
+            }
+
+            if (cierreData.iwOrders.length > 0) {
+                const totCosto = cierreData.iwOrders.reduce((s, o) => s + o.costoReal, 0);
+                const costoBlSrm = cierreData.iwOrders.filter(o => o.prefijo === 'BL' || o.prefijo === 'SRM').reduce((s, o) => s + o.costoReal, 0);
+                const pctBlSrm = totCosto > 0 ? (costoBlSrm / totCosto) * 100 : 0;
+                document.getElementById('gkpi-costo-bl-srm').textContent = `${pctBlSrm.toFixed(1)}%`;
+                document.getElementById('gkpi-costo-sub').textContent = `Total IW37N: S/ ${totCosto.toLocaleString('es-PE', { maximumFractionDigits: 0 })}`;
+
+                const nliq = cierreData.iwOrders.filter(o => o.status.includes('NLIQ')).length;
+                const hhRealTot = cierreData.iwOrders.reduce((s, o) => s + o.hhReal, 0);
+                const hhPlanTot = cierreData.iwOrders.reduce((s, o) => s + o.duracionNormal, 0);
+                document.getElementById('gkpi-nliq-count').textContent = nliq;
+                document.getElementById('gkpi-hh-desvio-sub').textContent = `H-H Real: ${hhRealTot.toFixed(0)}h vs Plan: ${hhPlanTot.toFixed(0)}h`;
+            }
+
+            // Gráficos Gerenciales
+            const ctxFam = document.getElementById('chart-cierre-familias');
+            if (ctxFam && window.Chart && cierreData.dispRows.length > 0) {
+                const famMap = {};
+                cierreData.dispRows.forEach(r => {
+                    if (!famMap[r.familia]) famMap[r.familia] = { disp: 0, par: 0 };
+                    famMap[r.familia].disp += r.horasDisp;
+                    famMap[r.familia].par += r.horasParada;
+                });
+                const fams = Object.keys(famMap).sort((a, b) => {
+                    const pa = (famMap[a].disp - famMap[a].par) / famMap[a].disp;
+                    const pb = (famMap[b].disp - famMap[b].par) / famMap[b].disp;
+                    return pa - pb;
+                });
+                if (chartCierreFamilias) chartCierreFamilias.destroy();
+                chartCierreFamilias = new Chart(ctxFam, {
+                    type: 'bar',
+                    data: {
+                        labels: fams,
+                        datasets: [{
+                            label: 'Disponibilidad Física (%)',
+                            data: fams.map(f => Number((((famMap[f].disp - famMap[f].par) / famMap[f].disp) * 100).toFixed(1))),
+                            backgroundColor: fams.map(f => (((famMap[f].disp - famMap[f].par) / famMap[f].disp) * 100) < 87 ? '#e11d48' : '#1e3a8a'),
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { x: { min: 60, max: 100 } }
+                    }
+                });
+            }
+
+            const ctxCost = document.getElementById('chart-cierre-costos');
+            if (ctxCost && window.Chart && cierreData.iwOrders.length > 0) {
+                const costMap = {};
+                cierreData.iwOrders.forEach(o => {
+                    costMap[o.prefijo] = (costMap[o.prefijo] || 0) + o.costoReal;
+                });
+                const topPrefs = Object.entries(costMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+                if (chartCierreCostos) chartCierreCostos.destroy();
+                chartCierreCostos = new Chart(ctxCost, {
+                    type: 'bar',
+                    data: {
+                        labels: topPrefs.map(p => p[0]),
+                        datasets: [{
+                            label: 'Costo Real SAP (S/)',
+                            data: topPrefs.map(p => Math.round(p[1])),
+                            backgroundColor: ['#e11d48', '#f59e0b', '#10b981', '#1e3a8a', '#6366f1', '#64748b'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            // Tabla Top Paradas
+            const tbodyParadas = document.getElementById('tbody-cierre-paradas');
+            const conParada = cierreData.dispRows.filter(r => r.horasParada > 0).sort((a, b) => b.horasParada - a.horasParada);
+            document.getElementById('cierre-top-paradas-count').textContent = `${conParada.length} equipos con parada`;
+            if (tbodyParadas) {
+                tbodyParadas.innerHTML = conParada.length === 0
+                    ? `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-400 italic">Cargue disp_sap.xlsx para visualizar el detalle de paradas.</td></tr>`
+                    : conParada.slice(0, 20).map(r => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2 px-3 font-mono font-bold text-slate-900">${r.codigo}</td>
+                            <td class="py-2 px-3 font-mono">${r.placa}</td>
+                            <td class="py-2 px-3">${r.familia}</td>
+                            <td class="py-2 px-3 font-bold">${r.criticidad}</td>
+                            <td class="py-2 px-3 text-right font-mono font-bold text-rose-700">${r.horasParada} h</td>
+                            <td class="py-2 px-3 text-right font-mono font-extrabold ${r.dispPct < 0.87 ? 'text-rose-700' : 'text-emerald-700'}">${(r.dispPct * 100).toFixed(2)}%</td>
+                        </tr>
+                    `).join('');
+            }
+        }
+
         function iniciarAplicacion() {
             try {
                 updateClock();
@@ -3571,7 +4138,7 @@
                 applyRoleAccessControl();
                 refreshAllViews();
 
-                sincronizarFlotaExcel().then(() => cargarProgramaSemanal()).catch(() => {});
+                sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); }).catch(() => {});
                 if (firebaseDbUrl) {
                     pullStateFromCloud();
                     setInterval(pullStateFromCloud, 6000);
