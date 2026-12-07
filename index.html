@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
-<style>
+    <style>
         /* Fallback CSS inmediato para renderizado instantáneo en iOS Safari / 4G antes de Tailwind */
         *, *::before, *::after { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; }
@@ -1466,6 +1466,18 @@
                             <span id="kpi-dm-sub" class="text-xs font-mono text-slate-500">(Meta SPCC ≥ 90%)</span>
                         </div>
                         <p id="kpi-dm-detail" class="text-[11px] text-slate-500">0 unidades detenidas de 228 activos</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold text-slate-500 uppercase">Disponibilidad por Tiempo</span>
+                            <i class="fa-solid fa-clock text-indigo-600"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="kpi-dt-pct" class="text-2xl font-extrabold text-indigo-700">Sin dato</span>
+                            <span id="kpi-dt-sub" class="text-xs font-mono text-slate-500">(Horas permanencia/parada vs. período)</span>
+                        </div>
+                        <p id="kpi-dt-detail" class="text-[11px] text-slate-500">Sin dato</p>
                     </div>
 
                     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
@@ -3943,6 +3955,97 @@
             showToast(`Ubicación actualizada a ${newLoc}.`, 'success');
         }
 
+        
+        // KPI adicional: Disponibilidad por Tiempo (intervalos ingreso->salida o "ahora",
+        // recortados al mes en curso y fusionando solapes por equipo). Devuelve "Sin dato" si falta información.
+        function calcularDisponibilidadPorTiempo(ordenes, totalEquipos) {
+            const lista = Array.isArray(ordenes) ? ordenes : [];
+            const nEquipos = Number(totalEquipos) > 0 ? Number(totalEquipos) : 0;
+            if (lista.length === 0 || nEquipos <= 0) {
+                return { valor: null, detalle: 'Sin dato' };
+            }
+
+            const ahora = new Date();
+            const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1, 0, 0, 0, 0);
+            const horasPeriodo = (ahora.getTime() - inicioMes.getTime()) / 3600000;
+            if (horasPeriodo <= 0) {
+                return { valor: null, detalle: 'Sin dato' };
+            }
+
+            const parseFechaHora = (fechaStr, horaStr) => {
+                if (!fechaStr || typeof fechaStr !== 'string') return null;
+                const fPart = fechaStr.trim().slice(0, 10);
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fPart);
+                if (!m) return null;
+                let hh = 0, mm = 0, ss = 0;
+                if (horaStr && typeof horaStr === 'string') {
+                    const hClean = horaStr.replace(/h$/i, '').trim();
+                    const hm = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(hClean);
+                    if (hm) {
+                        hh = parseInt(hm[1], 10);
+                        mm = parseInt(hm[2], 10);
+                        ss = hm[3] ? parseInt(hm[3], 10) : 0;
+                    }
+                }
+                const dt = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), hh, mm, ss, 0);
+                return Number.isNaN(dt.getTime()) ? null : dt;
+            };
+
+            const intervalosPorEquipo = new Map();
+            lista.forEach(o => {
+                if (!o || o.deleted) return;
+                const fIng = o.fechaIngreso || o.fecha || '';
+                const hIng = o.horaIngreso || '00:00';
+                const dtIni = parseFechaHora(fIng, hIng);
+                if (!dtIni) return;
+
+                let dtFin = null;
+                const tieneSalida = Boolean(o.fechaSalida && String(o.fechaSalida).trim());
+                if (tieneSalida) {
+                    dtFin = parseFechaHora(o.fechaSalida, o.horaSalida || '23:59');
+                    if (!dtFin) return;
+                } else {
+                    dtFin = ahora;
+                }
+
+                const startMs = Math.max(dtIni.getTime(), inicioMes.getTime());
+                const endMs = Math.min(dtFin.getTime(), ahora.getTime());
+                if (endMs <= startMs) return;
+
+                const eqKey = (o.equipoCodigo || o.equipoPlaca || o.id || 'SIN_EQUIPO').toString();
+                if (!intervalosPorEquipo.has(eqKey)) intervalosPorEquipo.set(eqKey, []);
+                intervalosPorEquipo.get(eqKey).push([startMs, endMs]);
+            });
+
+            if (intervalosPorEquipo.size === 0) {
+                return { valor: null, detalle: 'Sin dato' };
+            }
+
+            let totalHorasParada = 0;
+            intervalosPorEquipo.forEach(segs => {
+                segs.sort((a, b) => a[0] - b[0]);
+                let [curS, curE] = segs[0];
+                for (let i = 1; i < segs.length; i++) {
+                    const [nxtS, nxtE] = segs[i];
+                    if (nxtS <= curE) {
+                        if (nxtE > curE) curE = nxtE;
+                    } else {
+                        totalHorasParada += (curE - curS) / 3600000;
+                        curS = nxtS;
+                        curE = nxtE;
+                    }
+                }
+                totalHorasParada += (curE - curS) / 3600000;
+            });
+
+            const horasTotalesFlota = nEquipos * horasPeriodo;
+            const pctDisp = Math.max(0, Math.min(100, ((horasTotalesFlota - totalHorasParada) / horasTotalesFlota) * 100));
+            return {
+                valor: pctDisp,
+                detalle: `${totalHorasParada.toFixed(1)} h parada / ${horasPeriodo.toFixed(1)} h período (${intervalosPorEquipo.size} eq. c/registro)`
+            };
+        }
+
         function renderAdminLogView() {
             const progOTs = parseFloat(document.getElementById('kpi-prog-ots')?.value) || 18;
             const capHH = parseFloat(document.getElementById('kpi-cap-hh')?.value) || 481;
@@ -3976,6 +4079,19 @@
 
                 document.getElementById('kpi-dm-pct').textContent = `${dmPct}%`;
                 document.getElementById('kpi-dm-detail').textContent = `${inopUnits} unidad(es) inoperativa(s) de ${totalFlotaCount} activos`;
+
+                const dispTiempo = calcularDisponibilidadPorTiempo(workOrders, totalFlotaCount);
+                const dtPctEl = document.getElementById('kpi-dt-pct');
+                const dtDetEl = document.getElementById('kpi-dt-detail');
+                if (dtPctEl && dtDetEl) {
+                    if (dispTiempo.valor === null) {
+                        dtPctEl.textContent = 'Sin dato';
+                        dtDetEl.textContent = dispTiempo.detalle;
+                    } else {
+                        dtPctEl.textContent = `${dispTiempo.valor.toFixed(1)}%`;
+                        dtDetEl.textContent = dispTiempo.detalle;
+                    }
+                }
 
                 document.getElementById('kpi-hh-pct').textContent = `${hhPct}%`;
                 document.getElementById('kpi-hh-sub').textContent = `(${totalHH.toFixed(1)} / ${safeCapHH.toFixed(1)} H-H)`;
@@ -5709,3 +5825,4 @@
     </script>
 </body>
 </html>
+Procesados y analizados en código
