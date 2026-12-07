@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
-    <style>
+<style>
         /* Fallback CSS inmediato para renderizado instantáneo en iOS Safari / 4G antes de Tailwind */
         *, *::before, *::after { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; }
@@ -2012,6 +2012,10 @@
         // =====================================================================
                 function cargarTareasMecanicasPreviasEnPaso2(rec) {
             if (!rec) return;
+            // Fase 1: identificar tareas ya guardadas para no duplicarlas al enviar.
+            const _cambioMec = asegurarTidTareas(rec.f2Mecanica);
+            const _cambioElec = asegurarTidTareas(rec.f2Electrica);
+            if (_cambioMec || _cambioElec) saveState();
             if (rec.estadoFinalMecanica && document.getElementById('f2-estado-mecanica')) {
                 document.getElementById('f2-estado-mecanica').value = rec.estadoFinalMecanica;
             }
@@ -2019,11 +2023,11 @@
                 document.getElementById('f2-estado-electrica').value = rec.estadoFinalElectrica;
             }
             if (Array.isArray(rec.f2Mecanica) && rec.f2Mecanica.length > 0) {
-                f2MecanicaRows = JSON.parse(JSON.stringify(rec.f2Mecanica));
+                f2MecanicaRows = marcarTareasPrevias(JSON.parse(JSON.stringify(rec.f2Mecanica)));
                 renderF2Tables();
             }
             if (Array.isArray(rec.f2Electrica) && rec.f2Electrica.length > 0) {
-                f2ElectricaRows = JSON.parse(JSON.stringify(rec.f2Electrica));
+                f2ElectricaRows = marcarTareasPrevias(JSON.parse(JSON.stringify(rec.f2Electrica)));
                 renderF2Tables();
             }
             if (tecnicoSesionActual) aplicarSesionTecnicoUI();
@@ -2144,6 +2148,7 @@
                     ot: otCombined,
                     ot1,
                     ot2,
+                    ots: unirOTs(ot1, ot2),
                     formCode: currentFormCode,
                     fecha: fIng,
                     fechaIngreso: fIng,
@@ -2193,6 +2198,11 @@
                 activeMergingOrderId = newId;
             } else {
                 activeMergingOrderId = workOrders[existingIdx].id;
+                // Fase 1: si el técnico trae una OT nueva para el mismo equipo, se SUMA (no se pierde ni se ignora).
+                const _ordPrev = workOrders[existingIdx];
+                const _listaPrev = unirOTs(_ordPrev.ots, _ordPrev.ot1, _ordPrev.ot2, _ordPrev.ot);
+                const _listaNueva = unirOTs(_listaPrev, ot1, ot2);
+                if (_listaNueva.length !== _listaPrev.length) aplicarListaOTs(_ordPrev, _listaNueva);
             }
 
             const existingRec = workOrders.find(o => o.id === activeMergingOrderId);
@@ -3017,6 +3027,72 @@
             showToast('Los 66 ítems de Control de Calidad (UI-F-RES-11) fueron marcados conformes.', 'success');
         }
 
+        // =====================================================================
+        // FASE 1 (CORRECCIONES MÍNIMAS): tareas sin duplicar, OT acumulativas
+        // - No cambia la estructura de Firebase: solo agrega el campo "tid" en
+        //   cada tarea y "ots" en cada orden. Las órdenes antiguas siguen válidas.
+        // =====================================================================
+        function nuevoTidTarea() {
+            return 'T' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        }
+        function firmaTarea(r) {
+            return `${r.personal || ''}|${r.fecha || ''}|${(r.tarea || '').trim()}|${parseFloat(r.hh) || 0}`;
+        }
+        // Asigna tid a tareas guardadas que aún no lo tengan. Devuelve true si cambió algo.
+        function asegurarTidTareas(arr) {
+            let cambio = false;
+            (Array.isArray(arr) ? arr : []).forEach(r => {
+                if (r && !r.tid) { r.tid = nuevoTidTarea(); cambio = true; }
+            });
+            return cambio;
+        }
+        // Marca las filas cargadas desde el expediente para reconocerlas al enviar.
+        function marcarTareasPrevias(arr) {
+            return (Array.isArray(arr) ? arr : []).map(r => ({ ...r, _prev: true, _f: firmaTarea(r) }));
+        }
+        function limpiarMarcasTarea(r) {
+            const { _prev, _f, ...limpio } = r;
+            return limpio;
+        }
+        // Fusiona las tareas que llegan del formulario con las ya guardadas SIN duplicar.
+        function fusionarTareasSinDuplicar(existentes, entrantes) {
+            const out = Array.isArray(existentes) ? existentes.slice() : [];
+            asegurarTidTareas(out);
+            (entrantes || []).forEach(r => {
+                let i = -1;
+                if (r.tid) i = out.findIndex(x => x.tid === r.tid);
+                if (i === -1 && r._prev) i = out.findIndex(x => firmaTarea(x) === firmaTarea(r));
+                const limpio = limpiarMarcasTarea(r);
+                if (i !== -1) {
+                    // Ya existía: solo se reemplaza si el técnico realmente la editó.
+                    const editada = r._f === undefined || firmaTarea(r) !== r._f;
+                    if (editada) out[i] = { ...out[i], ...limpio, tid: out[i].tid };
+                } else {
+                    out.push({ ...limpio, tid: limpio.tid || nuevoTidTarea() });
+                }
+            });
+            return out;
+        }
+        // Une listas de OT (texto o arreglos) sin repetir y sin perder ninguna.
+        function unirOTs(...fuentes) {
+            const out = [];
+            fuentes.forEach(f => {
+                const partes = Array.isArray(f) ? f : String(f == null ? '' : f).split(/[\/,;+]+/);
+                partes.forEach(p => {
+                    const v = String(p).trim();
+                    if (v && !out.includes(v)) out.push(v);
+                });
+            });
+            const reales = out.filter(v => v.toUpperCase() !== 'SIN-OT');
+            return reales.length > 0 ? reales : out;
+        }
+        function aplicarListaOTs(ord, lista) {
+            ord.ots = lista;
+            ord.ot = lista.join(' / ');
+            ord.ot1 = lista[0] || ord.ot1 || '';
+            ord.ot2 = lista.slice(1).join(' / ');
+        }
+
         function submitMechanicWorkOrder() {
             if (!step1Validated || !equipoActual) return showToast('Valide primero el Paso 1 (Recepción y Seguridad).', 'error');
 
@@ -3073,19 +3149,21 @@
             );
             if (existingIdx !== -1) {
                 const ex = workOrders[existingIdx];
-                ex.f2Mecanica = [...(ex.f2Mecanica || []), ...validMec];
-                ex.f2Electrica = [...(ex.f2Electrica || []), ...validElec];
-                ex.ot = otCombined;
-                ex.ot1 = ot1;
-                ex.ot2 = ot2;
+                ex.f2Mecanica = fusionarTareasSinDuplicar(ex.f2Mecanica, validMec);
+                ex.f2Electrica = fusionarTareasSinDuplicar(ex.f2Electrica, validElec);
+                aplicarListaOTs(ex, unirOTs(ex.ots, ex.ot1, ex.ot2, ex.ot, ot1, ot2));
                 if (motivoAtencion) ex.motivoAtencion = motivoAtencion;
                 if (lecturaActual) ex.lecturaActual = lecturaActual;
                 ex.estatusOperativo = 'EN REVISIÓN';
                 if (validMec.length > 0) ex.estadoFinalMecanica = estMec;
                 if (validElec.length > 0) ex.estadoFinalElectrica = estElec;
-                ex.hh = (parseFloat(ex.hh) || 0) + totalHH;
+                // Se recalcula desde TODAS las tareas guardadas (nunca se acumula a ciegas).
+                ex.hh = [...ex.f2Mecanica, ...ex.f2Electrica].reduce((s, r) => s + (parseFloat(r.hh) || 0), 0);
                 ex.tecnico = [...new Set(`${ex.tecnico} / ${allTechs}`.split(' / '))].join(' / ');
-                ex.actividades = `${ex.actividades} | ${actSummary}`;
+                ex.actividades = [
+                    ...ex.f2Mecanica.map(r => `[MEC] ${r.tarea}`),
+                    ...ex.f2Electrica.map(r => `[ELEC] ${r.tarea}`)
+                ].join(' | ');
                 if (useBacklog) {
                     ex.backlogParts = [...(ex.backlogParts || []), ...currentBacklogParts];
                     ex.backlogFundamento = fundamentoBkl;
@@ -3110,6 +3188,7 @@
                     ot: otCombined,
                     ot1,
                     ot2,
+                    ots: unirOTs(ot1, ot2),
                     formCode: currentFormCode,
                     fecha: fIng,
                     fechaIngreso: fIng,
@@ -3140,9 +3219,9 @@
                     combustible: document.getElementById('nivel-combustible').value,
                     matrixF1: JSON.parse(JSON.stringify(currentF1Matrix)),
                     obsIngreso: document.getElementById('f1-obs-ingreso').value.trim(),
-                    f2Mecanica: validMec,
+                    f2Mecanica: validMec.map(r => ({ ...limpiarMarcasTarea(r), tid: r.tid || nuevoTidTarea() })),
                     estadoFinalMecanica: validMec.length > 0 ? estMec : 'NO INTERVENIDO',
-                    f2Electrica: validElec,
+                    f2Electrica: validElec.map(r => ({ ...limpiarMarcasTarea(r), tid: r.tid || nuevoTidTarea() })),
                     estadoFinalElectrica: validElec.length > 0 ? estElec : 'NO INTERVENIDO',
                     obsPendientesF2: obsPendF2 || 'Sin observaciones pendientes.',
                     hh: totalHH,
@@ -3207,7 +3286,12 @@
             workOrders[idx].estadoSupervisor = 'APROBADO';
             workOrders[idx].estatusOperativo = finalStatus;
             workOrders[idx].obsSupervisor = obs || (finalStatus === 'OPERATIVO' ? 'Liberado operativo conforme QC.' : 'Retenido inoperativo pendiente de repuesto.');
-            workOrders[idx].supervisorFirma = 'Ing. Roberto Salazar (Sup. Campo)';
+            // Fase 1: la firma toma al usuario que inició sesión (antes era un nombre fijo).
+            const _firmante = (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && usuarioActivoInfo.nombre) ? usuarioActivoInfo : null;
+            const _rolEtiqueta = (typeof PROFILE_LABELS !== 'undefined' && PROFILE_LABELS[currentAuthorizedProfile]) || currentAuthorizedProfile || 'Supervisor';
+            workOrders[idx].supervisorFirma = _firmante ? `${_firmante.nombre} (${_rolEtiqueta})` : _rolEtiqueta;
+            workOrders[idx].supervisorLogin = _firmante ? (_firmante.login || '') : '';
+            workOrders[idx].supervisorFirmaTs = new Date().toISOString();
             workOrders[idx].fechaSalida = getFormattedDate();
             workOrders[idx].horaSalida = getCurrentTime();
             workOrders[idx].f11Checklist.forEach(it => { if (it.tecOk) it.qcOk = true; });
@@ -5625,4 +5709,3 @@
     </script>
 </body>
 </html>
-Procesados y analizados en código
