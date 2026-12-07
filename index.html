@@ -4941,16 +4941,25 @@
             showToast(`Usuario "${nombre}" (${rolesArr.join(' + ')}) guardado.`, 'success');
         }
 
-        function eliminarUsuarioTecnico(id) {
-            usuariosTecnicos = usuariosTecnicos.filter(u => u.id !== id);
-            usuariosSistema = usuariosSistema.filter(u => u.id !== id);
-            guardarUsuariosSistemaFirebase();
+        function eliminarUsuarioTecnico(id, loginVal = '') {
+            const targetId = String(id || '');
+            const targetLogin = String(loginVal || '').toLowerCase();
+            const matchFn = (u) => {
+                const sameId = targetId && String(u.id || '') === targetId;
+                const sameLogin = targetLogin && String(u.login || '').toLowerCase() === targetLogin;
+                return sameId || sameLogin;
+            };
+            usuariosTecnicos = (usuariosTecnicos || []).filter(u => !matchFn(u));
+            usuariosSistema = (usuariosSistema || []).filter(u => !matchFn(u));
             safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
+            guardarUsuariosSistemaFirebase();
             renderAdminUsuariosTecnicos();
+            showToast('Usuario eliminado.', 'warning');
         }
 
         function usarUsuarioTecnicoEnFormulario(id) {
-            const u = usuariosTecnicos.find(x => x.id === id);
+            const targetId = String(id);
+            const u = (usuariosSistema || []).find(x => String(x.id) === targetId) || (usuariosTecnicos || []).find(x => String(x.id) === targetId);
             if (!u) return;
             const inpTec = document.getElementById('input-tecnico');
             if (inpTec) inpTec.value = u.nombre;
@@ -4961,7 +4970,7 @@
                 f2MecanicaRows[0].personal = u.nombre;
                 renderF2Tables();
             }
-            showToast(`Nombre de ${u.nombre} (${u.especialidad}) aplicado.`, 'info');
+            showToast(`Nombre de ${u.nombre} aplicado.`, 'info');
         }
 
         function renderAdminUsuariosTecnicos() {
@@ -4980,7 +4989,7 @@
                         <td class="py-2 px-3 font-bold">${rLabel}${espLabel}</td>
                         <td class="py-2 px-3 text-right space-x-1.5">
                             <button type="button" onclick="usarUsuarioTecnicoEnFormulario('${u.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px]">Autocompletar</button>
-                            <button type="button" onclick="eliminarUsuarioTecnico('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px]">Eliminar</button>
+                            <button type="button" onclick="eliminarUsuarioTecnico('${u.id || ''}', '${u.login || ''}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px]">Eliminar</button>
                         </td>
                     </tr>`;
                 }).join('');
@@ -5532,4 +5541,3 @@
     </script>
 </body>
 </html>
-Procesados y analizados en código
