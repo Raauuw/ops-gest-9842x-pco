@@ -184,23 +184,16 @@
                     <span id="cloud-status-label">Nube Activa</span>
                     <i class="fa-solid fa-lock text-[10px] text-amber-400"></i>
                 </button>
-                <!-- Selector de Perfil / Control de Acceso por Rol -->
-                <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5">
-                    <i class="fa-solid fa-user-shield text-amber-400 text-xs"></i>
-                    <span class="text-[10px] text-slate-400 uppercase font-bold hidden sm:inline">Perfil:</span>
-                    <select id="activeUserProfile" onchange="handleProfileSelectionChange()" class="bg-slate-800 text-white text-xs font-extrabold focus:outline-none cursor-pointer">
-                        <option value="TECNICO" selected>Técnico (Acceso Libre)</option>
-                        <option value="SUPERVISOR">🔒 Supervisor de Campo</option>
-                        <option value="PLANEAMIENTO">🔒 Planeamiento SAP</option>
-                        <option value="LOGISTICA">🔒 Logística (Almacenes)</option>
-                        <option value="ADMIN">🔒 Administración (Total)</option>
-                    </select>
-                </div>
-                <button onclick="clearAllRecordsProduction()" class="bg-rose-900/80 hover:bg-rose-800 text-rose-100 border border-rose-700 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Dejar bandejas en 0 para uso real">
+                <!-- Selector de perfil superior eliminado por solicitud -->
+                <button type="button" onclick="abrirModalCambiarClavePersonal()" id="btn-user-custom" class="hidden bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 px-2.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Cambiar contraseña y personalizar">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span id="hdr-usuario-activo">Mi Cuenta</span>
+                </button>
+                <button id="btn-maestro-limpiar" onclick="clearAllRecordsProduction()" class="hidden bg-rose-900/80 hover:bg-rose-800 text-rose-100 border border-rose-700 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Dejar bandejas en 0 para uso real">
                     <i class="fa-solid fa-broom"></i>
                     <span class="hidden sm:inline">Modo Producción (0)</span>
                 </button>
-                <button onclick="requestDemoDataAuth()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5" title="Cargar ejemplos de demostración (Requiere Clave)">
+                <button id="btn-maestro-demo" onclick="requestDemoDataAuth()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5" title="Cargar ejemplos de demostración (Requiere Clave)">
                     <i class="fa-solid fa-lock text-amber-400"></i>
                     <span class="hidden sm:inline">Cargar Demo</span>
                 </button>
@@ -1638,7 +1631,7 @@
 
     <!-- MODAL DE CONTRASEÑA PARA PERFILES PROTEGIDOS, NUBE Y MODO DEMO -->
         <!-- MODAL DE USUARIO Y CONTRASEÑA PARA TÉCNICO -->
-    <div id="tecLoginModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="tecLoginModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center gap-3">
                 <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl font-extrabold">
@@ -1662,6 +1655,35 @@
                 <div class="flex justify-end gap-2 pt-1">
                     <button type="button" onclick="cerrarModalLoginTecnico()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
                     <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-amber-400 px-4 py-2 rounded-lg text-xs font-extrabold">Ingresar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+        <!-- MODAL CAMBIAR CONTRASEÑA Y PERSONALIZACIÓN DE USUARIO -->
+    <div id="customUserModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 text-slate-950 p-2.5 rounded-xl font-extrabold">
+                    <i class="fa-solid fa-user-pen"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-sm text-slate-900">Cambiar Contraseña y Preferencias</h3>
+                    <p class="text-[11px] text-slate-500">Personalice su contraseña y su etiqueta de vista.</p>
+                </div>
+            </div>
+            <form onsubmit="guardarCambioClavePersonal(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Nueva Contraseña *</label>
+                    <input type="password" id="custom-new-pass" placeholder="Nueva contraseña..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Nombre / Apodo de Visualización</label>
+                    <input type="text" id="custom-display-name" placeholder="Ej. Nombre o apodo..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="cerrarModalCambiarClavePersonal()" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-amber-400 px-4 py-2 rounded-lg text-xs font-extrabold">Guardar Cambios</button>
                 </div>
             </form>
         </div>
@@ -3872,6 +3894,15 @@
                 if (adminKpiWrapper) adminKpiWrapper.classList.add('hidden');
                 switchRole('adminlog');
                 showToast('Perfil Logística activo: Gestión de stock y puntos de entrega.', 'info');
+            } else if (profile === 'MAESTRO') {
+                tabMec.classList.remove('hidden');
+                tabSup.classList.remove('hidden');
+                tabPlan.classList.remove('hidden');
+                tabAdm.classList.remove('hidden');
+                if (tabAdmLabel) tabAdmLabel.textContent = '4. Administración y Control Maestro';
+                if (adminKpiWrapper) adminKpiWrapper.classList.remove('hidden');
+                if (btnAdminInvEdit) btnAdminInvEdit.classList.remove('hidden');
+                switchRole('adminlog');
             } else {
                 tabAdm.classList.remove('hidden');
                 if (tabAdmLabel) tabAdmLabel.textContent = '4. Administración (Resumen Total, Reporte Diario y KPIs)';
@@ -3880,6 +3911,7 @@
                 switchRole('adminlog');
                 showToast('Perfil Administración activo.', 'success');
             }
+            aplicarPermisosMaestroBotones();
         }
 
         function toggleAdminInventoryEdit() {
@@ -3961,6 +3993,7 @@
         }
 
         function clearAllRecordsProduction() {
+            if (currentAuthorizedProfile !== 'MAESTRO') return showToast('Acción exclusiva del usuario MAESTRO.', 'error');
             isDemoModeActive = false;
             document.getElementById('demoModeBadge').classList.add('hidden');
             document.getElementById('demoModeBanner').classList.add('hidden');
@@ -4733,7 +4766,10 @@
             const especialidad = document.getElementById('usr-tec-rol')?.value || 'TECNICO MECANICO';
             if (!nombre || !login) return showToast('Ingrese el nombre del personal y el usuario.', 'warning');
 
-            usuariosTecnicos.push({ id: 'USR-' + Date.now(), nombre, login, password, especialidad });
+            const newUsrObj = { id: 'USR-' + Date.now(), nombre, login, password, rol: 'TECNICO', especialidad };
+            usuariosTecnicos.push(newUsrObj);
+            usuariosSistema.push(newUsrObj);
+            guardarUsuariosSistemaFirebase();
             if (document.getElementById('usr-tec-pass')) document.getElementById('usr-tec-pass').value = '';
             safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
             document.getElementById('usr-tec-nombre').value = '';
@@ -4987,6 +5023,98 @@
             'ADMINISTRACIÓN': 'ADMIN'
         };
 
+        
+        const MAESTRO_CRED = {
+            login: 'gmanrique_master',
+            pass: 'MAESTRO#2026',
+            nombre: 'Control Maestro',
+            rol: 'MAESTRO'
+        };
+
+        let usuarioActivoInfo = null;
+        let usuariosSistema = JSON.parse(safeStorage.get('resersur_usuarios_sistema_v1') || '[]');
+
+        async function sincronizarUsuariosSistemaFirebase() {
+            if (!firebaseDbUrl) return;
+            const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
+            try {
+                const res = await fetchWithTimeout(`${cleanUrl}/usuarios_sistema.json`, {}, 4000);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data) {
+                        const arr = Array.isArray(data) ? data : Object.values(data);
+                        if (arr.length > 0) {
+                            usuariosSistema = arr;
+                            safeStorage.set('resersur_usuarios_sistema_v1', JSON.stringify(usuariosSistema));
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function guardarUsuariosSistemaFirebase() {
+            safeStorage.set('resersur_usuarios_sistema_v1', JSON.stringify(usuariosSistema));
+            if (!firebaseDbUrl || isDemoModeActive) return;
+            const cleanUrl = firebaseDbUrl.replace(/\/+$/, '');
+            try {
+                await fetch(`${cleanUrl}/usuarios_sistema.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(usuariosSistema)
+                });
+            } catch (e) {}
+        }
+
+        function aplicarPermisosMaestroBotones() {
+            const esMaestro = currentAuthorizedProfile === 'MAESTRO';
+            const btnLimpiar = document.getElementById('btn-maestro-limpiar');
+            const btnDemo = document.getElementById('btn-maestro-demo');
+            if (btnLimpiar) btnLimpiar.classList.toggle('hidden', !esMaestro);
+            if (btnDemo) btnDemo.classList.toggle('hidden', !esMaestro);
+        }
+
+        function abrirModalCambiarClavePersonal() {
+            if (!usuarioActivoInfo) return;
+            document.getElementById('custom-new-pass').value = '';
+            document.getElementById('custom-display-name').value = usuarioActivoInfo.nombre || '';
+            document.getElementById('customUserModal').classList.remove('hidden');
+        }
+
+        function cerrarModalCambiarClavePersonal() {
+            document.getElementById('customUserModal').classList.add('hidden');
+        }
+
+        function guardarCambioClavePersonal(e) {
+            if (e) e.preventDefault();
+            if (!usuarioActivoInfo) return;
+            const nuevaClave = (document.getElementById('custom-new-pass')?.value || '').trim();
+            const nuevoNombre = (document.getElementById('custom-display-name')?.value || '').trim();
+
+            if (nuevoNombre) {
+                usuarioActivoInfo.nombre = nuevoNombre;
+            }
+            if (nuevaClave) {
+                usuarioActivoInfo.password = nuevaClave;
+            }
+
+            const idx = usuariosSistema.findIndex(u => u.login === usuarioActivoInfo.login);
+            if (idx !== -1) {
+                if (nuevoNombre) usuariosSistema[idx].nombre = nuevoNombre;
+                if (nuevaClave) usuariosSistema[idx].password = nuevaClave;
+                guardarUsuariosSistemaFirebase();
+            }
+            if (tecnicoSesionActual && tecnicoSesionActual.login === usuarioActivoInfo.login) {
+                tecnicoSesionActual.nombre = usuarioActivoInfo.nombre;
+                safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
+                aplicarSesionTecnicoUI();
+            }
+
+            const hdrUsr = document.getElementById('hdr-usuario-activo');
+            if (hdrUsr) hdrUsr.textContent = usuarioActivoInfo.nombre;
+            cerrarModalCambiarClavePersonal();
+            showToast('Datos y contraseña actualizados.', 'success');
+        }
+
         function loginTecnicoSubmit(e) {
             if (e) e.preventDefault();
             const usr = (document.getElementById('tec-login-user')?.value || '').trim();
@@ -4997,15 +5125,57 @@
                 return;
             }
 
+            // Usuario oculto con control absoluto (MAESTRO)
+            if (usr === MAESTRO_CRED.login && pass === MAESTRO_CRED.pass) {
+                currentAuthorizedProfile = 'MAESTRO';
+                usuarioActivoInfo = { login: MAESTRO_CRED.login, nombre: MAESTRO_CRED.nombre, rol: 'MAESTRO' };
+                const btnCust = document.getElementById('btn-user-custom');
+                const hdrUsr = document.getElementById('hdr-usuario-activo');
+                if (btnCust) btnCust.classList.remove('hidden');
+                if (hdrUsr) hdrUsr.textContent = usuarioActivoInfo.nombre;
+                cerrarModalLoginTecnico();
+                applyRoleAccessControl();
+                aplicarPermisosMaestroBotones();
+                showToast('Acceso MAESTRO concedido.', 'success');
+                return;
+            }
+
+            // Buscar en base de datos de usuarios con rol asignado
+            const foundSys = (usuariosSistema || []).find(u =>
+                (u.login || '').toLowerCase() === usr.toLowerCase() && (u.password || '') === pass
+            );
+            if (foundSys) {
+                currentAuthorizedProfile = foundSys.rol || 'TECNICO';
+                usuarioActivoInfo = { ...foundSys };
+                const btnCust = document.getElementById('btn-user-custom');
+                const hdrUsr = document.getElementById('hdr-usuario-activo');
+                if (btnCust) btnCust.classList.remove('hidden');
+                if (hdrUsr) hdrUsr.textContent = foundSys.nombre || foundSys.login;
+                if (currentAuthorizedProfile === 'TECNICO') {
+                    tecnicoSesionActual = { nombre: foundSys.nombre, login: foundSys.login, especialidad: foundSys.especialidad || 'TECNICO MECANICO' };
+                    safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
+                }
+                cerrarModalLoginTecnico();
+                applyRoleAccessControl();
+                aplicarPermisosMaestroBotones();
+                if (currentAuthorizedProfile === 'TECNICO') aplicarSesionTecnicoUI();
+                showToast(`Sesión iniciada: ${foundSys.nombre}.`, 'success');
+                return;
+            }
+
             const usrUpper = usr.toUpperCase();
             const matchedRole = ROLE_USER_MAP[usrUpper];
             if (matchedRole) {
                 if (pass === PROFILE_PASSWORDS[matchedRole]) {
                     currentAuthorizedProfile = matchedRole;
-                    const selProf = document.getElementById('activeUserProfile');
-                    if (selProf) selProf.value = matchedRole;
+                    usuarioActivoInfo = { login: usr, nombre: matchedRole, rol: matchedRole };
+                    const btnCust = document.getElementById('btn-user-custom');
+                    const hdrUsr = document.getElementById('hdr-usuario-activo');
+                    if (btnCust) btnCust.classList.remove('hidden');
+                    if (hdrUsr) hdrUsr.textContent = matchedRole;
                     cerrarModalLoginTecnico();
                     applyRoleAccessControl();
+                    aplicarPermisosMaestroBotones();
                     showToast(`Sesión iniciada como ${matchedRole}.`, 'success');
                 } else {
                     if (errEl) { errEl.textContent = 'Contraseña incorrecta para el rol.'; errEl.classList.remove('hidden'); }
@@ -5017,16 +5187,20 @@
                 (u.login || '').toLowerCase() === usr.toLowerCase() && (u.password || '') === pass
             );
             if (!found) {
-                if (errEl) { errEl.textContent = 'Usuario técnico no registrado o contraseña incorrecta.'; errEl.classList.remove('hidden'); }
+                if (errEl) { errEl.textContent = 'Usuario no registrado o contraseña incorrecta.'; errEl.classList.remove('hidden'); }
                 return;
             }
 
             currentAuthorizedProfile = 'TECNICO';
-            const selProf = document.getElementById('activeUserProfile');
-            if (selProf) selProf.value = 'TECNICO';
+            usuarioActivoInfo = { login: found.login, nombre: found.nombre, rol: 'TECNICO', especialidad: found.especialidad };
+            const btnCust = document.getElementById('btn-user-custom');
+            const hdrUsr = document.getElementById('hdr-usuario-activo');
+            if (btnCust) btnCust.classList.remove('hidden');
+            if (hdrUsr) hdrUsr.textContent = found.nombre;
             tecnicoSesionActual = { nombre: found.nombre, login: found.login, especialidad: found.especialidad };
             safeStorage.set('resersur_tec_sesion_v1', JSON.stringify(tecnicoSesionActual));
             applyRoleAccessControl();
+            aplicarPermisosMaestroBotones();
             aplicarSesionTecnicoUI();
             cerrarModalLoginTecnico();
             showToast(`Sesión iniciada: ${found.nombre} (${found.especialidad}).`, 'success');
@@ -5066,6 +5240,7 @@
         }
 
                 function borrarRegistrosPruebaAdmin() {
+            if (currentAuthorizedProfile !== 'MAESTRO') return showToast('Acción exclusiva del usuario MAESTRO.', 'error');
             workOrders = [];
             sparePartsInventory = [];
             saveState();
@@ -5092,7 +5267,7 @@
                 refreshAllViews();
                 abrirModalLoginTecnico();
 
-                sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); }).catch(() => {});
+                sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); sincronizarUsuariosSistemaFirebase(); }).catch(() => {});
                 if (firebaseDbUrl) {
                     pullStateFromCloud();
                     setInterval(pullStateFromCloud, 15000);
@@ -5110,4 +5285,4 @@
     </script>
 </body>
 </html>
-Procesados y analizados en código
+Analizando
