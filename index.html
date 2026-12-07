@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <!-- Tailwind CSS & SheetJS (con carga segura para iOS Privado / redes móviles) -->
-    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=W_I62bbMCpp3YjvNeb8wvzNo337Ck0yMQnX8wyit7E72Gl_bqogaV4GqpXgEfzrjdXAYelPJWXd_MjBwrZnXVqF0CZoWC8P2-ulrybqIllp0JNfMrnJ69Gdlxm6gLXs0Po3I0qh9JhdTHOnclw8sM1atCGpVXWr18YSetq5vNpjtenNDzFw2hiSnocg6mSvGC0ofHaDSmsBFO8ZrcBom-nT0jZdjf4H17S2pU7BuYYu2iyu1TQWHpxBEnbw4rEsN4vEptvjzDuzGWHpie9a5j3yRlEuUW7cz5jrF9-J9KaiVlhJjPSDGAtguI0RLPAsALjS1DNhgBnmlCDY-B_pBHA" charset="UTF-8"></script><style>
+    <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=daYyJTVJxCi5W85gS8Hq0M1fCjcE894GH7msra5K-UCbzPTlaf9dKK_APRHFYS0XHwlwdpFWRxJuG4yEY1piAUvu0JlRijflzgytlqffkkNcXioEWx6xrWzKacxoL9kOsX9RLcxQs7SmLkflXLGBXlpHbS_5tLIXQGoDEH9ayazCNfqfZOhJnX7puo4ONZUmep6XGpQ00Hxph8w3qkWLcce4mFYLKQySF3M56Nn3s2ZoogFqgERWgFhfqNz_dkTGzIb7ZEGi2LxjFHCtvj2SGH1KLHhlS__Cbm5DuuTu79XmlLUaArX8y5AchY_Y1suvcYhlKj9--1Y2Px43KwiCpw" charset="UTF-8"></script><style>
         /* Fallback CSS inmediato para renderizado instantáneo en iOS Safari / 4G antes de Tailwind */
         *, *::before, *::after { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; }
@@ -170,9 +170,13 @@
         <!-- ===================================================================== -->
         <section id="view-mecanico" class="role-view space-y-4">
 
-            <!-- BARRA DE PROGRESO MÓVIL (PASOS 1 -> 2 -> 3) -->
-            <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center text-xs font-extrabold">
-                <button type="button" onclick="irAPasoTaller(1)" id="stepper-btn-1" class="bg-slate-900 text-amber-400 py-2 px-2 rounded-lg transition shadow">
+            <!-- BARRA DE PROGRESO MÓVIL (PROGRAMACIÓN/INGRESO -> PASO 1 -> PASO 2 -> PASO 3) -->
+            <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
+                <button type="button" onclick="irAPasoTaller(0)" id="stepper-btn-0" class="bg-slate-900 text-amber-400 py-2 px-2 rounded-lg transition shadow">
+                    <span class="block text-[10px] opacity-80">INICIO</span>
+                    <span class="truncate block">Programación / Ingreso</span>
+                </button>
+                <button type="button" onclick="irAPasoTaller(1)" id="stepper-btn-1" class="bg-slate-100 text-slate-500 py-2 px-2 rounded-lg transition">
                     <span class="block text-[10px] opacity-80">PASO 1</span>
                     <span class="truncate block">Recepción / Salida</span>
                 </button>
@@ -186,33 +190,33 @@
                 </button>
             </div>
 
-            <!-- ==================== PASO 1: IDENTIFICACIÓN + SEGURIDAD + RECEPCIÓN/SALIDA ==================== -->
-            <div id="wizard-step-1" class="space-y-4">
-
-                <!-- BLOQUE SUPERIOR -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
-                        <div>
-                            <h2 class="font-extrabold text-base text-slate-900">Ingreso y Ejecución de Orden de Trabajo</h2>
-                            <p class="text-xs text-slate-500">Busca el código o placa (ej. <span class="font-mono font-bold text-blue-700">ZZ1433</span>) para cargar el activo desde <code class="bg-slate-100 px-1 rounded">flota.xlsx</code>.</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span id="mec-form-code-badge" class="bg-slate-900 text-amber-400 font-mono text-xs font-bold px-3 py-1 rounded-lg">Plantilla: UI-F-RES-02</span>
-                            <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full">Expediente Digital Integrado</span>
-                        </div>
+            <!-- ==================== PESTAÑA PREVIA: PROGRAMACIÓN / INGRESO DE EQUIPO ==================== -->
+            <div id="wizard-step-0" class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Pestaña Previa • Selección y Bloqueo de Equipo</span>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Programación / Ingreso de Equipo a Mantenimiento</h2>
+                        <p class="text-xs text-slate-500">1) Seleccione el equipo y complete los datos de ingreso/OT, o 2) súmese a un equipo que ya esté en <strong>MANTENIMIENTO EN PROCESO</strong>. Al confirmar se bloquea la selección y se publica en la nube.</p>
                     </div>
-
-                    <!-- Alerta de Fusión Automática Mecánico + Eléctrico -->
-                    <div id="mec-merge-banner" class="hidden bg-blue-50 border-l-4 border-blue-600 p-3 rounded-r-xl text-xs text-blue-900 flex items-start gap-2.5 mb-4">
-                        <i class="fa-solid fa-code-merge text-blue-600 mt-0.5 text-sm"></i>
-                        <div>
-                            <strong class="block font-extrabold">Fusión Automática Activa (Mecánico + Eléctrico en un Solo Expediente)</strong>
-                            <span id="mec-merge-text"></span>
-                        </div>
+                    <div class="flex items-center gap-2">
+                        <span id="step0-lock-badge" class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-unlock mr-1"></i>Equipo Sin Bloquear
+                        </span>
                     </div>
+                </div>
 
-                    <!-- BUSCADOR Y FILTRO MAESTRO -->
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4">
+                <!-- Lista rápida de equipos actualmente en MANTENIMIENTO EN PROCESO -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-extrabold text-slate-800 uppercase"><i class="fa-solid fa-tower-broadcast text-amber-600 mr-1.5"></i>Equipos en "MANTENIMIENTO EN PROCESO" (En Bahía / Campo)</span>
+                        <span id="badge-en-proceso-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">0 activos</span>
+                    </div>
+                    <div id="lista-equipos-en-proceso" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+                </div>
+
+                <!-- BUSCADOR Y SELECTOR DE EQUIPO (AHORA AQUÍ EN LA PESTAÑA INICIAL) -->
+                <div id="step0-ingreso-form-wrapper" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                         <div class="md:col-span-3">
                             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Filtrar Subfamilia</label>
                             <select id="filtro-subfamilia" onchange="filtrarEquipos()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold outline-none">
@@ -237,7 +241,7 @@
                     </div>
 
                     <!-- FICHA TÉCNICA DEL EQUIPO SELECCIONADO -->
-                    <div id="ficha-equipo-box" class="hidden bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 mb-4">
+                    <div id="ficha-equipo-box" class="hidden bg-blue-50/80 border border-blue-200 rounded-xl p-3.5">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <span class="text-xs font-extrabold text-blue-950 uppercase"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Ficha Maestra del Activo</span>
                             <div class="flex gap-2">
@@ -255,7 +259,7 @@
                     </div>
 
                     <!-- CABECERA DE ORDEN DE TRABAJO -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">N° Orden de Trabajo Principal (OT 1) *</label>
                             <input type="text" id="ot-principal" oninput="checkExistingOTMerge(); syncFormato2Header();" placeholder="Ej: 40018940" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold outline-none focus:border-blue-600" />
@@ -283,7 +287,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Área Usuaria SPCC</label>
                             <input type="text" id="input-area-usuaria" placeholder="Autocompletado..." class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold" />
@@ -302,8 +306,8 @@
                         </div>
                     </div>
 
-                    <!-- SECCIÓN ADICIONAL: MOTIVO DE INGRESO / PROGRAMACIÓN (LEÍDO DE PROGRAMA SEMANAL O MANUAL) -->
-                    <div class="bg-amber-50/70 border border-amber-300 rounded-xl p-3 mb-4">
+                    <!-- MOTIVO DE INGRESO / PROGRAMACIÓN -->
+                    <div class="bg-amber-50/70 border border-amber-300 rounded-xl p-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                             <label class="block text-[10px] font-extrabold text-amber-950 uppercase">
                                 <i class="fa-solid fa-clipboard-question text-amber-600 mr-1"></i>Motivo de Atención / Programación *
@@ -311,6 +315,56 @@
                             <span id="badge-motivo-fuente" class="text-[10px] font-semibold text-amber-900">Se autocompleta desde el archivo de Programa Semanal o se llena manualmente</span>
                         </div>
                         <input type="text" id="input-motivo-atencion" placeholder="Ej. PM 250 HR, Cambio de manguera hidráulica, Evaluación de frenos, Falla eléctrica..." class="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 focus:border-blue-600 outline-none" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+                    <button type="button" id="btn-desbloquear-equipo" onclick="desbloquearSeleccionEquipo()" class="hidden px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-extrabold text-xs flex items-center gap-2">
+                        <i class="fa-solid fa-lock-open"></i>
+                        <span>Cambiar / Desbloquear Equipo</span>
+                    </button>
+                    <button type="button" onclick="confirmarProgramacionIngresoEquipo()" class="w-full sm:w-auto ml-auto bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-5 py-3 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Bloquear Equipo y Pasar a Recepción (Paso 1)</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== PASO 1: IDENTIFICACIÓN + SEGURIDAD + RECEPCIÓN/SALIDA ==================== -->
+            <div id="wizard-step-1" class="hidden space-y-4">
+
+                <!-- BLOQUE SUPERIOR: RESUMEN DE EQUIPO BLOQUEADO + SEGURIDAD + HR/KM -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <h2 class="font-extrabold text-base text-slate-900">Recepción, Candado de Seguridad y Lectura de Medidor</h2>
+                            <p class="text-xs text-slate-500">Equipo confirmado y bloqueado desde la pestaña de Programación / Ingreso.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="mec-form-code-badge" class="bg-slate-900 text-amber-400 font-mono text-xs font-bold px-3 py-1 rounded-lg">Plantilla: UI-F-RES-02</span>
+                            <button type="button" onclick="irAPasoTaller(0)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold px-3 py-1 rounded-lg">
+                                <i class="fa-solid fa-arrow-left mr-1"></i>Volver a Inicio
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta resumen del equipo bloqueado -->
+                    <div id="step1-locked-summary" class="bg-blue-50 border border-blue-200 rounded-xl p-3 mb-4 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded text-[10px] mr-1.5">MANTENIMIENTO EN PROCESO</span>
+                            <strong id="s1-sum-equipo" class="text-slate-900">--</strong> • OT: <strong id="s1-sum-ot" class="font-mono text-blue-900">--</strong>
+                            <div id="s1-sum-detalle" class="text-[11px] text-slate-600 mt-0.5">Seleccione y bloquee un equipo en la pestaña Inicio.</div>
+                        </div>
+                    </div>
+
+                    <!-- Alerta de Fusión Automática Mecánico + Eléctrico -->
+                    <div id="mec-merge-banner" class="hidden bg-blue-50 border-l-4 border-blue-600 p-3 rounded-r-xl text-xs text-blue-900 flex items-start gap-2.5 mb-4">
+                        <i class="fa-solid fa-code-merge text-blue-600 mt-0.5 text-sm"></i>
+                        <div>
+                            <strong class="block font-extrabold">Fusión Automática Activa (Mecánico + Eléctrico en un Solo Expediente)</strong>
+                            <span id="mec-merge-text"></span>
+                        </div>
                     </div>
 
                     <!-- BLOQUE SEGURIDAD + LECTURA EXCLUSIVA HR / KM -->
@@ -609,7 +663,7 @@
         <section id="view-supervisor" class="role-view hidden space-y-5">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-                    <span class="text-[10px] font-bold text-slate-500 uppercase">Pendientes Firma Sup.</span>
+                    <span class="text-[10px] font-bold text-slate-500 uppercase">Pendientes / En Proceso</span>
                     <div id="sup-kpi-pendientes" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</div>
                 </div>
                 <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
@@ -1126,7 +1180,7 @@
 
                     <div class="bg-amber-950 text-white p-4 rounded-xl border border-amber-700 shadow-sm flex items-center justify-between">
                         <div>
-                            <span class="text-[11px] font-extrabold text-amber-300 uppercase">En Atención en Taller / Revisión</span>
+                            <span class="text-[11px] font-extrabold text-amber-300 uppercase">Mantenimiento en Proceso / Revisión</span>
                             <div id="kpi-adm-en-atencion" class="text-3xl font-extrabold text-white mt-1">0</div>
                             <p class="text-[11px] text-amber-200/80 mt-0.5">Equipos en bahía o pendientes de firma V°B°</p>
                         </div>
@@ -1656,23 +1710,225 @@
         // NAVEGACIÓN DE PASOS EN TALLER (ATRÁS / SIGUIENTE PARA MÓVIL)
         // =====================================================================
         function irAPasoTaller(paso) {
+            if (paso === 1 && !equipoBloqueado && !equipoActual) {
+                showToast('Seleccione y bloquee primero un equipo en Programación / Ingreso.', 'warning');
+                return;
+            }
             if (paso > 1 && !step1Validated) {
                 showToast('Complete y valide el Paso 1 (Recepción / Salida) antes de avanzar.', 'warning');
                 return;
             }
             currentWizardStep = paso;
-            [1, 2, 3].forEach(p => {
-                document.getElementById(`wizard-step-${p}`).classList.toggle('hidden', p !== paso);
+            [0, 1, 2, 3].forEach(p => {
+                const el = document.getElementById(`wizard-step-${p}`);
+                if (el) el.classList.toggle('hidden', p !== paso);
                 const btn = document.getElementById(`stepper-btn-${p}`);
+                if (!btn) return;
                 if (p === paso) {
                     btn.className = 'bg-slate-900 text-amber-400 py-2 px-2 rounded-lg transition shadow';
-                } else if (p < paso || step1Validated) {
+                } else if (p < paso || (p === 1 && equipoActual) || (p > 1 && step1Validated)) {
                     btn.className = 'bg-emerald-50 text-emerald-800 border border-emerald-300 py-2 px-2 rounded-lg transition';
                 } else {
                     btn.className = 'bg-slate-100 text-slate-500 py-2 px-2 rounded-lg transition';
                 }
             });
+            renderEquiposEnProceso();
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        let equipoBloqueado = false;
+
+        function setBloqueoCamposInicio(bloquear) {
+            equipoBloqueado = bloquear;
+            ['filtro-subfamilia', 'buscador-equipo', 'select-equipo', 'ot-principal', 'ot-secundaria', 'tipo-atencion', 'frente-trabajo', 'input-area-usuaria', 'input-operador', 'input-tecnico', 'input-fecha-ingreso', 'input-motivo-atencion'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.disabled = bloquear;
+                    el.classList.toggle('opacity-70', bloquear);
+                    el.classList.toggle('bg-slate-100', bloquear);
+                }
+            });
+            const badge = document.getElementById('step0-lock-badge');
+            const btnUnlock = document.getElementById('btn-desbloquear-equipo');
+            if (badge) {
+                if (bloquear && equipoActual) {
+                    badge.className = 'bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold px-3 py-1 rounded-full';
+                    badge.innerHTML = `<i class="fa-solid fa-lock mr-1"></i>Bloqueado: ${equipoActual.codigo} (${equipoActual.placa})`;
+                } else {
+                    badge.className = 'bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1 rounded-full';
+                    badge.innerHTML = '<i class="fa-solid fa-unlock mr-1"></i>Equipo Sin Bloquear';
+                }
+            }
+            if (btnUnlock) btnUnlock.classList.toggle('hidden', !bloquear);
+        }
+
+        function desbloquearSeleccionEquipo() {
+            setBloqueoCamposInicio(false);
+            showToast('Selección desbloqueada. Puede modificar el equipo o la OT.', 'info');
+        }
+
+        function actualizarResumenPaso1() {
+            if (!equipoActual) return;
+            const ot1 = document.getElementById('ot-principal')?.value.trim() || '--';
+            const ot2 = document.getElementById('ot-secundaria')?.value.trim();
+            const motivo = document.getElementById('input-motivo-atencion')?.value.trim() || 'Sin motivo';
+            const tec = document.getElementById('input-tecnico')?.value.trim() || '--';
+            const s1Eq = document.getElementById('s1-sum-equipo');
+            const s1Ot = document.getElementById('s1-sum-ot');
+            const s1Det = document.getElementById('s1-sum-detalle');
+            if (s1Eq) s1Eq.textContent = `${equipoActual.codigo} (${equipoActual.placa}) — ${equipoActual.desc}`;
+            if (s1Ot) s1Ot.textContent = ot2 ? `${ot1} / ${ot2}` : ot1;
+            if (s1Det) s1Det.textContent = `Motivo: ${motivo} • Técnico: ${tec} • Área: ${document.getElementById('input-area-usuaria')?.value || equipoActual.areaUsuaria}`;
+        }
+
+        function confirmarProgramacionIngresoEquipo() {
+            if (!equipoActual) {
+                return showToast('Seleccione primero un equipo de la lista antes de confirmar y bloquear.', 'warning');
+            }
+            const ot1 = document.getElementById('ot-principal')?.value.trim();
+            if (!ot1) {
+                return showToast('Ingrese el N° de Orden de Trabajo Principal (OT 1) antes de bloquear el equipo.', 'warning');
+            }
+            const motivoAtencion = document.getElementById('input-motivo-atencion')?.value.trim();
+            if (!motivoAtencion) {
+                return showToast('Complete el Motivo de Atención / Programación.', 'warning');
+            }
+            const tecnico = document.getElementById('input-tecnico')?.value.trim();
+            if (!tecnico) {
+                return showToast('Ingrese el nombre del Técnico Responsable.', 'warning');
+            }
+
+            const ot2 = document.getElementById('ot-secundaria')?.value.trim() || '';
+            const otCombined = ot2 ? `${ot1} / ${ot2}` : ot1;
+            const tipo = document.getElementById('tipo-atencion')?.value || 'NO PROGRAMADO';
+            const frente = document.getElementById('frente-trabajo')?.value || 'TALLER';
+            const area = document.getElementById('input-area-usuaria')?.value.trim() || equipoActual.areaUsuaria;
+            const usuarioCliente = document.getElementById('input-operador')?.value.trim() || equipoActual.operador;
+            const dtIng = document.getElementById('input-fecha-ingreso')?.value;
+            const fIng = dtIng ? dtIng.slice(0, 10) : getFormattedDate();
+            const hIng = dtIng ? dtIng.slice(11, 16) : getCurrentTime();
+
+            const existingIdx = workOrders.findIndex(o =>
+                o.equipoCodigo === equipoActual.codigo &&
+                o.estatusOperativo === 'MANTENIMIENTO EN PROCESO'
+            );
+
+            if (existingIdx === -1) {
+                const newId = 'OT-' + Date.now();
+                workOrders.unshift({
+                    id: newId,
+                    ot: otCombined,
+                    ot1,
+                    ot2,
+                    formCode: currentFormCode,
+                    fecha: fIng,
+                    fechaIngreso: fIng,
+                    horaIngreso: hIng,
+                    fechaSalida: '',
+                    horaSalida: '',
+                    horaEnvio: getCurrentTime(),
+                    usuarioCliente,
+                    areaOperativa: area,
+                    criticidad: equipoActual.criticidad,
+                    equipoCodigo: equipoActual.codigo,
+                    equipoPlaca: equipoActual.placa,
+                    equipoDesc: equipoActual.desc,
+                    marca: equipoActual.marca,
+                    modelo: equipoActual.modelo,
+                    anio: equipoActual.anio,
+                    familia: equipoActual.familia,
+                    subfamilia: equipoActual.subfamilia,
+                    frente,
+                    unidad: equipoActual.unidad,
+                    tipo,
+                    motivoAtencion,
+                    tecnico,
+                    seguridadOk: false,
+                    lecturaAnterior: equipoActual.ultimaLectura,
+                    lecturaActual: equipoActual.ultimaLectura,
+                    combustible: document.getElementById('nivel-combustible')?.value || '1/2',
+                    matrixF1: JSON.parse(JSON.stringify(currentF1Matrix)),
+                    obsIngreso: '',
+                    f2Mecanica: [],
+                    estadoFinalMecanica: 'OPERATIVO',
+                    f2Electrica: [],
+                    estadoFinalElectrica: 'NO INTERVENIDO',
+                    obsPendientesF2: '',
+                    hh: 0,
+                    actividades: '',
+                    repuestosUsados: '',
+                    backlogParts: [],
+                    f11Checklist: JSON.parse(JSON.stringify(currentF11Items)),
+                    f11Obs: '',
+                    estadoSupervisor: 'PENDIENTE',
+                    estatusOperativo: 'MANTENIMIENTO EN PROCESO',
+                    obsSupervisor: '',
+                    supervisorFirma: '',
+                    ctecSAP: false
+                });
+                activeMergingOrderId = newId;
+            } else {
+                activeMergingOrderId = workOrders[existingIdx].id;
+            }
+
+            setBloqueoCamposInicio(true);
+            actualizarResumenPaso1();
+            saveState();
+            showToast(`Equipo ${equipoActual.codigo} bloqueado y publicado como MANTENIMIENTO EN PROCESO.`, 'success');
+            irAPasoTaller(1);
+        }
+
+        function retomarEquipoEnProceso(orderId) {
+            const ex = workOrders.find(o => o.id === orderId);
+            if (!ex) return;
+            const eq = flotaMaestra.find(e => e.codigo === ex.equipoCodigo);
+            if (eq) {
+                document.getElementById('select-equipo').value = eq.codigo;
+                aplicarEquipoSeleccionado(eq);
+            }
+            if (ex.ot1 && ex.ot1 !== 'SIN-OT') document.getElementById('ot-principal').value = ex.ot1;
+            if (ex.ot2) document.getElementById('ot-secundaria').value = ex.ot2;
+            if (ex.motivoAtencion) document.getElementById('input-motivo-atencion').value = ex.motivoAtencion;
+            if (ex.tecnico && ex.tecnico !== 'Técnico Taller') document.getElementById('input-tecnico').value = ex.tecnico;
+            if (ex.matrixF1 && ex.matrixF1.length === currentF1Matrix.length) {
+                currentF1Matrix = JSON.parse(JSON.stringify(ex.matrixF1));
+            }
+            if (ex.f11Checklist && ex.f11Checklist.length === currentF11Items.length) {
+                currentF11Items = JSON.parse(JSON.stringify(ex.f11Checklist));
+            }
+            activeMergingOrderId = ex.id;
+            setBloqueoCamposInicio(true);
+            actualizarResumenPaso1();
+            renderMechanicF1Checklist();
+            renderMechanicF11Checklist();
+            renderEquiposEnProceso();
+            syncFormato2Header();
+            irAPasoTaller(1);
+            showToast(`Cargado ${ex.equipoCodigo} (${ex.ot}) en MANTENIMIENTO EN PROCESO.`, 'info');
+        }
+
+        function renderEquiposEnProceso() {
+            const enProceso = workOrders.filter(o => o.estatusOperativo === 'MANTENIMIENTO EN PROCESO');
+            const badge = document.getElementById('badge-en-proceso-count');
+            const box = document.getElementById('lista-equipos-en-proceso');
+            if (badge) badge.textContent = `${enProceso.length} en proceso`;
+            if (!box) return;
+            if (enProceso.length === 0) {
+                box.innerHTML = `<div class="col-span-2 text-slate-400 italic py-2">No hay equipos en mantenimiento en proceso en este momento.</div>`;
+                return;
+            }
+            box.innerHTML = enProceso.map(o => `
+                <div class="bg-white border border-amber-300 rounded-lg p-2.5 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-mono font-extrabold text-slate-900">${o.equipoCodigo} (${o.equipoPlaca})</span>
+                        <span class="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded ml-1">MANTENIMIENTO EN PROCESO</span>
+                        <div class="text-[11px] text-slate-600 mt-0.5">OT: <strong class="font-mono">${o.ot}</strong> • Téc: ${o.tecnico}</div>
+                    </div>
+                    <button type="button" onclick="retomarEquipoEnProceso('${o.id}')" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap">
+                        Continuar / Sumarse
+                    </button>
+                </div>
+            `).join('');
         }
 
         // =====================================================================
@@ -2375,12 +2631,18 @@
 
             const existingIdx = workOrders.findIndex(o =>
                 o.estadoSupervisor === 'PENDIENTE' &&
-                (o.id === activeMergingOrderId || (o.equipoCodigo === equipoActual.codigo && (o.ot === otCombined || o.ot1 === ot1)))
+                (o.id === activeMergingOrderId || (o.equipoCodigo === equipoActual.codigo && (o.ot === otCombined || o.ot1 === ot1 || o.estatusOperativo === 'MANTENIMIENTO EN PROCESO')))
             );
             if (existingIdx !== -1) {
                 const ex = workOrders[existingIdx];
                 ex.f2Mecanica = [...(ex.f2Mecanica || []), ...validMec];
                 ex.f2Electrica = [...(ex.f2Electrica || []), ...validElec];
+                ex.ot = otCombined;
+                ex.ot1 = ot1;
+                ex.ot2 = ot2;
+                if (motivoAtencion) ex.motivoAtencion = motivoAtencion;
+                if (lecturaActual) ex.lecturaActual = lecturaActual;
+                ex.estatusOperativo = 'EN REVISIÓN';
                 if (validMec.length > 0) ex.estadoFinalMecanica = estMec;
                 if (validElec.length > 0) ex.estadoFinalElectrica = estElec;
                 ex.hh = (parseFloat(ex.hh) || 0) + totalHH;
@@ -2488,8 +2750,9 @@
             initFormato2Tables();
             renderMechanicF1Checklist();
             renderMechanicF11Checklist();
+            setBloqueoCamposInicio(false);
             updateStepLockUI();
-            irAPasoTaller(1);
+            irAPasoTaller(0);
         }
 
         // =====================================================================
@@ -2515,6 +2778,7 @@
 
         function renderSupervisorView() {
             const pendingList = workOrders.filter(o => o.estadoSupervisor === 'PENDIENTE');
+            const enProcesoList = workOrders.filter(o => o.estatusOperativo === 'MANTENIMIENTO EN PROCESO');
             const opCount = workOrders.filter(o => o.estatusOperativo === 'OPERATIVO').length;
             const inopCount = workOrders.filter(o => o.estatusOperativo === 'INOPERATIVO').length;
             const totalHH = workOrders.reduce((s, o) => s + (parseFloat(o.hh) || 0), 0);
@@ -2538,6 +2802,7 @@
                                         <span class="bg-slate-900 text-amber-400 font-mono text-[11px] font-bold px-2 py-0.5 rounded">${o.equipoCodigo} (${o.equipoPlaca})</span>
                                         <strong class="text-xs sm:text-sm text-slate-900 ml-1.5">${o.equipoDesc}</strong>
                                         <span class="text-xs font-mono text-blue-800 font-bold ml-2">OT: ${o.ot}</span>
+                                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ml-2 ${o.estatusOperativo === 'MANTENIMIENTO EN PROCESO' ? 'bg-amber-200 text-amber-950' : 'bg-blue-100 text-blue-900'}">${o.estatusOperativo}</span>
                                     </div>
                                     <div class="flex items-center gap-2 text-xs">
                                         <span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">QC Técnico: ${qcCount}/${totalQc}</span>
@@ -3408,6 +3673,7 @@
             if (invBadge) invBadge.textContent = sparePartsInventory.filter(i => i.estado === 'DISPONIBLE').length;
 
             renderSupervisorView();
+            renderEquiposEnProceso();
             renderPlannerView();
             renderAdminLogView();
         }
