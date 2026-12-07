@@ -594,7 +594,8 @@
                                 <option value="INOPERATIVO">Estado Final Mec: INOPERATIVO</option>
                                 <option value="NO INTERVENIDO">No Intervenido</option>
                             </select>
-                            <button type="button" id="btn-add-f2-mecanica" onclick="addF2TaskRow('mecanica')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded text-[11px]">+ Agregar Técnico</button>
+                            <span id="f2-estado-mecanica-readonly" class="hidden bg-slate-700/80 text-slate-200 border border-slate-500 rounded px-2.5 py-1 text-[11px] font-bold">Solo lectura (Mecánica)</span>
+                            
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -623,7 +624,8 @@
                                 <option value="OPERATIVO">Estado Final Elec: OPERATIVO</option>
                                 <option value="INOPERATIVO">Estado Final Elec: INOPERATIVO</option>
                             </select>
-                            <button type="button" id="btn-add-f2-electrica" onclick="addF2TaskRow('electrica')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-2.5 py-1 rounded text-[11px]">+ Agregar Electricista</button>
+                            <span id="f2-estado-electrica-readonly" class="hidden bg-slate-700/80 text-slate-200 border border-slate-500 rounded px-2.5 py-1 text-[11px] font-bold">Solo lectura (Eléctrica)</span>
+                            
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -2010,6 +2012,12 @@
         // =====================================================================
                 function cargarTareasMecanicasPreviasEnPaso2(rec) {
             if (!rec) return;
+            if (rec.estadoFinalMecanica && document.getElementById('f2-estado-mecanica')) {
+                document.getElementById('f2-estado-mecanica').value = rec.estadoFinalMecanica;
+            }
+            if (rec.estadoFinalElectrica && document.getElementById('f2-estado-electrica')) {
+                document.getElementById('f2-estado-electrica').value = rec.estadoFinalElectrica;
+            }
             if (Array.isArray(rec.f2Mecanica) && rec.f2Mecanica.length > 0) {
                 f2MecanicaRows = JSON.parse(JSON.stringify(rec.f2Mecanica));
                 renderF2Tables();
@@ -2018,6 +2026,7 @@
                 f2ElectricaRows = JSON.parse(JSON.stringify(rec.f2Electrica));
                 renderF2Tables();
             }
+            if (tecnicoSesionActual) aplicarSesionTecnicoUI();
         }
 
         function irAPasoTaller(paso) {
@@ -2858,11 +2867,36 @@
         }
 
         function renderF2Tables() {
-            const renderList = (arr, disc) => arr.length === 0
-                ? `<tr><td colspan="5" class="py-2.5 px-3 text-center text-slate-400 italic">Sin registros en esta especialidad (pulse "+ Agregar" si intervino).</td></tr>`
-                : arr.map((r, i) => {
+            const esElecSesion = tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
+            const esMecSesion = tecnicoSesionActual && tecnicoSesionActual.especialidad !== 'TECNICO ELECTRICISTA';
+
+            const renderList = (arr, disc, soloLectura) => {
+                if (arr.length === 0) {
+                    const msg = soloLectura
+                        ? 'Sin intervenciones registradas en esta especialidad (solo informativo).'
+                        : 'Sin registros en esta especialidad.';
+                    return `<tr><td colspan="5" class="py-2.5 px-3 text-center text-slate-400 italic">${msg}</td></tr>`;
+                }
+                return arr.map((r, i) => {
                     const tecNombre = r.personal || ((tecnicoSesionActual && tecnicoSesionActual.nombre) || document.getElementById('input-tecnico')?.value.trim() || 'Técnico');
                     const espEtiqueta = disc === 'mecanica' ? 'MECÁNICO' : 'ELÉCTRICO';
+                    if (soloLectura) {
+                        return `
+                        <tr class="bg-slate-50/80">
+                            <td class="p-1.5 align-top">
+                                <div class="bg-slate-100 border border-slate-200 rounded px-2 py-1 text-xs font-bold text-slate-800">${tecNombre}</div>
+                                <span class="text-[9px] font-extrabold text-slate-500 uppercase">${espEtiqueta} • SOLO LECTURA</span>
+                            </td>
+                            <td class="p-1.5 align-top font-mono text-xs text-slate-700">${r.fecha || '--'}</td>
+                            <td class="p-1.5 space-y-1 text-xs text-slate-800">
+                                <div class="font-semibold">${r.tarea || 'Sin descripción registrada'}</div>
+                                ${r.insumos ? `<div class="text-[11px] text-slate-600"><strong>Insumos:</strong> ${r.insumos}</div>` : ''}
+                                ${r.obs ? `<div class="text-[11px] text-slate-600"><strong>Obs.:</strong> ${r.obs}</div>` : ''}
+                            </td>
+                            <td class="p-1.5 align-top font-mono text-xs text-center font-bold text-slate-800">${r.hh || 0}</td>
+                            <td class="p-1.5 align-top text-center text-slate-400"><i class="fa-solid fa-eye text-[11px]" title="Solo informativo"></i></td>
+                        </tr>`;
+                    }
                     return `
                     <tr>
                         <td class="p-1.5 align-top">
@@ -2881,11 +2915,12 @@
                         <td class="p-1.5 align-top text-center"><button type="button" onclick="removeF2TaskRow('${disc}', ${i})" class="text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash"></i></button></td>
                     </tr>`;
                 }).join('');
+            };
 
             const mecBody = document.getElementById('f2-mecanica-tbody');
             const elecBody = document.getElementById('f2-electrica-tbody');
-            if (mecBody) mecBody.innerHTML = renderList(f2MecanicaRows, 'mecanica');
-            if (elecBody) elecBody.innerHTML = renderList(f2ElectricaRows, 'electrica');
+            if (mecBody) mecBody.innerHTML = renderList(f2MecanicaRows, 'mecanica', esElecSesion);
+            if (elecBody) elecBody.innerHTML = renderList(f2ElectricaRows, 'electrica', esMecSesion);
         }
 
         function onF2FinalStateChange() {
@@ -5504,11 +5539,21 @@
                 return;
             }
             if (badge) badge.textContent = `${tecnicoSesionActual.nombre} • ${tecnicoSesionActual.especialidad}`;
-            const btnAddMec = document.getElementById('btn-add-f2-mecanica');
-            const btnAddElec = document.getElementById('btn-add-f2-electrica');
             const esElec = tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
-            if (btnAddMec) btnAddMec.classList.toggle('hidden', esElec);
-            if (btnAddElec) btnAddElec.classList.toggle('hidden', !esElec);
+            const selMecEl = document.getElementById('f2-estado-mecanica');
+            const selElecEl = document.getElementById('f2-estado-electrica');
+            const roMecEl = document.getElementById('f2-estado-mecanica-readonly');
+            const roElecEl = document.getElementById('f2-estado-electrica-readonly');
+            if (selMecEl) selMecEl.classList.toggle('hidden', esElec);
+            if (roMecEl) {
+                roMecEl.classList.toggle('hidden', !esElec);
+                roMecEl.textContent = `Estado Mecánico: ${selMecEl ? selMecEl.value : 'NO INTERVENIDO'} (Solo informativo)`;
+            }
+            if (selElecEl) selElecEl.classList.toggle('hidden', !esElec);
+            if (roElecEl) {
+                roElecEl.classList.toggle('hidden', esElec);
+                roElecEl.textContent = `Estado Eléctrico: ${selElecEl ? selElecEl.value : 'NO INTERVENIDO'} (Solo informativo)`;
+            }
             if (inpTec) {
                 inpTec.value = tecnicoSesionActual.nombre;
                 inpTec.readOnly = true;
