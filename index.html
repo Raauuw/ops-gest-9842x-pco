@@ -910,6 +910,12 @@
                         <button type="button" onclick="switchAdminSubTab('contractual')" id="adm-subbtn-contractual" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
                             <i class="fa-solid fa-award mr-1.5"></i>KPIs Contractuales y Gerencia (Cierre / SAP)
                         </button>
+                        <button type="button" onclick="switchAdminSubTab('detalle')" id="adm-subbtn-detalle" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-table-list mr-1.5"></i>Detalle por Equipo y Seguridad
+                        </button>
+                        <button type="button" onclick="switchAdminSubTab('usuarios')" id="adm-subbtn-usuarios" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-users-gear mr-1.5"></i>Gestión de Usuarios (Técnicos)
+                        </button>
                     </div>
                     <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
                         Programa Semanal: 0 equipos
@@ -1217,6 +1223,79 @@
                                     <tbody id="tbody-cierre-paradas" class="divide-y divide-slate-200"></tbody>
                                 </table>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: DETALLE POR EQUIPO, OTs, DÍAS Y SEGURIDAD -->
+                <div id="adm-subview-detalle" class="hidden space-y-5">
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="border-b border-slate-200 pb-3">
+                            <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Trazabilidad por Unidad • Seguridad IPERC / LOTO</span>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Detalle por Equipo: OTs Registradas, Mecánicos por Día y Check de Seguridad</h3>
+                            <p class="text-xs text-slate-500">Muestra cuántas OTs tiene cada equipo, qué mecánicos/técnicos trabajaron en qué fecha y si todos los involucrados marcaron su check de seguridad.</p>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                        <th class="py-2.5 px-3">Equipo / Placa</th>
+                                        <th class="py-2.5 px-3 text-center">Cant. OTs</th>
+                                        <th class="py-2.5 px-3">OTs Registradas</th>
+                                        <th class="py-2.5 px-3">Mecánicos / Técnicos por Día</th>
+                                        <th class="py-2.5 px-3 text-center">Check Seguridad (Todos)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adm-detalle-equipos-tbody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-VISTA ADMIN: GESTIÓN DE USUARIOS (TÉCNICO MECÁNICO / ELECTRICISTA) -->
+                <div id="adm-subview-usuarios" class="hidden space-y-5">
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="border-b border-slate-200 pb-3">
+                            <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Administración • Personal y Usuarios Técnicos</span>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Crear y Gestionar Usuarios Técnicos (Mecánico / Electricista)</h3>
+                            <p class="text-xs text-slate-500">Cree usuarios ligados al personal registrado y asigne su especialidad (Técnico Mecánico o Técnico Electricista) para autocompletar su nombre en las solicitudes.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 items-end text-xs">
+                            <div class="sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Personal Registrado / Nombre *</label>
+                                <input type="text" id="usr-tec-nombre" placeholder="Ej. Juan Pérez" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Usuario / Código *</label>
+                                <input type="text" id="usr-tec-login" placeholder="Ej. jperez" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Especialidad *</label>
+                                <select id="usr-tec-rol" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold">
+                                    <option value="TECNICO MECANICO">Técnico Mecánico</option>
+                                    <option value="TECNICO ELECTRICISTA">Técnico Electricista</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <button type="button" onclick="crearUsuarioTecnico()" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2 px-3 rounded-lg text-xs">
+                                    <i class="fa-solid fa-user-plus mr-1"></i>Guardar Usuario Técnico
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                        <th class="py-2 px-3">Personal / Nombre</th>
+                                        <th class="py-2 px-3">Usuario</th>
+                                        <th class="py-2 px-3">Especialidad</th>
+                                        <th class="py-2 px-3 text-right">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adm-usuarios-tec-tbody" class="divide-y divide-slate-200"></tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -1965,17 +2044,24 @@
 
             const existingRec = workOrders.find(o => o.id === activeMergingOrderId);
             const yaTieneChecklist = existingRec && Array.isArray(existingRec.matrixF1) && existingRec.matrixF1.some(it => it.ingreso);
-            const yaTieneLectura = existingRec && existingRec.lecturaActual && Number(existingRec.lecturaActual) > 0;
+            const yaTieneLectura = existingRec && (equipoActual.unidad === 'NA' || (existingRec.lecturaActual && Number(existingRec.lecturaActual) > 0));
+            if (yaTieneChecklist) {
+                currentF1Matrix = JSON.parse(JSON.stringify(existingRec.matrixF1));
+                renderMechanicF1Checklist();
+            }
+            if (yaTieneLectura && existingRec.lecturaActual) {
+                if (equipoActual.unidad === 'HR') document.getElementById('input-hr').value = existingRec.lecturaActual;
+                if (equipoActual.unidad === 'KM') document.getElementById('input-km').value = existingRec.lecturaActual;
+            }
             if (yaTieneChecklist && yaTieneLectura) {
-                if (existingRec.lecturaActual && equipoActual) {
-                    if (equipoActual.unidad === 'HR') document.getElementById('input-hr').value = existingRec.lecturaActual;
-                    if (equipoActual.unidad === 'KM') document.getElementById('input-km').value = existingRec.lecturaActual;
-                }
                 step1Validated = true;
                 updateStepLockUI();
                 syncFormato2Header();
                 cargarTareasMecanicasPreviasEnPaso2(existingRec);
             }
+            // Seguridad siempre disponible para cada técnico (no se oculta ni bloquea por confirmaciones previas)
+            const chkSeg = document.getElementById('chk-seguridad');
+            if (chkSeg) chkSeg.checked = false;
             setBloqueoCamposInicio(true);
             actualizarResumenPaso1();
             saveState();
@@ -2526,11 +2612,17 @@
             if (!motivo) return showToast('Complete el Motivo de Atención / Programación.', 'warning');
             if (!document.getElementById('chk-seguridad')?.checked) return showToast('Debe confirmar el Candado de Seguridad (IPERC / PETAR / LOTO).', 'error');
 
-            if (equipoActual.unidad === 'HR' && !document.getElementById('input-hr')?.value) {
+            const recPrev = activeMergingOrderId ? workOrders.find(o => o.id === activeMergingOrderId) : null;
+            const prevLec = recPrev && Number(recPrev.lecturaActual) > 0 ? recPrev.lecturaActual : 0;
+            if (equipoActual.unidad === 'HR' && !document.getElementById('input-hr')?.value && !prevLec) {
                 return showToast('Ingrese la lectura actual del Horómetro (HR).', 'error');
             }
-            if (equipoActual.unidad === 'KM' && !document.getElementById('input-km')?.value) {
+            if (equipoActual.unidad === 'KM' && !document.getElementById('input-km')?.value && !prevLec) {
                 return showToast('Ingrese la lectura actual del Kilometraje (KM).', 'error');
+            }
+            if (prevLec > 0) {
+                if (equipoActual.unidad === 'HR' && !document.getElementById('input-hr').value) document.getElementById('input-hr').value = prevLec;
+                if (equipoActual.unidad === 'KM' && !document.getElementById('input-km').value) document.getElementById('input-km').value = prevLec;
             }
 
             const pendIngreso = currentF1Matrix.filter(i => !i.ingreso).length;
@@ -2734,6 +2826,8 @@
             ].join(' | ');
 
             const nroBacklog = useBacklog ? `BKL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}` : '';
+            const segCheckedNow = !!document.getElementById('chk-seguridad')?.checked;
+            const segEntry = { tecnico: allTechs, fecha: fIng, hora: hIng, ok: segCheckedNow };
 
             const existingIdx = workOrders.findIndex(o =>
                 o.estadoSupervisor === 'PENDIENTE' &&
@@ -2767,6 +2861,8 @@
                         if (currentF1Matrix[i].obs) it.obs = currentF1Matrix[i].obs;
                     });
                 }
+                ex.seguridadConfirmaciones = [...(ex.seguridadConfirmaciones || []), segEntry];
+                ex.seguridadOk = (ex.seguridadConfirmaciones || []).every(s => s.ok);
                 ex.f11Checklist.forEach((it, i) => { if (currentF11Items[i]?.tecOk) it.tecOk = true; });
                 saveState();
                 showToast(`Intervención fusionada en el expediente único ${equipoActual.codigo}_${otCombined}.`, 'success');
@@ -2799,7 +2895,8 @@
                     tipo,
                     motivoAtencion,
                     tecnico: allTechs,
-                    seguridadOk: true,
+                    seguridadOk: segCheckedNow,
+                    seguridadConfirmaciones: [segEntry],
                     lecturaAnterior: equipoActual.ultimaLectura,
                     lecturaActual,
                     combustible: document.getElementById('nivel-combustible').value,
@@ -3988,7 +4085,7 @@
         // SUB-PESTAÑAS Y GRÁFICOS DE ADMINISTRACIÓN (SEMANAL Y MENSUAL)
         // =====================================================================
         function switchAdminSubTab(tab) {
-            ['diario', 'semanal', 'mensual', 'contractual'].forEach(t => {
+            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios'].forEach(t => {
                 document.getElementById(`adm-subview-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`adm-subbtn-${t}`);
                 if (btn) {
@@ -4001,6 +4098,10 @@
                 renderAdminPeriodAnalytics();
             } else if (tab === 'contractual') {
                 renderAdminContractualKPIs();
+            } else if (tab === 'detalle') {
+                renderAdminDetalleEquipos();
+            } else if (tab === 'usuarios') {
+                renderAdminUsuariosTecnicos();
             }
         }
 
@@ -4490,6 +4591,122 @@
                         </tr>
                     `).join('');
             }
+        }
+
+        
+        let usuariosTecnicos = JSON.parse(safeStorage.get('resersur_usuarios_tecnicos_v1') || '[]');
+
+        function crearUsuarioTecnico() {
+            const nombre = document.getElementById('usr-tec-nombre')?.value.trim() || '';
+            const login = document.getElementById('usr-tec-login')?.value.trim() || '';
+            const especialidad = document.getElementById('usr-tec-rol')?.value || 'TECNICO MECANICO';
+            if (!nombre || !login) return showToast('Ingrese el nombre del personal y el usuario.', 'warning');
+
+            usuariosTecnicos.push({ id: 'USR-' + Date.now(), nombre, login, especialidad });
+            safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
+            document.getElementById('usr-tec-nombre').value = '';
+            document.getElementById('usr-tec-login').value = '';
+            renderAdminUsuariosTecnicos();
+            showToast(`Usuario técnico "${nombre}" (${especialidad}) guardado.`, 'success');
+        }
+
+        function eliminarUsuarioTecnico(id) {
+            usuariosTecnicos = usuariosTecnicos.filter(u => u.id !== id);
+            safeStorage.set('resersur_usuarios_tecnicos_v1', JSON.stringify(usuariosTecnicos));
+            renderAdminUsuariosTecnicos();
+        }
+
+        function usarUsuarioTecnicoEnFormulario(id) {
+            const u = usuariosTecnicos.find(x => x.id === id);
+            if (!u) return;
+            const inpTec = document.getElementById('input-tecnico');
+            if (inpTec) inpTec.value = u.nombre;
+            if (u.especialidad === 'TECNICO ELECTRICISTA' && f2ElectricaRows.length === 0) {
+                f2ElectricaRows.push({ personal: u.nombre, fecha: getFormattedDate(), tarea: '', hh: 1.5 });
+                renderF2Tables();
+            } else if (u.especialidad === 'TECNICO MECANICO' && f2MecanicaRows.length > 0 && !f2MecanicaRows[0].personal) {
+                f2MecanicaRows[0].personal = u.nombre;
+                renderF2Tables();
+            }
+            showToast(`Nombre de ${u.nombre} (${u.especialidad}) aplicado.`, 'info');
+        }
+
+        function renderAdminUsuariosTecnicos() {
+            const tbody = document.getElementById('adm-usuarios-tec-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = usuariosTecnicos.length === 0
+                ? `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400 italic">No hay usuarios técnicos creados aún.</td></tr>`
+                : usuariosTecnicos.map(u => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 font-bold text-slate-900">${u.nombre}</td>
+                        <td class="py-2 px-3 font-mono text-blue-800">${u.login}</td>
+                        <td class="py-2 px-3 font-bold">${u.especialidad}</td>
+                        <td class="py-2 px-3 text-right space-x-1.5">
+                            <button type="button" onclick="usarUsuarioTecnicoEnFormulario('${u.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px]">Autocompletar</button>
+                            <button type="button" onclick="eliminarUsuarioTecnico('${u.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px]">Eliminar</button>
+                        </td>
+                    </tr>
+                `).join('');
+        }
+
+        function renderAdminDetalleEquipos() {
+            const tbody = document.getElementById('adm-detalle-equipos-tbody');
+            if (!tbody) return;
+            if (!workOrders || workOrders.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400 italic">No hay registros de equipos en este momento.</td></tr>`;
+                return;
+            }
+
+            const porEquipo = {};
+            workOrders.forEach(o => {
+                const key = o.equipoCodigo || 'SIN-COD';
+                if (!porEquipo[key]) {
+                    porEquipo[key] = {
+                        codigo: o.equipoCodigo,
+                        placa: o.equipoPlaca,
+                        ots: new Set(),
+                        diasTec: {},
+                        segList: []
+                    };
+                }
+                if (o.ot) porEquipo[key].ots.add(o.ot);
+                const dia = o.fecha || getFormattedDate();
+                if (!porEquipo[key].diasTec[dia]) porEquipo[key].diasTec[dia] = new Set();
+                if (o.tecnico) o.tecnico.split('/').forEach(t => { if (t.trim()) porEquipo[key].diasTec[dia].add(t.trim()); });
+                (o.f2Mecanica || []).forEach(m => { if (m.personal) porEquipo[key].diasTec[m.fecha || dia]?.add(m.personal.trim()); });
+                (o.f2Electrica || []).forEach(e => { if (e.personal) porEquipo[key].diasTec[e.fecha || dia]?.add(e.personal.trim()); });
+
+                if (Array.isArray(o.seguridadConfirmaciones) && o.seguridadConfirmaciones.length > 0) {
+                    o.seguridadConfirmaciones.forEach(sc => porEquipo[key].segList.push(sc));
+                } else {
+                    porEquipo[key].segList.push({ tecnico: o.tecnico || 'Técnico', fecha: dia, ok: !!o.seguridadOk });
+                }
+            });
+
+            tbody.innerHTML = Object.values(porEquipo).map(eq => {
+                const diasHtml = Object.keys(eq.diasTec).sort().map(d => {
+                    const names = [...eq.diasTec[d]];
+                    return `<div><strong class="font-mono">${d}:</strong> ${names.length} (${names.join(', ')})</div>`;
+                }).join('') || '--';
+
+                const todosOk = eq.segList.length > 0 && eq.segList.every(s => s.ok);
+                const segDetalle = eq.segList.map(s => `${s.tecnico}: ${s.ok ? '✓' : '✕'}`).join(' • ');
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 font-mono font-bold text-slate-900">${eq.codigo} (${eq.placa})</td>
+                        <td class="py-2 px-3 text-center font-mono font-extrabold text-blue-800">${eq.ots.size}</td>
+                        <td class="py-2 px-3 font-mono">${[...eq.ots].join(', ') || '--'}</td>
+                        <td class="py-2 px-3">${diasHtml}</td>
+                        <td class="py-2 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${todosOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                ${todosOk ? '✓ TODOS MARCARON' : '⚠ PENDIENTE / INCOMPLETO'}
+                            </span>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${segDetalle}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function iniciarAplicacion() {
