@@ -1384,10 +1384,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fecha Intervención *</label>
-                                    <div class="flex items-center gap-1">
-                                        <input type="date" id="hc-old-fecha" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono">
-                                        <button type="button" onclick="toggleHcNoRegistro('fecha')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] px-2 py-1.5 rounded-lg whitespace-nowrap" title="Marcar como No se tiene registro">Sin reg.</button>
-                                    </div>
+                                    <input type="date" id="hc-old-fecha" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
                                     <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 mt-1 cursor-pointer">
                                         <input type="checkbox" id="hc-old-fecha-sinreg" onchange="toggleHcNoRegistro('fecha')" class="w-3.5 h-3.5 rounded">
                                         <span>No se tiene registro</span>
@@ -1437,10 +1434,17 @@
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Lugar</label>
-                                    <select id="hc-old-frente" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                                    <select id="hc-old-frente" onchange="onChangeHcOldLugar()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
                                         <option value="TALLER">Taller Base Pacocha</option>
                                         <option value="CAMPO">Campo / Planta SPCC</option>
                                     </select>
+                                    <div id="hc-old-campo-detalle-box" class="hidden mt-1.5 space-y-1">
+                                        <input type="text" id="hc-old-campo-donde" placeholder="¿Dónde en Campo SPCC? (Ej. Refinería, Fundición, Puerto...)" class="w-full bg-white border border-blue-300 rounded-lg px-2 py-1 text-[11px] font-semibold">
+                                        <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 cursor-pointer">
+                                            <input type="checkbox" id="hc-old-campo-sinreg" onchange="toggleHcNoRegistro('campo')" class="w-3.5 h-3.5 rounded">
+                                            <span>No se tiene registro</span>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
 
@@ -4854,14 +4858,22 @@
             }
         }
 
+        function onChangeHcOldLugar() {
+            const frente = document.getElementById('hc-old-frente')?.value || 'TALLER';
+            const campoSinReg = !!document.getElementById('hc-old-campo-sinreg')?.checked;
+            const campoDondeRaw = (document.getElementById('hc-old-campo-donde')?.value || '').trim();
+            const lugarDetalle = frente === 'CAMPO'
+                ? (campoSinReg ? 'CAMPO (No se tiene registro)' : (campoDondeRaw ? `CAMPO (${campoDondeRaw})` : 'CAMPO'))
+                : 'TALLER PACOCHA';
+            const box = document.getElementById('hc-old-campo-detalle-box');
+            if (box) box.classList.toggle('hidden', frente !== 'CAMPO');
+        }
+
         function toggleHcNoRegistro(campo) {
             if (campo === 'fecha') {
                 const chk = document.getElementById('hc-old-fecha-sinreg');
                 const inp = document.getElementById('hc-old-fecha');
                 if (chk && inp) {
-                    if (event && event.currentTarget && event.currentTarget.tagName === 'BUTTON') {
-                        chk.checked = !chk.checked;
-                    }
                     inp.disabled = chk.checked;
                     inp.classList.toggle('opacity-50', chk.checked);
                     if (chk.checked) inp.value = '';
@@ -4878,6 +4890,14 @@
                     } else if (inp.value === 'No se tiene registro' || !inp.value) {
                         inp.value = '2.0';
                     }
+                }
+            } else if (campo === 'campo') {
+                const chk = document.getElementById('hc-old-campo-sinreg');
+                const inp = document.getElementById('hc-old-campo-donde');
+                if (chk && inp) {
+                    inp.disabled = chk.checked;
+                    inp.classList.toggle('opacity-50', chk.checked);
+                    if (chk.checked) inp.value = '';
                 }
             }
         }
@@ -4956,6 +4976,7 @@
                 familia: eq.familia || '',
                 subfamilia: eq.subfamilia || '',
                 frente,
+                lugarDetalle,
                 unidad,
                 tipo,
                 motivoAtencion: actividadesStr,
@@ -4993,6 +5014,11 @@
             if (document.getElementById('hc-old-trabajo')) document.getElementById('hc-old-trabajo').value = '';
             if (document.getElementById('hc-old-trabajo-elec')) document.getElementById('hc-old-trabajo-elec').value = '';
             if (document.getElementById('hc-old-obs')) document.getElementById('hc-old-obs').value = '';
+            if (document.getElementById('hc-old-campo-donde')) document.getElementById('hc-old-campo-donde').value = '';
+            if (document.getElementById('hc-old-campo-sinreg')) {
+                document.getElementById('hc-old-campo-sinreg').checked = false;
+                toggleHcNoRegistro('campo');
+            }
 
             const selFiltro = document.getElementById('hc-select-equipo');
             if (selFiltro) selFiltro.value = cod;
@@ -5178,7 +5204,7 @@
                             <div class="md:col-span-4 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[11px] font-mono">
                                 <div><span class="text-slate-500">MEDIDOR:</span> <strong>${medLabel}</strong></div>
                                 <div><span class="text-slate-500">H-H:</span> <strong>${hhCardText}</strong></div>
-                                <div><span class="text-slate-500">LUGAR:</span> <strong>${o.frente === 'CAMPO' ? 'CAMPO' : 'TALLER PACOCHA'}</strong></div>
+                                <div><span class="text-slate-500">LUGAR:</span> <strong>${o.lugarDetalle || (o.frente === 'CAMPO' ? 'CAMPO' : 'TALLER PACOCHA')}</strong></div>
                                 <div><span class="text-slate-500">TÉCNICO:</span> <strong class="font-sans">${o.tecnico || '--'}</strong></div>
                             </div>
                         </div>
