@@ -4844,7 +4844,7 @@
         }
 
         function switchAdminSubTab(tab) {
-            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext', 'historia_clinica'].forEach(t => {
+            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext', 'historia_clinica', 'analisis_aceite'].forEach(t => {
                 document.getElementById(`adm-subview-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`adm-subbtn-${t}`);
                 if (btn) {
@@ -4870,6 +4870,14 @@
             } else if (tab === 'historia_clinica') {
                 poblarSelectoresHistoriaClinica();
                 renderHistoriaClinica();
+            } else if (tab === 'analisis_aceite') {
+                const subAA = document.getElementById('adm-subview-analisis_aceite');
+                if (subAA) subAA.classList.remove('hidden');
+                if (typeof window.aaRenderizarMontajes === 'function') {
+                    window.aaRenderizarMontajes();
+                } else if (typeof renderizarMontajesAA === 'function') {
+                    renderizarMontajesAA();
+                }
             }
         }
 
@@ -8285,6 +8293,22 @@
         }).join('');
     };
 
+    function refrescarSelectoresEquiposAA() {
+        const optionsHTML = (Array.isArray(flotaMaestra) ? flotaMaestra : [])
+            .map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${e.unidad || 'HR'})</option>`)
+            .join('');
+        ['aa-adm', 'aa-sup'].forEach(prefijo => {
+            const sel = document.getElementById(`${prefijo}-equipo`);
+            if (!sel) return;
+            const prevVal = sel.value || '';
+            sel.innerHTML = `<option value="">-- Seleccionar Equipo --</option>` + optionsHTML;
+            if (prevVal) {
+                sel.value = prevVal;
+                window.aaOnSelectEquipo(prefijo);
+            }
+        });
+    }
+
     function renderizarMontajesAA() {
         const visible = puedeVerAA();
         ['aa-adm', 'aa-sup'].forEach(prefijo => {
@@ -8307,6 +8331,15 @@
             window.aaRenderHistorial(prefijo);
         });
     }
+
+    const _origSincronizarFlota = typeof sincronizarFlotaExcel === 'function' ? sincronizarFlotaExcel : window.sincronizarFlotaExcel;
+    window.sincronizarFlotaExcel = async function () {
+        if (typeof _origSincronizarFlota === 'function') {
+            await _origSincronizarFlota();
+        }
+        refrescarSelectoresEquiposAA();
+    };
+    if (typeof sincronizarFlotaExcel === 'function') sincronizarFlotaExcel = window.sincronizarFlotaExcel;
 
     const _origSwitchAdminSubTab = typeof switchAdminSubTab === 'function' ? switchAdminSubTab : window.switchAdminSubTab;
     window.switchAdminSubTab = function (tab) {
@@ -8332,6 +8365,7 @@
     };
     if (typeof refreshAllViews === 'function') refreshAllViews = window.refreshAllViews;
 
+    window.aaRenderizarMontajes = renderizarMontajesAA;
     cargarEstadoLocalAA();
     sincronizarNubeAA();
     setInterval(sincronizarNubeAA, 20000);
