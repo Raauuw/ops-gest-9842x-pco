@@ -7147,6 +7147,311 @@
             if (hLbl) hLbl.textContent = obtenerHoraInternaActual();
         }, 1000);
 
+        
+        // === REPARACIÓN DE INICIO DE SESIÓN v9 ===
+        if (typeof tecnicoSesionActual === 'undefined') {
+            var tecnicoSesionActual = null;
+        }
+        if (typeof usuarioActivoInfo === 'undefined') {
+            var usuarioActivoInfo = null;
+        }
+        if (typeof usuariosSistema === 'undefined') {
+            var usuariosSistema = [];
+        }
+
+        const USUARIOS_BASE_RESERSUR = [
+            {
+                id: 'USR-MASTER',
+                nombre: 'Gianfranco Manrique (Control Maestro)',
+                login: 'gmanrique_master',
+                password: '123',
+                rol: 'MAESTRO',
+                roles: ['MAESTRO'],
+                especialidad: 'CONTROL MAESTRO'
+            },
+            {
+                id: 'USR-ADMIN',
+                nombre: 'Administración Resersur',
+                login: 'admin',
+                password: '123',
+                rol: 'ADMIN',
+                roles: ['ADMIN'],
+                especialidad: 'ADMINISTRACION'
+            },
+            {
+                id: 'USR-SUP',
+                nombre: 'Supervisor de Campo',
+                login: 'supervisor',
+                password: '123',
+                rol: 'SUPERVISOR',
+                roles: ['SUPERVISOR'],
+                especialidad: 'SUPERVISION'
+            },
+            {
+                id: 'USR-PLAN',
+                nombre: 'Planeamiento SAP',
+                login: 'planeamiento',
+                password: '123',
+                rol: 'PLANEAMIENTO',
+                roles: ['PLANEAMIENTO'],
+                especialidad: 'PLANEAMIENTO'
+            },
+            {
+                id: 'USR-LOG',
+                nombre: 'Logística Almacenes',
+                login: 'logistica',
+                password: '123',
+                rol: 'LOGISTICA',
+                roles: ['LOGISTICA'],
+                especialidad: 'LOGISTICA'
+            },
+            {
+                id: 'USR-TEC',
+                nombre: 'Técnico de Taller',
+                login: 'tecnico',
+                password: '123',
+                rol: 'TECNICO',
+                roles: ['TECNICO'],
+                especialidad: 'TECNICO MECANICO'
+            }
+        ];
+
+        function obtenerCatalogoUsuariosCompleto() {
+            let guardados = [];
+            try {
+                const rawSys = safeStorage.get('resersur_usuarios_sistema_v1');
+                if (rawSys) {
+                    const parsed = JSON.parse(rawSys);
+                    if (Array.isArray(parsed)) guardados = guardados.concat(parsed);
+                }
+            } catch (e) {}
+
+            try {
+                if (Array.isArray(usuariosSistema) && usuariosSistema.length > 0) {
+                    guardados = guardados.concat(usuariosSistema);
+                }
+            } catch (e) {}
+
+            try {
+                if (Array.isArray(usuariosTecnicos) && usuariosTecnicos.length > 0) {
+                    guardados = guardados.concat(usuariosTecnicos);
+                }
+            } catch (e) {}
+
+            const mapa = new Map();
+            USUARIOS_BASE_RESERSUR.forEach(u => mapa.set(String(u.login).toLowerCase(), { ...u }));
+            guardados.forEach(u => {
+                if (!u || !u.login) return;
+                const key = String(u.login).trim().toLowerCase();
+                const prev = mapa.get(key) || {};
+                mapa.set(key, {
+                    ...prev,
+                    ...u,
+                    login: String(u.login).trim(),
+                    password: (u.password !== undefined && u.password !== null && String(u.password) !== '')
+                        ? String(u.password)
+                        : (prev.password || '123'),
+                    rol: u.rol || prev.rol || 'TECNICO',
+                    roles: Array.isArray(u.roles) && u.roles.length > 0
+                        ? u.roles
+                        : (prev.roles || [u.rol || prev.rol || 'TECNICO'])
+                });
+            });
+            usuariosSistema = Array.from(mapa.values());
+            return usuariosSistema;
+        }
+
+        if (typeof guardarUsuariosSistemaFirebase !== 'function') {
+            function guardarUsuariosSistemaFirebase() {
+                try {
+                    safeStorage.set('resersur_usuarios_sistema_v1', JSON.stringify(usuariosSistema || []));
+                } catch (e) {}
+            }
+        }
+
+        if (typeof aplicarSesionTecnicoUI !== 'function') {
+            function aplicarSesionTecnicoUI() {
+                const badge = document.getElementById('tec-sesion-badge');
+                if (badge && tecnicoSesionActual) {
+                    badge.textContent = `${tecnicoSesionActual.nombre} (${tecnicoSesionActual.especialidad || tecnicoSesionActual.rol})`;
+                }
+                const inpTec = document.getElementById('input-tecnico');
+                if (inpTec && tecnicoSesionActual && tecnicoSesionActual.nombre && !inpTec.value.trim()) {
+                    inpTec.value = tecnicoSesionActual.nombre;
+                }
+            }
+        }
+
+        function completarIngresoConUsuario(usr) {
+            const rolesArr = Array.isArray(usr.roles) && usr.roles.length > 0
+                ? usr.roles.map(r => String(r).toUpperCase())
+                : [String(usr.rol || 'TECNICO').toUpperCase()];
+            const rolPrincipal = rolesArr[0] || 'TECNICO';
+
+            usuarioActivoInfo = {
+                id: usr.id || ('USR-' + usr.login),
+                nombre: usr.nombre || usr.login,
+                login: usr.login,
+                rol: rolPrincipal,
+                rolesList: rolesArr,
+                especialidad: usr.especialidad || ''
+            };
+            tecnicoSesionActual = {
+                nombre: usr.nombre || usr.login,
+                login: usr.login,
+                rol: rolPrincipal,
+                especialidad: usr.especialidad || 'TECNICO MECANICO'
+            };
+            currentAuthorizedProfile = rolPrincipal;
+
+            try {
+                safeStorage.set('resersur_sesion_activa_v1', JSON.stringify(usuarioActivoInfo));
+            } catch (e) {}
+
+            document.body.classList.remove('sin-sesion');
+            const modal = document.getElementById('tecLoginModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+            }
+
+            const hdrUsr = document.getElementById('hdr-usuario-activo');
+            if (hdrUsr) hdrUsr.textContent = usuarioActivoInfo.nombre;
+
+            const btnCustom = document.getElementById('btn-user-custom');
+            const btnLogout = document.getElementById('btn-cerrar-sesion');
+            if (btnCustom) btnCustom.classList.remove('hidden');
+            if (btnLogout) btnLogout.classList.remove('hidden');
+
+            const banner = document.getElementById('userWelcomeBanner');
+            const welcomeMsg = document.getElementById('user-welcome-message');
+            if (banner) banner.classList.remove('hidden');
+            if (welcomeMsg) {
+                welcomeMsg.textContent = `BIENVENIDO ${usuarioActivoInfo.nombre.toUpperCase()}, USTED TIENE EL ROL DE ${rolesArr.join(' + ')}`;
+            }
+
+            aplicarSesionTecnicoUI();
+            if (typeof applyRoleAccessControl === 'function') {
+                applyRoleAccessControl();
+            } else if (typeof switchRole === 'function') {
+                switchRole(rolPrincipal === 'MAESTRO' || rolPrincipal === 'ADMIN' ? 'adminlog' : 'mecanico');
+            }
+            if (typeof refreshAllViews === 'function') refreshAllViews();
+            showToast(`Sesión iniciada como ${usuarioActivoInfo.nombre} (${rolesArr.join(' + ')}).`, 'success');
+        }
+
+        function loginTecnicoSubmit(event) {
+            if (event) event.preventDefault();
+            const userInput = document.getElementById('tec-login-user');
+            const passInput = document.getElementById('tec-login-pass');
+            const errEl = document.getElementById('tec-login-error');
+
+            const uVal = (userInput ? userInput.value : '').trim().toLowerCase();
+            const pVal = (passInput ? passInput.value : '').trim();
+
+            if (!uVal || !pVal) {
+                if (errEl) {
+                    errEl.textContent = 'Ingrese su usuario y contraseña.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const catalogo = obtenerCatalogoUsuariosCompleto();
+            const match = catalogo.find(u =>
+                String(u.login || '').trim().toLowerCase() === uVal &&
+                String(u.password || '') === pVal
+            );
+
+            if (!match) {
+                if (errEl) {
+                    errEl.textContent = 'Usuario o contraseña incorrectos.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+            completarIngresoConUsuario(match);
+        }
+
+        function cerrarSesionUsuario() {
+            usuarioActivoInfo = null;
+            tecnicoSesionActual = null;
+            currentAuthorizedProfile = 'TECNICO';
+            try {
+                safeStorage.remove('resersur_sesion_activa_v1');
+            } catch (e) {}
+            document.body.classList.add('sin-sesion');
+            const modal = document.getElementById('tecLoginModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+            }
+            const passInput = document.getElementById('tec-login-pass');
+            if (passInput) passInput.value = '';
+        }
+
+        function abrirModalCambiarClavePersonal() {
+            const m = document.getElementById('customUserModal');
+            if (!m) return;
+            const dName = document.getElementById('custom-display-name');
+            const nPass = document.getElementById('custom-new-pass');
+            if (dName && usuarioActivoInfo) dName.value = usuarioActivoInfo.nombre || '';
+            if (nPass) nPass.value = '';
+            m.classList.remove('hidden');
+        }
+
+        function cerrarModalCambiarClavePersonal() {
+            const m = document.getElementById('customUserModal');
+            if (m) m.classList.add('hidden');
+        }
+
+        function guardarCambioClavePersonal(event) {
+            if (event) event.preventDefault();
+            if (!usuarioActivoInfo) return;
+            const nPass = (document.getElementById('custom-new-pass')?.value || '').trim();
+            const dName = (document.getElementById('custom-display-name')?.value || '').trim();
+            if (!nPass) {
+                showToast('Ingrese la nueva contraseña.', 'warning');
+                return;
+            }
+            const catalogo = obtenerCatalogoUsuariosCompleto();
+            const idx = catalogo.findIndex(u => String(u.login).toLowerCase() === String(usuarioActivoInfo.login).toLowerCase());
+            if (idx !== -1) {
+                catalogo[idx].password = nPass;
+                if (dName) catalogo[idx].nombre = dName;
+                usuariosSistema = catalogo;
+                guardarUsuariosSistemaFirebase();
+            }
+            if (dName) usuarioActivoInfo.nombre = dName;
+            safeStorage.set('resersur_sesion_activa_v1', JSON.stringify(usuarioActivoInfo));
+            cerrarModalCambiarClavePersonal();
+            showToast('Contraseña actualizada correctamente.', 'success');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            obtenerCatalogoUsuariosCompleto();
+            if (typeof updateClock === 'function') {
+                updateClock();
+                setInterval(updateClock, 1000);
+            }
+            if (typeof loadState === 'function') {
+                loadState();
+            }
+            if (typeof sincronizarFlotaExcel === 'function') {
+                sincronizarFlotaExcel();
+            }
+            if (typeof cargarProgramaSemanal === 'function') {
+                cargarProgramaSemanal();
+            }
+            const modal = document.getElementById('tecLoginModal');
+            if (modal && document.body.classList.contains('sin-sesion')) {
+                modal.classList.remove('hidden');
+                modal.style.display = 'flex';
+            }
+        });
+
         </script>
 </body>
 </html>
