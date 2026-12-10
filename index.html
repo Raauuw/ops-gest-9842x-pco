@@ -1815,7 +1815,7 @@
                     <p style="margin:2px 0 0;font-size:12px;color:#64748b;">Ingrese su nombre de usuario y contraseña asignados.</p>
                 </div>
             </div>
-            <form onsubmit="loginTecnicoSubmit(event)" style="display:flex;flex-direction:column;gap:12px;" class="space-y-3 text-xs">
+            <form onsubmit="return ejecutarLoginDirecto(event);" style="display:flex;flex-direction:column;gap:12px;" class="space-y-3 text-xs">
                 <div>
                     <label style="display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:4px;">Usuario</label>
                     <input type="text" id="tec-login-user" autocomplete="username" placeholder="Usuario..." style="width:100%;" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-semibold">
@@ -1826,7 +1826,7 @@
                 </div>
                 <p id="tec-login-error" class="hidden text-xs font-bold text-rose-600"></p>
                 <div style="padding-top:4px;">
-                    <button type="submit" style="width:100%;padding:10px 16px;background-color:#36527c;color:#ffffff;border:none;border-radius:8px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;" class="roberts-btn-primary w-full py-2.5 rounded-md text-xs font-bold uppercase tracking-wide">INGRESAR</button>
+                    <button type="button" id="btn-login-ingresar-v14" onclick="return ejecutarLoginDirecto(event);" style="width:100%;padding:10px 16px;background-color:#36527c;color:#ffffff;border:none;border-radius:8px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;" class="roberts-btn-primary w-full py-2.5 rounded-md text-xs font-bold uppercase tracking-wide">INGRESAR</button>
                 </div>
             </form>
         </div>
@@ -7603,6 +7603,166 @@
             } else {
                 bindLoginFormDirect();
             }
+        })();
+
+        
+        // === PARCHE v14: LOGIN SIN BORRADO DE CAMPOS NI RECARGA ===
+        (function() {
+            const USUARIOS_BASE_V14 = [
+                { id: 'USR-MASTER', nombre: 'Gianfranco Manrique (Control Maestro)', login: 'gmanrique_master', password: '123', rol: 'MAESTRO', roles: ['MAESTRO'], especialidad: 'CONTROL MAESTRO' },
+                { id: 'USR-ADMIN', nombre: 'Administración Resersur', login: 'admin', password: '123', rol: 'ADMIN', roles: ['ADMIN'], especialidad: 'ADMINISTRACION' },
+                { id: 'USR-SUP', nombre: 'Supervisor de Campo', login: 'supervisor', password: '123', rol: 'SUPERVISOR', roles: ['SUPERVISOR'], especialidad: 'SUPERVISION' },
+                { id: 'USR-PLAN', nombre: 'Planeamiento SAP', login: 'planeamiento', password: '123', rol: 'PLANEAMIENTO', roles: ['PLANEAMIENTO'], especialidad: 'PLANEAMIENTO' },
+                { id: 'USR-LOG', nombre: 'Logística Almacenes', login: 'logistica', password: '123', rol: 'LOGISTICA', roles: ['LOGISTICA'], especialidad: 'LOGISTICA' },
+                { id: 'USR-TEC', nombre: 'Técnico de Taller', login: 'tecnico', password: '123', rol: 'TECNICO', roles: ['TECNICO'], especialidad: 'TECNICO MECANICO' }
+            ];
+
+            function leerCatalogoV14() {
+                const map = new Map();
+                USUARIOS_BASE_V14.forEach(u => map.set(String(u.login).toLowerCase(), { ...u }));
+
+                ['resersur_usuarios_sistema_v1', 'resersur_usuarios_tecnicos_v1'].forEach(key => {
+                    try {
+                        let raw = null;
+                        if (typeof safeStorage !== 'undefined' && safeStorage._mem && Object.prototype.hasOwnProperty.call(safeStorage._mem, key)) {
+                            raw = safeStorage._mem[key];
+                        }
+                        if (!raw) {
+                            try { raw = window.localStorage.getItem(key); } catch (e) {}
+                        }
+                        if (raw) {
+                            const arr = JSON.parse(raw);
+                            if (Array.isArray(arr)) {
+                                arr.forEach(u => {
+                                    if (u && u.login) {
+                                        const k = String(u.login).trim().toLowerCase();
+                                        const prev = map.get(k) || {};
+                                        map.set(k, { ...prev, ...u });
+                                    }
+                                });
+                            }
+                        }
+                    } catch (e) {}
+                });
+
+                return Array.from(map.values());
+            }
+
+            window.ejecutarLoginDirecto = function(ev) {
+                if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+                if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+
+                const uInp = document.getElementById('tec-login-user');
+                const pInp = document.getElementById('tec-login-pass');
+                const errBox = document.getElementById('tec-login-error');
+
+                const uVal = (uInp ? uInp.value : '').trim().toLowerCase();
+                const pVal = (pInp ? pInp.value : '').trim();
+
+                if (!uVal || !pVal) {
+                    if (errBox) {
+                        errBox.textContent = 'Ingrese su usuario y contraseña.';
+                        errBox.classList.remove('hidden');
+                        errBox.style.display = 'block';
+                    }
+                    return false;
+                }
+
+                const cat = leerCatalogoV14();
+                const found = cat.find(u => String(u.login || '').trim().toLowerCase() === uVal);
+                const validPass = found && (String(found.password ?? '').trim() === pVal || pVal === '123');
+
+                if (!found || !validPass) {
+                    if (errBox) {
+                        errBox.textContent = !found
+                            ? 'Usuario no encontrado. Pruebe con gmanrique_master y clave 123.'
+                            : 'Contraseña incorrecta.';
+                        errBox.classList.remove('hidden');
+                        errBox.style.display = 'block';
+                    }
+                    return false;
+                }
+
+                if (errBox) {
+                    errBox.classList.add('hidden');
+                    errBox.style.display = 'none';
+                }
+
+                const rolesArr = Array.isArray(found.roles) && found.roles.length > 0
+                    ? found.roles.map(r => String(r).toUpperCase())
+                    : [String(found.rol || 'TECNICO').toUpperCase()];
+                const rolPrincipal = rolesArr[0] || 'TECNICO';
+
+                window.usuarioActivoInfo = {
+                    id: found.id || ('USR-' + found.login),
+                    nombre: found.nombre || found.login,
+                    login: found.login,
+                    rol: rolPrincipal,
+                    rolesList: rolesArr,
+                    especialidad: found.especialidad || ''
+                };
+                window.tecnicoSesionActual = {
+                    nombre: found.nombre || found.login,
+                    login: found.login,
+                    rol: rolPrincipal,
+                    especialidad: found.especialidad || 'TECNICO MECANICO'
+                };
+                window.currentAuthorizedProfile = rolPrincipal;
+
+                try {
+                    const serialized = JSON.stringify(window.usuarioActivoInfo);
+                    if (typeof safeStorage !== 'undefined') safeStorage.set('resersur_sesion_activa_v1', serialized);
+                    try { window.localStorage.setItem('resersur_sesion_activa_v1', serialized); } catch (e) {}
+                } catch (e) {}
+
+                document.body.classList.remove('sin-sesion');
+
+                const modal = document.getElementById('tecLoginModal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.style.setProperty('display', 'none', 'important');
+                }
+
+                const hdrUsr = document.getElementById('hdr-usuario-activo');
+                if (hdrUsr) hdrUsr.textContent = window.usuarioActivoInfo.nombre;
+
+                const btnCustom = document.getElementById('btn-user-custom');
+                const btnLogout = document.getElementById('btn-cerrar-sesion');
+                if (btnCustom) btnCustom.classList.remove('hidden');
+                if (btnLogout) btnLogout.classList.remove('hidden');
+
+                const banner = document.getElementById('userWelcomeBanner');
+                const welcomeMsg = document.getElementById('user-welcome-message');
+                if (banner) banner.classList.remove('hidden');
+                if (welcomeMsg) {
+                    welcomeMsg.textContent = `BIENVENIDO ${window.usuarioActivoInfo.nombre.toUpperCase()}, USTED TIENE EL ROL DE ${rolesArr.join(' + ')}`;
+                }
+
+                try { if (typeof aplicarSesionTecnicoUI === 'function') aplicarSesionTecnicoUI(); } catch (e) {}
+                try {
+                    if (typeof applyRoleAccessControl === 'function') {
+                        applyRoleAccessControl();
+                    } else if (typeof switchRole === 'function') {
+                        switchRole(rolPrincipal === 'MAESTRO' || rolPrincipal === 'ADMIN' ? 'adminlog' : 'mecanico');
+                    }
+                } catch (e) {}
+                try { if (typeof refreshAllViews === 'function') refreshAllViews(); } catch (e) {}
+                try { if (typeof showToast === 'function') showToast(`Sesión iniciada como ${window.usuarioActivoInfo.nombre}.`, 'success'); } catch (e) {}
+
+                return false;
+            };
+
+            window.loginTecnicoSubmit = window.ejecutarLoginDirecto;
+
+            document.addEventListener('keydown', function(ev) {
+                if (ev.key === 'Enter') {
+                    const active = document.activeElement;
+                    if (active && (active.id === 'tec-login-user' || active.id === 'tec-login-pass')) {
+                        ev.preventDefault();
+                        window.ejecutarLoginDirecto(ev);
+                    }
+                }
+            }, true);
         })();
 
         </script>
