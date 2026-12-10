@@ -1825,6 +1825,58 @@
                     <input type="password" id="tec-login-pass" autocomplete="current-password" placeholder="Contraseña..." style="width:100%;" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono">
                 </div>
                 <p id="tec-login-error" class="hidden text-xs font-bold text-rose-600"></p>
+
+<div id="v16-login-diag" style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-family:monospace;font-size:11px;color:#334155;word-break:break-all;">
+  Estado: listo para probar clic.
+</div>
+<script>
+(function() {
+    var diagEl = document.getElementById('v16-login-diag');
+    function setDiag(msg, isErr) {
+        if (!diagEl) return;
+        diagEl.textContent = msg;
+        diagEl.style.color = isErr ? '#b91c1c' : '#1e3a8a';
+        diagEl.style.borderColor = isErr ? '#fca5a5' : '#93c5fd';
+        diagEl.style.background = isErr ? '#fef2f2' : '#eff6ff';
+    }
+    window.addEventListener('error', function(ev) {
+        setDiag('Error JS: ' + (ev.message || 'desconocido') + ' (' + (ev.lineno || '?') + ')', true);
+    });
+    window.addEventListener('unhandledrejection', function(ev) {
+        var r = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'promesa rechazada';
+        setDiag('Error Async: ' + r, true);
+    });
+
+    var btn = document.getElementById('btn-login-ingresar-v14');
+    if (btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var uInp = document.getElementById('tec-login-user');
+            var pInp = document.getElementById('tec-login-pass');
+            var uVal = uInp ? uInp.value.trim().toLowerCase() : '';
+            var pVal = pInp ? pInp.value.trim() : '';
+            setDiag('Clic detectado -> user="' + uVal + '", passLen=' + pVal.length + ', fn=' + (typeof window.ejecutarLoginDirecto), false);
+
+            try {
+                if (typeof window.ejecutarLoginDirecto === 'function') {
+                    window.ejecutarLoginDirecto(e);
+                    var modal = document.getElementById('tecLoginModal');
+                    var sinSes = document.body.classList.contains('sin-sesion');
+                    setDiag('ejecutarLoginDirecto corrió -> sinSesion=' + sinSes + ', modalHidden=' + (modal ? modal.classList.contains('hidden') : 'N/A') + ', userActivo=' + (window.usuarioActivoInfo ? window.usuarioActivoInfo.login : 'ninguno'), false);
+                } else {
+                    setDiag('ejecutarLoginDirecto NO está definida en window', true);
+                }
+            } catch (err) {
+                setDiag('Excepción en clic: ' + (err && err.message ? err.message : String(err)), true);
+            }
+        }, true);
+    } else {
+        setDiag('No se encontró #btn-login-ingresar-v14', true);
+    }
+})();
+</script>
+
                 <div style="padding-top:4px;">
                     <button type="button" id="btn-login-ingresar-v14" onclick="return ejecutarLoginDirecto(event);" style="width:100%;padding:10px 16px;background-color:#36527c;color:#ffffff;border:none;border-radius:8px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;" class="roberts-btn-primary w-full py-2.5 rounded-md text-xs font-bold uppercase tracking-wide">INGRESAR</button>
 <script>
