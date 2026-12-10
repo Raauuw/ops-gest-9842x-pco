@@ -6108,7 +6108,7 @@
             }
         }
 
-        let tecnicoSesionActual = JSON.parse(safeStorage.get('resersur_tec_sesion_v1') || 'null');
+        var tecnicoSesionActual = JSON.parse(safeStorage.get('resersur_tec_sesion_v1') || 'null');
 
         function actualizarBannerBienvenidaUsuario() {
             const banner = document.getElementById('userWelcomeBanner');
