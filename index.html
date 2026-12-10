@@ -7248,14 +7248,7 @@
                 const manualBox = document.getElementById('hc-manual-form-wrapper');
                 if (manualBox) manualBox.classList.toggle('hidden', !esMaestro);
 
-                const subview = document.getElementById('adm-subview-historia_clinica');
-                if (subview) {
-                    subview.querySelectorAll('div').forEach(d => {
-                        if (d !== manualBox && d.querySelector && d.querySelector('#hc-old-equipo')) {
-                            d.classList.toggle('hidden', !esMaestro);
-                        }
-                    });
-                }
+
 
                 const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
                 if (kpiWrap) {
@@ -7445,6 +7438,25 @@
                 const container = document.getElementById('hc-timeline-container');
                 if (container && !esMaster) {
                     container.querySelectorAll('.hc-maestro-actions').forEach(el => el.remove());
+                }
+            };
+        })();
+
+
+        (function() {
+            const origSwitch = window.switchAdminSubTab;
+            window.switchAdminSubTab = function(tab) {
+                if (typeof origSwitch === 'function') origSwitch(tab);
+                const hcView = document.getElementById('adm-subview-historia_clinica');
+                if (hcView && tab === 'historia_clinica') {
+                    hcView.classList.remove('hidden');
+                    hcView.style.removeProperty('display');
+                    if (hcView.firstElementChild) {
+                        hcView.firstElementChild.classList.remove('hidden');
+                        hcView.firstElementChild.style.removeProperty('display');
+                    }
+                    if (typeof window.poblarSelectoresHistoriaClinica === 'function') window.poblarSelectoresHistoriaClinica();
+                    if (typeof window.renderHistoriaClinica === 'function') window.renderHistoriaClinica();
                 }
             };
         })();
