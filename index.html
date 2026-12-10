@@ -1374,9 +1374,7 @@
                                 <span class="text-xs font-extrabold text-amber-950 uppercase"><i class="fa-solid fa-file-pen mr-1.5 text-amber-700"></i>Digitalizar Registro Antiguo / Histórico (Carga Manual)</span>
                                 <div class="flex items-center gap-2">
                                     <span class="text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded">UN SOLO MEDIDOR (HR O KM)</span>
-                                    <button type="button" onclick="borrarTodoMenosHistoriaYUsuarios()" class="bg-rose-700 hover:bg-rose-800 text-white text-[10px] font-extrabold px-2.5 py-1 rounded shadow" title="Elimina todos los registros operativos/OTs/inventario y conserva la Historia Clínica y los usuarios registrados">
-                                        <i class="fa-solid fa-broom mr-1"></i>Borrar Todo (Cons. HC y Usuarios)
-                                    </button>
+
                                 </div>
                             </div>
 
@@ -1424,6 +1422,10 @@
                                 <div>
                                     <label id="hc-old-lbl-hr" class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Horómetro (HR)</label>
                                     <input type="number" step="0.1" id="hc-old-hr" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                    <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 mt-1 cursor-pointer">
+                                        <input type="checkbox" id="hc-old-hr-sinreg" onchange="toggleHcNoRegistro('hr')" class="w-3.5 h-3.5 rounded">
+                                        <span>No se tiene registro</span>
+                                    </label>
                                 </div>
                                 <div>
                                     <label id="hc-old-lbl-km" class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Kilometraje (KM)</label>
@@ -1453,6 +1455,26 @@
                                             <input type="checkbox" id="hc-old-campo-sinreg" onchange="toggleHcNoRegistro('campo')" class="w-3.5 h-3.5 rounded">
                                             <span>No se tiene registro</span>
                                         </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-2 text-xs">
+                                <label class="inline-flex items-center gap-2 font-extrabold text-rose-900 cursor-pointer">
+                                    <input type="checkbox" id="hc-old-inadecuado-chk" onchange="toggleHcRegistroInadecuado()" class="w-4 h-4 rounded text-rose-600">
+                                    <span>Registro Inadecuado (Ej. se llenó Kilometraje en vez de Horómetro o viceversa)</span>
+                                </label>
+                                <div id="hc-old-inadecuado-box" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-rose-900 uppercase mb-1">Medidor Erróneamente Registrado</label>
+                                        <select id="hc-old-inadecuado-medidor" class="w-full bg-white border border-rose-300 rounded-lg px-2.5 py-1.5 font-bold">
+                                            <option value="KM">Kilometraje (KM)</option>
+                                            <option value="HR">Horómetro (HR)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-rose-900 uppercase mb-1">Valor Registrado Incorrectamente</label>
+                                        <input type="number" step="0.1" id="hc-old-inadecuado-valor" placeholder="Ej. 45200 o 1850.5" class="w-full bg-white border border-rose-300 rounded-lg px-2.5 py-1.5 font-mono font-bold">
                                     </div>
                                 </div>
                             </div>
@@ -6104,7 +6126,7 @@
             } catch (e) {}
         }
 
-        function aplicarPermisosMaestroBotones() {
+        function _legacyAplicarPermisosMaestroBotones() {
             const bLimpiar = document.getElementById('btn-maestro-limpiar');
             if (bLimpiar) bLimpiar.classList.remove('hidden');
         }
@@ -6346,7 +6368,349 @@
             showToast('Registros borrados desde Administración.', 'warning');
         }
 
-        function iniciarAplicacion() {
+      
+        let hcEditingOrderId = null;
+
+        function esUsuarioMaestroActual() {
+            const p = String(currentAuthorizedProfile || '').toUpperCase();
+            const uRol = String((typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && usuarioActivoInfo.rol) || '').toUpperCase();
+            const uRoles = (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && Array.isArray(usuarioActivoInfo.rolesList))
+                ? usuarioActivoInfo.rolesList.map(r => String(r).toUpperCase())
+                : [];
+            return p === 'MAESTRO' || uRol === 'MAESTRO' || uRoles.includes('MAESTRO');
+        }
+
+        function aplicarPermisosMaestroBotones() {
+            const esMaestro = esUsuarioMaestroActual();
+            const btnLimpiar = document.getElementById('btn-maestro-limpiar');
+            if (btnLimpiar) {
+                btnLimpiar.classList.toggle('hidden', !esMaestro);
+            }
+            const manualFormBox = document.getElementById('hc-manual-form-wrapper');
+            if (manualFormBox) {
+                manualFormBox.classList.toggle('hidden', !esMaestro);
+            }
+            const adminKpiBox = document.getElementById('hc-admin-kpis-wrapper');
+            if (adminKpiBox) {
+                adminKpiBox.classList.toggle('hidden', esMaestro);
+            }
+        }
+
+        const _baseToggleHcNoRegistro = typeof toggleHcNoRegistro === 'function' ? toggleHcNoRegistro : null;
+        toggleHcNoRegistro = function(campo) {
+            if (campo === 'hr') {
+                const chk = document.getElementById('hc-old-hr-sinreg');
+                const inp = document.getElementById('hc-old-hr');
+                if (chk && inp) {
+                    inp.disabled = chk.checked;
+                    inp.classList.toggle('opacity-50', chk.checked);
+                    if (chk.checked) inp.value = '';
+                }
+                return;
+            }
+            if (_baseToggleHcNoRegistro) _baseToggleHcNoRegistro(campo);
+        };
+
+        function toggleHcRegistroInadecuado() {
+            const chk = document.getElementById('hc-old-inadecuado-chk');
+            const box = document.getElementById('hc-old-inadecuado-box');
+            if (box) box.classList.toggle('hidden', !(chk && chk.checked));
+        }
+
+        function prepararContenedorKpisAdminHC() {
+            const subview = document.getElementById('adm-subview-historia_clinica');
+            if (!subview) return null;
+            const innerCard = subview.firstElementChild;
+            if (!innerCard) return null;
+
+            if (!document.getElementById('hc-manual-form-wrapper')) {
+                const blocks = innerCard.querySelectorAll(':scope > div');
+                for (const b of blocks) {
+                    if (b.textContent && b.textContent.includes('DIGITALIZAR REGISTRO ANTIGUO')) {
+                        b.id = 'hc-manual-form-wrapper';
+                        break;
+                    }
+                }
+            }
+
+            let kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
+            if (!kpiWrap) {
+                kpiWrap = document.createElement('div');
+                kpiWrap.id = 'hc-admin-kpis-wrapper';
+                kpiWrap.className = 'bg-slate-50 border border-slate-300 rounded-xl p-4 space-y-3';
+                const timeline = document.getElementById('hc-timeline-container');
+                if (timeline) innerCard.insertBefore(kpiWrap, timeline);
+                else innerCard.appendChild(kpiWrap);
+            }
+            return kpiWrap;
+        }
+
+        function renderAdminKpisHistoriaClinica(filtrados) {
+            const kpiWrap = prepararContenedorKpisAdminHC();
+            if (!kpiWrap) return;
+
+            const total = filtrados.length;
+            const sinFecha = filtrados.filter(o => !o.fecha || String(o.fecha).trim() === '' || String(o.fecha).toLowerCase().includes('no se tiene')).length;
+            const sinOt = filtrados.filter(o => !o.ot || String(o.ot).trim() === '' || String(o.ot).toUpperCase() === 'SIN-OT' || String(o.ot).toLowerCase().includes('no se tiene')).length;
+            const operativos = filtrados.filter(o => String(o.estatusOperativo || '').toUpperCase() === 'OPERATIVO').length;
+            const inoperativos = filtrados.filter(o => String(o.estatusOperativo || '').toUpperCase() === 'INOPERATIVO').length;
+            const inadecuados = filtrados.filter(o => Boolean(o.registroInadecuado)).length;
+
+            const pctSinFecha = total > 0 ? ((sinFecha / total) * 100).toFixed(1) : '0.0';
+            const pctSinOt = total > 0 ? ((sinOt / total) * 100).toFixed(1) : '0.0';
+
+            const lugaresMap = {};
+            filtrados.forEach(o => {
+                const lug = (o.lugarDetalle || (o.frente === 'CAMPO' ? `CAMPO (${o.areaOperativa || 'SPCC'})` : 'TALLER PACOCHA')).trim() || 'TALLER PACOCHA';
+                lugaresMap[lug] = (lugaresMap[lug] || 0) + 1;
+            });
+
+            const lugaresHtml = Object.keys(lugaresMap).length === 0
+                ? `<span class="text-slate-400 italic text-xs">Sin lugares registrados</span>`
+                : Object.entries(lugaresMap).sort((a, b) => b[1] - a[1]).map(([lug, cnt]) => {
+                    const pctL = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+                    return `<span class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-xs font-bold text-slate-800">
+                        <i class="fa-solid fa-location-dot text-blue-700"></i>${lug}: <strong class="font-mono text-blue-900">${cnt}</strong> <span class="text-slate-500 font-mono">(${pctL}%)</span>
+                    </span>`;
+                }).join('');
+
+            kpiWrap.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <span class="text-xs font-extrabold text-slate-900 uppercase"><i class="fa-solid fa-chart-column text-blue-700 mr-1.5"></i>Indicadores (KPIs) de Historia Clínica • Vista Administración</span>
+                    <span class="text-[11px] font-mono font-bold text-slate-600">Muestra: ${total} registro(s)</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                    <div class="bg-white border border-slate-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase block">Veces Intervenido</span>
+                        <div class="text-2xl font-black text-slate-900 mt-0.5">${total}</div>
+                    </div>
+                    <div class="bg-white border border-amber-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-amber-800 uppercase block">% Sin Fecha</span>
+                        <div class="text-2xl font-black text-amber-700 mt-0.5">${pctSinFecha}%</div>
+                        <span class="text-[10px] font-mono text-slate-500">${sinFecha} de ${total}</span>
+                    </div>
+                    <div class="bg-white border border-amber-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-amber-800 uppercase block">% Sin OT</span>
+                        <div class="text-2xl font-black text-amber-700 mt-0.5">${pctSinOt}%</div>
+                        <span class="text-[10px] font-mono text-slate-500">${sinOt} de ${total}</span>
+                    </div>
+                    <div class="bg-white border border-emerald-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-emerald-800 uppercase block">Quedó Operativo</span>
+                        <div class="text-2xl font-black text-emerald-700 mt-0.5">${operativos}</div>
+                    </div>
+                    <div class="bg-white border border-rose-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-rose-800 uppercase block">Quedó Inoperativo</span>
+                        <div class="text-2xl font-black text-rose-700 mt-0.5">${inoperativos}</div>
+                    </div>
+                    <div class="bg-white border border-purple-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-purple-800 uppercase block">Reg. Inadecuados</span>
+                        <div class="text-2xl font-black text-purple-700 mt-0.5">${inadecuados}</div>
+                    </div>
+                </div>
+                <div class="space-y-1.5 pt-1">
+                    <span class="text-[10px] font-extrabold text-slate-600 uppercase block">Intervenciones por Lugar</span>
+                    <div class="flex flex-wrap gap-2">${lugaresHtml}</div>
+                </div>
+            `;
+        }
+
+        function editarRegistroHistoriaClinica(orderId) {
+            if (!esUsuarioMaestroActual()) {
+                return showToast('Solo el usuario MAESTRO puede editar registros de Historia Clínica.', 'error');
+            }
+            const rec = workOrders.find(o => o.id === orderId);
+            if (!rec) return;
+            hcEditingOrderId = orderId;
+            if (document.getElementById('hc-old-equipo')) {
+                document.getElementById('hc-old-equipo').value = rec.equipoCodigo || '';
+                onChangeHcOldEquipo();
+            }
+            const fSinReg = String(rec.fecha || '').toLowerCase().includes('no se tiene');
+            if (document.getElementById('hc-old-fecha-sinreg')) {
+                document.getElementById('hc-old-fecha-sinreg').checked = fSinReg;
+                toggleHcNoRegistro('fecha');
+            }
+            if (!fSinReg && document.getElementById('hc-old-fecha')) {
+                document.getElementById('hc-old-fecha').value = rec.fecha || '';
+            }
+            const otSinReg = String(rec.ot || '').toLowerCase().includes('no se tiene');
+            if (document.getElementById('hc-old-ot-sinreg')) {
+                document.getElementById('hc-old-ot-sinreg').checked = otSinReg;
+                toggleHcNoRegistro('ot');
+            }
+            if (!otSinReg && document.getElementById('hc-old-ot')) {
+                document.getElementById('hc-old-ot').value = rec.ot || '';
+            }
+            if (document.getElementById('hc-old-tipo')) document.getElementById('hc-old-tipo').value = rec.tipo || 'PROGRAMADO';
+            if (document.getElementById('hc-old-estado')) document.getElementById('hc-old-estado').value = rec.estatusOperativo || 'OPERATIVO';
+            if (rec.unidad === 'HR' && document.getElementById('hc-old-hr')) document.getElementById('hc-old-hr').value = rec.lecturaActual || '';
+            if (rec.unidad === 'KM' && document.getElementById('hc-old-km')) document.getElementById('hc-old-km').value = rec.lecturaActual || '';
+            if (document.getElementById('hc-old-tecnico')) document.getElementById('hc-old-tecnico').value = rec.tecnico || '';
+            if (document.getElementById('hc-old-hh')) document.getElementById('hc-old-hh').value = rec.hh || 0;
+
+            const mecTxt = (rec.f2Mecanica || []).map(m => m.tarea).filter(Boolean).join(' | ') || (rec.actividades || '');
+            const elecTxt = (rec.f2Electrica || []).map(e => e.tarea).filter(Boolean).join(' | ') || '';
+            if (document.getElementById('hc-old-trabajo')) document.getElementById('hc-old-trabajo').value = mecTxt;
+            if (document.getElementById('hc-old-trabajo-elec')) document.getElementById('hc-old-trabajo-elec').value = elecTxt;
+            if (document.getElementById('hc-old-obs')) document.getElementById('hc-old-obs').value = rec.repuestosUsados || rec.obsSupervisor || '';
+
+            const inadChk = document.getElementById('hc-old-inadecuado-chk');
+            if (inadChk) {
+                inadChk.checked = Boolean(rec.registroInadecuado);
+                toggleHcRegistroInadecuado();
+                if (rec.registroInadecuado) {
+                    if (document.getElementById('hc-old-inadecuado-medidor')) document.getElementById('hc-old-inadecuado-medidor').value = rec.registroInadecuado.medidor || 'KM';
+                    if (document.getElementById('hc-old-inadecuado-valor')) document.getElementById('hc-old-inadecuado-valor').value = rec.registroInadecuado.valor || '';
+                }
+            }
+            showToast(`Editando registro ${rec.equipoCodigo} (${rec.fecha}). Al guardar se actualizará el registro.`, 'info');
+            document.getElementById('hc-manual-form-wrapper')?.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function eliminarRegistroHistoriaClinica(orderId) {
+            if (!esUsuarioMaestroActual()) {
+                return showToast('Solo el usuario MAESTRO puede eliminar registros de Historia Clínica.', 'error');
+            }
+            const idx = workOrders.findIndex(o => o.id === orderId);
+            if (idx === -1) return;
+            const removed = workOrders[idx];
+            workOrders.splice(idx, 1);
+            if (hcEditingOrderId === orderId) hcEditingOrderId = null;
+            saveState();
+            renderHistoriaClinica();
+            showToast(`Registro eliminado (${removed.equipoCodigo} • ${removed.fecha}).`, 'warning');
+        }
+
+        const _baseGuardarHC = guardarRegistroHistoricoClinico;
+        guardarRegistroHistoricoClinico = function() {
+            const inadChecked = !!document.getElementById('hc-old-inadecuado-chk')?.checked;
+            const inadMedidor = document.getElementById('hc-old-inadecuado-medidor')?.value || 'KM';
+            const inadValor = document.getElementById('hc-old-inadecuado-valor')?.value || '';
+            const prevLen = workOrders.length;
+
+            if (hcEditingOrderId) {
+                const editIdx = workOrders.findIndex(o => o.id === hcEditingOrderId);
+                if (editIdx !== -1) {
+                    workOrders.splice(editIdx, 1);
+                }
+                hcEditingOrderId = null;
+            }
+
+            _baseGuardarHC();
+
+            if (workOrders.length > prevLen || (prevLen === 0 && workOrders.length === 1)) {
+                const topRec = workOrders[0];
+                if (topRec && inadChecked) {
+                    topRec.registroInadecuado = { medidor: inadMedidor, valor: inadValor };
+                    const notaInad = `Registro Inadecuado: se registró ${inadMedidor} (${inadValor || 'sin valor'}) en lugar del contador correspondiente.`;
+                    topRec.obsSupervisor = topRec.obsSupervisor ? `${topRec.obsSupervisor} • ${notaInad}` : notaInad;
+                    if (document.getElementById('hc-old-inadecuado-chk')) {
+                        document.getElementById('hc-old-inadecuado-chk').checked = false;
+                        toggleHcRegistroInadecuado();
+                    }
+                    if (document.getElementById('hc-old-inadecuado-valor')) {
+                        document.getElementById('hc-old-inadecuado-valor').value = '';
+                    }
+                    saveState();
+                    renderHistoriaClinica();
+                }
+            }
+        };
+
+        const _baseRenderHC = renderHistoriaClinica;
+        renderHistoriaClinica = function() {
+            aplicarPermisosMaestroBotones();
+            _baseRenderHC();
+
+            const selFiltro = document.getElementById('hc-select-equipo');
+            const codSel = (selFiltro?.value || '').trim();
+            const qRaw = (document.getElementById('hc-filtro-texto')?.value || '').trim();
+            const qNorm = normalizarCodigo(qRaw);
+            const filtrados = (workOrders || []).filter(o => {
+                if (codSel && o.equipoCodigo !== codSel) return false;
+                if (!qNorm) return true;
+                return normalizarCodigo(o.equipoCodigo).includes(qNorm) || normalizarCodigo(o.equipoPlaca).includes(qNorm);
+            }).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+
+            const esMaestro = esUsuarioMaestroActual();
+            if (!esMaestro) {
+                renderAdminKpisHistoriaClinica(filtrados);
+            } else {
+                const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
+                if (kpiWrap) kpiWrap.classList.add('hidden');
+            }
+
+            const container = document.getElementById('hc-timeline-container');
+            if (container && esMaestro) {
+                const cards = container.querySelectorAll(':scope > div');
+                cards.forEach((card, idx) => {
+                    const rec = filtrados[idx];
+                    if (!rec || card.querySelector('.hc-maestro-actions')) return;
+                    const headerRow = card.firstElementChild;
+                    const rightGroup = headerRow ? headerRow.lastElementChild : null;
+                    if (rightGroup) {
+                        const actDiv = document.createElement('span');
+                        actDiv.className = 'hc-maestro-actions inline-flex items-center gap-1';
+                        actDiv.innerHTML = `
+                            <button type="button" onclick="editarRegistroHistoriaClinica('${rec.id}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] px-2 py-1 rounded" title="Editar registro">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button" onclick="eliminarRegistroHistoriaClinica('${rec.id}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-2 py-1 rounded" title="Eliminar registro">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        `;
+                        rightGroup.insertBefore(actDiv, rightGroup.firstChild);
+                    }
+                });
+            }
+        };
+
+        const _baseRenderF2Tables = renderF2Tables;
+        renderF2Tables = function() {
+            _baseRenderF2Tables();
+            const esElecSesion = tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
+            const esMecSesion = tecnicoSesionActual && tecnicoSesionActual.especialidad !== 'TECNICO ELECTRICISTA';
+
+            const inyectarBotonPorBloque = (tbodyId, disc, puedeAgregar) => {
+                const tb = document.getElementById(tbodyId);
+                if (!tb || !puedeAgregar) return;
+                const trAdd = document.createElement('tr');
+                trAdd.className = 'bg-slate-50';
+                trAdd.innerHTML = `
+                    <td colspan="5" class="py-1.5 px-2 text-right">
+                        <button type="button" onclick="agregarTareaMismoResponsable('${disc}')" class="bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold px-3 py-1 rounded-lg">
+                            <i class="fa-solid fa-plus mr-1"></i>Agregar Tarea (Mismo Responsable)
+                        </button>
+                    </td>
+                `;
+                tb.appendChild(trAdd);
+            };
+
+            inyectarBotonPorBloque('f2-mecanica-tbody', 'mecanica', !esElecSesion);
+            inyectarBotonPorBloque('f2-electrica-tbody', 'electrica', !esMecSesion);
+        };
+
+        function agregarTareaMismoResponsable(disc) {
+            const arr = disc === 'mecanica' ? f2MecanicaRows : f2ElectricaRows;
+            const lastPersonal = (arr.length > 0 && arr[arr.length - 1].personal)
+                ? arr[arr.length - 1].personal
+                : ((tecnicoSesionActual && tecnicoSesionActual.nombre) || document.getElementById('input-tecnico')?.value.trim() || '');
+            const lastFecha = (arr.length > 0 && arr[arr.length - 1].fecha)
+                ? arr[arr.length - 1].fecha
+                : getFormattedDate();
+            arr.push({
+                tid: nuevoTidTarea(),
+                personal: lastPersonal,
+                fecha: lastFecha,
+                tarea: '',
+                hh: 1.0,
+                insumos: '',
+                obs: ''
+            });
+            renderF2Tables();
+        }
+
+          function iniciarAplicacion() {
             try {
                 document.body.classList.add('sin-sesion');
                 updateClock();
