@@ -7341,6 +7341,114 @@
             };
         })();
 
+
+        // === PARCHE DEFINITIVO v29 (SIN DUPLICADOS) ===
+        (function() {
+            function esMasterEstricto() {
+                const login = String((window.usuarioActivoInfo && window.usuarioActivoInfo.login) || '').trim().toLowerCase();
+                const prof = String(window.currentAuthorizedProfile || '').trim().toUpperCase();
+                return login === 'gmanrique_master' || prof === 'MAESTRO';
+            }
+
+            window.esUsuarioMaestroActual = esMasterEstricto;
+
+            const origAplicarPermisos = window.aplicarPermisosMaestroBotones;
+            window.aplicarPermisosMaestroBotones = function() {
+                if (typeof origAplicarPermisos === 'function') {
+                    try { origAplicarPermisos(); } catch (e) {}
+                }
+                const esMaster = esMasterEstricto();
+                const btnLimpiar = document.getElementById('btn-maestro-limpiar');
+                if (btnLimpiar) btnLimpiar.classList.toggle('hidden', !esMaster);
+
+                const manualBox = document.getElementById('hc-manual-form-wrapper');
+                if (manualBox) manualBox.classList.toggle('hidden', !esMaster);
+
+                const kpiBox = document.getElementById('hc-admin-kpis-wrapper');
+                if (kpiBox) kpiBox.classList.toggle('hidden', esMaster);
+            };
+
+            const origSwitchSub = window.switchAdminSubTab;
+            window.switchAdminSubTab = function(tab) {
+                const tabs = ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext', 'historia_clinica'];
+                tabs.forEach(t => {
+                    const el = document.getElementById('adm-subview-' + t);
+                    if (el) {
+                        el.style.removeProperty('display');
+                        if (t === tab) el.classList.remove('hidden');
+                        else el.classList.add('hidden');
+                    }
+                    const btn = document.getElementById('adm-subbtn-' + t);
+                    if (btn) {
+                        btn.className = (t === tab)
+                            ? 'bg-slate-900 text-amber-400 px-3.5 py-2 rounded-lg transition'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition';
+                    }
+                });
+
+                const invWrapper = document.getElementById('admin-inventario-wrapper');
+                if (invWrapper) {
+                    invWrapper.style.removeProperty('display');
+                    const showInv = (tab === 'diario') || (window.currentAuthorizedProfile === 'LOGISTICA');
+                    invWrapper.classList.toggle('hidden', !showInv);
+                }
+
+                if (tab === 'historia_clinica') {
+                    if (typeof window.poblarSelectoresHistoriaClinica === 'function') window.poblarSelectoresHistoriaClinica();
+                    if (typeof window.renderHistoriaClinica === 'function') window.renderHistoriaClinica();
+                } else if (typeof origSwitchSub === 'function') {
+                    try { origSwitchSub(tab); } catch (e) {}
+                }
+            };
+
+            const origRenderKpisHC = window.renderAdminKpisHistoriaClinica;
+            window.renderAdminKpisHistoriaClinica = function(filtrados) {
+                if (typeof origRenderKpisHC === 'function') {
+                    try { origRenderKpisHC(filtrados); } catch (e) {}
+                }
+                const selFiltro = document.getElementById('hc-select-equipo');
+                const codSel = (selFiltro && selFiltro.value ? selFiltro.value : '').trim();
+                const qInp = document.getElementById('hc-filtro-texto');
+                const qRaw = (qInp && qInp.value ? qInp.value : '').trim();
+                const sinEquipo = !codSel && !qRaw;
+
+                const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
+                if (!kpiWrap) return;
+
+                if (sinEquipo) {
+                    const cards = kpiWrap.querySelectorAll('.grid > div');
+                    cards.forEach(card => {
+                        const numEl = card.querySelector('.text-2xl, .text-sm, .text-xl');
+                        if (numEl) {
+                            numEl.textContent = 'N/a';
+                            numEl.className = 'text-xl font-black text-slate-500 mt-1';
+                        }
+                        const spans = card.querySelectorAll('span');
+                        if (spans.length > 1) {
+                            spans[spans.length - 1].textContent = 'N/a';
+                        }
+                    });
+                    const lugarBox = kpiWrap.lastElementChild;
+                    if (lugarBox && lugarBox.querySelector('.flex')) {
+                        lugarBox.querySelector('.flex').innerHTML = '<span class="text-xs font-bold text-slate-500">N/a</span>';
+                    }
+                }
+            };
+
+            const origRenderHC = window.renderHistoriaClinica;
+            window.renderHistoriaClinica = function() {
+                if (typeof origRenderHC === 'function') {
+                    try { origRenderHC(); } catch (e) {}
+                }
+                const esMaster = esMasterEstricto();
+                window.aplicarPermisosMaestroBotones();
+                const container = document.getElementById('hc-timeline-container');
+                if (container && !esMaster) {
+                    container.querySelectorAll('.hc-maestro-actions').forEach(el => el.remove());
+                }
+            };
+        })();
+
         </script>
 </body>
 </html>
