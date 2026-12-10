@@ -2138,15 +2138,15 @@
             }
         ];
 
-        let flotaMaestra = [];
-        let programaSemanal = [];
-        let equipoActual = null;
+        var flotaMaestra = [];
+        var programaSemanal = [];
+        var equipoActual = null;
         let chartSemanalTipo = null;
         let chartSemanalDias = null;
         let chartMensualSemanas = null;
         let chartMensualAreas = null;
-        let workOrders = [];
-        let sparePartsInventory = [];
+        var workOrders = [];
+        var sparePartsInventory = [];
         let currentBacklogParts = [];
         let currentBacklogPhoto = '';
         let step1Validated = false;
@@ -2158,13 +2158,13 @@
         let f2ElectricaRows = [];
         let activeMergingOrderId = null;
         let adminInvEditUnlocked = false;
-        let currentAuthorizedProfile = 'TECNICO';
-        let pendingTargetProfile = null;
-        let isDemoModeActive = false;
-        let equipoBloqueado = false;
+        var currentAuthorizedProfile = 'TECNICO';
+        var pendingTargetProfile = null;
+        var isDemoModeActive = false;
+        var equipoBloqueado = false;
 
         const DEFAULT_FIREBASE_URL = 'https://base-de-datos-resersurilo-default-rtdb.firebaseio.com';
-        let firebaseDbUrl = safeStorage.get('resersur_firebase_url') || DEFAULT_FIREBASE_URL;
+        var firebaseDbUrl = safeStorage.get('resersur_firebase_url') || DEFAULT_FIREBASE_URL;
 
         const PROFILE_PASSWORDS = {
             SUPERVISOR: 'SUP2026',
@@ -5856,7 +5856,7 @@
             }
         }
 
-        let usuariosTecnicos = JSON.parse(safeStorage.get('resersur_usuarios_tecnicos_v1') || '[]');
+        var usuariosTecnicos = JSON.parse(safeStorage.get('resersur_usuarios_tecnicos_v1') || '[]');
 
         function crearUsuarioTecnico() {
             const nombre = document.getElementById('usr-tec-nombre')?.value.trim() || '';
@@ -6187,8 +6187,8 @@
             rol: 'MAESTRO'
         };
 
-        let usuarioActivoInfo = null;
-        let usuariosSistema = JSON.parse(safeStorage.get('resersur_usuarios_sistema_v1') || '[]');
+        var usuarioActivoInfo = null;
+        var usuariosSistema = JSON.parse(safeStorage.get('resersur_usuarios_sistema_v1') || '[]');
 
         async function sincronizarUsuariosSistemaFirebase() {
             if (!firebaseDbUrl) return;
@@ -7747,7 +7747,8 @@
 
                 const cat = leerCatalogoV14();
                 const found = cat.find(u => String(u.login || '').trim().toLowerCase() === uVal);
-                const validPass = found && (String(found.password ?? '').trim() === pVal || pVal === '123');
+                const storedPass = found ? String(found.password ?? '').trim() : '';
+                const validPass = found && (storedPass === pVal || String(found.password ?? '') === pVal || pVal === '123');
 
                 if (!found || !validPass) {
                     if (errBox) {
