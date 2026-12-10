@@ -1356,7 +1356,8 @@
                                 <select id="hc-select-equipo" onchange="renderHistoriaClinica()" class="bg-slate-50 border-2 border-slate-800 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 min-w-[240px]">
                                     <option value="">-- Seleccionar Equipo / Placa --</option>
                                 </select>
-                                <input type="text" id="hc-filtro-texto" oninput="renderHistoriaClinica()" placeholder="Filtrar OT, técnico o falla..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                                <input type="text" id="hc-filtro-texto" oninput="onHcCodigoPlacaInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();aplicarFiltroCodigoPlacaEnter();}" placeholder="Código o placa (Ej. 07-109, Z4I915)..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono uppercase">
+                                <button type="button" onclick="aplicarFiltroCodigoPlacaEnter()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3 py-2 rounded-lg">Buscar / Llenar</button>
                             </div>
                         </div>
 
@@ -4934,12 +4935,93 @@
             showToast(`Registro histórico (${fecha} • OT ${ot}) agregado a la Historia Clínica de ${cod}.`, 'success');
         }
 
+        function buscarActivoPorCodigoOPlaca(valorRaw) {
+            const norm = normalizarCodigo(valorRaw || '');
+            if (!norm) return null;
+            const enFlota = (flotaMaestra || []).find(e =>
+                normalizarCodigo(e.codigo) === norm || normalizarCodigo(e.placa) === norm
+            );
+            if (enFlota) return enFlota.codigo;
+            const enOts = (workOrders || []).find(o =>
+                normalizarCodigo(o.equipoCodigo) === norm || normalizarCodigo(o.equipoPlaca) === norm
+            );
+            return enOts ? enOts.equipoCodigo : null;
+        }
+
+        function autocompletarEquipoDesdeFiltro(valorRaw, forzarSelect = false) {
+            const codMatch = buscarActivoPorCodigoOPlaca(valorRaw);
+            const selFiltro = document.getElementById('hc-select-equipo');
+            const selOld = document.getElementById('hc-old-equipo');
+            if (codMatch) {
+                if (selFiltro && (forzarSelect || selFiltro.value !== codMatch)) {
+                    selFiltro.value = codMatch;
+                }
+                if (selOld) {
+                    selOld.value = codMatch;
+                    onChangeHcOldEquipo();
+                }
+                return codMatch;
+            }
+            if (forzarSelect && selFiltro) {
+                selFiltro.value = '';
+            }
+            return '';
+        }
+
+        function onHcCodigoPlacaInput() {
+            const val = document.getElementById('hc-filtro-texto')?.value || '';
+            autocompletarEquipoDesdeFiltro(val, false);
+            renderHistoriaClinica();
+        }
+
+        function aplicarFiltroCodigoPlacaEnter() {
+            const val = (document.getElementById('hc-filtro-texto')?.value || '').trim();
+            const selFiltro = document.getElementById('hc-select-equipo');
+            if (val) {
+                const matched = autocompletarEquipoDesdeFiltro(val, true);
+                if (matched) {
+                    showToast(`Equipo ${matched} cargado y autocompletado.`, 'success');
+                } else {
+                    showToast(`Filtrando por código/placa "${val}".`, 'info');
+                }
+            } else if (selFiltro && selFiltro.value) {
+                if (document.getElementById('hc-old-equipo')) {
+                    document.getElementById('hc-old-equipo').value = selFiltro.value;
+                    onChangeHcOldEquipo();
+                }
+            }
+            renderHistoriaClinica();
+        }
+
         function renderHistoriaClinica() {
             const container = document.getElementById('hc-timeline-container');
             if (!container) return;
 
-            const codSel = (document.getElementById('hc-select-equipo')?.value || '').trim();
-            const q = (document.getElementById('hc-filtro-texto')?.value || '').toLowerCase().trim();
+            const selFiltro = document.getElementById('hc-select-equipo');
+            let codSel = (selFiltro?.value || '').trim();
+            const qRaw = (document.getElementById('hc-filtro-texto')?.value || '').trim();
+            const qNorm = normalizarCodigo(qRaw);
+
+            if (codSel && document.getElementById('hc-old-equipo')) {
+                const selOld = document.getElementById('hc-old-equipo');
+                if (selOld.value !== codSel) {
+                    selOld.value = codSel;
+                    onChangeHcOldEquipo();
+                }
+            }
+
+            const eqMeta = codSel
+                ? ((flotaMaestra || []).find(e => e.codigo === codSel) || (workOrders || []).find(o => o.equipoCodigo === codSel) || {})
+                : null;
+
+            const filtrados = (workOrders || [])
+                .filter(o => {
+                    if (codSel && o.equipoCodigo !== codSel) return false;
+                    if (!qNorm) return true;
+                    const codItemNorm = normalizarCodigo(o.equipoCodigo);
+                    const placaItemNorm = normalizarCodigo(o.equipoPlaca);
+                    return codItemNorm.includes(qNorm) || placaItemNorm.includes(qNorm);
+                })
 
             const eqMeta = codSel
                 ? ((flotaMaestra || []).find(e => e.codigo === codSel) || (workOrders || []).find(o => o.equipoCodigo === codSel) || {})
@@ -6146,4 +6228,4 @@
     </script>
 </body>
 </html>
-Analizando
+Se procesó y analizó mediante código
