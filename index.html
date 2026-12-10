@@ -6401,7 +6401,8 @@
             const uRoles = (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && Array.isArray(usuarioActivoInfo.rolesList))
                 ? usuarioActivoInfo.rolesList.map(r => String(r).toUpperCase())
                 : [];
-            return p === 'MAESTRO' || uRol === 'MAESTRO' || uRoles.includes('MAESTRO');
+            const uLogin = String((typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && usuarioActivoInfo.login) || '').trim().toLowerCase();
+            return uLogin === 'gmanrique_master' && (p === 'MAESTRO' || uRol === 'MAESTRO' || uRoles.includes('MAESTRO'));
         }
 
         function aplicarPermisosMaestroBotones() {
@@ -7103,7 +7104,7 @@
             setearRenglonesHcTrabajo('elec', elecList.length > 0 ? elecList : ['']);
         };
 
-        // Corrección segura sin selector CSS con corchetes sin escapar
+        // Cuando no se seleccione un equipo, los KPIs de Historia Clínica arrojan "N/a"
         const _v7RenderAdminKpisHC = renderAdminKpisHistoriaClinica;
         renderAdminKpisHistoriaClinica = function(filtrados) {
             const selFiltro = document.getElementById('hc-select-equipo');
@@ -7116,25 +7117,22 @@
             const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
             if (!kpiWrap) return;
 
-            const cards = kpiWrap.querySelectorAll('.grid > div');
-            if (sinEquipo && cards.length >= 6) {
-                if (cards[0]) {
-                    const el0 = cards[0].querySelector('.text-2xl, .text-sm');
-                    if (el0) {
-                        el0.textContent = 'Seleccione Equipo';
-                        el0.className = 'text-sm font-extrabold text-amber-700 mt-1.5 leading-tight';
-                    }
-                }
-                for (let idx = 1; idx < cards.length; idx++) {
-                    const numEl = cards[idx].querySelector('.text-2xl, .text-sm');
+            if (sinEquipo) {
+                const cards = kpiWrap.querySelectorAll('.grid > div');
+                cards.forEach(card => {
+                    const numEl = card.querySelector('.text-2xl, .text-sm, .text-xl');
                     if (numEl) {
-                        numEl.textContent = 'N/A';
+                        numEl.textContent = 'N/a';
                         numEl.className = 'text-xl font-black text-slate-500 mt-1';
                     }
-                    const spans = cards[idx].querySelectorAll('span');
+                    const spans = card.querySelectorAll('span');
                     if (spans.length > 1) {
-                        spans[spans.length - 1].textContent = 'N/A';
+                        spans[spans.length - 1].textContent = 'N/a';
                     }
+                });
+                const lugarBox = kpiWrap.lastElementChild;
+                if (lugarBox && lugarBox.querySelector('.flex')) {
+                    lugarBox.querySelector('.flex').innerHTML = `<span class="text-xs font-bold text-slate-500">N/a</span>`;
                 }
             }
         };
