@@ -1479,14 +1479,30 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                                <div>
-                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Diagnóstico / Trabajos Mecánicos Realizados *</label>
-                                    <input type="text" id="hc-old-trabajo" placeholder="Detalle del mantenimiento mecánico, falla o cambio ejecutado..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                            <div id="hc-dynamic-works-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                <div class="bg-white/70 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label class="block text-[10px] font-bold text-slate-700 uppercase">Diagnóstico / Trabajos Mecánicos Realizados *</label>
+                                        <button type="button" onclick="agregarRenglonHcTrabajo('mec')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs px-2 py-0.5 rounded-lg" title="Añadir otra actividad mecánica">+</button>
+                                    </div>
+                                    <div id="hc-mec-rows-list" class="space-y-1.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="text" class="hc-old-trabajo-item flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="Detalle del mantenimiento mecánico, falla o cambio ejecutado...">
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="hc-old-trabajo">
                                 </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Trabajos Eléctricos Realizados (Si aplica)</label>
-                                    <input type="text" id="hc-old-trabajo-elec" placeholder="Detalle de intervención eléctrica, alternador, arrancador, luces, sensores..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                <div class="bg-white/70 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label class="block text-[10px] font-bold text-slate-700 uppercase">Trabajos Eléctricos Realizados (Si aplica)</label>
+                                        <button type="button" onclick="agregarRenglonHcTrabajo('elec')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs px-2 py-0.5 rounded-lg" title="Añadir otra actividad eléctrica">+</button>
+                                    </div>
+                                    <div id="hc-elec-rows-list" class="space-y-1.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="text" class="hc-old-trabajo-elec-item flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="Detalle de intervención eléctrica, alternador, arrancador, luces, sensores...">
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="hc-old-trabajo-elec">
                                 </div>
                             </div>
 
@@ -6913,7 +6929,190 @@
                     : list.map(o => `<tr><td class="p-2"><strong>${o.equipoCodigo} (${o.equipoPlaca})</strong> • OT ${o.ot}<br><span class="text-slate-600">${o.obsSupervisor || o.obsPendientesF2 || o.actividades}</span></td></tr>`).join('');
                 document.getElementById('adm-daily-inop-tbody').innerHTML = renderMini(sec2, 'Sin equipos inoperativos hoy.');
                 document.getElementById('adm-daily-campo-tbody').innerHTML = renderMini(sec3, 'Sin atenciones en campo hoy.');
-                document.getElementById('adm-daily-pend-tbody').innerHTML = renderMini(sec4, 'Sin pendientes ni backlog hoy.');
+                document.getElementB
+        // === PARCHE v8: ACTIVIDADES CON "+" EN HC, KPIs CON "N/A" Y VISIBILIDAD ESTRICTA DE CARGA MANUAL SOLO PARA MAESTRO ===
+
+        function agregarRenglonHcTrabajo(tipo, valorInicial = '') {
+            const listId = tipo === 'elec' ? 'hc-elec-rows-list' : 'hc-mec-rows-list';
+            const clsName = tipo === 'elec' ? 'hc-old-trabajo-elec-item' : 'hc-old-trabajo-item';
+            const ph = tipo === 'elec'
+                ? 'Otra actividad eléctrica (alternador, arrancador, luces, sensores)...'
+                : 'Otra actividad mecánica (falla, ajuste, cambio, diagnóstico)...';
+            const listEl = document.getElementById(listId);
+            if (!listEl) return;
+
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'flex items-center gap-1.5';
+            rowDiv.innerHTML = `
+                <input type="text" class="${clsName} flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="${ph}">
+                <button type="button" onclick="this.parentElement.remove(); sincronizarCamposOcultosHcTrabajo();" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-xs px-2 py-1.5 rounded-lg" title="Quitar renglón">✕</button>
+            `;
+            listEl.appendChild(rowDiv);
+            const inp = rowDiv.querySelector('input');
+            if (inp && valorInicial) inp.value = valorInicial;
+            if (inp) inp.focus();
+            sincronizarCamposOcultosHcTrabajo();
+        }
+
+        function setearRenglonesHcTrabajo(tipo, listaTextos) {
+            const listId = tipo === 'elec' ? 'hc-elec-rows-list' : 'hc-mec-rows-list';
+            const clsName = tipo === 'elec' ? 'hc-old-trabajo-elec-item' : 'hc-old-trabajo-item';
+            const ph = tipo === 'elec'
+                ? 'Detalle de intervención eléctrica, alternador, arrancador, luces, sensores...'
+                : 'Detalle del mantenimiento mecánico, falla o cambio ejecutado...';
+            const listEl = document.getElementById(listId);
+            if (!listEl) return;
+
+            const items = (Array.isArray(listaTextos) && listaTextos.length > 0) ? listaTextos : [''];
+            listEl.innerHTML = items.map((txt, idx) => `
+                <div class="flex items-center gap-1.5">
+                    <input type="text" class="${clsName} flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" placeholder="${ph}">
+                    ${idx > 0 ? `<button type="button" onclick="this.parentElement.remove(); sincronizarCamposOcultosHcTrabajo();" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-xs px-2 py-1.5 rounded-lg" title="Quitar renglón">✕</button>` : ''}
+                </div>
+            `).join('');
+
+            const inputs = listEl.querySelectorAll('input');
+            items.forEach((txt, idx) => {
+                if (inputs[idx]) inputs[idx].value = txt || '';
+            });
+            sincronizarCamposOcultosHcTrabajo();
+        }
+
+        function sincronizarCamposOcultosHcTrabajo() {
+            const mecItems = Array.from(document.querySelectorAll('.hc-old-trabajo-item'))
+                .map(i => (i.value || '').trim())
+                .filter(Boolean);
+            const elecItems = Array.from(document.querySelectorAll('.hc-old-trabajo-elec-item'))
+                .map(i => (i.value || '').trim())
+                .filter(Boolean);
+
+            const hidMec = document.getElementById('hc-old-trabajo');
+            const hidElec = document.getElementById('hc-old-trabajo-elec');
+            if (hidMec) hidMec.value = mecItems.join(' | ');
+            if (hidElec) hidElec.value = elecItems.join(' | ');
+            return { mecItems, elecItems };
+        }
+
+        const _v7GuardarHC = guardarRegistroHistoricoClinico;
+        guardarRegistroHistoricoClinico = function() {
+            sincronizarCamposOcultosHcTrabajo();
+            const prevLen = workOrders.length;
+            const editingId = typeof hcEditingOrderId !== 'undefined' ? hcEditingOrderId : null;
+            const { mecItems, elecItems } = sincronizarCamposOcultosHcTrabajo();
+            const obs = (document.getElementById('hc-old-obs')?.value || '').trim();
+            const tecnico = (document.getElementById('hc-old-tecnico')?.value || '').trim();
+            const fechaSinReg = !!document.getElementById('hc-old-fecha-sinreg')?.checked;
+            const fecha = fechaSinReg ? 'No se tiene registro' : ((document.getElementById('hc-old-fecha')?.value || '').trim());
+            const hhSinReg = !!document.getElementById('hc-old-hh-sinreg')?.checked;
+            const hhNum = hhSinReg ? 0 : (parseFloat(document.getElementById('hc-old-hh')?.value || '0') || 0);
+            const hhLabel = hhSinReg ? 'No se tiene registro' : `${hhNum.toFixed(1)} h`;
+
+            _v7GuardarHC();
+
+            const savedOrAdded = editingId
+                ? workOrders.find(o => o.id === editingId) || (workOrders.length > prevLen ? workOrders[0] : null)
+                : (workOrders.length > prevLen ? workOrders[0] : null);
+
+            if (savedOrAdded) {
+                if (mecItems.length > 0) {
+                    savedOrAdded.f2Mecanica = mecItems.map(t => ({
+                        tid: nuevoTidTarea(),
+                        personal: tecnico,
+                        fecha,
+                        tarea: t,
+                        hh: hhNum,
+                        hhLabel,
+                        insumos: '',
+                        obs
+                    }));
+                }
+                if (elecItems.length > 0) {
+                    savedOrAdded.f2Electrica = elecItems.map(t => ({
+                        tid: nuevoTidTarea(),
+                        personal: tecnico,
+                        fecha,
+                        tarea: t,
+                        hh: 0,
+                        hhLabel,
+                        insumos: '',
+                        obs
+                    }));
+                }
+                savedOrAdded.actividades = [
+                    ...mecItems.map(t => `[MEC] ${t}`),
+                    ...elecItems.map(t => `[ELEC] ${t}`)
+                ].join(' | ');
+                saveState();
+                setearRenglonesHcTrabajo('mec', ['']);
+                setearRenglonesHcTrabajo('elec', ['']);
+                renderHistoriaClinica();
+            }
+        };
+
+        const _v7EditarHC = typeof editarRegistroHistoriaClinica === 'function' ? editarRegistroHistoriaClinica : null;
+        editarRegistroHistoriaClinica = function(orderId) {
+            if (_v7EditarHC) _v7EditarHC(orderId);
+            const rec = workOrders.find(o => o.id === orderId);
+            if (!rec) return;
+            const mecList = (rec.f2Mecanica || []).map(m => m.tarea).filter(Boolean);
+            const elecList = (rec.f2Electrica || []).map(e => e.tarea).filter(Boolean);
+            setearRenglonesHcTrabajo('mec', mecList.length > 0 ? mecList : (rec.actividades ? [rec.actividades] : ['']));
+            setearRenglonesHcTrabajo('elec', elecList.length > 0 ? elecList : ['']);
+        };
+
+        const _v7RenderAdminKpisHC = renderAdminKpisHistoriaClinica;
+        renderAdminKpisHistoriaClinica = function(filtrados) {
+            const selFiltro = document.getElementById('hc-select-equipo');
+            const codSel = (selFiltro?.value || '').trim();
+            const qRaw = (document.getElementById('hc-filtro-texto')?.value || '').trim();
+            const sinEquipo = !codSel && !qRaw;
+
+            _v7RenderAdminKpisHC(sinEquipo ? [] : filtrados);
+
+            const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
+            if (!kpiWrap) return;
+
+            const cards = kpiWrap.querySelectorAll('.grid > div');
+            if (sinEquipo && cards.length >= 6) {
+                if (cards[0]) {
+                    const el0 = cards[0].querySelector('.text-2xl, .text-sm');
+                    if (el0) {
+                        el0.textContent = 'Seleccione Equipo';
+                        el0.className = 'text-sm font-extrabold text-amber-700 mt-1.5 leading-tight';
+                    }
+                }
+                for (let idx = 1; idx < cards.length; idx++) {
+                    const numEl = cards[idx].querySelector('.text-2xl, .text-sm');
+                    if (numEl) {
+                        numEl.textContent = 'N/A';
+                        numEl.className = 'text-xl font-black text-slate-500 mt-1';
+                    }
+                    const subEl = cards[idx].querySelector('span.text-\[10px\].font-mono');
+                    if (subEl) subEl.textContent = 'N/A';
+                }
+            }
+        };
+
+        const _v6AplicarPermisosMaestro = aplicarPermisosMaestroBotones;
+        aplicarPermisosMaestroBotones = function() {
+            _v6AplicarPermisosMaestro();
+            const esMaestro = typeof esUsuarioMaestroActual === 'function' ? esUsuarioMaestroActual() : false;
+            const subview = document.getElementById('adm-subview-historia_clinica');
+            if (subview) {
+                const divs = subview.querySelectorAll('div');
+                divs.forEach(d => {
+                    if (d.textContent && d.textContent.includes('Digitalizar Registro Antiguo / Histórico (Carga Manual)') && d.querySelector('#hc-old-equipo')) {
+                        d.classList.toggle('hidden', !esMaestro);
+                    }
+                });
+            }
+            const manualBox = document.getElementById('hc-manual-form-wrapper');
+            if (manualBox) {
+                manualBox.classList.toggle('hidden', !esMaestro);
+            }
+        };
+
+        yId('adm-daily-pend-tbody').innerHTML = renderMini(sec4, 'Sin pendientes ni backlog hoy.');
             }
             asegurarBarraCalendarioHoraAdmin();
         };
@@ -6951,4 +7150,4 @@
         </script>
 </body>
 </html>
-Se procesó y analizó mediante código
+Analizando
