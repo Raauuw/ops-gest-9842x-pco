@@ -6748,7 +6748,207 @@
         } else {
             iniciarAplicacion();
         }
-    </script>
+    
+        // === PARCHE ADMINISTRADOR v7 ===
+
+        function obtenerFechaHoyInterna() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function obtenerHoraInternaActual() {
+            const d = new Date();
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        }
+
+        function asegurarBarraCalendarioHoraAdmin() {
+            const docsTbody = document.getElementById('admin-docs-summary-tbody');
+            const docsCard = docsTbody ? docsTbody.closest('.bg-white') : null;
+            if (!docsCard) return;
+
+            let bar = document.getElementById('adm-week-calendar-bar');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'adm-week-calendar-bar';
+                bar.className = 'bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-700';
+                docsCard.insertBefore(bar, docsCard.firstChild);
+            }
+
+            const hoyStr = obtenerFechaHoyInterna();
+            const horaStr = obtenerHoraInternaActual();
+            const selDateEl = document.getElementById('adm-calendar-verify-date');
+            const fechaRef = (selDateEl && selDateEl.value) ? selDateEl.value : hoyStr;
+            const semanaRef = typeof getISOWeekString === 'function' ? getISOWeekString(fechaRef) : '';
+
+            if (!selDateEl) {
+                bar.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="font-extrabold text-amber-400 uppercase">
+                            <i class="fa-solid fa-calendar-week mr-1.5"></i>Expedientes de la Semana (<span id="adm-semana-iso-label">${semanaRef || 'Semana Actual'}</span>)
+                        </span>
+                        <span class="bg-slate-800 border border-slate-600 px-2.5 py-1 rounded font-mono text-[11px]">
+                            <i class="fa-solid fa-clock text-emerald-400 mr-1"></i>Hora Interna: <strong id="adm-hora-interna-lbl">${horaStr}</strong> • Hoy: <strong id="adm-fecha-hoy-lbl">${hoyStr}</strong>
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="adm-calendar-verify-date" class="text-[11px] font-bold text-slate-300">Verificar Fecha:</label>
+                        <input type="date" id="adm-calendar-verify-date" value="${hoyStr}" onchange="renderAdminLogView()" class="bg-slate-800 text-white border border-slate-500 rounded px-2 py-1 text-xs font-mono">
+                    </div>
+                `;
+            } else {
+                const hLbl = document.getElementById('adm-hora-interna-lbl');
+                const fLbl = document.getElementById('adm-fecha-hoy-lbl');
+                const sLbl = document.getElementById('adm-semana-iso-label');
+                if (hLbl) hLbl.textContent = horaStr;
+                if (fLbl) fLbl.textContent = hoyStr;
+                if (sLbl) sLbl.textContent = semanaRef || 'Semana Actual';
+            }
+        }
+
+        // Reemplazar buildDailyReportRowsHTML para texto literal PROGRAMADO / NO PROGRAMADO y solo registros de HOY
+        buildDailyReportRowsHTML = function(lista) {
+            const hoyStr = obtenerFechaHoyInterna();
+            const soloHoy = (Array.isArray(lista) ? lista : []).filter(o => {
+                if (!o || o.deleted) return false;
+                const fRec = (o.fechaIngreso || o.fecha || '').toString().trim().slice(0, 10);
+                return fRec === hoyStr;
+            });
+
+            if (soloHoy.length === 0) {
+                return `<tr><td colspan="13" class="py-4 px-3 text-center text-slate-400 italic">Sin intervenciones registradas para el día de hoy (${hoyStr}).</td></tr>`;
+            }
+
+            return soloHoy.map(o => {
+                const condicionLiteral = (o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2') ? 'PROGRAMADO' : 'NO PROGRAMADO';
+                const kmVal = o.unidad === 'KM' ? Number(o.lecturaActual || 0).toLocaleString('es-PE') : '--';
+                const hrVal = o.unidad === 'HR' ? Number(o.lecturaActual || 0).toLocaleString('es-PE') : '--';
+                const lugar = o.frente === 'CAMPO' ? `CAMPO (${o.areaOperativa || 'SPCC'})` : 'TALLER PACOCHA';
+                const detInop = o.estatusOperativo === 'INOPERATIVO' ? (o.obsSupervisor || o.obsPendientesF2 || 'Pendiente repuesto') : '--';
+                const stCls = o.estatusOperativo === 'OPERATIVO' ? 'text-emerald-700' : (o.estatusOperativo === 'INOPERATIVO' ? 'text-rose-700' : 'text-amber-700');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-1.5 px-2 font-bold">${o.equipoCodigo} (${o.equipoPlaca})</td>
+                        <td class="py-1.5 px-2">${o.equipoDesc}</td>
+                        <td class="py-1.5 px-2 font-mono font-bold text-blue-800">${o.ot}</td>
+                        <td class="py-1.5 px-2 font-mono">${o.fecha}</td>
+                        <td class="py-1.5 px-2 text-center font-bold">${condicionLiteral}</td>
+                        <td class="py-1.5 px-2 text-right font-mono">${kmVal}</td>
+                        <td class="py-1.5 px-2 text-right font-mono">${hrVal}</td>
+                        <td class="py-1.5 px-2 text-center font-bold">${o.criticidad}</td>
+                        <td class="py-1.5 px-2">${lugar}</td>
+                        <td class="py-1.5 px-2">${o.actividades}</td>
+                        <td class="py-1.5 px-2 font-bold ${stCls}">${o.estatusOperativo}</td>
+                        <td class="py-1.5 px-2 text-rose-700">${detInop}</td>
+                        <td class="py-1.5 px-2">${o.tecnico}</td>
+                    </tr>`;
+            }).join('');
+        };
+
+        // Envolver renderSupervisorView para filtrar solo registros de HOY en el Reporte Diario
+        const _v6RenderSupervisorView = renderSupervisorView;
+        renderSupervisorView = function() {
+            const allOrdersBackup = workOrders;
+            const hoyStr = obtenerFechaHoyInterna();
+            const hoyOrders = (Array.isArray(allOrdersBackup) ? allOrdersBackup : []).filter(o => {
+                if (!o || o.deleted) return false;
+                const fRec = (o.fechaIngreso || o.fecha || '').toString().trim().slice(0, 10);
+                return fRec === hoyStr;
+            });
+
+            // Ejecutar renderSupervisorView con los registros de HOY para los 4 bloques del reporte diario
+            workOrders = hoyOrders;
+            _v6RenderSupervisorView();
+            workOrders = allOrdersBackup;
+
+            // Restaurar KPIs generales de bandeja con todo el estado pero manteniendo el reporte diario en HOY
+            const pendingList = workOrders.filter(o => o.estadoSupervisor === 'PENDIENTE');
+            const opCount = workOrders.filter(o => o.estatusOperativo === 'OPERATIVO').length;
+            const inopCount = workOrders.filter(o => o.estatusOperativo === 'INOPERATIVO').length;
+            const totalHH = workOrders.reduce((s, o) => s + (parseFloat(o.hh) || 0), 0);
+            if (document.getElementById('sup-kpi-pendientes')) document.getElementById('sup-kpi-pendientes').textContent = pendingList.length;
+            if (document.getElementById('sup-kpi-operativos')) document.getElementById('sup-kpi-operativos').textContent = opCount;
+            if (document.getElementById('sup-kpi-inoperativos')) document.getElementById('sup-kpi-inoperativos').textContent = inopCount;
+            if (document.getElementById('sup-kpi-hh')) document.getElementById('sup-kpi-hh').textContent = totalHH.toFixed(1);
+        };
+
+        // Envolver renderAdminLogView para filtrar la tabla de expedientes por SEMANA y asegurar barra de calendario + hora interna
+        const _v6RenderAdminLogView = renderAdminLogView;
+        renderAdminLogView = function() {
+            asegurarBarraCalendarioHoraAdmin();
+            const allOrdersBackup = workOrders;
+            const selDateEl = document.getElementById('adm-calendar-verify-date');
+            const fechaRef = (selDateEl && selDateEl.value) ? selDateEl.value : obtenerFechaHoyInterna();
+            const semanaRef = typeof getISOWeekString === 'function' ? getISOWeekString(fechaRef) : '';
+
+            const semanaOrders = (Array.isArray(allOrdersBackup) ? allOrdersBackup : []).filter(o => {
+                if (!o || o.deleted) return false;
+                const fRec = (o.fechaIngreso || o.fecha || '').toString().trim().slice(0, 10);
+                if (!semanaRef || !fRec || fRec.toLowerCase().includes('no se tiene')) return true;
+                return getISOWeekString(fRec) === semanaRef;
+            });
+
+            // Llamar renderAdminLogView original con semanaOrders para que admin-docs-summary-tbody muestre la semana
+            workOrders = semanaOrders;
+            _v6RenderAdminLogView();
+            workOrders = allOrdersBackup;
+
+            // Actualizar el Reporte Diario del Administrador para que muestre solo HOY
+            const hoyStr = obtenerFechaHoyInterna();
+            const hoyOrders = (Array.isArray(allOrdersBackup) ? allOrdersBackup : []).filter(o => {
+                if (!o || o.deleted) return false;
+                const fRec = (o.fechaIngreso || o.fecha || '').toString().trim().slice(0, 10);
+                return fRec === hoyStr;
+            });
+            const sec2 = hoyOrders.filter(o => o.estatusOperativo === 'INOPERATIVO');
+            const sec3 = hoyOrders.filter(o => o.frente === 'CAMPO');
+            const sec4 = hoyOrders.filter(o => (o.backlogParts && o.backlogParts.length > 0) || o.estatusOperativo === 'INOPERATIVO');
+            if (document.getElementById('adm-rep-sec1-count')) {
+                document.getElementById('adm-rep-sec1-count').textContent = hoyOrders.length;
+                document.getElementById('adm-rep-sec2-count').textContent = sec2.length;
+                document.getElementById('adm-rep-sec3-count').textContent = sec3.length;
+                document.getElementById('adm-rep-sec4-count').textContent = sec4.length;
+                document.getElementById('adm-daily-report-tbody').innerHTML = buildDailyReportRowsHTML(hoyOrders);
+                const renderMini = (list, emptyMsg) => list.length === 0
+                    ? `<tr><td class="p-2.5 text-slate-400 italic">${emptyMsg}</td></tr>`
+                    : list.map(o => `<tr><td class="p-2"><strong>${o.equipoCodigo} (${o.equipoPlaca})</strong> • OT ${o.ot}<br><span class="text-slate-600">${o.obsSupervisor || o.obsPendientesF2 || o.actividades}</span></td></tr>`).join('');
+                document.getElementById('adm-daily-inop-tbody').innerHTML = renderMini(sec2, 'Sin equipos inoperativos hoy.');
+                document.getElementById('adm-daily-campo-tbody').innerHTML = renderMini(sec3, 'Sin atenciones en campo hoy.');
+                document.getElementById('adm-daily-pend-tbody').innerHTML = renderMini(sec4, 'Sin pendientes ni backlog hoy.');
+            }
+            asegurarBarraCalendarioHoraAdmin();
+        };
+
+        // Envolver renderAdminKpisHistoriaClinica para mostrar "Seleccione Equipo" cuando no hay equipo seleccionado
+        const _v6RenderAdminKpisHC = renderAdminKpisHistoriaClinica;
+        renderAdminKpisHistoriaClinica = function(filtrados) {
+            _v6RenderAdminKpisHC(filtrados);
+            const selFiltro = document.getElementById('hc-select-equipo');
+            const codSel = (selFiltro?.value || '').trim();
+            const qRaw = (document.getElementById('hc-filtro-texto')?.value || '').trim();
+            const sinEquipoSeleccionado = !codSel && !qRaw;
+
+            const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
+            if (!kpiWrap) return;
+
+            if (sinEquipoSeleccionado) {
+                const firstCard = kpiWrap.querySelector('.grid > div');
+                if (firstCard) {
+                    const numEl = firstCard.querySelector('.text-2xl');
+                    if (numEl) {
+                        numEl.textContent = 'Seleccione Equipo';
+                        numEl.className = 'text-sm font-extrabold text-amber-700 mt-1.5 leading-tight';
+                    }
+                }
+            }
+        };
+
+        // Mantener hora interna actualizada cada segundo cuando el usuario está en la vista
+        setInterval(() => {
+            const hLbl = document.getElementById('adm-hora-interna-lbl');
+            if (hLbl) hLbl.textContent = obtenerHoraInternaActual();
+        }, 1000);
+
+        </script>
 </body>
 </html>
 Se procesó y analizó mediante código
