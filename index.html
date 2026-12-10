@@ -7159,31 +7159,32 @@
 
             let hcEditingOrderId = null;
 
-            function esMasterEstricto() {
-                const login = String(
-                    (window.usuarioActivoInfo && window.usuarioActivoInfo.login) || ''
-                ).trim().toLowerCase();
+            function obtenerUsrActivoSeguro() {
+                if (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) {
+                    window.usuarioActivoInfo = usuarioActivoInfo;
+                    return usuarioActivoInfo;
+                }
+                return window.usuarioActivoInfo || null;
+            }
 
-                const perfil = String(window.currentAuthorizedProfile || '')
-                    .trim().toUpperCase();
-
-                const rol = String(
-                    (window.usuarioActivoInfo && window.usuarioActivoInfo.rol) || ''
+            function esRolMaestro() {
+                const usr = obtenerUsrActivoSeguro();
+                const perfil = String(
+                    (typeof currentAuthorizedProfile !== 'undefined' ? currentAuthorizedProfile : window.currentAuthorizedProfile) || ''
                 ).trim().toUpperCase();
-
-                const roles = Array.isArray(window.usuarioActivoInfo?.rolesList)
-                    ? window.usuarioActivoInfo.rolesList.map(r => String(r).trim().toUpperCase())
+                const rol = String((usr && usr.rol) || '').trim().toUpperCase();
+                const roles = Array.isArray(usr?.rolesList)
+                    ? usr.rolesList.map(r => String(r).trim().toUpperCase())
                     : [];
+                return perfil === 'MAESTRO' || rol === 'MAESTRO' || roles.includes('MAESTRO');
+            }
 
-                return login === 'gmanrique_master' &&
-                    (perfil === 'MAESTRO' || rol === 'MAESTRO' || roles.includes('MAESTRO'));
+            function esMasterEstricto() {
+                return esRolMaestro();
             }
 
             function esGmanriqueMaster() {
-                const login = String(
-                    (window.usuarioActivoInfo && window.usuarioActivoInfo.login) || ''
-                ).trim().toLowerCase();
-                return login === 'gmanrique_master' || esMasterEstricto();
+                return esRolMaestro();
             }
 
             window.esMasterEstricto = esMasterEstricto;
@@ -7603,4 +7604,4 @@
 
 </body>
 </html>
-Se procesó y analizó mediante códigosssss
+Se procesó y analizó mediante código
