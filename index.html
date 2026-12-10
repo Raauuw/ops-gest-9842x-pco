@@ -1384,7 +1384,14 @@
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fecha Intervención *</label>
-                                    <input type="date" id="hc-old-fecha" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                    <div class="flex items-center gap-1">
+                                        <input type="date" id="hc-old-fecha" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono">
+                                        <button type="button" onclick="toggleHcNoRegistro('fecha')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[10px] px-2 py-1.5 rounded-lg whitespace-nowrap" title="Marcar como No se tiene registro">Sin reg.</button>
+                                    </div>
+                                    <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 mt-1 cursor-pointer">
+                                        <input type="checkbox" id="hc-old-fecha-sinreg" onchange="toggleHcNoRegistro('fecha')" class="w-3.5 h-3.5 rounded">
+                                        <span>No se tiene registro</span>
+                                    </label>
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">N° OT SAP *</label>
@@ -1423,6 +1430,10 @@
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">H-H</label>
                                     <input type="number" step="0.5" min="0" id="hc-old-hh" value="2.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-center font-bold">
+                                    <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 mt-1 cursor-pointer">
+                                        <input type="checkbox" id="hc-old-hh-sinreg" onchange="toggleHcNoRegistro('hh')" class="w-3.5 h-3.5 rounded">
+                                        <span>No se tiene registro</span>
+                                    </label>
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Lugar</label>
@@ -1435,9 +1446,16 @@
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                                 <div>
-                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Diagnóstico / Trabajos Realizados *</label>
-                                    <input type="text" id="hc-old-trabajo" placeholder="Detalle del mantenimiento, falla o cambio ejecutado..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Diagnóstico / Trabajos Mecánicos Realizados *</label>
+                                    <input type="text" id="hc-old-trabajo" placeholder="Detalle del mantenimiento mecánico, falla o cambio ejecutado..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
                                 </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Trabajos Eléctricos Realizados (Si aplica)</label>
+                                    <input type="text" id="hc-old-trabajo-elec" placeholder="Detalle de intervención eléctrica, alternador, arrancador, luces, sensores..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-2.5 text-xs">
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Repuestos / Observaciones / Backlog</label>
                                     <input type="text" id="hc-old-obs" placeholder="Repuestos utilizados, observaciones o backlog histórico..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
@@ -4836,23 +4854,57 @@
             }
         }
 
+        function toggleHcNoRegistro(campo) {
+            if (campo === 'fecha') {
+                const chk = document.getElementById('hc-old-fecha-sinreg');
+                const inp = document.getElementById('hc-old-fecha');
+                if (chk && inp) {
+                    if (event && event.currentTarget && event.currentTarget.tagName === 'BUTTON') {
+                        chk.checked = !chk.checked;
+                    }
+                    inp.disabled = chk.checked;
+                    inp.classList.toggle('opacity-50', chk.checked);
+                    if (chk.checked) inp.value = '';
+                }
+            } else if (campo === 'hh') {
+                const chk = document.getElementById('hc-old-hh-sinreg');
+                const inp = document.getElementById('hc-old-hh');
+                if (chk && inp) {
+                    inp.type = chk.checked ? 'text' : 'number';
+                    inp.disabled = chk.checked;
+                    inp.classList.toggle('opacity-50', chk.checked);
+                    if (chk.checked) {
+                        inp.value = 'No se tiene registro';
+                    } else if (inp.value === 'No se tiene registro' || !inp.value) {
+                        inp.value = '2.0';
+                    }
+                }
+            }
+        }
+
         function guardarRegistroHistoricoClinico() {
             const cod = document.getElementById('hc-old-equipo')?.value || '';
-            const fecha = document.getElementById('hc-old-fecha')?.value || '';
+            const fechaSinReg = !!document.getElementById('hc-old-fecha-sinreg')?.checked;
+            const fechaRaw = (document.getElementById('hc-old-fecha')?.value || '').trim();
+            const fecha = fechaSinReg ? 'No se tiene registro' : fechaRaw;
             const ot = (document.getElementById('hc-old-ot')?.value || '').trim();
             const tipo = document.getElementById('hc-old-tipo')?.value || 'PROGRAMADO';
             const estado = document.getElementById('hc-old-estado')?.value || 'OPERATIVO';
             const tecnico = (document.getElementById('hc-old-tecnico')?.value || '').trim();
-            const hh = parseFloat(document.getElementById('hc-old-hh')?.value || '0') || 0;
+            const hhSinReg = !!document.getElementById('hc-old-hh-sinreg')?.checked;
+            const hhRaw = document.getElementById('hc-old-hh')?.value || '0';
+            const hhNum = hhSinReg ? 0 : (parseFloat(hhRaw) || 0);
+            const hhLabel = hhSinReg ? 'No se tiene registro' : `${hhNum.toFixed(1)} h`;
             const frente = document.getElementById('hc-old-frente')?.value || 'TALLER';
-            const trabajo = (document.getElementById('hc-old-trabajo')?.value || '').trim();
+            const trabajoMec = (document.getElementById('hc-old-trabajo')?.value || '').trim();
+            const trabajoElec = (document.getElementById('hc-old-trabajo-elec')?.value || '').trim();
             const obs = (document.getElementById('hc-old-obs')?.value || '').trim();
 
             if (!cod) return showToast('Seleccione el equipo del registro antiguo.', 'warning');
-            if (!fecha) return showToast('Ingrese la fecha exacta de la intervención antigua.', 'warning');
+            if (!fecha) return showToast('Ingrese la fecha exacta o marque "No se tiene registro".', 'warning');
             if (!ot) return showToast('Ingrese el número de OT del registro histórico.', 'warning');
             if (!tecnico) return showToast('Ingrese el técnico o personal que ejecutó el trabajo.', 'warning');
-            if (!trabajo) return showToast('Describa el trabajo o falla registrada en el historial.', 'warning');
+            if (!trabajoMec && !trabajoElec) return showToast('Describa el trabajo mecánico o eléctrico realizado.', 'warning');
 
             const eq = (flotaMaestra || []).find(e => e.codigo === cod) || {};
             const unidad = eq.unidad || 'NA';
@@ -4866,6 +4918,17 @@
                 const vKm = parseFloat(document.getElementById('hc-old-km')?.value || '0') || 0;
                 lecturaActual = vHr > 0 ? vHr : vKm;
             }
+
+            const f2Mec = trabajoMec
+                ? [{ tid: nuevoTidTarea(), personal: tecnico, fecha, tarea: trabajoMec, hh: hhNum, hhLabel, insumos: '', obs }]
+                : [];
+            const f2Elec = trabajoElec
+                ? [{ tid: nuevoTidTarea(), personal: tecnico, fecha, tarea: trabajoElec, hh: 0, hhLabel, insumos: '', obs }]
+                : [];
+            const actividadesStr = [
+                trabajoMec ? `[MEC] ${trabajoMec}` : '',
+                trabajoElec ? `[ELEC] ${trabajoElec}` : ''
+            ].filter(Boolean).join(' | ');
 
             const newId = 'HC-' + Date.now();
             workOrders.unshift({
@@ -4895,7 +4958,7 @@
                 frente,
                 unidad,
                 tipo,
-                motivoAtencion: trabajo,
+                motivoAtencion: actividadesStr,
                 tecnico,
                 seguridadOk: true,
                 lecturaAnterior: 0,
@@ -4903,13 +4966,15 @@
                 combustible: '1/2',
                 matrixF1: [],
                 obsIngreso: obs,
-                f2Mecanica: [{ tid: nuevoTidTarea(), personal: tecnico, fecha, tarea: trabajo, hh, insumos: '', obs }],
-                estadoFinalMecanica: estado,
-                f2Electrica: [],
-                estadoFinalElectrica: 'NO INTERVENIDO',
+                f2Mecanica: f2Mec,
+                estadoFinalMecanica: f2Mec.length > 0 ? estado : 'NO INTERVENIDO',
+                f2Electrica: f2Elec,
+                estadoFinalElectrica: f2Elec.length > 0 ? estado : 'NO INTERVENIDO',
                 obsPendientesF2: obs,
-                hh,
-                actividades: trabajo,
+                hh: hhNum,
+                hhSinRegistro: hhSinReg,
+                hhLabel,
+                actividades: actividadesStr,
                 repuestosUsados: obs,
                 backlogParts: [],
                 f11Checklist: [],
@@ -4926,6 +4991,7 @@
             if (document.getElementById('hc-old-hr')) document.getElementById('hc-old-hr').value = '';
             if (document.getElementById('hc-old-km')) document.getElementById('hc-old-km').value = '';
             if (document.getElementById('hc-old-trabajo')) document.getElementById('hc-old-trabajo').value = '';
+            if (document.getElementById('hc-old-trabajo-elec')) document.getElementById('hc-old-trabajo-elec').value = '';
             if (document.getElementById('hc-old-obs')) document.getElementById('hc-old-obs').value = '';
 
             const selFiltro = document.getElementById('hc-select-equipo');
@@ -5032,8 +5098,10 @@
                 .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
 
             const pCount = filtrados.filter(o => o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2').length;
-            const npCount = filtrados.length - pCount;
+            const sinRegCount = filtrados.filter(o => o.tipo === 'NO SE TIENE REGISTRO').length;
+            const npCount = filtrados.filter(o => o.tipo === 'NO PROGRAMADO' || o.tipo === 'ZPM1' || o.tipo === 'ZPM4').length;
             const totalHh = filtrados.reduce((s, o) => s + (parseFloat(o.hh) || 0), 0);
+            const anyHhSinReg = filtrados.some(o => o.hhSinRegistro);
 
             if (document.getElementById('hc-res-equipo')) {
                 document.getElementById('hc-res-equipo').textContent = codSel
@@ -5041,8 +5109,16 @@
                     : 'Todos los equipos';
             }
             if (document.getElementById('hc-res-total')) document.getElementById('hc-res-total').textContent = filtrados.length;
-            if (document.getElementById('hc-res-pnp')) document.getElementById('hc-res-pnp').textContent = `${pCount} P / ${npCount} NP`;
-            if (document.getElementById('hc-res-hh')) document.getElementById('hc-res-hh').textContent = `${totalHh.toFixed(1)} h`;
+            if (document.getElementById('hc-res-pnp')) {
+                document.getElementById('hc-res-pnp').textContent = sinRegCount > 0
+                    ? `${pCount} P / ${npCount} NP / ${sinRegCount} Sin reg.`
+                    : `${pCount} P / ${npCount} NP`;
+            }
+            if (document.getElementById('hc-res-hh')) {
+                document.getElementById('hc-res-hh').textContent = anyHhSinReg && totalHh === 0
+                    ? 'No se tiene registro'
+                    : `${totalHh.toFixed(1)} h`;
+            }
             if (document.getElementById('hc-res-medidor')) {
                 document.getElementById('hc-res-medidor').textContent = codSel ? (eqMeta?.unidad || 'NA') : 'SEGÚN ACTIVO';
             }
@@ -5054,6 +5130,12 @@
 
             container.innerHTML = filtrados.map(o => {
                 const esProg = o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2';
+                const esSinReg = o.tipo === 'NO SE TIENE REGISTRO';
+                const condText = esProg ? 'PROGRAMADO' : (esSinReg ? 'NO SE TIENE REGISTRO' : 'NO PROGRAMADO');
+                const condCls = esProg
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : (esSinReg ? 'bg-slate-100 text-slate-800 border border-slate-300' : 'bg-amber-50 text-amber-900 border border-amber-200');
+                const hhCardText = o.hhSinRegistro ? 'No se tiene registro' : `${(parseFloat(o.hh) || 0).toFixed(1)} h`;
                 const medLabel = (o.unidad === 'HR' || o.unidad === 'KM')
                     ? `${Number(o.lecturaActual || 0).toLocaleString('es-PE')} ${o.unidad}`
                     : (o.lecturaActual ? `${Number(o.lecturaActual).toLocaleString('es-PE')}` : 'N/A');
@@ -5076,7 +5158,7 @@
                                 <span class="font-mono font-bold text-blue-800">OT: ${o.ot || '--'}</span>
                                 <span class="font-extrabold text-slate-900">${o.equipoCodigo} (${o.equipoPlaca || 'S/P'})</span>
                                 ${histTag}
-                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${esProg ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">${esProg ? 'PROGRAMADO' : 'NO PROGRAMADO'}</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${condCls}">${condText}</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${stBadge}">${o.estatusOperativo || 'REGISTRADO'}</span>
@@ -5095,7 +5177,7 @@
                             </div>
                             <div class="md:col-span-4 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[11px] font-mono">
                                 <div><span class="text-slate-500">MEDIDOR:</span> <strong>${medLabel}</strong></div>
-                                <div><span class="text-slate-500">H-H:</span> <strong>${(parseFloat(o.hh) || 0).toFixed(1)} h</strong></div>
+                                <div><span class="text-slate-500">H-H:</span> <strong>${hhCardText}</strong></div>
                                 <div><span class="text-slate-500">LUGAR:</span> <strong>${o.frente === 'CAMPO' ? 'CAMPO' : 'TALLER PACOCHA'}</strong></div>
                                 <div><span class="text-slate-500">TÉCNICO:</span> <strong class="font-sans">${o.tecnico || '--'}</strong></div>
                             </div>
