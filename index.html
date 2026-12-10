@@ -204,9 +204,9 @@
                     <i class="fa-solid fa-right-from-bracket"></i>
                     <span>Cerrar Sesión</span>
                 </button>
-                <button id="btn-maestro-limpiar" onclick="clearAllRecordsProduction()" class="hidden bg-rose-900/80 hover:bg-rose-800 text-rose-100 border border-rose-700 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Dejar bandejas en 0 para uso real">
+                <button id="btn-maestro-limpiar" onclick="borrarTodoMenosHistoriaYUsuarios()" class="bg-rose-900/80 hover:bg-rose-800 text-rose-100 border border-rose-700 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Borra registros operativos pero conserva Historia Clínica y Usuarios registrados">
                     <i class="fa-solid fa-broom"></i>
-                    <span class="hidden sm:inline">Modo Producción (0)</span>
+                    <span class="hidden sm:inline">Borrado Maestro</span>
                 </button>
                 <button id="btn-maestro-demo" onclick="requestDemoDataAuth()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5" title="Cargar ejemplos de demostración (Requiere Clave)">
                     <i class="fa-solid fa-lock text-amber-400"></i>
@@ -1372,7 +1372,12 @@
                         <div class="border border-amber-300 bg-amber-50/50 rounded-xl p-4 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-extrabold text-amber-950 uppercase"><i class="fa-solid fa-file-pen mr-1.5 text-amber-700"></i>Digitalizar Registro Antiguo / Histórico (Carga Manual)</span>
-                                <span class="text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded">UN SOLO MEDIDOR (HR O KM)</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded">UN SOLO MEDIDOR (HR O KM)</span>
+                                    <button type="button" onclick="borrarTodoMenosHistoriaYUsuarios()" class="bg-rose-700 hover:bg-rose-800 text-white text-[10px] font-extrabold px-2.5 py-1 rounded shadow" title="Elimina todos los registros operativos/OTs/inventario y conserva la Historia Clínica y los usuarios registrados">
+                                        <i class="fa-solid fa-broom mr-1"></i>Borrar Todo (Cons. HC y Usuarios)
+                                    </button>
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
@@ -1393,6 +1398,10 @@
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">N° OT SAP *</label>
                                     <input type="text" id="hc-old-ot" placeholder="Ej. 40011223" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                    <label class="inline-flex items-center gap-1 text-[10px] text-slate-600 mt-1 cursor-pointer">
+                                        <input type="checkbox" id="hc-old-ot-sinreg" onchange="toggleHcNoRegistro('ot')" class="w-3.5 h-3.5 rounded">
+                                        <span>No se tiene registro</span>
+                                    </label>
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Condición</label>
@@ -4493,6 +4502,29 @@
             }
         }
 
+        
+        function borrarTodoMenosHistoriaYUsuarios() {
+            const hcConservados = (Array.isArray(workOrders) ? workOrders : []).filter(o => Boolean(o && o.esHistoricoManual));
+            workOrders = hcConservados;
+            sparePartsInventory = [];
+            currentBacklogParts = [];
+            currentBacklogPhoto = '';
+            activeMergingOrderId = null;
+            step1Validated = false;
+            equipoBloqueado = false;
+            isDemoModeActive = false;
+            const demoBadge = document.getElementById('demoModeBadge');
+            const demoBanner = document.getElementById('demoModeBanner');
+            const prodBadge = document.getElementById('prodModeBadge');
+            if (demoBadge) demoBadge.classList.add('hidden');
+            if (demoBanner) demoBanner.classList.add('hidden');
+            if (prodBadge) prodBadge.classList.remove('hidden');
+            saveState();
+            if (typeof renderHistoriaClinica === 'function') renderHistoriaClinica();
+            if (typeof renderAdminUsuariosTecnicos === 'function') renderAdminUsuariosTecnicos();
+            showToast(`Borrado maestro ejecutado: se conservaron ${hcConservados.length} registro(s) de Historia Clínica y los usuarios registrados.`, 'success');
+        }
+
         function clearAllRecordsProduction() {
             if (currentAuthorizedProfile !== 'MAESTRO') return showToast('Acción exclusiva del usuario MAESTRO.', 'error');
             isDemoModeActive = false;
@@ -4899,6 +4931,18 @@
                     inp.classList.toggle('opacity-50', chk.checked);
                     if (chk.checked) inp.value = '';
                 }
+            } else if (campo === 'ot') {
+                const chk = document.getElementById('hc-old-ot-sinreg');
+                const inp = document.getElementById('hc-old-ot');
+                if (chk && inp) {
+                    inp.disabled = chk.checked;
+                    inp.classList.toggle('opacity-50', chk.checked);
+                    if (chk.checked) {
+                        inp.value = 'No se tiene registro';
+                    } else if (inp.value === 'No se tiene registro') {
+                        inp.value = '';
+                    }
+                }
             }
         }
 
@@ -4907,7 +4951,9 @@
             const fechaSinReg = !!document.getElementById('hc-old-fecha-sinreg')?.checked;
             const fechaRaw = (document.getElementById('hc-old-fecha')?.value || '').trim();
             const fecha = fechaSinReg ? 'No se tiene registro' : fechaRaw;
-            const ot = (document.getElementById('hc-old-ot')?.value || '').trim();
+            const otSinReg = !!document.getElementById('hc-old-ot-sinreg')?.checked;
+            const otRaw = (document.getElementById('hc-old-ot')?.value || '').trim();
+            const ot = otSinReg ? 'No se tiene registro' : otRaw;
             const tipo = document.getElementById('hc-old-tipo')?.value || 'PROGRAMADO';
             const estado = document.getElementById('hc-old-estado')?.value || 'OPERATIVO';
             const tecnico = (document.getElementById('hc-old-tecnico')?.value || '').trim();
@@ -4916,6 +4962,11 @@
             const hhNum = hhSinReg ? 0 : (parseFloat(hhRaw) || 0);
             const hhLabel = hhSinReg ? 'No se tiene registro' : `${hhNum.toFixed(1)} h`;
             const frente = document.getElementById('hc-old-frente')?.value || 'TALLER';
+            const campoSinReg = !!document.getElementById('hc-old-campo-sinreg')?.checked;
+            const campoDondeRaw = (document.getElementById('hc-old-campo-donde')?.value || '').trim();
+            const lugarDetalle = frente === 'CAMPO'
+                ? (campoSinReg ? 'CAMPO (No se tiene registro)' : (campoDondeRaw ? `CAMPO (${campoDondeRaw})` : 'CAMPO'))
+                : 'TALLER PACOCHA';
             const trabajoMec = (document.getElementById('hc-old-trabajo')?.value || '').trim();
             const trabajoElec = (document.getElementById('hc-old-trabajo-elec')?.value || '').trim();
             const obs = (document.getElementById('hc-old-obs')?.value || '').trim();
@@ -5009,6 +5060,10 @@
             });
 
             if (document.getElementById('hc-old-ot')) document.getElementById('hc-old-ot').value = '';
+            if (document.getElementById('hc-old-ot-sinreg')) {
+                document.getElementById('hc-old-ot-sinreg').checked = false;
+                toggleHcNoRegistro('ot');
+            }
             if (document.getElementById('hc-old-hr')) document.getElementById('hc-old-hr').value = '';
             if (document.getElementById('hc-old-km')) document.getElementById('hc-old-km').value = '';
             if (document.getElementById('hc-old-trabajo')) document.getElementById('hc-old-trabajo').value = '';
@@ -6050,6 +6105,10 @@
         }
 
         function aplicarPermisosMaestroBotones() {
+            const bLimpiar = document.getElementById('btn-maestro-limpiar');
+            if (bLimpiar) bLimpiar.classList.remove('hidden');
+        }
+        function _origAplicarPermisosMaestroBotones() {
             const esMaestro = currentAuthorizedProfile === 'MAESTRO';
             const btnLimpiar = document.getElementById('btn-maestro-limpiar');
             const btnDemo = document.getElementById('btn-maestro-demo');
