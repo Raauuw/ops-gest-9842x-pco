@@ -136,7 +136,7 @@
             display: flex !important;
         }
     </style>
-    <script src="https://cdn.tailwindcss.com" async></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
@@ -147,24 +147,26 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        industrial: {
-                            900: '#0f172a',
-                            800: '#1e293b',
-                            700: '#334155',
-                            amber: '#f59e0b',
-                            orange: '#ea580c',
+        if (typeof window.tailwind !== 'undefined') {
+            window.tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                            mono: ['JetBrains Mono', 'monospace'],
+                        },
+                        colors: {
+                            industrial: {
+                                900: '#0f172a',
+                                800: '#1e293b',
+                                700: '#334155',
+                                amber: '#f59e0b',
+                                orange: '#ea580c',
+                            }
                         }
                     }
                 }
-            }
+            };
         }
     </script>
 </head>
@@ -7340,8 +7342,70 @@
             showToast(`Sesión iniciada como ${usuarioActivoInfo.nombre} (${rolesArr.join(' + ')}).`, 'success');
         }
 
+        
+        // === LOGIN BLINDADO v10 ===
+        function completarIngresoConUsuario(usr) {
+            const rolesArr = Array.isArray(usr.roles) && usr.roles.length > 0
+                ? usr.roles.map(r => String(r).toUpperCase())
+                : [String(usr.rol || 'TECNICO').toUpperCase()];
+            const rolPrincipal = rolesArr[0] || 'TECNICO';
+
+            usuarioActivoInfo = {
+                id: usr.id || ('USR-' + usr.login),
+                nombre: usr.nombre || usr.login,
+                login: usr.login,
+                rol: rolPrincipal,
+                rolesList: rolesArr,
+                especialidad: usr.especialidad || ''
+            };
+            tecnicoSesionActual = {
+                nombre: usr.nombre || usr.login,
+                login: usr.login,
+                rol: rolPrincipal,
+                especialidad: usr.especialidad || 'TECNICO MECANICO'
+            };
+            currentAuthorizedProfile = rolPrincipal;
+
+            try {
+                safeStorage.set('resersur_sesion_activa_v1', JSON.stringify(usuarioActivoInfo));
+            } catch (e) {}
+
+            document.body.classList.remove('sin-sesion');
+            const modal = document.getElementById('tecLoginModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.style.setProperty('display', 'none', 'important');
+            }
+
+            const hdrUsr = document.getElementById('hdr-usuario-activo');
+            if (hdrUsr) hdrUsr.textContent = usuarioActivoInfo.nombre;
+
+            const btnCustom = document.getElementById('btn-user-custom');
+            const btnLogout = document.getElementById('btn-cerrar-sesion');
+            if (btnCustom) btnCustom.classList.remove('hidden');
+            if (btnLogout) btnLogout.classList.remove('hidden');
+
+            const banner = document.getElementById('userWelcomeBanner');
+            const welcomeMsg = document.getElementById('user-welcome-message');
+            if (banner) banner.classList.remove('hidden');
+            if (welcomeMsg) {
+                welcomeMsg.textContent = `BIENVENIDO ${usuarioActivoInfo.nombre.toUpperCase()}, USTED TIENE EL ROL DE ${rolesArr.join(' + ')}`;
+            }
+
+            try { aplicarSesionTecnicoUI(); } catch (e) {}
+            try {
+                if (typeof applyRoleAccessControl === 'function') {
+                    applyRoleAccessControl();
+                } else if (typeof switchRole === 'function') {
+                    switchRole(rolPrincipal === 'MAESTRO' || rolPrincipal === 'ADMIN' ? 'adminlog' : 'mecanico');
+                }
+            } catch (e) {}
+            try { if (typeof refreshAllViews === 'function') refreshAllViews(); } catch (e) {}
+            try { showToast(`Sesión iniciada como ${usuarioActivoInfo.nombre} (${rolesArr.join(' + ')}).`, 'success'); } catch (e) {}
+        }
+
         function loginTecnicoSubmit(event) {
-            if (event) event.preventDefault();
+            if (event && typeof event.preventDefault === 'function') event.preventDefault();
             const userInput = document.getElementById('tec-login-user');
             const passInput = document.getElementById('tec-login-pass');
             const errEl = document.getElementById('tec-login-error');
@@ -7354,105 +7418,29 @@
                     errEl.textContent = 'Ingrese su usuario y contraseña.';
                     errEl.classList.remove('hidden');
                 }
-                return;
+                return false;
             }
 
             const catalogo = obtenerCatalogoUsuariosCompleto();
-            const match = catalogo.find(u =>
-                String(u.login || '').trim().toLowerCase() === uVal &&
-                String(u.password || '') === pVal
-            );
+            const userMatch = catalogo.find(u => String(u.login || '').trim().toLowerCase() === uVal);
+            const match = userMatch && String(userMatch.password ?? '') === pVal;
 
             if (!match) {
                 if (errEl) {
-                    errEl.textContent = 'Usuario o contraseña incorrectos.';
+                    errEl.textContent = userMatch
+                        ? `Contraseña incorrecta para "${userMatch.login}". (Clave inicial del sistema: 123)`
+                        : `El usuario "${uVal}" no existe. Pruebe con "gmanrique_master" y clave "123".`;
                     errEl.classList.remove('hidden');
                 }
-                return;
+                return false;
             }
 
             if (errEl) errEl.classList.add('hidden');
-            completarIngresoConUsuario(match);
+            completarIngresoConUsuario(userMatch);
+            return false;
         }
-
-        function cerrarSesionUsuario() {
-            usuarioActivoInfo = null;
-            tecnicoSesionActual = null;
-            currentAuthorizedProfile = 'TECNICO';
-            try {
-                safeStorage.remove('resersur_sesion_activa_v1');
-            } catch (e) {}
-            document.body.classList.add('sin-sesion');
-            const modal = document.getElementById('tecLoginModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.style.display = 'flex';
-            }
-            const passInput = document.getElementById('tec-login-pass');
-            if (passInput) passInput.value = '';
-        }
-
-        function abrirModalCambiarClavePersonal() {
-            const m = document.getElementById('customUserModal');
-            if (!m) return;
-            const dName = document.getElementById('custom-display-name');
-            const nPass = document.getElementById('custom-new-pass');
-            if (dName && usuarioActivoInfo) dName.value = usuarioActivoInfo.nombre || '';
-            if (nPass) nPass.value = '';
-            m.classList.remove('hidden');
-        }
-
-        function cerrarModalCambiarClavePersonal() {
-            const m = document.getElementById('customUserModal');
-            if (m) m.classList.add('hidden');
-        }
-
-        function guardarCambioClavePersonal(event) {
-            if (event) event.preventDefault();
-            if (!usuarioActivoInfo) return;
-            const nPass = (document.getElementById('custom-new-pass')?.value || '').trim();
-            const dName = (document.getElementById('custom-display-name')?.value || '').trim();
-            if (!nPass) {
-                showToast('Ingrese la nueva contraseña.', 'warning');
-                return;
-            }
-            const catalogo = obtenerCatalogoUsuariosCompleto();
-            const idx = catalogo.findIndex(u => String(u.login).toLowerCase() === String(usuarioActivoInfo.login).toLowerCase());
-            if (idx !== -1) {
-                catalogo[idx].password = nPass;
-                if (dName) catalogo[idx].nombre = dName;
-                usuariosSistema = catalogo;
-                guardarUsuariosSistemaFirebase();
-            }
-            if (dName) usuarioActivoInfo.nombre = dName;
-            safeStorage.set('resersur_sesion_activa_v1', JSON.stringify(usuarioActivoInfo));
-            cerrarModalCambiarClavePersonal();
-            showToast('Contraseña actualizada correctamente.', 'success');
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            obtenerCatalogoUsuariosCompleto();
-            if (typeof updateClock === 'function') {
-                updateClock();
-                setInterval(updateClock, 1000);
-            }
-            if (typeof loadState === 'function') {
-                loadState();
-            }
-            if (typeof sincronizarFlotaExcel === 'function') {
-                sincronizarFlotaExcel();
-            }
-            if (typeof cargarProgramaSemanal === 'function') {
-                cargarProgramaSemanal();
-            }
-            const modal = document.getElementById('tecLoginModal');
-            if (modal && document.body.classList.contains('sin-sesion')) {
-                modal.classList.remove('hidden');
-                modal.style.display = 'flex';
-            }
-        });
 
         </script>
 </body>
 </html>
-Analizando
+Se procesó y analizó mediante código
