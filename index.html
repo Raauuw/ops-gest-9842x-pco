@@ -7874,7 +7874,7 @@
                 <div>
                     <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Análisis de Aceite (AA) • Diagnóstico y Tendencias</span>
                     <h3 class="text-base font-extrabold text-slate-900 mt-1">Control de Muestras, Tendencias y Diagnóstico por Compartimento</h3>
-                    <p class="text-xs text-slate-500">Autocompleta desde <code class="bg-slate-100 px-1 rounded">flotaMaestra</code> con un solo medidor por activo (HR o KM), sin conexión directa a SAP.</p>
+                    <p class="text-xs text-slate-500">Autocompleta desde <code class="bg-slate-100 px-1 rounded">flotaMaestra</code> con un solo medidor por activo (HR o KM).</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="window.aaToggleVistaCliente('${prefijoId}')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold px-3 py-2 rounded-lg">
@@ -7973,9 +7973,9 @@
 
                 <div id="${prefijoId}-preview-box" class="bg-white border border-slate-300 rounded-xl p-3 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold text-slate-800 uppercase">Vista Previa Editable para Confirmación (Diferencia, Tendencia y Semáforo)</span>
+                        <span class="text-[11px] font-extrabold text-slate-800 uppercase">Vista Previa Editable para Confirmación</span>
                         <div class="flex items-center gap-2">
-                            <span id="${prefijoId}-prev-validacion" class="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded">VALIDACIÓN: PENDIENTE</span>
+                            <span id="${prefijoId}-prev-validacion" class="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Estado de validación: SIN DATOS</span>
                             <span id="${prefijoId}-prev-semaforo">${obtenerSemaforoBadgeHTML('SIN_DATO')}</span>
                         </div>
                     </div>
@@ -8063,16 +8063,24 @@
             if (infoEq) infoEq.textContent = 'Seleccione un equipo para autocompletar';
             if (infoMed) infoMed.textContent = 'MEDIDOR: --';
             if (lblMed) lblMed.textContent = 'Lectura (HR / KM) *';
+            if (inpLec) {
+                inpLec.disabled = false;
+                inpLec.classList.remove('opacity-40');
+                inpLec.dataset.medidorActivo = '';
+            }
             window.aaPrevisualizarCalculo(prefijoId);
             return;
         }
 
         const med = (eq.unidad === 'KM') ? 'KM' : 'HR';
         if (infoEq) infoEq.textContent = `${eq.codigo} (${eq.placa || 'S/P'}) • ${eq.desc || ''} • Área: ${eq.areaUsuaria || eq.area || 'SPCC ILO'}`;
-        if (infoMed) infoMed.textContent = `MEDIDOR OFICIAL: ${med}`;
-        if (lblMed) lblMed.textContent = `Lectura (${med}) *`;
+        if (infoMed) infoMed.textContent = `MEDIDOR ÚNICO: ${med}`;
+        if (lblMed) lblMed.textContent = `Lectura Única (${med}) *`;
         if (inpLec) {
-            inpLec.placeholder = med === 'KM' ? 'Ej. 45200' : 'Ej. 1850.5';
+            inpLec.disabled = false;
+            inpLec.classList.remove('opacity-40');
+            inpLec.dataset.medidorActivo = med;
+            inpLec.placeholder = med === 'KM' ? 'Solo KM (Ej. 45200)' : 'Solo HR (Ej. 1850.5)';
             inpLec.step = med === 'KM' ? '1' : '0.1';
         }
         window.aaPrevisualizarCalculo(prefijoId);
@@ -8089,19 +8097,19 @@
 
         if (!draft.equipoCodigo || !tieneDatosIngresadosAA(draft)) {
             if (semEl) semEl.innerHTML = obtenerSemaforoBadgeHTML('SIN_DATO');
-            if (valEl) valEl.textContent = 'VALIDACIÓN: SIN DATOS';
+            if (valEl) valEl.textContent = 'Estado de validación: SIN DATOS';
             if (delEl) delEl.textContent = draft.equipoCodigo
-                ? `Equipo ${draft.equipoCodigo} (${draft.unidad}) listo. Ingrese lectura o parámetros para calcular.`
+                ? `Equipo ${draft.equipoCodigo} (Medidor único: ${draft.unidad}) listo. Ingrese lectura o parámetros para calcular.`
                 : 'Seleccione un equipo y complete lectura/parámetros.';
-            if (diaEl) diaEl.textContent = '';
-            if (accEl) accEl.textContent = '';
+            if (diaEl) diaEl.textContent = 'Diagnóstico estandarizado: Pendiente de datos.';
+            if (accEl) accEl.textContent = 'Acción recomendada: Pendiente de evaluación.';
             if (iaEl) iaEl.textContent = '';
             return;
         }
 
         const calc = calcularTendenciaYDiagnosticoAA(draft);
         if (semEl) semEl.innerHTML = obtenerSemaforoBadgeHTML(calc.semaforo);
-        if (valEl) valEl.textContent = `VALIDACIÓN: ${calc.estadoValidacion}`;
+        if (valEl) valEl.textContent = `Estado de validación: ${calc.estadoValidacion}`;
         if (delEl) {
             const deltasLine = AA_PARAMS
                 .filter(k => calc.deltas[k] !== null && calc.deltas[k] !== undefined)
@@ -8112,7 +8120,7 @@
                 : `Sin muestra previa en ${draft.compartimento} • Lectura actual: ${draft.lectura} ${calc.unidad}`;
             delEl.textContent = deltasLine ? `${baseMed} • ${deltasLine}` : baseMed;
         }
-        if (diaEl) diaEl.textContent = `Diagnóstico: ${calc.diagnosticoEstandar}`;
+        if (diaEl) diaEl.textContent = `Diagnóstico estandarizado: ${calc.diagnosticoEstandar}`;
         if (accEl) accEl.textContent = `Acción recomendada: ${calc.accionRecomendada}`;
         if (iaEl) iaEl.textContent = calc.resumenMiniIA;
     };
