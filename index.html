@@ -7150,7 +7150,7 @@
 
         /* ============================================================
            RESERSUR - HISTORIA CLINICA
-           CONTROL UNICO EXCLUSIVO PARA gmanrique_master
+           CONTROL UNICO EXCLUSIVO PARA ROL MAESTRO / gmanrique_master
            (Carga Manual + Editar + Eliminar)
            ============================================================ */
 
@@ -7158,6 +7158,9 @@
             'use strict';
 
             let hcEditingOrderId = null;
+            let _renderingHC = false;
+            let _syncingHC = false;
+            let _applyingPerm = false;
 
             function obtenerUsrActivoSeguro() {
                 if (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) {
@@ -7191,35 +7194,44 @@
             window.esUsuarioMaestroActual = esGmanriqueMaster;
 
             function sincronizarBotonesMasterTimeline() {
-                const esMaster = esGmanriqueMaster();
-                const timeline = document.getElementById('hc-timeline-container');
-                if (!timeline) return;
+                if (_syncingHC) return;
+                _syncingHC = true;
+                try {
+                    const esMaster = esGmanriqueMaster();
+                    const timeline = document.getElementById('hc-timeline-container');
+                    if (!timeline) return;
 
-                timeline.querySelectorAll('.hc-maestro-actions').forEach(box => {
-                    if (!esMaster) {
-                        box.innerHTML = '';
-                        box.classList.add('hidden');
-                        return;
-                    }
-                    let orderId = box.getAttribute('data-hc-order-id') || '';
-                    if (!orderId) {
-                        const card = box.closest('.border, div');
-                        const btnExp = card ? card.querySelector('button[onclick*="openDossierModal"]') : null;
-                        const oc = btnExp ? (btnExp.getAttribute('onclick') || '') : '';
-                        const m = /openDossierModal\(['"]([^'"]+)['"]\)/.exec(oc);
-                        if (m) orderId = m[1];
-                    }
-                    if (!orderId) return;
-                    box.classList.remove('hidden');
-                    box.innerHTML = `
-                        <button type="button" onclick="editarRegistroHistoriaClinica('${orderId}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded">
-                            <i class="fa-solid fa-pen mr-1"></i>Editar
-                        </button>
-                        <button type="button" onclick="eliminarRegistroHistoriaClinica('${orderId}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-2.5 py-1 rounded">
-                            <i class="fa-solid fa-trash mr-1"></i>Eliminar
-                        </button>
-                    `;
-                });
+                    timeline.querySelectorAll('.hc-maestro-actions').forEach(box => {
+                        if (!esMaster) {
+                            if (box.innerHTML !== '') box.innerHTML = '';
+                            box.classList.add('hidden');
+                            return;
+                        }
+                        let orderId = box.getAttribute('data-hc-order-id') || '';
+                        if (!orderId) {
+                            const card = box.closest('.border, div');
+                            const btnExp = card ? card.querySelector('button[onclick*="openDossierModal"]') : null;
+                            const oc = btnExp ? (btnExp.getAttribute('onclick') || '') : '';
+                            const m = /openDossierModal\(['"]([^'"]+)['"]\)/.exec(oc);
+                            if (m) orderId = m[1];
+                        }
+                        if (!orderId) return;
+                        box.classList.remove('hidden');
+                        const expected = `<button type="button" onclick="editarRegistroHistoriaClinica('${orderId}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded"><i class="fa-solid fa-pen mr-1"></i>Editar</button><button type="button" onclick="eliminarRegistroHistoriaClinica('${orderId}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-2.5 py-1 rounded"><i class="fa-solid fa-trash mr-1"></i>Eliminar</button>`;
+                        if (box.innerHTML.replace(/>\s+</g, '><').trim() !== expected) {
+                            box.innerHTML = `
+                                <button type="button" onclick="editarRegistroHistoriaClinica('${orderId}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded">
+                                    <i class="fa-solid fa-pen mr-1"></i>Editar
+                                </button>
+                                <button type="button" onclick="eliminarRegistroHistoriaClinica('${orderId}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-2.5 py-1 rounded">
+                                    <i class="fa-solid fa-trash mr-1"></i>Eliminar
+                                </button>
+                            `;
+                        }
+                    });
+                } finally {
+                    _syncingHC = false;
+                }
             }
 
             window.prepararContenedorKpisAdminHC = function () {
@@ -7258,26 +7270,36 @@
 
             window.abrirModalEditarHC = function (orderId) {
                 if (!esGmanriqueMaster()) {
-                    return showToast('Solo el usuario gmanrique_master puede editar registros de Historia Clínica.', 'error');
+                    return showToast('Solo el rol MAESTRO puede editar registros de Historia Clínica.', 'error');
                 }
                 const rec = (workOrders || []).find(o => o.id === orderId);
                 if (!rec) return;
-                document.getElementById('hc-edit-id').value = rec.id;
-                document.getElementById('hc-edit-fecha').value = rec.fecha || '';
-                document.getElementById('hc-edit-ot').value = rec.ot || '';
-                document.getElementById('hc-edit-tipo').value = rec.tipo || 'PROGRAMADO';
-                document.getElementById('hc-edit-estado').value = rec.estatusOperativo || 'OPERATIVO';
-                document.getElementById('hc-edit-lectura').value = rec.lecturaActual || 0;
-                document.getElementById('hc-edit-hh').value = rec.hh || 0;
-                document.getElementById('hc-edit-tecnico').value = rec.tecnico || '';
-                document.getElementById('hc-edit-actividades').value = rec.actividades || '';
-                document.getElementById('hc-edit-obs').value = rec.obsSupervisor || rec.obsPendientesF2 || rec.repuestosUsados || '';
+                const elId = document.getElementById('hc-edit-id');
+                if (elId) elId.value = rec.id;
+                const elFecha = document.getElementById('hc-edit-fecha');
+                if (elFecha) elFecha.value = rec.fecha || '';
+                const elOt = document.getElementById('hc-edit-ot');
+                if (elOt) elOt.value = rec.ot || '';
+                const elTipo = document.getElementById('hc-edit-tipo');
+                if (elTipo) elTipo.value = rec.tipo || 'PROGRAMADO';
+                const elEst = document.getElementById('hc-edit-estado');
+                if (elEst) elEst.value = rec.estatusOperativo || 'OPERATIVO';
+                const elLec = document.getElementById('hc-edit-lectura');
+                if (elLec) elLec.value = rec.lecturaActual || 0;
+                const elHh = document.getElementById('hc-edit-hh');
+                if (elHh) elHh.value = rec.hh || 0;
+                const elTec = document.getElementById('hc-edit-tecnico');
+                if (elTec) elTec.value = rec.tecnico || '';
+                const elAct = document.getElementById('hc-edit-actividades');
+                if (elAct) elAct.value = rec.actividades || '';
+                const elObs = document.getElementById('hc-edit-obs');
+                if (elObs) elObs.value = rec.obsSupervisor || rec.obsPendientesF2 || rec.repuestosUsados || '';
                 document.getElementById('hcEditModal')?.classList.remove('hidden');
             };
 
             window.editarRegistroHistoriaClinica = function (orderId) {
                 if (!esGmanriqueMaster()) {
-                    return showToast('Solo el usuario gmanrique_master puede editar registros de Historia Clínica.', 'error');
+                    return showToast('Solo el rol MAESTRO puede editar registros de Historia Clínica.', 'error');
                 }
                 const rec = (workOrders || []).find(o => o.id === orderId);
                 if (!rec) return;
@@ -7292,7 +7314,7 @@
 
             window.guardarEdicionRegistroHC = function () {
                 if (!esGmanriqueMaster()) {
-                    return showToast('Solo el usuario gmanrique_master puede guardar ediciones de Historia Clínica.', 'error');
+                    return showToast('Solo el rol MAESTRO puede guardar ediciones de Historia Clínica.', 'error');
                 }
                 const orderId = document.getElementById('hc-edit-id')?.value || hcEditingOrderId || '';
                 const idx = (workOrders || []).findIndex(o => o.id === orderId);
@@ -7319,12 +7341,12 @@
                 window.cerrarModalEditarHC();
                 saveState();
                 window.renderHistoriaClinica();
-                showToast(`Registro de ${rec.equipoCodigo} actualizado por gmanrique_master.`, 'success');
+                showToast(`Registro de ${rec.equipoCodigo} actualizado por MAESTRO.`, 'success');
             };
 
             window.eliminarRegistroHC = function (orderId) {
                 if (!esGmanriqueMaster()) {
-                    return showToast('Solo el usuario gmanrique_master puede eliminar registros de Historia Clínica.', 'error');
+                    return showToast('Solo el rol MAESTRO puede eliminar registros de Historia Clínica.', 'error');
                 }
                 const idx = (workOrders || []).findIndex(o => o.id === orderId);
                 if (idx === -1) return;
@@ -7332,7 +7354,7 @@
                 workOrders.splice(idx, 1);
                 saveState();
                 window.renderHistoriaClinica();
-                showToast(`Registro ${eliminado.equipoCodigo} (OT ${eliminado.ot}) eliminado por gmanrique_master.`, 'warning');
+                showToast(`Registro ${eliminado.equipoCodigo} (OT ${eliminado.ot}) eliminado por MAESTRO.`, 'warning');
             };
 
             window.eliminarRegistroHistoriaClinica = window.eliminarRegistroHC;
@@ -7342,7 +7364,7 @@
             window.guardarRegistroHistoricoClinico = function () {
                 if (!esUsuarioMaestroActual()) {
                     return showToast(
-                        'Acción exclusiva del usuario gmanrique_master.',
+                        'Acción exclusiva del rol MAESTRO.',
                         'error'
                     );
                 }
@@ -7385,7 +7407,7 @@
                         workOrders.splice(indiceOriginal, 0, registroOriginal);
                         hcEditingOrderId = editingId;
                         saveState();
-                        renderHistoriaClinica();
+                        window.renderHistoriaClinica();
                     }
                     return;
                 }
@@ -7427,7 +7449,7 @@
                 }
 
                 saveState();
-                renderHistoriaClinica();
+                window.renderHistoriaClinica();
 
                 if (editingId) {
                     showToast('Registro de Historia Clínica actualizado correctamente.', 'success');
@@ -7435,30 +7457,29 @@
             };
 
             window.aplicarPermisosMaestroBotones = function () {
-                sincronizarBotonesMasterTimeline();
-                const esMaster = esGmanriqueMaster();
-                window.prepararContenedorKpisAdminHC();
+                if (_applyingPerm) return;
+                _applyingPerm = true;
+                try {
+                    const esMaster = esGmanriqueMaster();
+                    window.prepararContenedorKpisAdminHC();
 
-                const manualBox = document.getElementById('hc-manual-form-wrapper');
-                const kpiBox = document.getElementById('hc-admin-kpis-wrapper');
-                const btnLimpiar = document.getElementById('btn-maestro-limpiar');
+                    const manualBox = document.getElementById('hc-manual-form-wrapper');
+                    const kpiBox = document.getElementById('hc-admin-kpis-wrapper');
+                    const btnLimpiar = document.getElementById('btn-maestro-limpiar');
 
-                if (manualBox) {
-                    manualBox.classList.toggle('hidden', !esMaster);
-                }
-                if (kpiBox) {
-                    kpiBox.classList.toggle('hidden', esMaster);
-                }
-                if (btnLimpiar) {
-                    btnLimpiar.classList.toggle('hidden', !esMaster);
-                }
+                    if (manualBox) {
+                        manualBox.classList.toggle('hidden', !esMaster);
+                    }
+                    if (kpiBox) {
+                        kpiBox.classList.toggle('hidden', esMaster);
+                    }
+                    if (btnLimpiar) {
+                        btnLimpiar.classList.toggle('hidden', !esMaster);
+                    }
 
-                const timeline = document.getElementById('hc-timeline-container');
-                if (timeline && !esMaster) {
-                    timeline.querySelectorAll('.hc-maestro-actions').forEach(el => {
-                        el.innerHTML = '';
-                        el.classList.add('hidden');
-                    });
+                    sincronizarBotonesMasterTimeline();
+                } finally {
+                    _applyingPerm = false;
                 }
             };
 
@@ -7513,22 +7534,28 @@
                 window.aplicarPermisosMaestroBotones();
             };
 
-            const renderOriginal = window.renderHistoriaClinica;
+            const renderOriginal = typeof renderHistoriaClinica === 'function' ? renderHistoriaClinica : window.renderHistoriaClinica;
             window.renderHistoriaClinica = function () {
-                if (typeof renderOriginal === 'function') {
-                    renderOriginal();
+                if (_renderingHC) return;
+                _renderingHC = true;
+                try {
+                    if (typeof renderOriginal === 'function') {
+                        renderOriginal();
+                    }
+                    sincronizarBotonesMasterTimeline();
+                    window.aplicarPermisosMaestroBotones();
+                } finally {
+                    _renderingHC = false;
                 }
-                sincronizarBotonesMasterTimeline();
-                window.aplicarPermisosMaestroBotones();
             };
+            renderHistoriaClinica = window.renderHistoriaClinica;
 
             (function() {
                 const tl = document.getElementById('hc-timeline-container');
                 if (tl && typeof MutationObserver !== 'undefined') {
                     const obs = new MutationObserver(() => {
-                        if (!obs._busy) {
-                            obs._busy = true;
-                            try { sincronizarBotonesMasterTimeline(); } finally { obs._busy = false; }
+                        if (!_syncingHC && !_renderingHC) {
+                            sincronizarBotonesMasterTimeline();
                         }
                     });
                     obs.observe(tl, { childList: true, subtree: true });
