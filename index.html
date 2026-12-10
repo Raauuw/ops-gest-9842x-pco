@@ -1,3 +1,8 @@
+
+
+
+Ícono de HTML
+index
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7979,6 +7984,11 @@
                             <span id="${prefijoId}-prev-semaforo">${obtenerSemaforoBadgeHTML('SIN_DATO')}</span>
                         </div>
                     </div>
+                    <div id="${prefijoId}-prev-delta" class="text-[11px] font-mono text-slate-700">Diferencia / Tendencia: Pendiente de lectura o parámetros.</div>
+                    <div id="${prefijoId}-prev-diag" class="text-xs text-slate-800 font-semibold">Diagnóstico estandarizado: Pendiente de datos.</div>
+                    <div id="${prefijoId}-prev-accion" class="text-[11px] text-blue-900">Acción recomendada: Pendiente de evaluación.</div>
+                    <div id="${prefijoId}-prev-ia" class="text-[11px] text-slate-600 italic"></div>
+                </div>
                     <div id="${prefijoId}-prev-delta" class="text-[11px] font-mono text-slate-700">Ingrese datos o cargue un archivo para calcular diferencia y tendencia.</div>
                     <div id="${prefijoId}-prev-diag" class="text-xs text-slate-800 font-semibold"></div>
                     <div id="${prefijoId}-prev-accion" class="text-[11px] text-blue-900"></div>
@@ -8066,7 +8076,8 @@
             if (inpLec) {
                 inpLec.disabled = false;
                 inpLec.classList.remove('opacity-40');
-                inpLec.dataset.medidorActivo = '';
+                inpLec.dataset.medidorUnico = '';
+                inpLec.placeholder = '0.0';
             }
             window.aaPrevisualizarCalculo(prefijoId);
             return;
@@ -8075,12 +8086,12 @@
         const med = (eq.unidad === 'KM') ? 'KM' : 'HR';
         if (infoEq) infoEq.textContent = `${eq.codigo} (${eq.placa || 'S/P'}) • ${eq.desc || ''} • Área: ${eq.areaUsuaria || eq.area || 'SPCC ILO'}`;
         if (infoMed) infoMed.textContent = `MEDIDOR ÚNICO: ${med}`;
-        if (lblMed) lblMed.textContent = `Lectura Única (${med}) *`;
+        if (lblMed) lblMed.textContent = `Lectura (${med}) *`;
         if (inpLec) {
             inpLec.disabled = false;
             inpLec.classList.remove('opacity-40');
-            inpLec.dataset.medidorActivo = med;
-            inpLec.placeholder = med === 'KM' ? 'Solo KM (Ej. 45200)' : 'Solo HR (Ej. 1850.5)';
+            inpLec.dataset.medidorUnico = med;
+            inpLec.placeholder = med === 'KM' ? 'Solo KM' : 'Solo HR';
             inpLec.step = med === 'KM' ? '1' : '0.1';
         }
         window.aaPrevisualizarCalculo(prefijoId);
@@ -8099,8 +8110,8 @@
             if (semEl) semEl.innerHTML = obtenerSemaforoBadgeHTML('SIN_DATO');
             if (valEl) valEl.textContent = 'Estado de validación: SIN DATOS';
             if (delEl) delEl.textContent = draft.equipoCodigo
-                ? `Equipo ${draft.equipoCodigo} (Medidor único: ${draft.unidad}) listo. Ingrese lectura o parámetros para calcular.`
-                : 'Seleccione un equipo y complete lectura/parámetros.';
+                ? `Equipo ${draft.equipoCodigo} (Medidor único: ${draft.unidad}) listo. Ingrese lectura o parámetros.`
+                : 'Diferencia / Tendencia: Seleccione un equipo y complete lectura/parámetros.';
             if (diaEl) diaEl.textContent = 'Diagnóstico estandarizado: Pendiente de datos.';
             if (accEl) accEl.textContent = 'Acción recomendada: Pendiente de evaluación.';
             if (iaEl) iaEl.textContent = '';
@@ -8598,4 +8609,4 @@
 
 </body>
 </html>
-Se procesó y analizó mediante código
+Analizando
