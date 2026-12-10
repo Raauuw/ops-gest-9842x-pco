@@ -905,6 +905,9 @@
                         <button type="button" onclick="switchAdminSubTab('kpis_ext')" id="adm-subbtn-kpis_ext" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
                             <i class="fa-solid fa-percent mr-1.5"></i>KPIs Backlog e Intervención
                         </button>
+                        <button type="button" onclick="switchAdminSubTab('historia_clinica')" id="adm-subbtn-historia_clinica" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-notes-medical mr-1.5"></i>Historia Clínica de Flota
+                        </button>
                     </div>
                     <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
                         Programa Semanal: 0 equipos
@@ -1338,6 +1341,115 @@
                                 <tbody id="adm-usuarios-tec-tbody" class="divide-y divide-slate-200"></tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+
+                <div id="adm-subview-historia_clinica" class="hidden space-y-5">
+                    <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                            <div>
+                                <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Expediente Clínico por Activo • Trazabilidad Completa</span>
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Historia Clínica de Mantenimiento del Equipo</h3>
+                                <p class="text-xs text-slate-500">Consulta cronológica de intervenciones registradas por técnicos y digitalización manual de registros históricos/antiguos con fecha exacta y único medidor (HR o KM).</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select id="hc-select-equipo" onchange="renderHistoriaClinica()" class="bg-slate-50 border-2 border-slate-800 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 min-w-[240px]">
+                                    <option value="">-- Seleccionar Equipo / Placa --</option>
+                                </select>
+                                <input type="text" id="hc-filtro-texto" oninput="renderHistoriaClinica()" placeholder="Filtrar OT, técnico o falla..." class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                            </div>
+                        </div>
+
+                        <div id="hc-ficha-resumen" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div><span class="text-[10px] font-bold text-slate-500 uppercase block">Activo Seleccionado</span><strong id="hc-res-equipo" class="font-mono text-slate-900">Todos / Sin filtro</strong></div>
+                            <div><span class="text-[10px] font-bold text-slate-500 uppercase block">Total Intervenciones</span><strong id="hc-res-total" class="text-blue-800 font-extrabold">0</strong></div>
+                            <div><span class="text-[10px] font-bold text-slate-500 uppercase block">Preventivos / Correctivos</span><strong id="hc-res-pnp" class="text-slate-900">0 P / 0 NP</strong></div>
+                            <div><span class="text-[10px] font-bold text-slate-500 uppercase block">H-H Acumuladas</span><strong id="hc-res-hh" class="text-emerald-700 font-mono">0.0 h</strong></div>
+                            <div><span class="text-[10px] font-bold text-slate-500 uppercase block">Medidor Oficial</span><strong id="hc-res-medidor" class="font-mono text-amber-800">--</strong></div>
+                        </div>
+
+                        <div class="border border-amber-300 bg-amber-50/50 rounded-xl p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-amber-950 uppercase"><i class="fa-solid fa-file-pen mr-1.5 text-amber-700"></i>Digitalizar Registro Antiguo / Histórico (Carga Manual)</span>
+                                <span class="text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded">UN SOLO MEDIDOR (HR O KM)</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+                                <div class="lg:col-span-2">
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Equipo / Placa *</label>
+                                    <select id="hc-old-equipo" onchange="onChangeHcOldEquipo()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                                        <option value="">-- Elegir equipo --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fecha Intervención *</label>
+                                    <input type="date" id="hc-old-fecha" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">N° OT SAP *</label>
+                                    <input type="text" id="hc-old-ot" placeholder="Ej. 40011223" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Condición</label>
+                                    <select id="hc-old-tipo" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                                        <option value="PROGRAMADO">Programado (P)</option>
+                                        <option value="NO PROGRAMADO">No Programado (NP)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Estado Final</label>
+                                    <select id="hc-old-estado" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                                        <option value="OPERATIVO">OPERATIVO</option>
+                                        <option value="INOPERATIVO">INOPERATIVO</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+                                <div>
+                                    <label id="hc-old-lbl-hr" class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Horómetro (HR)</label>
+                                    <input type="number" step="0.1" id="hc-old-hr" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                                <div>
+                                    <label id="hc-old-lbl-km" class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Kilometraje (KM)</label>
+                                    <input type="number" step="1" id="hc-old-km" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Técnico(s) *</label>
+                                    <input type="text" id="hc-old-tecnico" placeholder="Nombre técnico" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">H-H</label>
+                                    <input type="number" step="0.5" min="0" id="hc-old-hh" value="2.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-center font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Lugar</label>
+                                    <select id="hc-old-frente" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                                        <option value="TALLER">Taller Base Pacocha</option>
+                                        <option value="CAMPO">Campo / Planta SPCC</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Diagnóstico / Trabajos Realizados *</label>
+                                    <input type="text" id="hc-old-trabajo" placeholder="Detalle del mantenimiento, falla o cambio ejecutado..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Repuestos / Observaciones / Backlog</label>
+                                    <input type="text" id="hc-old-obs" placeholder="Repuestos utilizados, observaciones o backlog histórico..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5">
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="button" onclick="guardarRegistroHistoricoClinico()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-plus-circle"></i><span>Añadir a Historia Clínica</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="hc-timeline-container" class="space-y-3"></div>
                     </div>
                 </div>
 
@@ -4599,7 +4711,7 @@
         }
 
         function switchAdminSubTab(tab) {
-            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext'].forEach(t => {
+            ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext', 'historia_clinica'].forEach(t => {
                 document.getElementById(`adm-subview-${t}`)?.classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`adm-subbtn-${t}`);
                 if (btn) {
@@ -4618,7 +4730,305 @@
                 renderAdminUsuariosTecnicos();
             } else if (tab === 'kpis_ext') {
                 renderAdminKpisExtendidos();
+            } else if (tab === 'historia_clinica') {
+                poblarSelectoresHistoriaClinica();
+                renderHistoriaClinica();
             }
+        }
+
+        function poblarSelectoresHistoriaClinica() {
+            const selFiltro = document.getElementById('hc-select-equipo');
+            const selOld = document.getElementById('hc-old-equipo');
+            if (!selFiltro && !selOld) return;
+
+            const prevFiltro = selFiltro ? selFiltro.value : '';
+            const prevOld = selOld ? selOld.value : '';
+
+            const mapaEquipos = new Map();
+            (flotaMaestra || []).forEach(e => {
+                if (e && e.codigo) {
+                    mapaEquipos.set(e.codigo, {
+                        codigo: e.codigo,
+                        placa: e.placa || '',
+                        desc: e.desc || '',
+                        unidad: e.unidad || 'NA',
+                        criticidad: e.criticidad || 'MEDIA',
+                        area: e.areaUsuaria || e.area || 'SPCC ILO',
+                        operador: e.operador || '',
+                        marca: e.marca || '',
+                        modelo: e.modelo || '',
+                        anio: e.anio || '',
+                        familia: e.familia || '',
+                        subfamilia: e.subfamilia || ''
+                    });
+                }
+            });
+            (workOrders || []).forEach(o => {
+                if (o && o.equipoCodigo && !mapaEquipos.has(o.equipoCodigo)) {
+                    mapaEquipos.set(o.equipoCodigo, {
+                        codigo: o.equipoCodigo,
+                        placa: o.equipoPlaca || '',
+                        desc: o.equipoDesc || '',
+                        unidad: o.unidad || 'NA',
+                        criticidad: o.criticidad || 'MEDIA',
+                        area: o.areaOperativa || 'SPCC ILO',
+                        operador: o.usuarioCliente || '',
+                        marca: o.marca || '',
+                        modelo: o.modelo || '',
+                        anio: o.anio || '',
+                        familia: o.familia || '',
+                        subfamilia: o.subfamilia || ''
+                    });
+                }
+            });
+
+            const lista = [...mapaEquipos.values()].sort((a, b) => a.codigo.localeCompare(b.codigo));
+            const optionsHTML = lista.map(eq =>
+                `<option value="${eq.codigo}">${eq.codigo} (${eq.placa || 'S/P'}) — ${eq.desc || 'Activo'}</option>`
+            ).join('');
+
+            if (selFiltro) {
+                selFiltro.innerHTML = `<option value="">Todos los equipos (${lista.length})</option>` + optionsHTML;
+                if (prevFiltro && mapaEquipos.has(prevFiltro)) selFiltro.value = prevFiltro;
+            }
+            if (selOld) {
+                selOld.innerHTML = `<option value="">-- Seleccionar equipo --</option>` + optionsHTML;
+                if (prevOld && mapaEquipos.has(prevOld)) selOld.value = prevOld;
+            }
+            onChangeHcOldEquipo();
+        }
+
+        function onChangeHcOldEquipo() {
+            const cod = document.getElementById('hc-old-equipo')?.value || '';
+            const eq = (flotaMaestra || []).find(e => e.codigo === cod);
+            const hrInp = document.getElementById('hc-old-hr');
+            const kmInp = document.getElementById('hc-old-km');
+            const lblHr = document.getElementById('hc-old-lbl-hr');
+            const lblKm = document.getElementById('hc-old-lbl-km');
+            if (!hrInp || !kmInp) return;
+
+            if (!eq) {
+                hrInp.disabled = false; kmInp.disabled = false;
+                hrInp.classList.remove('opacity-40'); kmInp.classList.remove('opacity-40');
+                if (lblHr) lblHr.textContent = 'Horómetro (HR)';
+                if (lblKm) lblKm.textContent = 'Kilometraje (KM)';
+                return;
+            }
+
+            if (eq.unidad === 'HR') {
+                hrInp.disabled = false; hrInp.classList.remove('opacity-40');
+                kmInp.disabled = true; kmInp.value = ''; kmInp.classList.add('opacity-40');
+                if (lblHr) lblHr.textContent = 'Horómetro (HR) *';
+                if (lblKm) lblKm.textContent = 'Kilometraje (No aplica)';
+            } else if (eq.unidad === 'KM') {
+                kmInp.disabled = false; kmInp.classList.remove('opacity-40');
+                hrInp.disabled = true; hrInp.value = ''; hrInp.classList.add('opacity-40');
+                if (lblKm) lblKm.textContent = 'Kilometraje (KM) *';
+                if (lblHr) lblHr.textContent = 'Horómetro (No aplica)';
+            } else {
+                hrInp.disabled = true; kmInp.disabled = true;
+                hrInp.value = ''; kmInp.value = '';
+                hrInp.classList.add('opacity-40'); kmInp.classList.add('opacity-40');
+                if (lblHr) lblHr.textContent = 'Horómetro (N/A)';
+                if (lblKm) lblKm.textContent = 'Kilometraje (N/A)';
+            }
+        }
+
+        function guardarRegistroHistoricoClinico() {
+            const cod = document.getElementById('hc-old-equipo')?.value || '';
+            const fecha = document.getElementById('hc-old-fecha')?.value || '';
+            const ot = (document.getElementById('hc-old-ot')?.value || '').trim();
+            const tipo = document.getElementById('hc-old-tipo')?.value || 'PROGRAMADO';
+            const estado = document.getElementById('hc-old-estado')?.value || 'OPERATIVO';
+            const tecnico = (document.getElementById('hc-old-tecnico')?.value || '').trim();
+            const hh = parseFloat(document.getElementById('hc-old-hh')?.value || '0') || 0;
+            const frente = document.getElementById('hc-old-frente')?.value || 'TALLER';
+            const trabajo = (document.getElementById('hc-old-trabajo')?.value || '').trim();
+            const obs = (document.getElementById('hc-old-obs')?.value || '').trim();
+
+            if (!cod) return showToast('Seleccione el equipo del registro antiguo.', 'warning');
+            if (!fecha) return showToast('Ingrese la fecha exacta de la intervención antigua.', 'warning');
+            if (!ot) return showToast('Ingrese el número de OT del registro histórico.', 'warning');
+            if (!tecnico) return showToast('Ingrese el técnico o personal que ejecutó el trabajo.', 'warning');
+            if (!trabajo) return showToast('Describa el trabajo o falla registrada en el historial.', 'warning');
+
+            const eq = (flotaMaestra || []).find(e => e.codigo === cod) || {};
+            const unidad = eq.unidad || 'NA';
+            let lecturaActual = 0;
+            if (unidad === 'HR') {
+                lecturaActual = parseFloat(document.getElementById('hc-old-hr')?.value || '0') || 0;
+            } else if (unidad === 'KM') {
+                lecturaActual = parseFloat(document.getElementById('hc-old-km')?.value || '0') || 0;
+            } else {
+                const vHr = parseFloat(document.getElementById('hc-old-hr')?.value || '0') || 0;
+                const vKm = parseFloat(document.getElementById('hc-old-km')?.value || '0') || 0;
+                lecturaActual = vHr > 0 ? vHr : vKm;
+            }
+
+            const newId = 'HC-' + Date.now();
+            workOrders.unshift({
+                id: newId,
+                ot,
+                ot1: ot,
+                ot2: '',
+                ots: unirOTs(ot),
+                formCode: eq.formCode || 'UI-F-RES-02',
+                fecha,
+                fechaIngreso: fecha,
+                horaIngreso: '07:00',
+                fechaSalida: fecha,
+                horaSalida: '16:00',
+                horaEnvio: getCurrentTime(),
+                usuarioCliente: eq.operador || '',
+                areaOperativa: eq.areaUsuaria || eq.area || 'SPCC ILO',
+                criticidad: eq.criticidad || 'MEDIA',
+                equipoCodigo: eq.codigo || cod,
+                equipoPlaca: eq.placa || '',
+                equipoDesc: eq.desc || '',
+                marca: eq.marca || '',
+                modelo: eq.modelo || '',
+                anio: eq.anio || '',
+                familia: eq.familia || '',
+                subfamilia: eq.subfamilia || '',
+                frente,
+                unidad,
+                tipo,
+                motivoAtencion: trabajo,
+                tecnico,
+                seguridadOk: true,
+                lecturaAnterior: 0,
+                lecturaActual,
+                combustible: '1/2',
+                matrixF1: [],
+                obsIngreso: obs,
+                f2Mecanica: [{ tid: nuevoTidTarea(), personal: tecnico, fecha, tarea: trabajo, hh, insumos: '', obs }],
+                estadoFinalMecanica: estado,
+                f2Electrica: [],
+                estadoFinalElectrica: 'NO INTERVENIDO',
+                obsPendientesF2: obs,
+                hh,
+                actividades: trabajo,
+                repuestosUsados: obs,
+                backlogParts: [],
+                f11Checklist: [],
+                f11Obs: obs,
+                estadoSupervisor: 'APROBADO',
+                estatusOperativo: estado,
+                obsSupervisor: obs || 'Registro histórico digitalizado.',
+                supervisorFirma: (usuarioActivoInfo && usuarioActivoInfo.nombre) ? usuarioActivoInfo.nombre : 'Administración',
+                ctecSAP: true,
+                esHistoricoManual: true
+            });
+
+            if (document.getElementById('hc-old-ot')) document.getElementById('hc-old-ot').value = '';
+            if (document.getElementById('hc-old-hr')) document.getElementById('hc-old-hr').value = '';
+            if (document.getElementById('hc-old-km')) document.getElementById('hc-old-km').value = '';
+            if (document.getElementById('hc-old-trabajo')) document.getElementById('hc-old-trabajo').value = '';
+            if (document.getElementById('hc-old-obs')) document.getElementById('hc-old-obs').value = '';
+
+            const selFiltro = document.getElementById('hc-select-equipo');
+            if (selFiltro) selFiltro.value = cod;
+
+            saveState();
+            renderHistoriaClinica();
+            showToast(`Registro histórico (${fecha} • OT ${ot}) agregado a la Historia Clínica de ${cod}.`, 'success');
+        }
+
+        function renderHistoriaClinica() {
+            const container = document.getElementById('hc-timeline-container');
+            if (!container) return;
+
+            const codSel = (document.getElementById('hc-select-equipo')?.value || '').trim();
+            const q = (document.getElementById('hc-filtro-texto')?.value || '').toLowerCase().trim();
+
+            const eqMeta = codSel
+                ? ((flotaMaestra || []).find(e => e.codigo === codSel) || (workOrders || []).find(o => o.equipoCodigo === codSel) || {})
+                : null;
+
+            const filtrados = (workOrders || [])
+                .filter(o => {
+                    if (codSel && o.equipoCodigo !== codSel) return false;
+                    if (!q) return true;
+                    const blob = [
+                        o.equipoCodigo, o.equipoPlaca, o.equipoDesc, o.ot,
+                        o.tecnico, o.actividades, o.motivoAtencion, o.obsPendientesF2, o.repuestosUsados
+                    ].join(' ').toLowerCase();
+                    return blob.includes(q);
+                })
+                .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+
+            const pCount = filtrados.filter(o => o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2').length;
+            const npCount = filtrados.length - pCount;
+            const totalHh = filtrados.reduce((s, o) => s + (parseFloat(o.hh) || 0), 0);
+
+            if (document.getElementById('hc-res-equipo')) {
+                document.getElementById('hc-res-equipo').textContent = codSel
+                    ? `${codSel} (${eqMeta?.equipoPlaca || eqMeta?.placa || 'S/P'})`
+                    : 'Todos los equipos';
+            }
+            if (document.getElementById('hc-res-total')) document.getElementById('hc-res-total').textContent = filtrados.length;
+            if (document.getElementById('hc-res-pnp')) document.getElementById('hc-res-pnp').textContent = `${pCount} P / ${npCount} NP`;
+            if (document.getElementById('hc-res-hh')) document.getElementById('hc-res-hh').textContent = `${totalHh.toFixed(1)} h`;
+            if (document.getElementById('hc-res-medidor')) {
+                document.getElementById('hc-res-medidor').textContent = codSel ? (eqMeta?.unidad || 'NA') : 'SEGÚN ACTIVO';
+            }
+
+            if (filtrados.length === 0) {
+                container.innerHTML = `<div class="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-400 italic">No hay intervenciones registradas para el criterio seleccionado. Puede digitalizar un registro antiguo en el bloque superior.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtrados.map(o => {
+                const esProg = o.tipo === 'PROGRAMADO' || o.tipo === 'ZPM2';
+                const medLabel = (o.unidad === 'HR' || o.unidad === 'KM')
+                    ? `${Number(o.lecturaActual || 0).toLocaleString('es-PE')} ${o.unidad}`
+                    : (o.lecturaActual ? `${Number(o.lecturaActual).toLocaleString('es-PE')}` : 'N/A');
+                const stBadge = o.estatusOperativo === 'OPERATIVO'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : (o.estatusOperativo === 'INOPERATIVO' ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300');
+                const histTag = o.esHistoricoManual
+                    ? `<span class="bg-purple-100 text-purple-900 border border-purple-300 text-[10px] font-extrabold px-2 py-0.5 rounded">HISTÓRICO DIGITALIZADO</span>`
+                    : `<span class="bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-extrabold px-2 py-0.5 rounded">REGISTRO TALLER</span>`;
+                const tareasDetalle = [
+                    ...(o.f2Mecanica || []).map(m => `<div>• <strong>[MEC]</strong> ${m.tarea || ''} <span class="text-slate-500">(${m.personal || o.tecnico} • ${m.hh || 0} h)</span></div>`),
+                    ...(o.f2Electrica || []).map(e => `<div>• <strong>[ELEC]</strong> ${e.tarea || ''} <span class="text-slate-500">(${e.personal || o.tecnico} • ${e.hh || 0} h)</span></div>`)
+                ].join('') || `<div>• ${o.actividades || o.motivoAtencion || 'Intervención registrada'}</div>`;
+
+                return `
+                    <div class="border border-slate-200 rounded-xl p-4 bg-white shadow-sm space-y-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono font-extrabold text-slate-900 bg-slate-100 px-2.5 py-1 rounded">${o.fecha || '--'}</span>
+                                <span class="font-mono font-bold text-blue-800">OT: ${o.ot || '--'}</span>
+                                <span class="font-extrabold text-slate-900">${o.equipoCodigo} (${o.equipoPlaca || 'S/P'})</span>
+                                ${histTag}
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${esProg ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">${esProg ? 'PROGRAMADO' : 'NO PROGRAMADO'}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${stBadge}">${o.estatusOperativo || 'REGISTRADO'}</span>
+                                <button type="button" onclick="openDossierModal('${o.id}')" class="bg-slate-900 hover:bg-slate-700 text-amber-400 font-bold text-[11px] px-2.5 py-1 rounded">
+                                    <i class="fa-solid fa-file-lines mr-1"></i>Expediente
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                            <div class="md:col-span-8 space-y-1 text-slate-800">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Intervenciones y Hallazgos</div>
+                                ${tareasDetalle}
+                                ${(o.repuestosUsados || o.obsPendientesF2 || o.obsSupervisor)
+                                    ? `<div class="text-[11px] text-slate-600 pt-1"><strong>Obs. / Repuestos:</strong> ${[o.repuestosUsados, o.obsPendientesF2, o.obsSupervisor].filter(Boolean).join(' • ')}</div>`
+                                    : ''}
+                            </div>
+                            <div class="md:col-span-4 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1 text-[11px] font-mono">
+                                <div><span class="text-slate-500">MEDIDOR:</span> <strong>${medLabel}</strong></div>
+                                <div><span class="text-slate-500">H-H:</span> <strong>${(parseFloat(o.hh) || 0).toFixed(1)} h</strong></div>
+                                <div><span class="text-slate-500">LUGAR:</span> <strong>${o.frente === 'CAMPO' ? 'CAMPO' : 'TALLER PACOCHA'}</strong></div>
+                                <div><span class="text-slate-500">TÉCNICO:</span> <strong class="font-sans">${o.tecnico || '--'}</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function getISOWeekString(dateStr) {
@@ -5716,7 +6126,9 @@
                 refreshAllViews();
                 abrirModalLoginTecnico();
 
-                sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); sincronizarUsuariosSistemaFirebase(); }).catch(() => {});
+                const hcOldFecha = document.getElementById('hc-old-fecha');
+                if (hcOldFecha && !hcOldFecha.value) hcOldFecha.value = getFormattedDate();
+                sincronizarFlotaExcel().then(() => { cargarProgramaSemanal(); cargarArchivosCierreGitHub(false); sincronizarUsuariosSistemaFirebase(); poblarSelectoresHistoriaClinica(); }).catch(() => {});
                 if (firebaseDbUrl) {
                     pullStateFromCloud();
                     setInterval(pullStateFromCloud, 15000);
@@ -5734,4 +6146,4 @@
     </script>
 </body>
 </html>
-Se procesó y analizó mediante código
+Analizando
