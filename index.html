@@ -7560,8 +7560,7 @@
         
 /* ============================================================
    RESERSUR - MODULO DE ANALISIS DE ACEITE (AA)
-   Acoplado a flotaMaestra, workOrders, sparePartsInventory,
-   #dossierModal, roles SUPERVISOR / ADMIN / MAESTRO y nube.
+   Ajustes puntuales acoplados sin alterar otras partes del sistema.
    Regla: Un solo medidor por activo (HR o KM), sin SAP directo.
    ============================================================ */
 (function () {
@@ -7577,6 +7576,8 @@
         'OTRO'
     ];
 
+    const AA_PARAMS = ['Fe', 'Cu', 'Sn', 'Al', 'Si', 'PQI', 'Pb', 'Cr', 'Ni', 'H2O', 'VISC'];
+
     const AA_UMBRALES_PPM = {
         MOTOR: {
             Fe: { obs: 100, alerta: 180 },
@@ -7584,7 +7585,12 @@
             Sn: { obs: 15, alerta: 30 },
             Al: { obs: 30, alerta: 60 },
             Si: { obs: 25, alerta: 50 },
-            PQI: { obs: 40, alerta: 80 }
+            PQI: { obs: 40, alerta: 80 },
+            Pb: { obs: 25, alerta: 50 },
+            Cr: { obs: 15, alerta: 30 },
+            Ni: { obs: 15, alerta: 30 },
+            H2O: { obs: 0.2, alerta: 0.5 },
+            VISC: { obs: 18, alerta: 22 }
         },
         DEFAULT: {
             Fe: { obs: 120, alerta: 220 },
@@ -7592,12 +7598,16 @@
             Sn: { obs: 20, alerta: 40 },
             Al: { obs: 40, alerta: 75 },
             Si: { obs: 30, alerta: 60 },
-            PQI: { obs: 45, alerta: 85 }
+            PQI: { obs: 45, alerta: 85 },
+            Pb: { obs: 30, alerta: 60 },
+            Cr: { obs: 20, alerta: 40 },
+            Ni: { obs: 20, alerta: 40 },
+            H2O: { obs: 0.2, alerta: 0.5 },
+            VISC: { obs: 18, alerta: 22 }
         }
     };
 
     let oilAnalysisRecords = [];
-    let aaPendingDraft = null;
     let aaClientViewMode = false;
     let _aaSyncing = false;
 
@@ -7679,6 +7689,13 @@
         }
     }
 
+    function tieneDatosIngresadosAA(draft) {
+        if (!draft) return false;
+        if (draft.lectura && Number(draft.lectura) > 0) return true;
+        const p = draft.parametros || {};
+        return AA_PARAMS.some(k => p[k] !== null && p[k] !== undefined && p[k] !== '');
+    }
+
     function calcularTendenciaYDiagnosticoAA(muestraActual) {
         const eq = obtenerEquipoFlotaPorCodigo(muestraActual.equipoCodigo) || {};
         const unidad = (eq.unidad === 'HR' || eq.unidad === 'KM')
@@ -7699,12 +7716,11 @@
         const lecturaAnt = anterior ? (Number(anterior.lectura) || 0) : 0;
         const difLectura = anterior ? (lecturaAct - lecturaAnt) : 0;
 
-        const paramsKeys = ['Fe', 'Cu', 'Sn', 'Al', 'Si', 'PQI'];
         const deltas = {};
         const tendencias = {};
         const faltantes = [];
 
-        paramsKeys.forEach(k => {
+        AA_PARAMS.forEach(k => {
             const valRaw = muestraActual.parametros ? muestraActual.parametros[k] : null;
             const numVal = (valRaw === '' || valRaw === null || valRaw === undefined || Number.isNaN(Number(valRaw)))
                 ? null
@@ -7719,8 +7735,8 @@
             if (numVal !== null && numPrev !== null) {
                 const diff = Number((numVal - numPrev).toFixed(2));
                 deltas[k] = diff;
-                if (diff > 2) tendencias[k] = 'ASCENDENTE';
-                else if (diff < -2) tendencias[k] = 'DESCENDENTE';
+                if (diff > 0.5) tendencias[k] = 'ASCENDENTE';
+                else if (diff < -0.5) tendencias[k] = 'DESCENDENTE';
                 else tendencias[k] = 'ESTABLE';
             } else {
                 deltas[k] = null;
@@ -7728,19 +7744,20 @@
             }
         });
 
-        // Regla de auditoría para evitar falsos diagnósticos por lecturas incompletas o salto negativo
         const inconsistenciaLectura = anterior && lecturaAct > 0 && lecturaAnt > 0 && difLectura < 0;
         const lecturaInvalida = lecturaAct <= 0 && unidad !== 'NA';
 
         let semaforo = 'NORMAL';
+        let estadoValidacion = 'VALIDADO';
         const umbrales = AA_UMBRALES_PPM[comp] || AA_UMBRALES_PPM.DEFAULT;
 
-        if (faltantes.length >= 3 || lecturaInvalida || inconsistenciaLectura) {
+        if (faltantes.length >= 4 || lecturaInvalida || inconsistenciaLectura) {
             semaforo = 'REVISION_DATOS';
+            estadoValidacion = 'PENDIENTE_REVISION_DATOS';
         } else {
             let esAlerta = false;
             let esObs = false;
-            paramsKeys.forEach(k => {
+            AA_PARAMS.forEach(k => {
                 const v = muestraActual.parametros ? Number(muestraActual.parametros[k]) : NaN;
                 if (Number.isNaN(v)) return;
                 const u = umbrales[k];
@@ -7749,12 +7766,20 @@
                 else if (v >= u.obs) esObs = true;
             });
 
-            if (esAlerta) semaforo = 'ALERTA';
-            else if (esObs || faltantes.length > 0) semaforo = 'OBSERVACION';
+            if (esAlerta) {
+                semaforo = 'ALERTA';
+                estadoValidacion = 'VALIDADO_CON_ALERTA';
+            } else if (esObs || faltantes.length > 0) {
+                semaforo = 'OBSERVACION';
+                estadoValidacion = faltantes.length > 0 ? 'VALIDADO_PARCIAL' : 'VALIDADO_OBSERVACION';
+            } else {
+                semaforo = 'NORMAL';
+                estadoValidacion = 'VALIDADO_NORMAL';
+            }
         }
 
         const hallazgos = [];
-        paramsKeys.forEach(k => {
+        AA_PARAMS.forEach(k => {
             const v = muestraActual.parametros ? Number(muestraActual.parametros[k]) : NaN;
             if (Number.isNaN(v)) return;
             const d = deltas[k];
@@ -7771,23 +7796,23 @@
             if (inconsistenciaLectura) motivos.push(`lectura actual (${lecturaAct} ${unidad}) menor a la muestra anterior (${lecturaAnt} ${unidad})`);
             if (faltantes.length > 0) motivos.push(`parámetros incompletos (${faltantes.join(', ')})`);
             diagnosticoEstandar = `Revisión de datos requerida en ${comp}: ${motivos.join('; ')}.`;
-            accionRecomendada = 'Verificar certificado de laboratorio, confirmar lectura oficial del medidor y completar parámetros faltantes antes de cerrar diagnóstico.';
+            accionRecomendada = 'Verificar reporte de laboratorio, validar lectura oficial del contador y completar parámetros faltantes antes de confirmar.';
         } else if (semaforo === 'ALERTA') {
-            diagnosticoEstandar = `Desgaste o contaminación elevada detectada en ${comp} (${hallazgos.slice(0, 4).join(' • ')}).`;
-            accionRecomendada = 'Programar remuestreo inmediato, inspección del componente en taller y cambio de aceite/filtros según evaluación de supervisión.';
+            diagnosticoEstandar = `Condición de alerta en ${comp} (${hallazgos.slice(0, 5).join(' • ')}).`;
+            accionRecomendada = 'Programar remuestreo inmediato, inspección mecánica/eléctrica y evaluación de cambio de aceite o filtros.';
         } else if (semaforo === 'OBSERVACION') {
-            diagnosticoEstandar = `Variación moderada en ${comp} bajo seguimiento (${hallazgos.slice(0, 4).join(' • ')}).`;
-            accionRecomendada = 'Mantener monitoreo en el próximo intervalo programado y verificar sellos, filtros y condiciones operativas.';
+            diagnosticoEstandar = `Condición de observación en ${comp} (${hallazgos.slice(0, 5).join(' • ')}).`;
+            accionRecomendada = 'Mantener seguimiento en el próximo muestreo programado y verificar condiciones de operación y sellado.';
         } else {
-            diagnosticoEstandar = `Parámetros dentro de rango normal en ${comp} (${hallazgos.slice(0, 4).join(' • ')}).`;
-            accionRecomendada = 'Continuar operación normal y conservar frecuencia regular de muestreo de aceite.';
+            diagnosticoEstandar = `Parámetros dentro de rango normal en ${comp} (${hallazgos.slice(0, 5).join(' • ')}).`;
+            accionRecomendada = 'Mantener operación regular y continuar con el cronograma de muestreo establecido.';
         }
 
-        // Redacción asistida de mini IA sobre datos estructurados (nunca inventa valores ni altera el semáforo)
         const resumenMiniIA = construirResumenMiniIAAASeguro({
             equipoCodigo: muestraActual.equipoCodigo,
             compartimento: comp,
             semaforo,
+            estadoValidacion,
             unidad,
             lecturaAct,
             difLectura,
@@ -7805,6 +7830,7 @@
             tendencias,
             faltantes,
             semaforo,
+            estadoValidacion,
             diagnosticoEstandar,
             accionRecomendada,
             resumenMiniIA
@@ -7814,19 +7840,20 @@
     function construirResumenMiniIAAASeguro(ctx) {
         const asc = Object.entries(ctx.tendencias || {}).filter(([, t]) => t === 'ASCENDENTE').map(([k]) => k);
         const desc = Object.entries(ctx.tendencias || {}).filter(([, t]) => t === 'DESCENDENTE').map(([k]) => k);
-        const base = `Síntesis estructurada [${ctx.semaforo}] para ${ctx.equipoCodigo} (${ctx.compartimento}): `;
+        const base = `Síntesis estructurada [${ctx.semaforo} • ${ctx.estadoValidacion}] para ${ctx.equipoCodigo} (${ctx.compartimento}): `;
         if (!ctx.tieneAnterior) {
-            return base + `primera muestra registrada con ${ctx.lecturaAct} ${ctx.unidad}. Sirve como línea base para futuras comparaciones.`;
+            return base + `primera muestra registrada con ${ctx.lecturaAct} ${ctx.unidad}. Referencia inicial para futuras comparaciones.`;
         }
-        const deltaTxt = `avance de ${ctx.difLectura >= 0 ? '+' : ''}${ctx.difLectura} ${ctx.unidad} respecto a la muestra previa.`;
-        const ascTxt = asc.length ? `Al alza: ${asc.join(', ')}. ` : '';
-        const descTxt = desc.length ? `A la baja: ${desc.join(', ')}. ` : '';
-        const faltTxt = (ctx.faltantes && ctx.faltantes.length) ? `Campos sin dato: ${ctx.faltantes.join(', ')}. ` : '';
-        return `${base}${ascTxt}${descTxt}${faltTxt}Variación de medidor: ${deltaTxt}`;
+        const deltaTxt = `diferencia de ${ctx.difLectura >= 0 ? '+' : ''}${ctx.difLectura} ${ctx.unidad} respecto a la muestra previa.`;
+        const ascTxt = asc.length ? `Ascendentes: ${asc.join(', ')}. ` : '';
+        const descTxt = desc.length ? `Descendentes: ${desc.join(', ')}. ` : '';
+        const faltTxt = (ctx.faltantes && ctx.faltantes.length) ? `Sin dato: ${ctx.faltantes.join(', ')}. ` : '';
+        return `${base}${ascTxt}${descTxt}${faltTxt}Medidor: ${deltaTxt}`;
     }
 
     function obtenerSemaforoBadgeHTML(sem) {
-        const s = String(sem || 'NORMAL').toUpperCase();
+        const s = String(sem || '').toUpperCase();
+        if (!s || s === 'SIN_DATO') return '<span class="bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">SIN DATOS</span>';
         if (s === 'ALERTA') return '<span class="bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">ALERTA</span>';
         if (s === 'OBSERVACION') return '<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">OBSERVACIÓN</span>';
         if (s === 'REVISION_DATOS') return '<span class="bg-purple-100 text-purple-900 border border-purple-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">REVISIÓN DATOS</span>';
@@ -7835,7 +7862,7 @@
 
     function construirHTMLModuloAA(prefijoId) {
         const eqOptions = (Array.isArray(flotaMaestra) ? flotaMaestra : [])
-            .map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${e.unidad || 'HR'})</option>`)
+            .map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${e.unidad === 'KM' ? 'KM' : 'HR'})</option>`)
             .join('');
 
         const compOptions = AA_COMPARTIMENTOS
@@ -7847,7 +7874,7 @@
                 <div>
                     <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Análisis de Aceite (AA) • Diagnóstico y Tendencias</span>
                     <h3 class="text-base font-extrabold text-slate-900 mt-1">Control de Muestras, Tendencias y Diagnóstico por Compartimento</h3>
-                    <p class="text-xs text-slate-500">Autocompleta desde <code class="bg-slate-100 px-1 rounded">flotaMaestra</code> usando un solo medidor por activo (HR o KM) y calcula diferencia y semáforo automáticamente.</p>
+                    <p class="text-xs text-slate-500">Autocompleta desde <code class="bg-slate-100 px-1 rounded">flotaMaestra</code> con un solo medidor por activo (HR o KM), sin conexión directa a SAP.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="window.aaToggleVistaCliente('${prefijoId}')" class="bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold px-3 py-2 rounded-lg">
@@ -7886,7 +7913,7 @@
                     <span class="font-mono font-bold bg-blue-900 text-white px-2 py-0.5 rounded" id="${prefijoId}-info-medidor">MEDIDOR: --</span>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
                     <div>
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fe (ppm)</label>
                         <input type="number" step="0.1" id="${prefijoId}-fe" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
@@ -7911,25 +7938,48 @@
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">PQI</label>
                         <input type="number" step="0.1" id="${prefijoId}-pqi" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
                     </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Pb (ppm)</label>
+                        <input type="number" step="0.1" id="${prefijoId}-pb" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cr (ppm)</label>
+                        <input type="number" step="0.1" id="${prefijoId}-cr" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Ni (ppm)</label>
+                        <input type="number" step="0.1" id="${prefijoId}-ni" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Agua % / Cont.</label>
+                        <input type="number" step="0.01" id="${prefijoId}-h2o" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.00" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Viscosidad (cSt)</label>
+                        <input type="number" step="0.1" id="${prefijoId}-visc" oninput="window.aaPrevisualizarCalculo('${prefijoId}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <label class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs px-3 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5">
                         <i class="fa-solid fa-file-arrow-up text-blue-700"></i>
-                        <span>Cargar Archivo AA (.csv / .txt / .json)</span>
-                        <input type="file" accept=".csv,.txt,.json" onchange="window.aaImportarArchivo(event, '${prefijoId}')" class="hidden">
+                        <span>Cargar Archivo AA (.csv / .xlsx / .xls / .pdf / .txt / .json)</span>
+                        <input type="file" accept=".csv,.xlsx,.xls,.pdf,.txt,.json" onchange="window.aaImportarArchivo(event, '${prefijoId}')" class="hidden">
                     </label>
                     <button type="button" onclick="window.aaGuardarMuestra('${prefijoId}')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 shadow">
-                        <i class="fa-solid fa-floppy-disk"></i><span>Guardar y Generar Diagnóstico AA</span>
+                        <i class="fa-solid fa-floppy-disk"></i><span>Confirmar y Guardar Muestra AA</span>
                     </button>
                 </div>
 
-                <div id="${prefijoId}-preview-box" class="bg-white border border-slate-300 rounded-xl p-3 space-y-1.5">
+                <div id="${prefijoId}-preview-box" class="bg-white border border-slate-300 rounded-xl p-3 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold text-slate-800 uppercase">Previsualización Automática (Diferencia, Tendencia y Semáforo)</span>
-                        <span id="${prefijoId}-prev-semaforo">${obtenerSemaforoBadgeHTML('NORMAL')}</span>
+                        <span class="text-[11px] font-extrabold text-slate-800 uppercase">Vista Previa Editable para Confirmación (Diferencia, Tendencia y Semáforo)</span>
+                        <div class="flex items-center gap-2">
+                            <span id="${prefijoId}-prev-validacion" class="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded">VALIDACIÓN: PENDIENTE</span>
+                            <span id="${prefijoId}-prev-semaforo">${obtenerSemaforoBadgeHTML('SIN_DATO')}</span>
+                        </div>
                     </div>
-                    <div id="${prefijoId}-prev-delta" class="text-[11px] font-mono text-slate-700">Seleccione un equipo y complete lectura/parámetros.</div>
+                    <div id="${prefijoId}-prev-delta" class="text-[11px] font-mono text-slate-700">Ingrese datos o cargue un archivo para calcular diferencia y tendencia.</div>
                     <div id="${prefijoId}-prev-diag" class="text-xs text-slate-800 font-semibold"></div>
                     <div id="${prefijoId}-prev-accion" class="text-[11px] text-blue-900"></div>
                     <div id="${prefijoId}-prev-ia" class="text-[11px] text-slate-600 italic"></div>
@@ -7940,7 +7990,8 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h4 class="text-xs font-extrabold text-slate-800 uppercase">Historial Filtrable de Muestras AA (<span id="${prefijoId}-hist-count">0</span>)</h4>
                     <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <input type="text" id="${prefijoId}-flt-equipo" oninput="window.aaRenderHistorial('${prefijoId}')" placeholder="Filtrar equipo o placa..." class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase">
+                        <input type="text" id="${prefijoId}-flt-codigo" oninput="window.aaRenderHistorial('${prefijoId}')" placeholder="Código equipo..." class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase">
+                        <input type="text" id="${prefijoId}-flt-placa" oninput="window.aaRenderHistorial('${prefijoId}')" placeholder="Placa..." class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase">
                         <select id="${prefijoId}-flt-comp" onchange="window.aaRenderHistorial('${prefijoId}')" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
                             <option value="">Todos los compartimentos</option>
                             ${compOptions}
@@ -7990,7 +8041,12 @@
                 Sn: getNum('sn'),
                 Al: getNum('al'),
                 Si: getNum('si'),
-                PQI: getNum('pqi')
+                PQI: getNum('pqi'),
+                Pb: getNum('pb'),
+                Cr: getNum('cr'),
+                Ni: getNum('ni'),
+                H2O: getNum('h2o'),
+                VISC: getNum('visc')
             }
         };
     }
@@ -8007,66 +8063,127 @@
             if (infoEq) infoEq.textContent = 'Seleccione un equipo para autocompletar';
             if (infoMed) infoMed.textContent = 'MEDIDOR: --';
             if (lblMed) lblMed.textContent = 'Lectura (HR / KM) *';
+            window.aaPrevisualizarCalculo(prefijoId);
             return;
         }
 
-        const med = (eq.unidad === 'HR' || eq.unidad === 'KM') ? eq.unidad : 'HR';
+        const med = (eq.unidad === 'KM') ? 'KM' : 'HR';
         if (infoEq) infoEq.textContent = `${eq.codigo} (${eq.placa || 'S/P'}) • ${eq.desc || ''} • Área: ${eq.areaUsuaria || eq.area || 'SPCC ILO'}`;
         if (infoMed) infoMed.textContent = `MEDIDOR OFICIAL: ${med}`;
         if (lblMed) lblMed.textContent = `Lectura (${med}) *`;
-        if (inpLec && !inpLec.value && eq.ultimaLectura) {
-            inpLec.value = eq.ultimaLectura;
+        if (inpLec) {
+            inpLec.placeholder = med === 'KM' ? 'Ej. 45200' : 'Ej. 1850.5';
+            inpLec.step = med === 'KM' ? '1' : '0.1';
         }
         window.aaPrevisualizarCalculo(prefijoId);
     };
 
     window.aaPrevisualizarCalculo = function (prefijoId) {
         const draft = leerFormularioAA(prefijoId);
-        if (!draft.equipoCodigo) return;
-        const calc = calcularTendenciaYDiagnosticoAA(draft);
-
         const semEl = document.getElementById(`${prefijoId}-prev-semaforo`);
+        const valEl = document.getElementById(`${prefijoId}-prev-validacion`);
         const delEl = document.getElementById(`${prefijoId}-prev-delta`);
         const diaEl = document.getElementById(`${prefijoId}-prev-diag`);
         const accEl = document.getElementById(`${prefijoId}-prev-accion`);
         const iaEl = document.getElementById(`${prefijoId}-prev-ia`);
 
+        if (!draft.equipoCodigo || !tieneDatosIngresadosAA(draft)) {
+            if (semEl) semEl.innerHTML = obtenerSemaforoBadgeHTML('SIN_DATO');
+            if (valEl) valEl.textContent = 'VALIDACIÓN: SIN DATOS';
+            if (delEl) delEl.textContent = draft.equipoCodigo
+                ? `Equipo ${draft.equipoCodigo} (${draft.unidad}) listo. Ingrese lectura o parámetros para calcular.`
+                : 'Seleccione un equipo y complete lectura/parámetros.';
+            if (diaEl) diaEl.textContent = '';
+            if (accEl) accEl.textContent = '';
+            if (iaEl) iaEl.textContent = '';
+            return;
+        }
+
+        const calc = calcularTendenciaYDiagnosticoAA(draft);
         if (semEl) semEl.innerHTML = obtenerSemaforoBadgeHTML(calc.semaforo);
+        if (valEl) valEl.textContent = `VALIDACIÓN: ${calc.estadoValidacion}`;
         if (delEl) {
-            delEl.textContent = calc.lecturaAnterior !== null
+            const deltasLine = AA_PARAMS
+                .filter(k => calc.deltas[k] !== null && calc.deltas[k] !== undefined)
+                .map(k => `Δ${k}: ${calc.deltas[k] >= 0 ? '+' : ''}${calc.deltas[k]}`)
+                .join(' | ');
+            const baseMed = calc.lecturaAnterior !== null
                 ? `Anterior: ${calc.lecturaAnterior} ${calc.unidad} → Actual: ${draft.lectura} ${calc.unidad} (Dif: ${calc.difLectura >= 0 ? '+' : ''}${calc.difLectura} ${calc.unidad})`
                 : `Sin muestra previa en ${draft.compartimento} • Lectura actual: ${draft.lectura} ${calc.unidad}`;
+            delEl.textContent = deltasLine ? `${baseMed} • ${deltasLine}` : baseMed;
         }
         if (diaEl) diaEl.textContent = `Diagnóstico: ${calc.diagnosticoEstandar}`;
         if (accEl) accEl.textContent = `Acción recomendada: ${calc.accionRecomendada}`;
         if (iaEl) iaEl.textContent = calc.resumenMiniIA;
     };
 
+    function extraerParesDesdeTexto(rawText) {
+        const out = {};
+        const regex = /\b(EQUIPO|CODIGO|PLACA|COMPARTIMENTO|FECHA|LECTURA|HR|KM|FE|CU|SN|AL|SI|PQI|PB|CR|NI|H2O|AGUA|VISC|VISCOSIDAD)\b\s*[:=\-]?\s*([A-Z0-9.\/-]+)/gi;
+        let m;
+        while ((m = regex.exec(rawText)) !== null) {
+            const key = String(m[1]).toUpperCase();
+            const val = String(m[2]).trim();
+            if (key === 'AGUA') out['H2O'] = val;
+            else if (key === 'VISCOSIDAD') out['VISC'] = val;
+            else out[key] = val;
+        }
+        return out;
+    }
+
     window.aaImportarArchivo = async function (event, prefijoId) {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
         try {
-            const text = await file.text();
+            const lower = file.name.toLowerCase();
             let parsedData = null;
 
-            if (file.name.toLowerCase().endsWith('.json')) {
+            if (lower.endsWith('.json')) {
+                const text = await file.text();
                 parsedData = JSON.parse(text);
+            } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+                await esperarLibreriaXLSX(3000);
+                if (typeof window.XLSX === 'undefined') {
+                    return showToast('Librería Excel no disponible en este momento.', 'warning');
+                }
+                const buf = await file.arrayBuffer();
+                const wb = XLSX.read(buf, { type: 'array' });
+                const sh = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(sh, { header: 1, defval: '' });
+                parsedData = {};
+                if (rows.length >= 2) {
+                    const headers = rows[0].map(h => String(h || '').trim().toUpperCase());
+                    const vals = rows[1].map(v => String(v || '').trim());
+                    headers.forEach((h, idx) => { if (h) parsedData[h] = vals[idx] || ''; });
+                }
+                const flatText = rows.map(r => r.join(' ')).join('\n');
+                Object.assign(parsedData, extraerParesDesdeTexto(flatText));
+            } else if (lower.endsWith('.pdf')) {
+                const buf = await file.arrayBuffer();
+                const bytes = new Uint8Array(buf);
+                let latin = '';
+                for (let i = 0; i < bytes.length; i++) latin += String.fromCharCode(bytes[i]);
+                const textMatches = latin.match(/[A-Za-z0-9._:/+-]{2,}/g) || [];
+                const readable = textMatches.join(' ');
+                parsedData = extraerParesDesdeTexto(readable);
             } else {
+                const text = await file.text();
                 const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                if (lines.length >= 2) {
+                parsedData = {};
+                if (lines.length >= 2 && (lines[0].includes(';') || lines[0].includes(','))) {
                     const sep = lines[0].includes(';') ? ';' : ',';
                     const headers = lines[0].split(sep).map(h => h.trim().toUpperCase());
                     const vals = lines[1].split(sep).map(v => v.trim());
-                    parsedData = {};
-                    headers.forEach((h, i) => { parsedData[h] = vals[i] || ''; });
+                    headers.forEach((h, i) => { if (h) parsedData[h] = vals[i] || ''; });
                 }
+                Object.assign(parsedData, extraerParesDesdeTexto(text));
             }
 
-            if (!parsedData) {
-                return showToast('No se pudo leer el archivo AA. Verifique el formato.', 'warning');
+            if (!parsedData || Object.keys(parsedData).length === 0) {
+                return showToast('No se encontraron datos legibles en el archivo AA. Revise y complete manualmente.', 'warning');
             }
 
-            const eqCodeRaw = parsedData.EQUIPO || parsedData.CODIGO || parsedData.equipoCodigo || '';
+            const eqCodeRaw = parsedData.EQUIPO || parsedData.CODIGO || parsedData.PLACA || parsedData.equipoCodigo || '';
             const eq = obtenerEquipoFlotaPorCodigo(eqCodeRaw);
             if (eq) {
                 const selEq = document.getElementById(`${prefijoId}-equipo`);
@@ -8076,13 +8193,16 @@
                 }
             }
 
-            const compRaw = String(parsedData.COMPARTIMENTO || parsedData.compartimento || 'MOTOR').toUpperCase();
+            const compRaw = String(parsedData.COMPARTIMENTO || parsedData.compartimento || '').toUpperCase();
             const selComp = document.getElementById(`${prefijoId}-comp`);
             if (selComp && AA_COMPARTIMENTOS.includes(compRaw)) selComp.value = compRaw;
 
             const fechaRaw = parsedData.FECHA || parsedData.fechaMuestra || '';
             if (fechaRaw && document.getElementById(`${prefijoId}-fecha`)) {
-                document.getElementById(`${prefijoId}-fecha`).value = fechaRaw.slice(0, 10);
+                const cleanFecha = String(fechaRaw).slice(0, 10);
+                if (/^\d{4}-\d{2}-\d{2}$/.test(cleanFecha)) {
+                    document.getElementById(`${prefijoId}-fecha`).value = cleanFecha;
+                }
             }
 
             const lecRaw = parsedData.LECTURA || parsedData.HR || parsedData.KM || parsedData.lectura || '';
@@ -8090,18 +8210,36 @@
                 document.getElementById(`${prefijoId}-lectura`).value = lecRaw;
             }
 
-            ['fe', 'cu', 'sn', 'al', 'si', 'pqi'].forEach(k => {
-                const keyUp = k.toUpperCase();
-                const val = parsedData[keyUp] ?? parsedData[k] ?? '';
-                const inp = document.getElementById(`${prefijoId}-${k}`);
-                if (inp) inp.value = val;
+            const mapInputs = {
+                fe: ['FE', 'Fe'],
+                cu: ['CU', 'Cu'],
+                sn: ['SN', 'Sn'],
+                al: ['AL', 'Al'],
+                si: ['SI', 'Si'],
+                pqi: ['PQI', 'pqi'],
+                pb: ['PB', 'Pb'],
+                cr: ['CR', 'Cr'],
+                ni: ['NI', 'Ni'],
+                h2o: ['H2O', 'h2o', 'AGUA'],
+                visc: ['VISC', 'visc', 'VISCOSIDAD']
+            };
+
+            Object.entries(mapInputs).forEach(([idSuf, keys]) => {
+                let encontrado = '';
+                for (const k of keys) {
+                    if (parsedData[k] !== undefined && parsedData[k] !== '') {
+                        encontrado = parsedData[k];
+                        break;
+                    }
+                }
+                const inp = document.getElementById(`${prefijoId}-${idSuf}`);
+                if (inp && encontrado !== '') inp.value = encontrado;
             });
 
-            aaPendingDraft = leerFormularioAA(prefijoId);
             window.aaPrevisualizarCalculo(prefijoId);
-            showToast('Archivo cargado en previsualización editable. Revise y guarde para registrar.', 'info');
+            showToast('Datos cargados en vista previa editable. Verifique y confirme para guardar.', 'info');
         } catch (e) {
-            showToast('Error al procesar el archivo de Análisis de Aceite.', 'error');
+            showToast('No se pudo extraer estructura automática del archivo; puede completar los campos en la vista previa.', 'warning');
         } finally {
             event.target.value = '';
         }
@@ -8140,6 +8278,7 @@
             tendencias: calc.tendencias,
             faltantes: calc.faltantes,
             semaforo: calc.semaforo,
+            estadoValidacion: calc.estadoValidacion,
             diagnosticoEstandar: calc.diagnosticoEstandar,
             accionRecomendada: calc.accionRecomendada,
             resumenMiniIA: calc.resumenMiniIA,
@@ -8148,13 +8287,12 @@
         };
 
         oilAnalysisRecords.unshift(record);
-        aaPendingDraft = null;
         guardarEstadoAA();
         renderizarMontajesAA();
-        showToast(`Muestra AA registrada para ${record.equipoCodigo} (${record.compartimento}) • Semáforo: ${record.semaforo}.`, 'success');
+        showToast(`Muestra AA guardada para ${record.equipoCodigo} (${record.compartimento}) • ${record.semaforo}.`, 'success');
     };
 
-    window.aaToggleVistaCliente = function (prefijoId) {
+    window.aaToggleVistaCliente = function () {
         aaClientViewMode = !aaClientViewMode;
         renderizarMontajesAA();
     };
@@ -8171,7 +8309,7 @@
         const p = rec.parametros || {};
         const d = rec.deltas || {};
 
-        const filasParam = ['Fe', 'Cu', 'Sn', 'Al', 'Si', 'PQI'].map(k => {
+        const filasParam = AA_PARAMS.map(k => {
             const val = (p[k] === null || p[k] === undefined) ? 'Sin dato' : p[k];
             const dif = (d[k] === null || d[k] === undefined) ? '--' : `${d[k] >= 0 ? '+' : ''}${d[k]}`;
             const tend = (rec.tendencias && rec.tendencias[k]) ? rec.tendencias[k] : '--';
@@ -8205,8 +8343,8 @@
                     <div><strong>Dif. Anterior:</strong> ${rec.difLectura !== null && rec.difLectura !== undefined ? `${rec.difLectura >= 0 ? '+' : ''}${rec.difLectura} ${rec.unidad}` : 'N/A'}</div>
                 </div>
 
-                <div class="flex items-center justify-between bg-slate-100 px-3 py-2 border border-slate-300">
-                    <span class="font-extrabold text-slate-900">CONDICIÓN / SEMÁFORO:</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 px-3 py-2 border border-slate-300">
+                    <span class="font-extrabold text-slate-900">ESTADO VALIDACIÓN: <span class="font-mono">${rec.estadoValidacion || 'VALIDADO'}</span></span>
                     ${obtenerSemaforoBadgeHTML(rec.semaforo)}
                 </div>
 
@@ -8237,32 +8375,45 @@
         const countEl = document.getElementById(`${prefijoId}-hist-count`);
         if (!listEl) return;
 
-        const fEqNorm = typeof normalizarCodigo === 'function'
-            ? normalizarCodigo(document.getElementById(`${prefijoId}-flt-equipo`)?.value || '')
-            : String(document.getElementById(`${prefijoId}-flt-equipo`)?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const fCodNorm = typeof normalizarCodigo === 'function'
+            ? normalizarCodigo(document.getElementById(`${prefijoId}-flt-codigo`)?.value || '')
+            : String(document.getElementById(`${prefijoId}-flt-codigo`)?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const fPlaNorm = typeof normalizarCodigo === 'function'
+            ? normalizarCodigo(document.getElementById(`${prefijoId}-flt-placa`)?.value || '')
+            : String(document.getElementById(`${prefijoId}-flt-placa`)?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const fComp = document.getElementById(`${prefijoId}-flt-comp`)?.value || '';
         const fSem = document.getElementById(`${prefijoId}-flt-sem`)?.value || '';
 
         const filtrados = oilAnalysisRecords.filter(r => {
             if (fComp && String(r.compartimento || '').toUpperCase() !== fComp) return false;
             if (fSem && String(r.semaforo || '').toUpperCase() !== fSem) return false;
-            if (!fEqNorm) return true;
-            const cNorm = typeof normalizarCodigo === 'function' ? normalizarCodigo(r.equipoCodigo) : String(r.equipoCodigo || '').toUpperCase();
-            const pNorm = typeof normalizarCodigo === 'function' ? normalizarCodigo(r.equipoPlaca) : String(r.equipoPlaca || '').toUpperCase();
-            return cNorm.includes(fEqNorm) || pNorm.includes(fEqNorm);
+            if (fCodNorm) {
+                const cNorm = typeof normalizarCodigo === 'function' ? normalizarCodigo(r.equipoCodigo) : String(r.equipoCodigo || '').toUpperCase();
+                if (!cNorm.includes(fCodNorm)) return false;
+            }
+            if (fPlaNorm) {
+                const pNorm = typeof normalizarCodigo === 'function' ? normalizarCodigo(r.equipoPlaca) : String(r.equipoPlaca || '').toUpperCase();
+                if (!pNorm.includes(fPlaNorm)) return false;
+            }
+            return true;
         });
 
         if (countEl) countEl.textContent = filtrados.length;
 
         if (filtrados.length === 0) {
-            listEl.innerHTML = `<div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-400 italic">No hay registros de Análisis de Aceite para el filtro seleccionado.</div>`;
+            listEl.innerHTML = `<div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-400 italic">No hay registros de Análisis de Aceite para los filtros seleccionados.</div>`;
             return;
         }
 
         listEl.innerHTML = filtrados.map(r => {
             const p = r.parametros || {};
-            const paramsTxt = ['Fe', 'Cu', 'Sn', 'Al', 'Si', 'PQI']
-                .map(k => `<strong>${k}:</strong> ${p[k] !== null && p[k] !== undefined ? p[k] : '--'}`)
+            const d = r.deltas || {};
+            const paramsTxt = AA_PARAMS
+                .map(k => {
+                    const vStr = (p[k] !== null && p[k] !== undefined) ? p[k] : '--';
+                    const dStr = (d[k] !== null && d[k] !== undefined) ? ` (${d[k] >= 0 ? '+' : ''}${d[k]})` : '';
+                    return `<strong>${k}:</strong> ${vStr}${dStr}`;
+                })
                 .join(' • ');
             const difTxt = (r.difLectura !== null && r.difLectura !== undefined)
                 ? `Dif: <strong>${r.difLectura >= 0 ? '+' : ''}${r.difLectura} ${r.unidad}</strong>`
@@ -8276,6 +8427,7 @@
                             <strong class="text-slate-900">${r.equipoCodigo} (${r.equipoPlaca || 'S/P'})</strong>
                             <span class="text-[10px] font-bold bg-blue-50 text-blue-900 border border-blue-200 px-2 py-0.5 rounded">${r.compartimento}</span>
                             <span class="font-mono text-[11px] text-slate-700">${Number(r.lectura || 0).toLocaleString('es-PE')} ${r.unidad} • ${difTxt}</span>
+                            <span class="font-mono text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${r.estadoValidacion || 'VALIDADO'}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             ${obtenerSemaforoBadgeHTML(r.semaforo)}
@@ -8295,7 +8447,7 @@
 
     function refrescarSelectoresEquiposAA() {
         const optionsHTML = (Array.isArray(flotaMaestra) ? flotaMaestra : [])
-            .map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${e.unidad || 'HR'})</option>`)
+            .map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${e.unidad === 'KM' ? 'KM' : 'HR'})</option>`)
             .join('');
         ['aa-adm', 'aa-sup'].forEach(prefijo => {
             const sel = document.getElementById(`${prefijo}-equipo`);
@@ -8327,6 +8479,8 @@
                 document.getElementById(`${prefijo}-equipo`).value = prevEq;
                 if (document.getElementById(`${prefijo}-comp`)) document.getElementById(`${prefijo}-comp`).value = prevComp;
                 window.aaOnSelectEquipo(prefijo);
+            } else {
+                window.aaPrevisualizarCalculo(prefijo);
             }
             window.aaRenderHistorial(prefijo);
         });
