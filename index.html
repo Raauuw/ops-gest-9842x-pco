@@ -879,6 +879,8 @@
                     </table>
                 </div>
             </div>
+        
+            <div id="aa-supervisor-slot" class="space-y-4"></div>
         </section>
 
         <!-- VISTA 4: ADMINISTRACIÓN Y LOGÍSTICA -->
@@ -909,6 +911,9 @@
                         </button>
                         <button type="button" onclick="switchAdminSubTab('historia_clinica')" id="adm-subbtn-historia_clinica" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
                             <i class="fa-solid fa-notes-medical mr-1.5"></i>Historia Clínica de Flota
+                        </button>
+                        <button type="button" onclick="switchAdminSubTab('analisis_aceite')" id="adm-subbtn-analisis_aceite" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-droplet mr-1.5"></i>Análisis de Aceite (AA)
                         </button>
                     </div>
                     <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
@@ -1526,6 +1531,11 @@
                     </div>
                 </div>
 
+                
+                <div id="adm-subview-analisis_aceite" class="hidden space-y-5">
+                    <div id="aa-admin-slot"></div>
+                </div>
+
                 <div id="adm-subview-diario" class="space-y-5">
                     <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
@@ -1797,6 +1807,257 @@
                 </div>
             </div>
         </section>
+    
+        <div id="aa-master-template-holder" class="hidden">
+            <!-- MÓDULO DE ANÁLISIS DE ACEITE (AA) - RESERSUR TALLER ERP -->
+            <div id="aa-module-container" class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Mantenimiento Predictivo • SPCC Ilo (Taller Pacocha)</span>
+                            <span class="bg-slate-900 text-amber-400 font-mono text-[10px] font-bold px-2.5 py-0.5 rounded">UN SOLO MEDIDOR (HR O KM)</span>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">
+                            <i class="fa-solid fa-droplet text-amber-600 mr-1.5"></i>Análisis de Aceite (AA) — Diagnóstico, Tendencia y Vista Cliente
+                        </h3>
+                        <p class="text-xs text-slate-500">Seleccione el activo de <code class="bg-slate-100 px-1 rounded">flotaMaestra</code>, registre o cargue una muestra (con previsualización editable), calcule deltas y tendencias vs. la muestra anterior del mismo compartimento y emita el reporte con semáforo.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="aaToggleVistaCliente()" id="aa-btn-toggle-cliente" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-tie"></i><span>Vista Consulta Cliente</span>
+                        </button>
+                        <button type="button" onclick="aaCopiarReporteCliente()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5">
+                            <i class="fa-solid fa-copy"></i><span>Copiar Cliente</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1. Selección de equipo (flotaMaestra) + autocompletado de medidor único -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div class="md:col-span-4">
+                        <label class="block text-[10px] font-bold text-blue-900 uppercase mb-1">
+                            <i class="fa-solid fa-magnifying-glass mr-1"></i>Buscar Código o Placa (Autocompletar)
+                        </label>
+                        <input type="text" id="aa-buscar-equipo" oninput="aaBuscarYAutocompletar()" placeholder="Ej: ZZ1079, FLIZZ1026, M-51..." class="w-full bg-white border-2 border-blue-600 rounded-lg px-3 py-2 text-xs font-bold uppercase outline-none" />
+                        <p id="aa-feedback-equipo" class="text-[10px] text-slate-500 mt-1">Escribe código o placa para autocompletar.</p>
+                    </div>
+                    <div class="md:col-span-5">
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Equipo / Placa (flotaMaestra) *</label>
+                        <select id="aa-select-equipo" onchange="aaSeleccionarEquipo(this.value)" class="w-full bg-white border-2 border-amber-400 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 outline-none">
+                            <option value="">-- Seleccionar Equipo --</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Compartimento *</label>
+                        <select id="aa-compartimento" onchange="aaActualizarPrevioYCalculadora()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-900">
+                            <option value="Motor">Motor</option>
+                            <option value="Transmisión">Transmisión</option>
+                            <option value="Hidráulico">Hidráulico</option>
+                            <option value="Diferencial / Mandos">Diferencial / Mandos</option>
+                            <option value="Convertidor">Convertidor</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Ficha autocompletada del equipo y medidor único -->
+                <div id="aa-ficha-equipo" class="hidden bg-blue-50/80 border border-blue-200 rounded-xl p-3 text-xs">
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
+                        <div><span class="text-slate-500 block text-[10px]">CÓDIGO / PLACA</span><strong id="aa-eq-cod-placa" class="font-mono">-</strong></div>
+                        <div class="md:col-span-2"><span class="text-slate-500 block text-[10px]">EQUIPO / MARCA / MODELO</span><strong id="aa-eq-desc">-</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">ÁREA / FLOTA</span><strong id="aa-eq-area">-</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">CRITICIDAD</span><strong id="aa-eq-crit">-</strong></div>
+                        <div><span class="text-slate-500 block text-[10px]">MEDIDOR ÚNICO</span><strong id="aa-eq-medidor" class="font-mono text-blue-900">-</strong></div>
+                    </div>
+                </div>
+
+                <!-- 2. Carga de archivo con previsualización editable + Formulario de muestra -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div class="lg:col-span-8 bg-slate-50/80 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-slate-900 uppercase"><i class="fa-solid fa-flask-vial text-blue-700 mr-1.5"></i>Registro de Muestra de Aceite</span>
+                            <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-arrow-up"></i>
+                                <span>Cargar Archivo (.csv / .json / .xlsx)</span>
+                                <input type="file" id="aa-file-input" accept=".csv,.tsv,.txt,.json,.xlsx,.xls" onchange="aaCargarArchivoPreview(event)" class="hidden" />
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fecha Muestreo *</label>
+                                <input type="date" id="aa-fecha" onchange="aaActualizarPrevioYCalculadora()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
+                            </div>
+                            <div>
+                                <label id="aa-lbl-lectura" class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Lectura (HR o KM) *</label>
+                                <input type="number" step="0.1" id="aa-lectura" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-blue-900" />
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Lubricante / Referencia</label>
+                                <input type="text" id="aa-lubricante" placeholder="Ej. Mobil Delvac MX 15W40" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fe (ppm)</label>
+                                <input type="number" step="0.1" id="aa-fe" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cu (ppm)</label>
+                                <input type="number" step="0.1" id="aa-cu" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Sn (ppm)</label>
+                                <input type="number" step="0.1" id="aa-sn" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Al (ppm)</label>
+                                <input type="number" step="0.1" id="aa-al" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Si (ppm)</label>
+                                <input type="number" step="0.1" id="aa-si" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">PQI</label>
+                                <input type="number" step="0.1" id="aa-pqi" oninput="aaActualizarPrevioYCalculadora()" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Observación de Muestreo / Campo</label>
+                            <input type="text" id="aa-obs-muestra" oninput="aaActualizarPrevioYCalculadora()" placeholder="Detalles de muestreo, toma de muestra, condición operativa..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                        </div>
+
+                        <!-- Previsualización editable cuando se carga desde archivo -->
+                        <div id="aa-preview-panel" class="hidden bg-amber-50 border-2 border-amber-400 rounded-xl p-3 space-y-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-extrabold text-amber-950 uppercase">
+                                    <i class="fa-solid fa-pen-to-square mr-1"></i>Previsualización Editable de Archivo (Verifique antes de guardar)
+                                </span>
+                                <span id="aa-preview-alert" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-100 text-rose-800">Revise campos incompletos</span>
+                            </div>
+                            <p id="aa-preview-resumen" class="text-[11px] text-slate-700"></p>
+                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                <button type="button" onclick="aaAplicarPreviewAlFormulario()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs px-3 py-1.5 rounded-lg">
+                                    <i class="fa-solid fa-check mr-1"></i>Aplicar Cambios a Formulario
+                                </button>
+                                <button type="button" onclick="aaDescartarPreview()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs px-3 py-1.5 rounded-lg">
+                                    Descartar
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                            <button type="button" onclick="aaLimpiarFormulario()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs px-3.5 py-2 rounded-lg">
+                                Limpiar Campos
+                            </button>
+                            <button type="button" onclick="aaGuardarMuestra()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs px-5 py-2.5 rounded-xl shadow flex items-center gap-1.5">
+                                <i class="fa-solid fa-floppy-disk"></i><span>Guardar y Generar Reporte AA</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Resultado automático: Semáforo, Deltas vs anterior, Diagnóstico, Acción y Mini IA -->
+                    <div class="lg:col-span-4 bg-slate-900 text-white rounded-xl p-4 border border-slate-700 flex flex-col justify-between space-y-3 text-xs">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                                <span class="text-[10px] font-extrabold uppercase text-amber-400">Diagnóstico Automático AA</span>
+                                <span id="aa-semaforo-badge" class="px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-700 text-slate-200">SIN EVALUAR</span>
+                            </div>
+
+                            <div class="bg-slate-800/90 rounded-lg p-2.5 border border-slate-700 space-y-1">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase block">Diferencia y Tendencia vs. Muestra Anterior</span>
+                                <div id="aa-delta-lectura" class="font-mono text-[11px] text-amber-300">Δ Lectura: -- • Muestra previa: --</div>
+                                <div id="aa-delta-metales" class="font-mono text-[11px] text-slate-200 leading-relaxed">Fe: -- | Cu: -- | Sn: -- | Al: -- | Si: -- | PQI: --</div>
+                                <div id="aa-tendencia-resumen" class="text-[11px] font-bold text-sky-300 pt-0.5">Tendencia: --</div>
+                            </div>
+
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-amber-400 uppercase block">Diagnóstico Estandarizado</span>
+                                <p id="aa-diagnostico-texto" class="text-slate-100 leading-relaxed bg-slate-800/60 p-2 rounded border border-slate-800">Seleccione un equipo y complete los parámetros de la muestra para generar el diagnóstico automático.</p>
+                            </div>
+
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-emerald-400 uppercase block">Acción Recomendada</span>
+                                <p id="aa-accion-texto" class="text-slate-100 leading-relaxed bg-slate-800/60 p-2 rounded border border-slate-800">--</p>
+                            </div>
+
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-purple-300 uppercase block"><i class="fa-solid fa-robot mr-1"></i>Síntesis Mini IA (Datos Estructurados)</span>
+                                <p id="aa-miniai-texto" class="text-[11px] text-purple-100 leading-relaxed bg-purple-950/40 p-2 rounded border border-purple-800/60">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vista Consulta Cliente (toggleable) -->
+                <div id="aa-vista-cliente-box" class="hidden border-2 border-blue-900 bg-blue-50/40 rounded-xl p-4 space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 pb-2">
+                        <div>
+                            <span class="bg-blue-900 text-white text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Vista Consulta Cliente • SPCC Ilo</span>
+                            <h4 class="text-sm font-extrabold text-slate-900 mt-1">Resumen Ejecutivo de Análisis de Aceite para Cliente</h4>
+                        </div>
+                        <button type="button" onclick="aaCopiarReporteCliente()" class="bg-blue-800 hover:bg-blue-900 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-copy mr-1"></i>Copiar Texto Cliente
+                        </button>
+                    </div>
+                    <pre id="aa-cliente-texto" class="whitespace-pre-wrap font-mono text-[11px] bg-white border border-blue-200 rounded-lg p-3 text-slate-800 max-h-64 overflow-y-auto"></pre>
+                </div>
+
+                <!-- 4. Historial filtrable de muestras AA -->
+                <div class="space-y-2.5 pt-2 border-t border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold text-slate-900 uppercase">
+                            <i class="fa-solid fa-clock-rotate-left text-blue-700 mr-1.5"></i>Historial de Muestras de Aceite (<span id="aa-hist-count">0</span>)
+                        </h4>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <input type="text" id="aa-hist-filtro-eq" oninput="aaRenderHistorial()" placeholder="Filtrar código / placa..." class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono uppercase" />
+                            <select id="aa-hist-filtro-comp" onchange="aaRenderHistorial()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                                <option value="">Todos los Compartimentos</option>
+                                <option value="Motor">Motor</option>
+                                <option value="Transmisión">Transmisión</option>
+                                <option value="Hidráulico">Hidráulico</option>
+                                <option value="Diferencial / Mandos">Diferencial / Mandos</option>
+                                <option value="Convertidor">Convertidor</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                            <select id="aa-hist-filtro-sem" onchange="aaRenderHistorial()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                                <option value="">Todos los Semáforos</option>
+                                <option value="NORMAL">NORMAL</option>
+                                <option value="OBSERVACION">OBSERVACION</option>
+                                <option value="ALERTA">ALERTA</option>
+                                <option value="REVISION_DATOS">REVISION_DATOS</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                    <th class="py-2 px-2.5">Fecha</th>
+                                    <th class="py-2 px-2.5">Equipo / Placa</th>
+                                    <th class="py-2 px-2.5">Compartimento</th>
+                                    <th class="py-2 px-2.5 text-right">Lectura (Δ)</th>
+                                    <th class="py-2 px-2.5 text-right">Fe</th>
+                                    <th class="py-2 px-2.5 text-right">Cu</th>
+                                    <th class="py-2 px-2.5 text-right">Sn</th>
+                                    <th class="py-2 px-2.5 text-right">Al</th>
+                                    <th class="py-2 px-2.5 text-right">Si</th>
+                                    <th class="py-2 px-2.5 text-right">PQI</th>
+                                    <th class="py-2 px-2.5 text-center">Semáforo</th>
+                                    <th class="py-2 px-2.5">Diagnóstico / Acción</th>
+                                    <th class="py-2 px-2.5 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="aa-historial-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+</div>
     </main>
 
     <!-- MODAL DE INICIO DE SESIÓN (OPACO Y SIN CANCELAR) -->
@@ -4492,6 +4753,7 @@
             if (!isDemoModeActive) {
                 safeStorage.set('resersur_taller_wo_v10', JSON.stringify(workOrders));
                 safeStorage.set('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
+                safeStorage.set('resersur_taller_aa_v1', JSON.stringify(window.oilAnalysisRecords || []));
                 pushStateToCloud();
             }
             refreshAllViews();
@@ -4504,7 +4766,7 @@
                 await fetch(`${cleanUrl}/resersur_taller_state.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ workOrders, sparePartsInventory, updatedAt: Date.now() })
+                    body: JSON.stringify({ workOrders, sparePartsInventory, oilAnalysisRecords: window.oilAnalysisRecords || [], updatedAt: Date.now() })
                 });
             } catch (e) {}
         }
@@ -4519,11 +4781,14 @@
                 if (data) {
                     const remoteWO = Array.isArray(data.workOrders) ? data.workOrders : [];
                     const remoteInv = Array.isArray(data.sparePartsInventory) ? data.sparePartsInventory : [];
-                    if (JSON.stringify(remoteWO) !== JSON.stringify(workOrders) || JSON.stringify(remoteInv) !== JSON.stringify(sparePartsInventory)) {
+                    const remoteAA = Array.isArray(data.oilAnalysisRecords) ? data.oilAnalysisRecords : (Array.isArray(data.analisisAceite) ? data.analisisAceite : (window.oilAnalysisRecords || []));
+                    if (JSON.stringify(remoteWO) !== JSON.stringify(workOrders) || JSON.stringify(remoteInv) !== JSON.stringify(sparePartsInventory) || JSON.stringify(remoteAA) !== JSON.stringify(window.oilAnalysisRecords || [])) {
                         workOrders = remoteWO;
                         sparePartsInventory = remoteInv;
+                        window.oilAnalysisRecords = remoteAA;
                         safeStorage.set('resersur_taller_wo_v10', JSON.stringify(workOrders));
                         safeStorage.set('resersur_taller_inv_v10', JSON.stringify(sparePartsInventory));
+                        safeStorage.set('resersur_taller_aa_v1', JSON.stringify(window.oilAnalysisRecords || []));
                         refreshAllViews();
                         checkExistingOTMerge();
                     }
@@ -4538,9 +4803,12 @@
                 const savedInv = safeStorage.get('resersur_taller_inv_v10');
                 workOrders = savedWO ? JSON.parse(savedWO) : [];
                 sparePartsInventory = savedInv ? JSON.parse(savedInv) : [];
+                const savedAA = safeStorage.get('resersur_taller_aa_v1');
+                window.oilAnalysisRecords = savedAA ? JSON.parse(savedAA) : [];
             } catch (e) {
                 workOrders = [];
                 sparePartsInventory = [];
+                window.oilAnalysisRecords = [];
             }
         }
 
@@ -4605,16 +4873,33 @@
             closeCloudConfigModal();
         }
 
+        let _refreshScheduled = false;
         function refreshAllViews() {
-            document.getElementById('badge-pendientes-sup').textContent = workOrders.filter(o => o.estadoSupervisor === 'PENDIENTE').length;
-            document.getElementById('badge-backlog-plan').textContent = workOrders.filter(o => o.backlogParts && o.backlogParts.length > 0 && !o.reservaCreada).length;
-            const invBadge = document.getElementById('badge-inv-disp');
-            if (invBadge) invBadge.textContent = sparePartsInventory.filter(i => i.estado === 'DISPONIBLE').length;
+            if (_refreshScheduled) return;
+            _refreshScheduled = true;
+            const run = () => {
+                _refreshScheduled = false;
+                try {
+                    const bSup = document.getElementById('badge-pendientes-sup');
+                    if (bSup) bSup.textContent = workOrders.filter(o => o.estadoSupervisor === 'PENDIENTE').length;
+                    const bPlan = document.getElementById('badge-backlog-plan');
+                    if (bPlan) bPlan.textContent = workOrders.filter(o => o.backlogParts && o.backlogParts.length > 0 && !o.reservaCreada).length;
+                    const invBadge = document.getElementById('badge-inv-disp');
+                    if (invBadge) invBadge.textContent = sparePartsInventory.filter(i => i.estado === 'DISPONIBLE').length;
 
-            renderSupervisorView();
-            renderEquiposEnProceso();
-            renderPlannerView();
-            renderAdminLogView();
+                    renderSupervisorView();
+                    renderEquiposEnProceso();
+                    renderPlannerView();
+                    renderAdminLogView();
+                } catch (err) {
+                    console.error('Error refrescando vistas:', err);
+                }
+            };
+            if (typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(run);
+            } else {
+                setTimeout(run, 0);
+            }
         }
 
         function normalizarRegistroPrograma(raw) {
@@ -6644,78 +6929,26 @@
         };
 
         const _baseRenderHC = renderHistoriaClinica;
+        let _midHcGuard = false;
         renderHistoriaClinica = function() {
-            aplicarPermisosMaestroBotones();
-            _baseRenderHC();
-
-            const selFiltro = document.getElementById('hc-select-equipo');
-            const codSel = (selFiltro?.value || '').trim();
-            const qRaw = (document.getElementById('hc-filtro-texto')?.value || '').trim();
-            const qNorm = normalizarCodigo(qRaw);
-            const filtrados = (workOrders || []).filter(o => {
-                if (codSel && o.equipoCodigo !== codSel) return false;
-                if (!qNorm) return true;
-                return normalizarCodigo(o.equipoCodigo).includes(qNorm) || normalizarCodigo(o.equipoPlaca).includes(qNorm);
-            }).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
-
-            const esMaestro = esUsuarioMaestroActual();
-            if (!esMaestro) {
-                renderAdminKpisHistoriaClinica(filtrados);
-            } else {
+            if (_midHcGuard) return;
+            _midHcGuard = true;
+            try {
+                if (typeof _baseRenderHC === 'function') {
+                    _baseRenderHC();
+                }
+                const esMaestro = typeof esUsuarioMaestroActual === 'function' ? esUsuarioMaestroActual() : false;
                 const kpiWrap = document.getElementById('hc-admin-kpis-wrapper');
-                if (kpiWrap) kpiWrap.classList.add('hidden');
-            }
-
-            const container = document.getElementById('hc-timeline-container');
-            if (container && esMaestro) {
-                const cards = container.querySelectorAll(':scope > div');
-                cards.forEach((card, idx) => {
-                    const rec = filtrados[idx];
-                    if (!rec || card.querySelector('.hc-maestro-actions')) return;
-                    const headerRow = card.firstElementChild;
-                    const rightGroup = headerRow ? headerRow.lastElementChild : null;
-                    if (rightGroup) {
-                        const actDiv = document.createElement('span');
-                        actDiv.className = 'hc-maestro-actions inline-flex items-center gap-1';
-                        actDiv.innerHTML = `
-                            <button type="button" onclick="editarRegistroHistoriaClinica('${rec.id}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] px-2 py-1 rounded" title="Editar registro">
-                                <i class="fa-solid fa-pen"></i>
-                            </button>
-                            <button type="button" onclick="eliminarRegistroHistoriaClinica('${rec.id}')" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] px-2 py-1 rounded" title="Eliminar registro">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        `;
-                        rightGroup.insertBefore(actDiv, rightGroup.firstChild);
-                    }
-                });
+                if (kpiWrap) {
+                    kpiWrap.classList.toggle('hidden', esMaestro);
+                }
+                if (typeof aplicarPermisosMaestroBotones === 'function') {
+                    aplicarPermisosMaestroBotones();
+                }
+            } finally {
+                _midHcGuard = false;
             }
         };
-
-        const _baseRenderF2Tables = renderF2Tables;
-        renderF2Tables = function() {
-            _baseRenderF2Tables();
-            const esElecSesion = tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
-            const esMecSesion = tecnicoSesionActual && tecnicoSesionActual.especialidad !== 'TECNICO ELECTRICISTA';
-
-            const inyectarBotonPorBloque = (tbodyId, disc, puedeAgregar) => {
-                const tb = document.getElementById(tbodyId);
-                if (!tb || !puedeAgregar) return;
-                const trAdd = document.createElement('tr');
-                trAdd.className = 'bg-slate-50';
-                trAdd.innerHTML = `
-                    <td colspan="5" class="py-1.5 px-2 text-right">
-                        <button type="button" onclick="agregarTareaMismoResponsable('${disc}')" class="bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold px-3 py-1 rounded-lg">
-                            <i class="fa-solid fa-plus mr-1"></i>Agregar Tarea (Mismo Responsable)
-                        </button>
-                    </td>
-                `;
-                tb.appendChild(trAdd);
-            };
-
-            inyectarBotonPorBloque('f2-mecanica-tbody', 'mecanica', !esElecSesion);
-            inyectarBotonPorBloque('f2-electrica-tbody', 'electrica', !esMecSesion);
-        };
-
         function agregarTareaMismoResponsable(disc) {
             const arr = disc === 'mecanica' ? f2MecanicaRows : f2ElectricaRows;
             const lastPersonal = (arr.length > 0 && arr[arr.length - 1].personal)
@@ -7566,7 +7799,734 @@
             window.aplicarPermisosMaestroBotones();
         })();
 
-        </script>
+        
+        /* ============================================================
+           MÓDULO DE ANÁLISIS DE ACEITE (AA) - RESERSUR TALLER ERP
+           Roles visibles: SUPERVISOR, ADMIN, MAESTRO
+           ============================================================ */
+        (function () {
+            'use strict';
+
+            if (!Array.isArray(window.oilAnalysisRecords)) {
+                try {
+                    window.oilAnalysisRecords = JSON.parse(safeStorage.get('resersur_taller_aa_v1') || '[]');
+                } catch (e) {
+                    window.oilAnalysisRecords = [];
+                }
+            }
+
+            let aaEquipoSel = null;
+            let aaPreviewData = null;
+            let aaVistaClienteVisible = false;
+
+            function aaTienePermisoRol() {
+                const perfil = String(
+                    (typeof currentAuthorizedProfile !== 'undefined' ? currentAuthorizedProfile : window.currentAuthorizedProfile) || ''
+                ).trim().toUpperCase();
+                const usr = (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) ? usuarioActivoInfo : (window.usuarioActivoInfo || null);
+                const rolUsr = String((usr && usr.rol) || '').trim().toUpperCase();
+                const rolesList = Array.isArray(usr?.rolesList) ? usr.rolesList.map(r => String(r).trim().toUpperCase()) : [];
+                const permitidos = ['SUPERVISOR', 'ADMIN', 'ADMINISTRACION', 'ADMINISTRACIÓN', 'MAESTRO'];
+                return permitidos.includes(perfil) || permitidos.includes(rolUsr) || rolesList.some(r => permitidos.includes(r));
+            }
+
+            function aaMontarEnSlotActivo() {
+                const mod = document.getElementById('aa-module-container');
+                const holder = document.getElementById('aa-master-template-holder');
+                const supSlot = document.getElementById('aa-supervisor-slot');
+                const admSlot = document.getElementById('aa-admin-slot');
+                const admSub = document.getElementById('adm-subview-analisis_aceite');
+                if (!mod || !holder) return;
+
+                if (!aaTienePermisoRol()) {
+                    mod.classList.add('hidden');
+                    if (supSlot) supSlot.innerHTML = '';
+                    if (admSlot) admSlot.innerHTML = '';
+                    holder.appendChild(mod);
+                    return;
+                }
+
+                mod.classList.remove('hidden');
+                const viewSupVisible = !document.getElementById('view-supervisor')?.classList.contains('hidden');
+                const viewAdmVisible = !document.getElementById('view-adminlog')?.classList.contains('hidden');
+                const admSubVisible = admSub && !admSub.classList.contains('hidden');
+
+                if (viewSupVisible && supSlot) {
+                    if (mod.parentElement !== supSlot) supSlot.appendChild(mod);
+                } else if (viewAdmVisible && admSubVisible && admSlot) {
+                    if (mod.parentElement !== admSlot) admSlot.appendChild(mod);
+                } else if (supSlot && !viewAdmVisible) {
+                    if (mod.parentElement !== supSlot) supSlot.appendChild(mod);
+                } else {
+                    holder.appendChild(mod);
+                }
+
+                aaPoblarSelectorEquipos();
+                aaActualizarPrevioYCalculadora();
+                aaRenderHistorial();
+            }
+
+            function aaPoblarSelectorEquipos() {
+                const sel = document.getElementById('aa-select-equipo');
+                if (!sel) return;
+                const prevVal = sel.value || (aaEquipoSel ? aaEquipoSel.codigo : '');
+                const lista = Array.isArray(flotaMaestra) ? flotaMaestra : [];
+                sel.innerHTML = `<option value="">-- Seleccionar Equipo (${lista.length} activos) --</option>` +
+                    lista.map(e => {
+                        const medTxt = (e.unidad === 'HR' || e.unidad === 'KM') ? e.unidad : 'SIN MEDIDOR';
+                        return `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} [${medTxt}]</option>`;
+                    }).join('');
+                if (prevVal && lista.some(e => e.codigo === prevVal)) {
+                    sel.value = prevVal;
+                    aaSeleccionarEquipo(prevVal, true);
+                }
+            }
+
+            window.aaBuscarYAutocompletar = function () {
+                const qNorm = normalizarCodigo(document.getElementById('aa-buscar-equipo')?.value || '');
+                const fb = document.getElementById('aa-feedback-equipo');
+                const lista = Array.isArray(flotaMaestra) ? flotaMaestra : [];
+                if (!qNorm) {
+                    if (fb) fb.textContent = 'Escribe código o placa para autocompletar.';
+                    return;
+                }
+                const exacto = lista.find(e => normalizarCodigo(e.codigo) === qNorm || normalizarCodigo(e.placa) === qNorm);
+                if (exacto) {
+                    const sel = document.getElementById('aa-select-equipo');
+                    if (sel) sel.value = exacto.codigo;
+                    aaSeleccionarEquipo(exacto.codigo);
+                    if (fb) fb.innerHTML = `<span class="text-emerald-700 font-bold">✓ Seleccionado: ${exacto.codigo} (${exacto.placa || 'S/P'})</span>`;
+                    return;
+                }
+                const parciales = lista.filter(e => normalizarCodigo(e.codigo).includes(qNorm) || normalizarCodigo(e.placa).includes(qNorm));
+                if (parciales.length === 1) {
+                    const sel = document.getElementById('aa-select-equipo');
+                    if (sel) sel.value = parciales[0].codigo;
+                    aaSeleccionarEquipo(parciales[0].codigo);
+                    if (fb) fb.innerHTML = `<span class="text-emerald-700 font-bold">✓ Coincidencia única: ${parciales[0].codigo}</span>`;
+                } else if (fb) {
+                    fb.textContent = `${parciales.length} coincidencia(s)...`;
+                }
+            };
+
+            window.aaSeleccionarEquipo = function (codigo, silencioso = false) {
+                const lista = Array.isArray(flotaMaestra) ? flotaMaestra : [];
+                const eq = lista.find(e => e.codigo === codigo) || null;
+                aaEquipoSel = eq;
+
+                const ficha = document.getElementById('aa-ficha-equipo');
+                const inpLec = document.getElementById('aa-lectura');
+                const lblLec = document.getElementById('aa-lbl-lectura');
+                const inpLub = document.getElementById('aa-lubricante');
+
+                if (!eq) {
+                    if (ficha) ficha.classList.add('hidden');
+                    if (lblLec) lblLec.textContent = 'Lectura (HR o KM) *';
+                    if (inpLec) { inpLec.disabled = false; inpLec.classList.remove('opacity-40'); }
+                    aaActualizarPrevioYCalculadora();
+                    return;
+                }
+
+                if (ficha) ficha.classList.remove('hidden');
+                const elCodP = document.getElementById('aa-eq-cod-placa');
+                const elDesc = document.getElementById('aa-eq-desc');
+                const elArea = document.getElementById('aa-eq-area');
+                const elCrit = document.getElementById('aa-eq-crit');
+                const elMed = document.getElementById('aa-eq-medidor');
+
+                if (elCodP) elCodP.textContent = `${eq.codigo} / ${eq.placa || 'S/P'}`;
+                if (elDesc) elDesc.textContent = `${eq.desc || '-'} (${eq.marca || ''} ${eq.modelo || ''})`.trim();
+                if (elArea) elArea.textContent = `${eq.areaUsuaria || eq.area || 'SPCC ILO'} • ${eq.subfamilia || eq.familia || '-'}`;
+                if (elCrit) elCrit.textContent = eq.criticidad || 'MEDIA';
+
+                const medOficial = (eq.unidad === 'HR' || eq.unidad === 'KM') ? eq.unidad : 'HR';
+                if (elMed) elMed.textContent = medOficial;
+                if (lblLec) lblLec.textContent = `Lectura (${medOficial}) — Único Medidor *`;
+                if (inpLec) {
+                    inpLec.disabled = false;
+                    inpLec.classList.remove('opacity-40');
+                    inpLec.placeholder = medOficial === 'HR' ? 'Ej. 3995.0 (HR)' : 'Ej. 32524 (KM)';
+                }
+                if (inpLub && !inpLub.value.trim() && eq.combustible) {
+                    // No sobrescribir si ya está vacío y el usuario escribirá lubricante
+                }
+                if (!silencioso && document.getElementById('aa-hist-filtro-eq')) {
+                    const fEq = document.getElementById('aa-hist-filtro-eq');
+                    if (!fEq.value.trim()) {
+                        fEq.value = eq.codigo;
+                        aaRenderHistorial();
+                    }
+                }
+                aaActualizarPrevioYCalculadora();
+            };
+
+            function aaParseNumOrNull(val) {
+                if (val === undefined || val === null) return null;
+                const s = String(val).trim().replace(',', '.');
+                if (s === '') return null;
+                const n = Number(s);
+                return Number.isFinite(n) ? n : null;
+            }
+
+            function aaObtenerMuestraAnterior(codigo, compartimento, fechaActual) {
+                if (!codigo || !compartimento) return null;
+                const prevs = (window.oilAnalysisRecords || [])
+                    .filter(r => r && r.equipoCodigo === codigo && r.compartimento === compartimento)
+                    .sort((a, b) => {
+                        const df = String(b.fecha || '').localeCompare(String(a.fecha || ''));
+                        if (df !== 0) return df;
+                        return String(b.creadoEn || '').localeCompare(String(a.creadoEn || ''));
+                    });
+                if (!fechaActual) return prevs[0] || null;
+                const anteriores = prevs.filter(r => String(r.fecha || '') <= fechaActual);
+                return anteriores[0] || prevs[0] || null;
+            }
+
+            function aaEvaluarMuestra(muestra, anterior) {
+                const fe = aaParseNumOrNull(muestra.fe);
+                const cu = aaParseNumOrNull(muestra.cu);
+                const sn = aaParseNumOrNull(muestra.sn);
+                const al = aaParseNumOrNull(muestra.al);
+                const si = aaParseNumOrNull(muestra.si);
+                const pqi = aaParseNumOrNull(muestra.pqi);
+                const lec = aaParseNumOrNull(muestra.lectura);
+                const unidad = (muestra.unidad === 'HR' || muestra.unidad === 'KM') ? muestra.unidad : 'HR';
+
+                const motivosRevision = [];
+                if (!muestra.equipoCodigo) motivosRevision.push('falta seleccionar equipo de flotaMaestra');
+                if (!muestra.compartimento) motivosRevision.push('falta compartimento');
+                if (!muestra.fecha) motivosRevision.push('falta fecha de muestreo');
+                if (lec === null || lec <= 0) motivosRevision.push(`lectura ${unidad} faltante o no válida`);
+                if (fe === null || cu === null || sn === null || al === null || si === null || pqi === null) {
+                    motivosRevision.push('uno o más parámetros (Fe, Cu, Sn, Al, Si, PQI) están incompletos');
+                }
+                if (anterior && aaParseNumOrNull(anterior.lectura) !== null && lec !== null) {
+                    const prevLec = aaParseNumOrNull(anterior.lectura);
+                    if (lec < prevLec) {
+                        motivosRevision.push(`lectura (${lec} ${unidad}) menor a la muestra anterior (${prevLec} ${unidad})`);
+                    }
+                }
+
+                // Deltas y tendencias vs muestra anterior del mismo equipo y compartimento
+                const calcDelta = (cur, prev) => (cur !== null && prev !== null && aaParseNumOrNull(prev) !== null)
+                    ? Number((cur - Number(prev)).toFixed(2))
+                    : null;
+
+                const dLec = calcDelta(lec, anterior ? anterior.lectura : null);
+                const dFe = calcDelta(fe, anterior ? anterior.fe : null);
+                const dCu = calcDelta(cu, anterior ? anterior.cu : null);
+                const dSn = calcDelta(sn, anterior ? anterior.sn : null);
+                const dAl = calcDelta(al, anterior ? anterior.al : null);
+                const dSi = calcDelta(si, anterior ? anterior.si : null);
+                const dPqi = calcDelta(pqi, anterior ? anterior.pqi : null);
+
+                const deltasList = [
+                    { k: 'Fe', d: dFe },
+                    { k: 'Cu', d: dCu },
+                    { k: 'Sn', d: dSn },
+                    { k: 'Al', d: dAl },
+                    { k: 'Si', d: dSi },
+                    { k: 'PQI', d: dPqi }
+                ];
+
+                let tendencia = anterior ? 'Estable frente a muestra anterior' : 'Primera muestra registrada (sin base previa)';
+                if (anterior) {
+                    const subidas = deltasList.filter(x => x.d !== null && x.d > 0);
+                    const bajadas = deltasList.filter(x => x.d !== null && x.d < 0);
+                    if (subidas.length > 0 && bajadas.length === 0) {
+                        tendencia = `Incremento en ${subidas.map(x => `${x.k} (+${x.d})`).join(', ')}`;
+                    } else if (bajadas.length > 0 && subidas.length === 0) {
+                        tendencia = `Descenso en ${bajadas.map(x => `${x.k} (${x.d})`).join(', ')}`;
+                    } else if (subidas.length > 0 && bajadas.length > 0) {
+                        tendencia = `Mixta (sube ${subidas.map(x => x.k).join('/')}, baja ${bajadas.map(x => x.k).join('/')})`;
+                    }
+                }
+
+                if (motivosRevision.length > 0) {
+                    return {
+                        semaforo: 'REVISION_DATOS',
+                        deltas: { dLec, dFe, dCu, dSn, dAl, dSi, dPqi },
+                        tendencia,
+                        diagnostico: `Revisión de datos requerida: ${motivosRevision.join('; ')}.`,
+                        accion: 'Verificar y completar los datos de la muestra antes de emitir dictamen operativo al cliente.',
+                        miniIA: `Mini IA (estructurado): La muestra del compartimento "${muestra.compartimento || '-'}" presenta observaciones de integridad (${motivosRevision.join(', ')}). No se altera el estado REVISION_DATOS; complete los campos faltantes o valide el contador ${unidad}.`
+                    };
+                }
+
+                // Reglas técnicas deterministas de semáforo (ALERTA / OBSERVACION / NORMAL)
+                const alertas = [];
+                const observaciones = [];
+
+                if (fe >= 120 || (dFe !== null && dFe >= 50)) alertas.push(`Fe elevado (${fe} ppm${dFe !== null ? `, Δ ${dFe >= 0 ? '+' : ''}${dFe}` : ''})`);
+                else if (fe >= 70 || (dFe !== null && dFe >= 25)) observaciones.push(`Fe en observación (${fe} ppm)`);
+
+                if (cu >= 45 || (dCu !== null && dCu >= 25)) alertas.push(`Cu elevado (${cu} ppm${dCu !== null ? `, Δ ${dCu >= 0 ? '+' : ''}${dCu}` : ''})`);
+                else if (cu >= 25 || (dCu !== null && dCu >= 12)) observaciones.push(`Cu en observación (${cu} ppm)`);
+
+                if (sn >= 20 || (dSn !== null && dSn >= 10)) alertas.push(`Sn elevado (${sn} ppm)`);
+                else if (sn >= 10) observaciones.push(`Sn en observación (${sn} ppm)`);
+
+                if (al >= 30 || (dAl !== null && dAl >= 15)) alertas.push(`Al elevado (${al} ppm${dAl !== null ? `, Δ ${dAl >= 0 ? '+' : ''}${dAl}` : ''})`);
+                else if (al >= 15 || (dAl !== null && dAl >= 8)) observaciones.push(`Al en observación (${al} ppm)`);
+
+                if (si >= 35 || (dSi !== null && dSi >= 20)) alertas.push(`Silicio/polvo alto (${si} ppm)`);
+                else if (si >= 20 || (dSi !== null && dSi >= 10)) observaciones.push(`Si en observación (${si} ppm)`);
+
+                if (pqi >= 25 || (dPqi !== null && dPqi >= 12)) alertas.push(`PQI partículas ferrosas alto (${pqi})`);
+                else if (pqi >= 12 || (dPqi !== null && dPqi >= 6)) observaciones.push(`PQI en observación (${pqi})`);
+
+                let semaforo = 'NORMAL';
+                let diagnostico = '';
+                let accion = '';
+
+                if (alertas.length > 0) {
+                    semaforo = 'ALERTA';
+                    diagnostico = `Condición de ALERTA en ${muestra.compartimento}: ${alertas.join('; ')}. ${tendencia}.`;
+                    accion = `Restringir o programar intervención inmediata en ${muestra.compartimento}, inspeccionar filtración/componentes asociados y ejecutar remuestreo de control.`;
+                } else if (observaciones.length > 0) {
+                    semaforo = 'OBSERVACION';
+                    diagnostico = `Condición de OBSERVACIÓN en ${muestra.compartimento}: ${observaciones.join('; ')}. ${tendencia}.`;
+                    accion = `Mantener monitoreo preventivo en ${muestra.compartimento}, revisar estanqueidad/filtración y programar remuestreo en el próximo intervalo.`;
+                } else {
+                    semaforo = 'NORMAL';
+                    diagnostico = `Parámetros dentro de rango normal en ${muestra.compartimento} (Fe ${fe} ppm, Cu ${cu} ppm, Sn ${sn} ppm, Al ${al} ppm, Si ${si} ppm, PQI ${pqi}). ${tendencia}.`;
+                    accion = `Continuar operación normal y seguimiento periódico según programa de Análisis de Aceite.`;
+                }
+
+                const deltaTxt = [
+                    dLec !== null ? `Δ${unidad}: ${dLec >= 0 ? '+' : ''}${dLec}` : null,
+                    dFe !== null ? `ΔFe: ${dFe >= 0 ? '+' : ''}${dFe}` : null,
+                    dCu !== null ? `ΔCu: ${dCu >= 0 ? '+' : ''}${dCu}` : null,
+                    dAl !== null ? `ΔAl: ${dAl >= 0 ? '+' : ''}${dAl}` : null,
+                    dSi !== null ? `ΔSi: ${dSi >= 0 ? '+' : ''}${dSi}` : null,
+                    dPqi !== null ? `ΔPQI: ${dPqi >= 0 ? '+' : ''}${dPqi}` : null
+                ].filter(Boolean).join(', ') || 'sin muestra previa de comparación';
+
+                const miniIA = `Mini IA (datos estructurados): Semáforo fijado en ${semaforo} para ${muestra.equipoCodigo} [${muestra.compartimento}] a ${lec} ${unidad}; variación vs. muestra previa: ${deltaTxt}.`;
+
+                return {
+                    semaforo,
+                    deltas: { dLec, dFe, dCu, dSn, dAl, dSi, dPqi },
+                    tendencia,
+                    diagnostico,
+                    accion,
+                    miniIA
+                };
+            }
+
+            function aaLeerFormularioActual() {
+                const cod = (document.getElementById('aa-select-equipo')?.value || '').trim();
+                const eq = (Array.isArray(flotaMaestra) ? flotaMaestra : []).find(e => e.codigo === cod) || aaEquipoSel || null;
+                const unidad = (eq && (eq.unidad === 'HR' || eq.unidad === 'KM')) ? eq.unidad : 'HR';
+                return {
+                    equipoCodigo: eq ? eq.codigo : cod,
+                    equipoPlaca: eq ? (eq.placa || '') : '',
+                    equipoDesc: eq ? (eq.desc || '') : '',
+                    area: eq ? (eq.areaUsuaria || eq.area || 'SPCC ILO') : 'SPCC ILO',
+                    unidad,
+                    compartimento: document.getElementById('aa-compartimento')?.value || 'Motor',
+                    fecha: (document.getElementById('aa-fecha')?.value || '').trim(),
+                    lectura: aaParseNumOrNull(document.getElementById('aa-lectura')?.value),
+                    lubricante: (document.getElementById('aa-lubricante')?.value || '').trim(),
+                    fe: aaParseNumOrNull(document.getElementById('aa-fe')?.value),
+                    cu: aaParseNumOrNull(document.getElementById('aa-cu')?.value),
+                    sn: aaParseNumOrNull(document.getElementById('aa-sn')?.value),
+                    al: aaParseNumOrNull(document.getElementById('aa-al')?.value),
+                    si: aaParseNumOrNull(document.getElementById('aa-si')?.value),
+                    pqi: aaParseNumOrNull(document.getElementById('aa-pqi')?.value),
+                    obs: (document.getElementById('aa-obs-muestra')?.value || '').trim()
+                };
+            }
+
+            function aaPintarSemaforoBadge(el, sem) {
+                if (!el) return;
+                el.textContent = sem || 'SIN EVALUAR';
+                const map = {
+                    NORMAL: 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-500 text-slate-950',
+                    OBSERVACION: 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-amber-400 text-slate-950',
+                    ALERTA: 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-rose-600 text-white',
+                    REVISION_DATOS: 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-blue-500 text-white'
+                };
+                el.className = map[sem] || 'px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-700 text-slate-200';
+            }
+
+            window.aaActualizarPrevioYCalculadora = function () {
+                const actual = aaLeerFormularioActual();
+                const anterior = aaObtenerMuestraAnterior(actual.equipoCodigo, actual.compartimento, actual.fecha);
+                const evalRes = aaEvaluarMuestra(actual, anterior);
+
+                aaPintarSemaforoBadge(document.getElementById('aa-semaforo-badge'), evalRes.semaforo);
+
+                const elDLec = document.getElementById('aa-delta-lectura');
+                const elDMet = document.getElementById('aa-delta-metales');
+                const elTend = document.getElementById('aa-tendencia-resumen');
+                const elDiag = document.getElementById('aa-diagnostico-texto');
+                const elAcc = document.getElementById('aa-accion-texto');
+                const elIA = document.getElementById('aa-miniai-texto');
+
+                const fmtD = (v) => (v === null || v === undefined) ? '--' : `${v >= 0 ? '+' : ''}${v}`;
+                if (elDLec) {
+                    const prevTxt = anterior ? `${anterior.fecha || 's/f'} (${anterior.lectura ?? '--'} ${actual.unidad})` : 'ninguna';
+                    elDLec.textContent = `Δ ${actual.unidad}: ${fmtD(evalRes.deltas.dLec)} • Previa: ${prevTxt}`;
+                }
+                if (elDMet) {
+                    elDMet.textContent = `Δ Fe: ${fmtD(evalRes.deltas.dFe)} | Cu: ${fmtD(evalRes.deltas.dCu)} | Sn: ${fmtD(evalRes.deltas.dSn)} | Al: ${fmtD(evalRes.deltas.dAl)} | Si: ${fmtD(evalRes.deltas.dSi)} | PQI: ${fmtD(evalRes.deltas.dPqi)}`;
+                }
+                if (elTend) elTend.textContent = `Tendencia: ${evalRes.tendencia}`;
+                if (elDiag) elDiag.textContent = evalRes.diagnostico;
+                if (elAcc) elAcc.textContent = evalRes.accion;
+                if (elIA) elIA.textContent = evalRes.miniIA;
+
+                aaActualizarVistaCliente(actual, evalRes);
+            };
+
+            function aaActualizarVistaCliente(actual, evalRes) {
+                const pre = document.getElementById('aa-cliente-texto');
+                if (!pre) return;
+                const regs = Array.isArray(window.oilAnalysisRecords) ? window.oilAnalysisRecords : [];
+                const baseRegs = actual.equipoCodigo
+                    ? regs.filter(r => r.equipoCodigo === actual.equipoCodigo && (!actual.compartimento || r.compartimento === actual.compartimento))
+                    : regs;
+
+                const ultima = baseRegs[0] || null;
+                const eqCod = actual.equipoCodigo || (ultima ? ultima.equipoCodigo : '--');
+                const eqPla = actual.equipoPlaca || (ultima ? ultima.equipoPlaca : '--');
+                const comp = actual.compartimento || (ultima ? ultima.compartimento : '--');
+                const sem = actual.equipoCodigo ? evalRes.semaforo : (ultima ? ultima.semaforo : '--');
+                const diag = actual.equipoCodigo ? evalRes.diagnostico : (ultima ? ultima.diagnostico : 'Sin registros AA para mostrar.');
+                const acc = actual.equipoCodigo ? evalRes.accion : (ultima ? ultima.accion : '--');
+
+                pre.textContent = [
+                    `RESERSUR TALLER DIGITAL • SPCC ILO (TALLER BASE PACOCHA)`,
+                    `REPORTE DE ANÁLISIS DE ACEITE (CONSULTA CLIENTE)`,
+                    `------------------------------------------------------------`,
+                    `Equipo / Placa : ${eqCod} / ${eqPla}`,
+                    `Compartimento  : ${comp}`,
+                    `Semáforo       : ${sem}`,
+                    `Tendencia      : ${evalRes.tendencia}`,
+                    `Diagnóstico    : ${diag}`,
+                    `Acción Sug.    : ${acc}`,
+                    `Muestras en hist.: ${baseRegs.length}`
+                ].join('
+');
+            }
+
+            window.aaCargarArchivoPreview = async function (event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+                try {
+                    const lower = file.name.toLowerCase();
+                    let parsed = {};
+                    if (lower.endsWith('.json')) {
+                        const txt = await file.text();
+                        const obj = JSON.parse(txt);
+                        const item = Array.isArray(obj) ? obj[0] : obj;
+                        parsed = item || {};
+                    } else if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
+                        await esperarLibreriaXLSX(3000);
+                        const buf = await file.arrayBuffer();
+                        const wb = XLSX.read(buf, { type: 'array' });
+                        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                        parsed = rows[0] || {};
+                    } else {
+                        const txt = await file.text();
+                        const lines = txt.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
+                        if (lines.length >= 2) {
+                            const sep = lines[0].includes(';') ? ';' : (lines[0].includes('	') ? '	' : ',');
+                            const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+                            const vals = lines[1].split(sep).map(v => v.trim());
+                            headers.forEach((h, idx) => { parsed[h] = vals[idx] ?? ''; });
+                        }
+                    }
+
+                    const getField = (...keys) => {
+                        for (const k of keys) {
+                            const found = Object.keys(parsed).find(pk => pk.toLowerCase().trim() === k.toLowerCase());
+                            if (found !== undefined && String(parsed[found]).trim() !== '') return String(parsed[found]).trim();
+                        }
+                        return '';
+                    };
+
+                    const codRaw = getField('equipo', 'codigo', 'código', 'activo', 'placa');
+                    const matchedEq = (Array.isArray(flotaMaestra) ? flotaMaestra : []).find(e =>
+                        normalizarCodigo(e.codigo) === normalizarCodigo(codRaw) ||
+                        normalizarCodigo(e.placa) === normalizarCodigo(codRaw)
+                    );
+
+                    aaPreviewData = {
+                        equipoCodigo: matchedEq ? matchedEq.codigo : (aaEquipoSel ? aaEquipoSel.codigo : codRaw),
+                        compartimento: getField('compartimento', 'componente') || (document.getElementById('aa-compartimento')?.value || 'Motor'),
+                        fecha: getField('fecha', 'fecha_muestreo', 'fecha muestreo') || getFormattedDate(),
+                        lectura: getField('lectura', 'horometro', 'horómetro', 'kilometraje', 'hr', 'km'),
+                        lubricante: getField('lubricante', 'aceite') || (document.getElementById('aa-lubricante')?.value || ''),
+                        fe: getField('fe', 'fierro'),
+                        cu: getField('cu', 'cobre'),
+                        sn: getField('sn', 'estano', 'estaño'),
+                        al: getField('al', 'aluminio'),
+                        si: getField('si', 'silicio'),
+                        pqi: getField('pqi'),
+                        obs: getField('obs', 'observacion', 'observación', 'comentario')
+                    };
+
+                    // Rellenar formulario en modo previsualización editable
+                    if (aaPreviewData.equipoCodigo) {
+                        const selEq = document.getElementById('aa-select-equipo');
+                        if (selEq && matchedEq) {
+                            selEq.value = matchedEq.codigo;
+                            aaSeleccionarEquipo(matchedEq.codigo, true);
+                        }
+                    }
+                    if (document.getElementById('aa-compartimento')) document.getElementById('aa-compartimento').value = aaPreviewData.compartimento;
+                    if (document.getElementById('aa-fecha')) document.getElementById('aa-fecha').value = aaPreviewData.fecha;
+                    if (document.getElementById('aa-lectura')) document.getElementById('aa-lectura').value = aaPreviewData.lectura;
+                    if (document.getElementById('aa-lubricante')) document.getElementById('aa-lubricante').value = aaPreviewData.lubricante;
+                    if (document.getElementById('aa-fe')) document.getElementById('aa-fe').value = aaPreviewData.fe;
+                    if (document.getElementById('aa-cu')) document.getElementById('aa-cu').value = aaPreviewData.cu;
+                    if (document.getElementById('aa-sn')) document.getElementById('aa-sn').value = aaPreviewData.sn;
+                    if (document.getElementById('aa-al')) document.getElementById('aa-al').value = aaPreviewData.al;
+                    if (document.getElementById('aa-si')) document.getElementById('aa-si').value = aaPreviewData.si;
+                    if (document.getElementById('aa-pqi')) document.getElementById('aa-pqi').value = aaPreviewData.pqi;
+                    if (document.getElementById('aa-obs-muestra')) document.getElementById('aa-obs-muestra').value = aaPreviewData.obs;
+
+                    const faltantes = ['fecha', 'lectura', 'fe', 'cu', 'sn', 'al', 'si', 'pqi'].filter(k => !String(aaPreviewData[k] ?? '').trim());
+                    const prevPanel = document.getElementById('aa-preview-panel');
+                    const prevRes = document.getElementById('aa-preview-resumen');
+                    const prevAlert = document.getElementById('aa-preview-alert');
+                    if (prevPanel) prevPanel.classList.remove('hidden');
+                    if (prevRes) prevRes.textContent = `Archivo "${file.name}" cargado en borrador editable. Revise o complete los campos antes de guardar.`;
+                    if (prevAlert) {
+                        prevAlert.textContent = faltantes.length > 0
+                            ? `Incompletos (${faltantes.length}): ${faltantes.join(', ')}`
+                            : 'Lectura completa — listo para verificar';
+                    }
+
+                    aaActualizarPrevioYCalculadora();
+                    showToast(`Archivo "${file.name}" cargado en previsualización editable.`, 'info');
+                } catch (err) {
+                    showToast('No se pudo interpretar el archivo de muestra. Revise el formato.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+
+            window.aaAplicarPreviewAlFormulario = function () {
+                aaActualizarPrevioYCalculadora();
+                const prevPanel = document.getElementById('aa-preview-panel');
+                if (prevPanel) prevPanel.classList.add('hidden');
+                showToast('Valores de previsualización aplicados al formulario AA.', 'success');
+            };
+
+            window.aaDescartarPreview = function () {
+                aaPreviewData = null;
+                const prevPanel = document.getElementById('aa-preview-panel');
+                if (prevPanel) prevPanel.classList.add('hidden');
+                showToast('Previsualización descartada.', 'info');
+            };
+
+            window.aaLimpiarFormulario = function () {
+                ['aa-fecha', 'aa-lectura', 'aa-lubricante', 'aa-fe', 'aa-cu', 'aa-sn', 'aa-al', 'aa-si', 'aa-pqi', 'aa-obs-muestra'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                aaDescartarPreview();
+                aaActualizarPrevioYCalculadora();
+            };
+
+            window.aaGuardarMuestra = function () {
+                if (!aaTienePermisoRol()) {
+                    return showToast('Solo los roles SUPERVISOR, ADMINISTRACIÓN y MAESTRO pueden registrar Análisis de Aceite.', 'error');
+                }
+                const actual = aaLeerFormularioActual();
+                if (!actual.equipoCodigo) {
+                    return showToast('Seleccione primero un equipo de flotaMaestra.', 'warning');
+                }
+                const anterior = aaObtenerMuestraAnterior(actual.equipoCodigo, actual.compartimento, actual.fecha);
+                const evalRes = aaEvaluarMuestra(actual, anterior);
+
+                const usr = (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) ? usuarioActivoInfo : (window.usuarioActivoInfo || null);
+                const registro = {
+                    id: 'AA-' + Date.now(),
+                    equipoCodigo: actual.equipoCodigo,
+                    equipoPlaca: actual.equipoPlaca,
+                    equipoDesc: actual.equipoDesc,
+                    area: actual.area,
+                    unidad: actual.unidad,
+                    compartimento: actual.compartimento,
+                    fecha: actual.fecha || getFormattedDate(),
+                    lectura: actual.lectura,
+                    lubricante: actual.lubricante,
+                    fe: actual.fe,
+                    cu: actual.cu,
+                    sn: actual.sn,
+                    al: actual.al,
+                    si: actual.si,
+                    pqi: actual.pqi,
+                    obs: actual.obs,
+                    semaforo: evalRes.semaforo,
+                    deltas: evalRes.deltas,
+                    tendencia: evalRes.tendencia,
+                    diagnostico: evalRes.diagnostico,
+                    accion: evalRes.accion,
+                    miniIA: evalRes.miniIA,
+                    registradoPor: (usr && (usr.nombre || usr.login)) || currentAuthorizedProfile,
+                    creadoEn: new Date().toISOString()
+                };
+
+                window.oilAnalysisRecords.unshift(registro);
+                aaDescartarPreview();
+                if (typeof saveState === 'function') {
+                    saveState();
+                } else {
+                    safeStorage.set('resersur_taller_aa_v1', JSON.stringify(window.oilAnalysisRecords));
+                    aaRenderHistorial();
+                }
+                showToast(`Muestra AA guardada (${registro.equipoCodigo} • ${registro.compartimento} • ${registro.semaforo}).`, registro.semaforo === 'ALERTA' ? 'warning' : 'success');
+            };
+
+            window.aaEliminarMuestra = function (aaId) {
+                if (!aaTienePermisoRol()) return showToast('Sin permisos para eliminar registros AA.', 'error');
+                window.oilAnalysisRecords = (window.oilAnalysisRecords || []).filter(r => r.id !== aaId);
+                if (typeof saveState === 'function') saveState();
+                else aaRenderHistorial();
+                showToast('Muestra AA eliminada.', 'warning');
+            };
+
+            window.aaToggleVistaCliente = function () {
+                aaVistaClienteVisible = !aaVistaClienteVisible;
+                const box = document.getElementById('aa-vista-cliente-box');
+                if (box) box.classList.toggle('hidden', !aaVistaClienteVisible);
+                aaActualizarPrevioYCalculadora();
+            };
+
+            window.aaCopiarReporteCliente = function () {
+                const actual = aaLeerFormularioActual();
+                const anterior = aaObtenerMuestraAnterior(actual.equipoCodigo, actual.compartimento, actual.fecha);
+                const evalRes = aaEvaluarMuestra(actual, anterior);
+                aaActualizarVistaCliente(actual, evalRes);
+                const txt = document.getElementById('aa-cliente-texto')?.textContent || '';
+                if (!txt) return showToast('No hay contenido de reporte para copiar.', 'warning');
+                navigator.clipboard?.writeText(txt);
+                showToast('Reporte AA para cliente copiado al portapapeles.', 'success');
+            };
+
+            window.aaRenderHistorial = function () {
+                const tbody = document.getElementById('aa-historial-tbody');
+                const cntEl = document.getElementById('aa-hist-count');
+                if (!tbody) return;
+
+                const qEq = normalizarCodigo(document.getElementById('aa-hist-filtro-eq')?.value || '');
+                const fComp = document.getElementById('aa-hist-filtro-comp')?.value || '';
+                const fSem = document.getElementById('aa-hist-filtro-sem')?.value || '';
+
+                const lista = (window.oilAnalysisRecords || []).filter(r => {
+                    if (!r) return false;
+                    if (qEq) {
+                        const matchEq = normalizarCodigo(r.equipoCodigo).includes(qEq) || normalizarCodigo(r.equipoPlaca).includes(qEq);
+                        if (!matchEq) return false;
+                    }
+                    if (fComp && r.compartimento !== fComp) return false;
+                    if (fSem && r.semaforo !== fSem) return false;
+                    return true;
+                });
+
+                if (cntEl) cntEl.textContent = lista.length;
+
+                if (lista.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="13" class="py-4 px-3 text-center text-slate-400 italic">No hay muestras de aceite registradas para el filtro actual.</td></tr>`;
+                    return;
+                }
+
+                const semBadge = (s) => {
+                    const styles = {
+                        NORMAL: 'bg-emerald-100 text-emerald-900 border border-emerald-300',
+                        OBSERVACION: 'bg-amber-100 text-amber-950 border border-amber-300',
+                        ALERTA: 'bg-rose-100 text-rose-900 border border-rose-300',
+                        REVISION_DATOS: 'bg-blue-100 text-blue-900 border border-blue-300'
+                    };
+                    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${styles[s] || 'bg-slate-100 text-slate-800'}">${s || 'NORMAL'}</span>`;
+                };
+
+                tbody.innerHTML = lista.map(r => {
+                    const dLec = (r.deltas && r.deltas.dLec !== null && r.deltas.dLec !== undefined)
+                        ? ` (${r.deltas.dLec >= 0 ? '+' : ''}${r.deltas.dLec})`
+                        : '';
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2 px-2.5 font-mono">${r.fecha || '--'}</td>
+                            <td class="py-2 px-2.5 font-bold text-slate-900">${r.equipoCodigo} <span class="font-mono text-slate-500">(${r.equipoPlaca || 'S/P'})</span></td>
+                            <td class="py-2 px-2.5 font-semibold">${r.compartimento || '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.lectura !== null && r.lectura !== undefined ? `${r.lectura} ${r.unidad || 'HR'}${dLec}` : '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.fe ?? '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.cu ?? '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.sn ?? '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.al ?? '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.si ?? '--'}</td>
+                            <td class="py-2 px-2.5 text-right font-mono">${r.pqi ?? '--'}</td>
+                            <td class="py-2 px-2.5 text-center">${semBadge(r.semaforo)}</td>
+                            <td class="py-2 px-2.5 max-w-xs">
+                                <div class="font-semibold text-slate-800 truncate" title="${r.diagnostico || ''}">${r.diagnostico || '--'}</div>
+                                <div class="text-[10px] text-slate-500 truncate" title="${r.accion || ''}">${r.accion || ''}</div>
+                            </td>
+                            <td class="py-2 px-2.5 text-right">
+                                <button type="button" onclick="aaEliminarMuestra('${r.id}')" class="text-rose-600 hover:text-rose-800 font-bold text-[11px]" title="Eliminar muestra">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            // Enganchar con switchAdminSubTab, applyRoleAccessControl y refreshAllViews sin romper nada existente
+            const _origSwitchAdminSubTab = window.switchAdminSubTab;
+            window.switchAdminSubTab = function (tab) {
+                const subAA = document.getElementById('adm-subview-analisis_aceite');
+                const btnAA = document.getElementById('adm-subbtn-analisis_aceite');
+                if (tab === 'analisis_aceite' && !aaTienePermisoRol()) {
+                    showToast('Acceso a Análisis de Aceite reservado para SUPERVISOR, ADMINISTRACIÓN y MAESTRO.', 'warning');
+                    tab = 'diario';
+                }
+                if (typeof _origSwitchAdminSubTab === 'function') {
+                    _origSwitchAdminSubTab(tab);
+                }
+                if (subAA) subAA.classList.toggle('hidden', tab !== 'analisis_aceite');
+                if (btnAA) {
+                    btnAA.className = (tab === 'analisis_aceite')
+                        ? 'bg-slate-900 text-amber-400 px-3.5 py-2 rounded-lg transition'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition';
+                }
+                aaMontarEnSlotActivo();
+            };
+
+            const _origApplyRole = window.applyRoleAccessControl;
+            window.applyRoleAccessControl = function () {
+                if (typeof _origApplyRole === 'function') {
+                    _origApplyRole();
+                }
+                const btnAA = document.getElementById('adm-subbtn-analisis_aceite');
+                if (btnAA) btnAA.classList.toggle('hidden', !aaTienePermisoRol());
+                aaMontarEnSlotActivo();
+            };
+
+            const _origRefreshAllViews = window.refreshAllViews;
+            window.refreshAllViews = function () {
+                if (typeof _origRefreshAllViews === 'function') {
+                    _origRefreshAllViews();
+                }
+                setTimeout(() => {
+                    aaMontarEnSlotActivo();
+                }, 0);
+            };
+
+            document.addEventListener('DOMContentLoaded', () => {
+                setTimeout(() => {
+                    aaMontarEnSlotActivo();
+                }, 150);
+            });
+        })();
+</script>
 
     <div id="hcEditModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-slate-200 space-y-3 text-xs">
