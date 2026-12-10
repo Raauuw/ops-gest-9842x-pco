@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Resersur Taller Digital | SPCC Ilo - Taller Pacocha</title>
     <style>
@@ -7303,37 +7303,35 @@
         })();
 
 
-        // === SOLUCION DIRECTA VISIBILIDAD HISTORIA CLINICA v26 ===
+
+        // === PARCHE LIMPIO v28: HISTORIA CLINICA ADMIN, KPIs "N/a" Y PERMISOS MAESTRO ===
         (function() {
-            const _origSwitch = window.switchAdminSubTab;
+            const origSwitchSub = window.switchAdminSubTab;
             window.switchAdminSubTab = function(tab) {
-                if (typeof _origSwitch === 'function') {
-                    try { _origSwitch(tab); } catch (err) {}
+                if (typeof origSwitchSub === 'function') {
+                    try { origSwitchSub(tab); } catch (e) { console.error(e); }
                 }
-                const allTabs = ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext', 'historia_clinica'];
-                allTabs.forEach(t => {
-                    const subEl = document.getElementById('adm-subview-' + t);
-                    if (subEl) {
-                        if (t === tab) {
-                            subEl.classList.remove('hidden');
-                            subEl.style.setProperty('display', 'block', 'important');
-                        } else {
-                            subEl.classList.add('hidden');
-                            subEl.style.setProperty('display', 'none', 'important');
-                        }
+                const tabs = ['diario', 'semanal', 'mensual', 'contractual', 'detalle', 'usuarios', 'kpis_ext', 'historia_clinica'];
+                tabs.forEach(t => {
+                    const el = document.getElementById('adm-subview-' + t);
+                    if (el) {
+                        el.style.removeProperty('display');
+                        if (t === tab) el.classList.remove('hidden');
+                        else el.classList.add('hidden');
                     }
-                    const btnEl = document.getElementById('adm-subbtn-' + t);
-                    if (btnEl) {
-                        btnEl.className = (t === tab)
+                    const btn = document.getElementById('adm-subbtn-' + t);
+                    if (btn) {
+                        btn.className = (t === tab)
                             ? 'bg-slate-900 text-amber-400 px-3.5 py-2 rounded-lg transition'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition';
                     }
                 });
 
-                const invBox = document.getElementById('admin-inventario-wrapper');
-                if (invBox) {
+                const invWrapper = document.getElementById('admin-inventario-wrapper');
+                if (invWrapper) {
+                    invWrapper.style.removeProperty('display');
                     const showInv = (tab === 'diario') || (window.currentAuthorizedProfile === 'LOGISTICA');
-                    invBox.style.setProperty('display', showInv ? 'block' : 'none', 'important');
+                    invWrapper.classList.toggle('hidden', !showInv);
                 }
 
                 if (tab === 'historia_clinica') {
