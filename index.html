@@ -7885,16 +7885,20 @@
 
             <div id="${prefijoId}-form-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-                    <div class="md:col-span-5">
+                    <div class="md:col-span-2">
+                        <label class="block text-[10px] font-bold text-blue-900 uppercase mb-1">Buscar Código *</label>
+                        <input type="text" id="${prefijoId}-buscar-cod" oninput="window.aaFiltrarCodigoEquipo('${prefijoId}')" placeholder="Ej. ZZ1433..." class="w-full bg-white border-2 border-blue-600 rounded-lg px-2.5 py-2 text-xs font-bold uppercase">
+                    </div>
+                    <div class="md:col-span-4">
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Equipo / Placa (flotaMaestra) *</label>
                         <select id="${prefijoId}-equipo" onchange="window.aaOnSelectEquipo('${prefijoId}')" class="w-full bg-white border-2 border-slate-800 rounded-lg px-3 py-2 text-xs font-bold text-slate-900">
                             <option value="">-- Seleccionar Equipo --</option>
                             ${eqOptions}
                         </select>
                     </div>
-                    <div class="md:col-span-3">
+                    <div class="md:col-span-2">
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Compartimento *</label>
-                        <select id="${prefijoId}-comp" onchange="window.aaPrevisualizarCalculo('${prefijoId}')" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold">
+                        <select id="${prefijoId}-comp" onchange="window.aaPrevisualizarCalculo('${prefijoId}')" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold">
                             ${compOptions}
                         </select>
                     </div>
@@ -8055,6 +8059,51 @@
             }
         };
     }
+
+    window.aaFiltrarCodigoEquipo = function (prefijoId) {
+        const inp = document.getElementById(`${prefijoId}-buscar-cod`);
+        const sel = document.getElementById(`${prefijoId}-equipo`);
+        if (!sel) return;
+        const qNorm = typeof normalizarCodigo === 'function'
+            ? normalizarCodigo(inp?.value || '')
+            : String(inp?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+        const lista = Array.isArray(flotaMaestra) ? flotaMaestra : [];
+        const filtrados = !qNorm
+            ? lista
+            : lista.filter(e => {
+                const cN = e.normCodigo || (typeof normalizarCodigo === 'function' ? normalizarCodigo(e.codigo) : String(e.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+                const pN = e.normPlaca || (typeof normalizarCodigo === 'function' ? normalizarCodigo(e.placa) : String(e.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+                return cN.includes(qNorm) || pN.includes(qNorm);
+            });
+
+        const prevVal = sel.value || '';
+        sel.innerHTML = `<option value="">-- Seleccionar Equipo (${filtrados.length}) --</option>` +
+            filtrados.map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${e.unidad === 'KM' ? 'KM' : 'HR'})</option>`).join('');
+
+        if (!qNorm) {
+            if (prevVal && filtrados.some(e => e.codigo === prevVal)) sel.value = prevVal;
+            window.aaOnSelectEquipo(prefijoId);
+            return;
+        }
+
+        const exacto = lista.find(e => {
+            const cN = e.normCodigo || (typeof normalizarCodigo === 'function' ? normalizarCodigo(e.codigo) : String(e.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+            const pN = e.normPlaca || (typeof normalizarCodigo === 'function' ? normalizarCodigo(e.placa) : String(e.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+            return cN === qNorm || pN === qNorm;
+        });
+
+        if (exacto) {
+            sel.value = exacto.codigo;
+            window.aaOnSelectEquipo(prefijoId);
+        } else if (filtrados.length === 1) {
+            sel.value = filtrados[0].codigo;
+            window.aaOnSelectEquipo(prefijoId);
+        } else {
+            sel.value = '';
+            window.aaOnSelectEquipo(prefijoId);
+        }
+    };
 
     window.aaOnSelectEquipo = function (prefijoId) {
         const codSel = document.getElementById(`${prefijoId}-equipo`)?.value || '';
