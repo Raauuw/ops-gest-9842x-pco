@@ -1847,8 +1847,16 @@
         setDiag('Error Async: ' + r, true);
     });
 
-    var btn = document.getElementById('btn-login-ingresar-v14');
-    if (btn) {
+    function hookBtn() {
+        var btn = document.getElementById('btn-login-ingresar-v14');
+        if (!btn) {
+            setDiag('Esperando botón de ingreso...', false);
+            return;
+        }
+        if (btn.dataset.v20Hooked) return;
+        btn.dataset.v20Hooked = '1';
+        setDiag('Listo. Ingrese usuario y clave y pulse INGRESAR.', false);
+
         btn.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
@@ -1856,24 +1864,33 @@
             var pInp = document.getElementById('tec-login-pass');
             var uVal = uInp ? uInp.value.trim().toLowerCase() : '';
             var pVal = pInp ? pInp.value.trim() : '';
-            setDiag('Clic detectado -> user="' + uVal + '", passLen=' + pVal.length + ', fn=' + (typeof window.ejecutarLoginDirecto), false);
 
             try {
                 if (typeof window.ejecutarLoginDirecto === 'function') {
                     window.ejecutarLoginDirecto(e);
                     var modal = document.getElementById('tecLoginModal');
                     var sinSes = document.body.classList.contains('sin-sesion');
-                    setDiag('ejecutarLoginDirecto corrió -> sinSesion=' + sinSes + ', modalHidden=' + (modal ? modal.classList.contains('hidden') : 'N/A') + ', userActivo=' + (window.usuarioActivoInfo ? window.usuarioActivoInfo.login : 'ninguno'), false);
+                    if (sinSes) {
+                        var errTxt = (document.getElementById('tec-login-error') || {}).textContent || 'No cerró sesión';
+                        setDiag('Validación: ' + errTxt + ' (user="' + uVal + '")', true);
+                    } else {
+                        setDiag('Sesión iniciada: ' + (window.usuarioActivoInfo ? window.usuarioActivoInfo.login : uVal), false);
+                    }
                 } else {
-                    setDiag('ejecutarLoginDirecto NO está definida en window', true);
+                    setDiag('ejecutarLoginDirecto no cargó aún', true);
                 }
             } catch (err) {
-                setDiag('Excepción en clic: ' + (err && err.message ? err.message : String(err)), true);
+                setDiag('Excepción: ' + (err && err.message ? err.message : String(err)), true);
             }
         }, true);
-    } else {
-        setDiag('No se encontró #btn-login-ingresar-v14', true);
     }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', hookBtn);
+    } else {
+        hookBtn();
+    }
+    setTimeout(hookBtn, 200);
 })();
 </script>
 
