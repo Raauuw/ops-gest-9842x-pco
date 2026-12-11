@@ -7561,6 +7561,7 @@
 /* ============================================================
    RESERSUR - MODULO DE ANALISIS DE ACEITE (AA) [PLUG-IN AISLADO]
    Motor Determinista Local 7 Capas (L0-L6), Reglas DQ, Patrones y Ruteo
+   Guía de Procedencia de Elementos Noria + Validaciones UI/UX
    ============================================================ */
 (function () {
     'use strict';
@@ -7568,8 +7569,8 @@
     if (window.ResersurOilAnalysisPlugin) return;
 
     const AA_VERSION = {
-        rules_version: 'AA-RULES-1.0.0',
-        limits_version: 'AA-LIMITS-RESERSUR-1.0'
+        rules_version: 'AA-RULES-1.1.0',
+        limits_version: 'AA-LIMITS-RESERSUR-1.1'
     };
 
     const AA_COMPARTIMENTOS = [
@@ -7579,6 +7580,60 @@
         'DIFERENCIAL',
         'CONVERTIDOR'
     ];
+
+    // Procedencia de elementos según Guía Noria (Motor Diésel, Transmisión, Hidráulico, Diferencial, Convertidor)
+    const AA_NORIA_PROVENANCE = {
+        MOTOR: {
+            Fe: 'camisas, anillos, engranes de tiempo, árbol de levas o cojinetes/bujes',
+            Cu: 'enfriador de aceite, bujes de bronce o cojinetes/bujes (cruzar con Pb/Sn y Na/K/B)',
+            Pb: 'cojinetes / metales de biela o bancada',
+            Sn: 'cojinetes / arandelas de empuje o bujes',
+            Al: 'pistones de aluminio, cojinetes o ingreso de polvo/tierra',
+            Cr: 'anillos de pistón, camisas o levas',
+            Ni: 'tren de válvulas, guías/asientos o turbo/aleaciones',
+            PQI: 'partículas ferrosas grandes (escamas/virutas no detectables por ICP)'
+        },
+        TRANSMISION: {
+            Fe: 'engranajes, rodamientos, ejes/flechas o discos/platos',
+            Cu: 'discos de fricción/bronce sinterizado, bujes o serpentín de enfriador',
+            Pb: 'arandelas de empuje o discos/bujes',
+            Sn: 'arandelas de empuje o bujes',
+            Al: 'rodete/estator de convertidor, bujes de bomba o carcasa',
+            Cr: 'rodamientos o ejes/flechas',
+            Ni: 'rodamientos o engranajes',
+            PQI: 'partículas ferrosas grandes en transmisión (engranajes/rodamientos)'
+        },
+        HIDRAULICO: {
+            Fe: 'bombas hidráulicas, engranajes, válvulas o cilindros',
+            Cu: 'plato/rodamientos de bomba o bujes de bronce',
+            Pb: 'rodamientos o bujes de bomba',
+            Sn: 'bujes/rodamientos',
+            Al: 'carcasa o componentes de bomba hidráulica / ingreso de polvo',
+            Cr: 'vástago de cilindro hidráulico o flechas',
+            Ni: 'componentes de bomba/válvulas',
+            PQI: 'partículas ferrosas grandes en circuito hidráulico'
+        },
+        DIFERENCIAL: {
+            Fe: 'corona, piñón de ataque, engranajes o rodamientos',
+            Cu: 'arandelas de empuje, bujes o aleaciones de bronce',
+            Pb: 'arandelas/bujes',
+            Sn: 'bujes/arandelas',
+            Al: 'carcasa o aleaciones de aluminio/bronce',
+            Cr: 'rodamientos de rodillos/bolas',
+            Ni: 'engranajes/rodamientos',
+            PQI: 'partículas ferrosas grandes / picadura (pitting) en corona o piñón'
+        },
+        CONVERTIDOR: {
+            Fe: 'engranajes, rodamientos o ejes del convertidor',
+            Cu: 'bujes del convertidor, discos de fricción o enfriador',
+            Pb: 'bujes/arandelas',
+            Sn: 'bujes/arandelas',
+            Al: 'rodete / estator / impulsor del convertidor de par',
+            Cr: 'rodamientos/ejes',
+            Ni: 'rodamientos/engranajes',
+            PQI: 'partículas ferrosas grandes en convertidor'
+        }
+    };
 
     const AA_DEFAULT_LIMITS = {
         Fe: { alert_hi: 50, alarm_hi: 100, crit_hi: 200, unit: 'ppm' },
@@ -7606,7 +7661,8 @@
         Mg: { alert_hi: 1200, alarm_hi: 2000, crit_hi: 3000, unit: 'ppm' },
         Zn: { alert_hi: 1500, alarm_hi: 2500, crit_hi: 3500, unit: 'ppm' },
         Ca: { alert_hi: 3500, alarm_hi: 5000, crit_hi: 7000, unit: 'ppm' },
-        P: { alert_hi: 1500, alarm_hi: 2500, crit_hi: 3500, unit: 'ppm' }
+        P: { alert_hi: 1500, alarm_hi: 2500, crit_hi: 3500, unit: 'ppm' },
+        Ba: { alert_hi: 200, alarm_hi: 500, crit_hi: 1000, unit: 'ppm' }
     };
 
     const AA_NOMINAL_SPECS = {
@@ -7632,6 +7688,12 @@
         DIFERENCIAL: ['Fe', 'Cu', 'Pb', 'Sn', 'Al', 'Cr', 'Ni', 'PQI', 'Si', 'H2O', 'VISC_100', 'TAN', 'ISO_4406']
     };
 
+    const AA_PARAM_CODES = [
+        'Fe', 'Cu', 'Pb', 'Sn', 'Al', 'Cr', 'Ni', 'PQI',
+        'Si', 'H2O', 'Na', 'K', 'B', 'GLICOL', 'COMBUSTIBLE', 'HOLLIN',
+        'VISC_40', 'VISC_100', 'TBN', 'TAN', 'Mg', 'Zn', 'Ca', 'P', 'Ba'
+    ];
+
     const STORE_KEY_RECORDS = 'resersur_aa_plugin_records_v1';
     const STORE_KEY_LIMITS = 'resersur_aa_plugin_limits_v1';
     const STORE_KEY_REVIEWS = 'resersur_aa_plugin_reviews_v1';
@@ -7651,6 +7713,27 @@
         const rolesArr = Array.isArray(usr?.rolesList) ? usr.rolesList.map(r => String(r).trim().toUpperCase()) : [];
         const permitidos = ['SUPERVISOR', 'ADMIN', 'MAESTRO'];
         return permitidos.includes(perfil) || permitidos.includes(rolUsr) || rolesArr.some(r => permitidos.includes(r));
+    }
+
+    function getAvailableFleet() {
+        if (Array.isArray(window.flotaMaestra) && window.flotaMaestra.length > 0) return window.flotaMaestra;
+        try {
+            if (typeof flotaMaestra !== 'undefined' && Array.isArray(flotaMaestra) && flotaMaestra.length > 0) {
+                window.flotaMaestra = flotaMaestra;
+                return flotaMaestra;
+            }
+        } catch (e) {}
+        try {
+            const cached = safeStorage.get('resersur_flota_cache_v10');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    window.flotaMaestra = parsed;
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+        return [];
     }
 
     function getAssetByCodeOrId(raw) {
@@ -7740,7 +7823,6 @@
         } catch (e) {}
     }
 
-    // L0 - Ingesta: valida un solo medidor por activo y distingue NO_MEDIDO (null), MENOR_LD y MEDIDO
     function layer0Ingest(rawInput) {
         const hasHrAndKm = rawInput.hrValue !== undefined && rawInput.hrValue !== null && rawInput.hrValue !== '' &&
             rawInput.kmValue !== undefined && rawInput.kmValue !== null && rawInput.kmValue !== '';
@@ -7834,7 +7916,6 @@
         return [Number(m[1]), Number(m[2]), Number(m[3])];
     }
 
-    // L1 & L2 & L3 & L4 & L5 & L6 Motor determinista completo
     function runDeterministicEngine(rawInput) {
         const l0 = layer0Ingest(rawInput);
         if (l0.error) return { error: l0.error };
@@ -7848,7 +7929,6 @@
             .sort((a, b) => String(b.sampled_at || '').localeCompare(String(a.sampled_at || '')));
         const prevSample = prevSameComp[0] || null;
 
-        // L2: Vida de aceite U y delta contador
         let oilLifeU = 0;
         if (l0.tipo_medidor === 'NA') {
             const d1 = new Date((l0.cycle_start_date || l0.sampled_at) + 'T12:00:00');
@@ -7878,7 +7958,6 @@
             }
         }
 
-        // Reclasificar FIN_CICLO si corresponde
         let effectiveKind = l0.sample_kind;
         const nonRepDateOrKind = ['DRENAJE', 'POST_CAMBIO'].includes(effectiveKind) ||
             (l0.cycle_start_date && l0.sampled_at && l0.cycle_start_date === l0.sampled_at);
@@ -7906,10 +7985,6 @@
                 dqFlags.push({ code: 'DQ-04', severity: 'OBSERVACION', msg: `Reporte tardío (${Math.round(diffDays)} días entre muestreo y emisión; D×0.95).` });
             }
         }
-        if (l0.relleno_aceite <= 0 && prevSample && l0.relleno_aceite === 0 && l0.rellenoUnknown) {
-            confFactorD *= 0.95;
-            dqFlags.push({ code: 'DQ-10', severity: 'OBSERVACION', msg: 'Rellenos desconocidos (D×0.95).' });
-        }
         if (!l0.sump_volume_l) {
             confFactorD *= 0.95;
             dqFlags.push({ code: 'DQ-11', severity: 'OBSERVACION', msg: 'Sin volumen de cárter (D×0.95).' });
@@ -7922,7 +7997,6 @@
         const fTopup = Number((l0.relleno_aceite / l0.sump_volume_l).toFixed(4));
         const nomSpec = AA_NOMINAL_SPECS[l0.grado_aceite_nominal] || AA_NOMINAL_SPECS['15W-40'];
 
-        // L3: Evaluación por parámetro
         const paramEval = {};
         const reqList = AA_REQUIRED_BY_COMPARTMENT[l0.compartimento] || ['Fe', 'Cu', 'Al', 'Si', 'H2O'];
 
@@ -7994,12 +8068,10 @@
                 }
             }
 
-            // Regla Rate of Change: incremento >= 100% frente a muestra anterior
             if (!blockRatesAndTrends && prevVal !== null && prevVal > 0 && ((val - prevVal) / prevVal) >= 1.0) {
                 if (status === 'ACEPTABLE') status = 'OBSERVACION';
             }
 
-            // DQ-08: discrepancia entre laboratorio y motor
             let labDiscrepancy = false;
             if (item.lab_state) {
                 const labS = String(item.lab_state).toUpperCase();
@@ -8012,7 +8084,6 @@
             paramEval[code] = { status, marginal, delta, rate, pctBase, labDiscrepancy };
         });
 
-        // ISO 4406 si aplica
         const isoParsed = parseIsoCodes(l0.iso_4406);
         const isoTarget = AA_ISO_TARGETS[l0.compartimento];
         let isoStatus = 'NO_EVALUADO';
@@ -8023,24 +8094,25 @@
             else isoStatus = 'ACEPTABLE';
         }
 
-        // Cobertura K
         const measuredReq = reqList.filter(k => paramEval[k] && (paramEval[k].status !== 'NO_EVALUADO') && (paramEval[k].status !== 'NO_APLICA'));
         const missingReq = reqList.filter(k => !paramEval[k] || paramEval[k].status === 'NO_EVALUADO');
+        const totalMeasuredAny = Object.values(l0.results).filter(r => r && (r.meas_status === 'MEDIDO' || r.meas_status === 'MENOR_LD')).length + (isoParsed ? 1 : 0);
+
         const coverageK = reqList.length > 0 ? Number((measuredReq.length / reqList.length).toFixed(3)) : 1;
         const completenessText = missingReq.length === 0
             ? `Completo (${measuredReq.length} de ${reqList.length} ensayos)`
             : `Incompleto (${measuredReq.length} de ${reqList.length} ensayos)`;
 
-        if (missingReq.length > 0) {
+        if (missingReq.length > 0 && totalMeasuredAny > 0) {
             dqFlags.push({ code: 'DQ-05', severity: 'OBSERVACION', msg: `Faltan ensayos requeridos: ${missingReq.join(', ')}.` });
         }
 
-        // L4: Patrones de Diagnóstico (Primaria=3, Corroborante=1, Contraevidencia=2)
         const getVal = (k) => (l0.results[k] && l0.results[k].meas_status === 'MEDIDO') ? Number(l0.results[k].value) : null;
         const isElevated = (k) => {
             const ev = paramEval[k];
             return ev && (ev.status === 'OBSERVACION' || ev.status === 'RECHAZADO');
         };
+        const provComp = AA_NORIA_PROVENANCE[l0.compartimento] || AA_NORIA_PROVENANCE.MOTOR;
 
         const patterns = [];
 
@@ -8056,7 +8128,7 @@
                 const kind = (!exPolvo && pSi && cWear) ? 'DIAGNOSTICO' : 'HALLAZGO';
                 patterns.push({
                     rule_id: 'PAT-POLVO-ABR',
-                    pattern: 'Ingreso de polvo / desgaste abrasivo',
+                    pattern: `Ingreso de polvo / desgaste abrasivo (${l0.compartimento}: ${provComp.Al || 'componentes'})`,
                     kind,
                     eScore,
                     action: 'Revisar filtro de aire, indicador de restricción, mangueras/abrazaderas de admisión y ambiente polvoso.'
@@ -8097,14 +8169,14 @@
             }
         }
 
-        // 4. Desgaste de cojinetes / Cu-Pb-Sn / Buje-Enfriador
+        // 4. Procedencia según compartimento (Noria)
         {
             const pCu = isElevated('Cu');
             const cBear = isElevated('Pb') || isElevated('Sn');
             if (pCu && cBear) {
                 patterns.push({
                     rule_id: 'PAT-COJINETES',
-                    pattern: 'Desgaste en cojinetes / metales de biela o bancada',
+                    pattern: `Desgaste en ${provComp.Cu || 'cojinetes/bujes'}`,
                     kind: 'DIAGNOSTICO',
                     eScore: 1.0,
                     action: 'Revisar presión de aceite, ruidos internos e historial de overhaul/rodaje.'
@@ -8112,21 +8184,21 @@
             } else if (pCu) {
                 patterns.push({
                     rule_id: 'PAT-COBRE-BUJE',
-                    pattern: 'Cobre elevado: evaluar enfriador de aceite o bujes de bronce',
+                    pattern: `Cobre elevado en ${l0.compartimento}: ${provComp.Cu || 'enfriador o bujes'}`,
                     kind: 'HALLAZGO',
                     eScore: 0.75,
-                    action: 'Evaluar enfriador de aceite o bujes de bronce; cruzar con Na/K/B.'
+                    action: `Evaluar ${provComp.Cu || 'enfriador o bujes'}; cruzar con Na/K/B.`
                 });
             }
         }
 
-        // 5. Partículas ferrosas grandes (PQI alto con Fe bajo)
+        // 5. Partículas ferrosas grandes (PQI)
         {
             const pPqi = isElevated('PQI');
             if (pPqi) {
                 patterns.push({
                     rule_id: 'PAT-PQI-FERROSO',
-                    pattern: 'Partículas ferrosas grandes (PQI)',
+                    pattern: `Partículas ferrosas grandes (${provComp.PQI || 'PQI'})`,
                     kind: 'DIAGNOSTICO',
                     eScore: 0.75,
                     action: 'Inspeccionar tapón magnético y cortar filtro de aceite de inmediato.'
@@ -8134,14 +8206,17 @@
             }
         }
 
-        // 6. Desviación de aditivos (Mg, Zn)
+        // 6. Aditivos (Mg, Zn, Ca, P, Ba)
         {
             const mgV = getVal('Mg');
             const znV = getVal('Zn');
-            if ((mgV !== null && mgV > 1200) || (znV !== null && znV > 1500)) {
+            const caV = getVal('Ca');
+            const pV = getVal('P');
+            const baV = getVal('Ba');
+            if ((mgV !== null && mgV > 1200) || (znV !== null && znV > 1500) || (caV !== null && caV > 3500) || (pV !== null && pV > 1500) || (baV !== null && baV > 200)) {
                 patterns.push({
                     rule_id: 'PAT-ADITIVOS-ADIT',
-                    pattern: 'Desviación en paquete de aditivos (Mg / Zn)',
+                    pattern: 'Desviación en paquete de aditivos (Mg / Zn / Ca / P / Ba)',
                     kind: 'HALLAZGO',
                     eScore: 0.75,
                     action: 'Verificar marca, grado y lote del aceite usado en último PM o relleno.'
@@ -8153,27 +8228,33 @@
         const factorT = nHist >= 3 ? 1.0 : (nHist === 2 ? 0.85 : 0.70);
 
         const maxE = patterns.length > 0 ? Math.max(...patterns.map(pt => pt.eScore)) : 0.65;
-        const confidencePct = Math.min(99, Math.round(100 * maxE * (0.55 + 0.20 * coverageK + 0.10 * factorT + 0.15 * confFactorD)));
-        const band = confidencePct >= 80 ? 'ALTA' : (confidencePct >= 60 ? 'MEDIA' : 'BAJA');
+        const confidencePct = totalMeasuredAny === 0
+            ? 0
+            : Math.min(99, Math.round(100 * maxE * (0.55 + 0.20 * coverageK + 0.10 * factorT + 0.15 * confFactorD)));
+        const band = totalMeasuredAny === 0 ? 'SIN_DATO' : (confidencePct >= 80 ? 'ALTA' : (confidencePct >= 60 ? 'MEDIA' : 'BAJA'));
 
-        // Estados por eje (Salud, Contaminación, Desgaste)
         const allStatuses = Object.values(paramEval).map(x => x.status);
         const hasRejected = allStatuses.includes('RECHAZADO') || isoStatus === 'RECHAZADO';
         const hasObs = allStatuses.includes('OBSERVACION') || isoStatus === 'OBSERVACION';
 
-        const stateContaminacion = hasRejected && (isElevated('Si') || isElevated('H2O') || isElevated('GLICOL') || isElevated('COMBUSTIBLE') || isElevated('HOLLIN') || isoStatus === 'RECHAZADO')
-            ? 'RECHAZADO'
-            : (missingReq.length > 0 ? 'INCOMPLETA' : (hasObs ? 'OBSERVACION' : 'ACEPTABLE'));
+        const stateContaminacion = totalMeasuredAny === 0
+            ? 'NO_EVALUADO'
+            : (hasRejected && (isElevated('Si') || isElevated('H2O') || isElevated('GLICOL') || isElevated('COMBUSTIBLE') || isElevated('HOLLIN') || isoStatus === 'RECHAZADO')
+                ? 'RECHAZADO'
+                : (missingReq.length > 0 ? 'INCOMPLETA' : (hasObs ? 'OBSERVACION' : 'ACEPTABLE')));
 
-        const stateDesgaste = isNonRepresentative
-            ? 'NO_CONCLUYENTE'
-            : (allStatuses.some(s => s === 'RECHAZADO') ? 'RECHAZADO' : (hasObs ? 'OBSERVACION' : 'ACEPTABLE'));
+        const stateDesgaste = totalMeasuredAny === 0
+            ? 'NO_EVALUADO'
+            : (isNonRepresentative
+                ? 'NO_CONCLUYENTE'
+                : (allStatuses.some(s => s === 'RECHAZADO') ? 'RECHAZADO' : (hasObs ? 'OBSERVACION' : 'ACEPTABLE')));
 
-        const stateSalud = (paramEval.VISC_40?.status === 'RECHAZADO' || paramEval.VISC_100?.status === 'RECHAZADO' || paramEval.TBN?.status === 'RECHAZADO')
-            ? 'RECHAZADO'
-            : ((paramEval.VISC_40?.status === 'OBSERVACION' || paramEval.VISC_100?.status === 'OBSERVACION' || paramEval.TBN?.status === 'OBSERVACION') ? 'OBSERVACION' : 'ACEPTABLE');
+        const stateSalud = totalMeasuredAny === 0
+            ? 'NO_EVALUADO'
+            : ((paramEval.VISC_40?.status === 'RECHAZADO' || paramEval.VISC_100?.status === 'RECHAZADO' || paramEval.TBN?.status === 'RECHAZADO')
+                ? 'RECHAZADO'
+                : ((paramEval.VISC_40?.status === 'OBSERVACION' || paramEval.VISC_100?.status === 'OBSERVACION' || paramEval.TBN?.status === 'OBSERVACION') ? 'OBSERVACION' : 'ACEPTABLE'));
 
-        // L5: Severidad global y ruteo
         const combV = getVal('COMBUSTIBLE') || 0;
         const glicV = getVal('GLICOL') || 0;
         const h2oV = getVal('H2O') || 0;
@@ -8191,37 +8272,48 @@
             pqiV >= (store.limits.PQI.alarm_hi * 2) ||
             hollV >= 5.0;
 
-        let severity = 'VERDE';
+        let severity = 'NO_EVALUADO';
         let route = 'REMUESTREO';
         let formRef = 'UI-F-RES-03';
-        let recommendedAction = 'Mantener operación normal y continuar muestreo según intervalo programado.';
+        let recommendedAction = 'Ingrese lectura de contador y al menos un parámetro de laboratorio para evaluar.';
 
-        if (isCriticoCond && confidencePct >= 60) {
-            severity = 'ROJO';
-            route = 'OT_INMEDIATA';
-            formRef = 'UI-F-RES-13';
-            recommendedAction = 'Detener unidad / Generar OT Correctiva Inmediata (UI-F-RES-13) ≤ 24 h; verificar con UI-F-RES-11 y UI-F-RES-01/02.';
-        } else if (hasRejected && confidencePct >= 80 && l0.criticidad === 'ALTA') {
-            severity = 'ROJO';
-            route = 'OT_INMEDIATA';
-            formRef = 'UI-F-RES-13';
-            recommendedAction = 'Criticidad ALTA con RECHAZADO y confianza ≥ 80%: OT Inmediata (UI-F-RES-13).';
-        } else if (hasRejected && confidencePct >= 60) {
-            severity = 'ROJO';
-            route = 'OT_PROGRAMADA';
-            formRef = 'UI-F-RES-13';
-            recommendedAction = 'OT Programada (UI-F-RES-13) ≤ 7 días + remuestreo de confirmación.';
-        } else if (hasRejected || hasObs || patterns.length > 0) {
-            severity = 'AMARILLO';
-            route = 'BACKLOG';
-            formRef = 'UI-F-RES-03';
-            recommendedAction = 'Registrar en Backlog (UI-F-RES-03) para próximo PM y tomar contramuestra en 50–100 HR/KM.';
+        if (totalMeasuredAny > 0) {
+            severity = 'VERDE';
+            recommendedAction = 'Mantener operación normal y continuar muestreo según intervalo programado.';
+
+            if (isCriticoCond && confidencePct >= 60) {
+                severity = 'ROJO';
+                route = 'OT_INMEDIATA';
+                formRef = 'UI-F-RES-13';
+                recommendedAction = 'Detener unidad / Generar OT Correctiva Inmediata (UI-F-RES-13) ≤ 24 h; verificar con UI-F-RES-11 y UI-F-RES-01/02.';
+            } else if (hasRejected && confidencePct >= 80 && l0.criticidad === 'ALTA') {
+                severity = 'ROJO';
+                route = 'OT_INMEDIATA';
+                formRef = 'UI-F-RES-13';
+                recommendedAction = 'Criticidad ALTA con RECHAZADO y confianza ≥ 80%: OT Inmediata (UI-F-RES-13).';
+            } else if (hasRejected && confidencePct >= 60) {
+                severity = 'ROJO';
+                route = 'OT_PROGRAMADA';
+                formRef = 'UI-F-RES-13';
+                recommendedAction = 'OT Programada (UI-F-RES-13) ≤ 7 días + remuestreo de confirmación.';
+            } else if (hasRejected || hasObs || patterns.length > 0) {
+                severity = 'AMARILLO';
+                route = 'BACKLOG';
+                formRef = 'UI-F-RES-03';
+                recommendedAction = 'Registrar en Backlog (UI-F-RES-03) para próximo PM y tomar contramuestra en 50–100 HR/KM.';
+            }
         }
 
         const trendLabel = nHist < 3 ? 'historial insuficiente' : 'tendencia evaluada';
+        const resumenDiagnostico = totalMeasuredAny === 0
+            ? 'Sin parámetros medidos ingresados.'
+            : (patterns.length > 0
+                ? patterns.map(pt => `[${pt.kind}] ${pt.pattern}`).join(' • ')
+                : `Condición sin hallazgos anómalos en ${l0.compartimento} (${l0.grado_aceite_nominal}).`);
 
         return {
             ...l0,
+            totalMeasuredAny,
             oilLifeU,
             deltaU,
             fTopup,
@@ -8245,35 +8337,18 @@
             formRef,
             recommendedAction,
             rules_version: AA_VERSION.rules_version,
-            limits_version: AA_VERSION.limits_version
+            limits_version: AA_VERSION.limits_version,
+            resumenDiagnostico
         };
     }
 
     function renderBadgeSeverity(sev) {
+        if (!sev || sev === 'NO_EVALUADO' || sev === 'SIN_DATO') {
+            return '<span class="bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">NO EVALUADO</span>';
+        }
         if (sev === 'ROJO') return '<span class="bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">CRÍTICO (ROJO)</span>';
         if (sev === 'AMARILLO') return '<span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">PRECAUCIÓN (AMARILLO)</span>';
         return '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">NORMAL (VERDE)</span>';
-    }
-
-    function getAvailableFleet() {
-        if (Array.isArray(window.flotaMaestra) && window.flotaMaestra.length > 0) return window.flotaMaestra;
-        try {
-            if (typeof flotaMaestra !== 'undefined' && Array.isArray(flotaMaestra) && flotaMaestra.length > 0) {
-                window.flotaMaestra = flotaMaestra;
-                return flotaMaestra;
-            }
-        } catch (e) {}
-        try {
-            const cached = safeStorage.get('resersur_flota_cache_v10');
-            if (cached) {
-                const parsed = JSON.parse(cached);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    window.flotaMaestra = parsed;
-                    return parsed;
-                }
-            }
-        } catch (e) {}
-        return [];
     }
 
     function buildModuleHTML(prefix) {
@@ -8322,7 +8397,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-white p-2.5 rounded-lg border border-slate-200">
+                <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 bg-white p-2.5 rounded-lg border border-slate-200">
                     <div>
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Grado Nominal</label>
                         <select id="${prefix}-grade" onchange="window.aaPreview('${prefix}')" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
@@ -8344,6 +8419,23 @@
                         </select>
                     </div>
                     <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Condición Térmica</label>
+                        <select id="${prefix}-thermal" onchange="window.aaPreview('${prefix}')" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
+                            <option value="CALIENTE">CALIENTE</option>
+                            <option value="FRIO">FRÍO</option>
+                            <option value="DESCONOCIDO">DESCONOCIDO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Punto de Muestreo</label>
+                        <select id="${prefix}-point" onchange="window.aaPreview('${prefix}')" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
+                            <option value="VALVULA">VÁLVULA</option>
+                            <option value="SUCCION">SUCCIÓN</option>
+                            <option value="DRENAJE">DRENAJE</option>
+                            <option value="">SIN ESPECIFICAR</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Relleno (L)</label>
                         <input type="number" step="0.1" min="0" id="${prefix}-topup" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-mono">
                     </div>
@@ -8354,42 +8446,45 @@
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fe (ppm)</label><input type="number" step="0.1" id="${prefix}-Fe" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cu (ppm)</label><input type="number" step="0.1" id="${prefix}-Cu" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Pb (ppm)</label><input type="number" step="0.1" id="${prefix}-Pb" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Sn (ppm)</label><input type="number" step="0.1" id="${prefix}-Sn" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Al (ppm)</label><input type="number" step="0.1" id="${prefix}-Al" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cr (ppm)</label><input type="number" step="0.1" id="${prefix}-Cr" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Ni (ppm)</label><input type="number" step="0.1" id="${prefix}-Ni" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">PQI</label><input type="number" step="0.1" id="${prefix}-PQI" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Si (ppm)</label><input type="number" step="0.1" id="${prefix}-Si" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Agua (ppm)</label><input type="number" step="1" id="${prefix}-H2O" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Na (ppm)</label><input type="number" step="0.1" id="${prefix}-Na" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">K (ppm)</label><input type="number" step="0.1" id="${prefix}-K" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">B (ppm)</label><input type="number" step="0.1" id="${prefix}-B" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Glicol (ppm)</label><input type="number" step="1" id="${prefix}-GLICOL" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Comb. (%)</label><input type="number" step="0.1" id="${prefix}-COMBUSTIBLE" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Hollín (%)</label><input type="number" step="0.1" id="${prefix}-HOLLIN" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Visc. 40°C</label><input type="number" step="0.1" id="${prefix}-VISC_40" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Visc. 100°C</label><input type="number" step="0.1" id="${prefix}-VISC_100" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">TBN</label><input type="number" step="0.1" id="${prefix}-TBN" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">TAN</label><input type="number" step="0.1" id="${prefix}-TAN" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Mg (ppm)</label><input type="number" step="1" id="${prefix}-Mg" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Zn (ppm)</label><input type="number" step="1" id="${prefix}-Zn" oninput="window.aaPreview('${prefix}')" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Fe (ppm)</label><input type="number" step="0.1" id="${prefix}-Fe" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cu (ppm)</label><input type="number" step="0.1" id="${prefix}-Cu" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Pb (ppm)</label><input type="number" step="0.1" id="${prefix}-Pb" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Sn (ppm)</label><input type="number" step="0.1" id="${prefix}-Sn" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Al (ppm)</label><input type="number" step="0.1" id="${prefix}-Al" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Cr (ppm)</label><input type="number" step="0.1" id="${prefix}-Cr" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Ni (ppm)</label><input type="number" step="0.1" id="${prefix}-Ni" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">PQI</label><input type="number" step="0.1" id="${prefix}-PQI" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Si (ppm)</label><input type="number" step="0.1" id="${prefix}-Si" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Agua (ppm)</label><input type="number" step="1" id="${prefix}-H2O" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Na (ppm)</label><input type="number" step="0.1" id="${prefix}-Na" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">K (ppm)</label><input type="number" step="0.1" id="${prefix}-K" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">B (ppm)</label><input type="number" step="0.1" id="${prefix}-B" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Glicol (ppm)</label><input type="number" step="1" id="${prefix}-GLICOL" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Comb. (%)</label><input type="number" step="0.1" id="${prefix}-COMBUSTIBLE" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Hollín (%)</label><input type="number" step="0.1" id="${prefix}-HOLLIN" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Visc. 40°C</label><input type="number" step="0.1" id="${prefix}-VISC_40" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Visc. 100°C</label><input type="number" step="0.1" id="${prefix}-VISC_100" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">TBN</label><input type="number" step="0.1" id="${prefix}-TBN" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">TAN</label><input type="number" step="0.1" id="${prefix}-TAN" oninput="window.aaPreview('${prefix}')" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Mg (ppm)</label><input type="number" step="1" id="${prefix}-Mg" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Zn (ppm)</label><input type="number" step="1" id="${prefix}-Zn" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Ca (ppm)</label><input type="number" step="1" id="${prefix}-Ca" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">P (ppm)</label><input type="number" step="1" id="${prefix}-P" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
+                    <div><label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Ba (ppm)</label><input type="number" step="1" id="${prefix}-Ba" oninput="window.aaPreview('${prefix}')" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono"></div>
                 </div>
 
                 <div class="flex justify-end">
-                    <button type="button" onclick="window.aaSaveSample('${prefix}')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-lg text-xs">
+                    <button type="button" id="${prefix}-btn-save" onclick="window.aaSaveSample('${prefix}')" disabled class="bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-lg text-xs">
                         <i class="fa-solid fa-floppy-disk mr-1"></i>Confirmar y Guardar Muestra AA
                     </button>
                 </div>
 
                 <div id="${prefix}-preview" class="bg-white border border-slate-300 rounded-xl p-3 space-y-1.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span id="${prefix}-prev-meta" class="font-mono text-[11px] text-slate-700">Completitud: -- • Confianza: --</span>
-                        <span id="${prefix}-prev-sev">${renderBadgeSeverity('SIN_DATO')}</span>
+                        <span id="${prefix}-prev-meta" class="font-mono text-[11px] text-slate-700">Incompleto (0 de 19 ensayos) • Confianza: -- • Ciclo: historial insuficiente</span>
+                        <span id="${prefix}-prev-sev">${renderBadgeSeverity('NO_EVALUADO')}</span>
                     </div>
-                    <div id="${prefix}-prev-diag" class="text-xs font-semibold text-slate-900">Diagnóstico: Pendiente de datos.</div>
+                    <div id="${prefix}-prev-diag" class="text-xs font-semibold text-slate-900">Sin datos ingresados: complete la lectura del contador y al menos un parámetro.</div>
                     <div id="${prefix}-prev-act" class="text-[11px] text-blue-900">Acción / Ruteo: Pendiente de evaluación.</div>
                 </div>
             </div>
@@ -8423,7 +8518,7 @@
         const meterType = normalizeMeterType(asset && asset.unidad);
         const lecturaActual = document.getElementById(`${prefix}-meter`)?.value || '';
         const parametros = {};
-        ['Fe', 'Cu', 'Pb', 'Sn', 'Al', 'Cr', 'Ni', 'PQI', 'Si', 'H2O', 'Na', 'K', 'B', 'GLICOL', 'COMBUSTIBLE', 'HOLLIN', 'VISC_40', 'VISC_100', 'TBN', 'TAN', 'Mg', 'Zn'].forEach(k => {
+        AA_PARAM_CODES.forEach(k => {
             parametros[k] = document.getElementById(`${prefix}-${k}`)?.value ?? '';
         });
 
@@ -8435,6 +8530,8 @@
             sampled_at: document.getElementById(`${prefix}-date`)?.value || getFormattedDate(),
             grado_aceite_nominal: document.getElementById(`${prefix}-grade`)?.value || '15W-40',
             sample_kind: document.getElementById(`${prefix}-kind`)?.value || 'RUTINA',
+            thermal_state: document.getElementById(`${prefix}-thermal`)?.value || 'CALIENTE',
+            sample_point: document.getElementById(`${prefix}-point`)?.value || null,
             relleno_aceite: document.getElementById(`${prefix}-topup`)?.value || 0,
             iso_4406: document.getElementById(`${prefix}-iso`)?.value || null,
             parametros
@@ -8494,25 +8591,34 @@
         const sevEl = document.getElementById(`${prefix}-prev-sev`);
         const diagEl = document.getElementById(`${prefix}-prev-diag`);
         const actEl = document.getElementById(`${prefix}-prev-act`);
-
-        const hasAny = inpData.lecturaActual !== '' || Object.values(inpData.parametros).some(v => String(v || '').trim() !== '');
-        if (!inpData.asset_id || !hasAny) {
-            if (sevEl) sevEl.innerHTML = renderBadgeSeverity('SIN_DATO');
-            if (metaEl) metaEl.textContent = 'Completitud: -- • Confianza: --';
-            if (diagEl) diagEl.textContent = 'Diagnóstico: Seleccione un equipo y complete lectura o parámetros.';
-            if (actEl) actEl.textContent = 'Acción / Ruteo: Pendiente de evaluación.';
-            return;
-        }
+        const btnSave = document.getElementById(`${prefix}-btn-save`);
 
         const out = runDeterministicEngine(inpData);
-        if (out.error) {
-            if (diagEl) diagEl.textContent = out.error;
+        const hasMeter = inpData.lecturaActual !== '' && !Number.isNaN(Number(inpData.lecturaActual)) && Number(inpData.lecturaActual) > 0;
+        const hasParam = out && !out.error && out.totalMeasuredAny > 0;
+        const canSave = Boolean(inpData.asset_id && hasMeter && hasParam);
+
+        if (btnSave) btnSave.disabled = !canSave;
+
+        if (!out || out.error || !hasParam) {
+            if (sevEl) sevEl.innerHTML = renderBadgeSeverity('NO_EVALUADO');
+            const compTxt = (out && out.completenessText) ? out.completenessText : 'Incompleto (0 de 19 ensayos)';
+            if (metaEl) metaEl.textContent = `${compTxt} • Confianza: -- • Ciclo: historial insuficiente`;
+            if (diagEl) {
+                diagEl.textContent = (out && out.error)
+                    ? out.error
+                    : 'Sin datos ingresados: complete la lectura del contador y al menos un parámetro.';
+            }
+            if (actEl) actEl.textContent = 'Acción / Ruteo: Pendiente de lectura y al menos un parámetro.';
             return;
         }
+
         if (sevEl) sevEl.innerHTML = renderBadgeSeverity(out.severity);
         if (metaEl) metaEl.textContent = `${out.completenessText} • Confianza: ${out.confidencePct}% (${out.band}) • Ciclo: ${out.trendLabel}`;
-        const patStr = out.patterns.length ? out.patterns.map(p => `[${p.kind}] ${p.pattern} (${Math.round(p.eScore * 100)}%)`).join(' | ') : 'Sin patrón específico';
-        if (diagEl) diagEl.textContent = `Diagnóstico (${out.stateSalud} / ${out.stateContaminacion} / ${out.stateDesgaste}): ${out.resumenDiagnostico} — ${patStr}`;
+        const patText = out.patterns.length
+            ? out.patterns.map(p => `[${p.kind}] ${p.pattern} (${Math.round(p.eScore * 100)}%)`).join(' | ')
+            : out.resumenDiagnostico;
+        if (diagEl) diagEl.textContent = `Diagnóstico (${out.stateSalud} / ${out.stateContaminacion} / ${out.stateDesgaste}): ${patText}`;
         if (actEl) actEl.textContent = `Ruteo ${out.route} (${out.formRef}): ${out.recommendedAction}`;
     };
 
@@ -8520,8 +8626,13 @@
         if (!puedeVerAA()) return showToast('Acceso restringido.', 'error');
         const inpData = readFormInput(prefix);
         if (!inpData.asset_id) return showToast('Seleccione un equipo.', 'warning');
+        const hasMeter = inpData.lecturaActual !== '' && !Number.isNaN(Number(inpData.lecturaActual)) && Number(inpData.lecturaActual) > 0;
+        if (!hasMeter) return showToast('Ingrese la lectura del contador (HR o KM) antes de guardar.', 'warning');
         const out = runDeterministicEngine(inpData);
         if (out.error) return showToast(out.error, 'error');
+        if (!out.totalMeasuredAny || out.totalMeasuredAny < 1) {
+            return showToast('Ingrese al menos un parámetro medido antes de guardar.', 'warning');
+        }
         store.records.unshift({ id: 'AA-' + Date.now(), ...out });
         savePluginState();
         mountAllAA();
@@ -8611,7 +8722,6 @@
         });
     }
 
-    // Hook limpio al refresco de flota sin alterar funciones base del sistema
     const origSyncFlota = typeof window.sincronizarFlotaExcel === 'function' ? window.sincronizarFlotaExcel : null;
     if (origSyncFlota) {
         window.sincronizarFlotaExcel = async function () {
@@ -8635,6 +8745,7 @@
         version: AA_VERSION,
         layer0Ingest,
         runDeterministicEngine,
+        provenance: AA_NORIA_PROVENANCE,
         getRecords: () => store.records.slice(),
         getLimits: () => ({ ...store.limits }),
         setLimits: (customLimits) => {
