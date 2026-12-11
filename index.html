@@ -10239,8 +10239,8 @@
            EN SOLICITUDES DE BACKLOG (SIN TOCAR RESTO DEL CODIGO)
            ============================================================ */
         (function () {
-            if (window.__resersurBacklogExactPatchV3) return;
-            window.__resersurBacklogExactPatchV3 = true;
+            if (window.__resersurBacklogExactPatchV4) return;
+            window.__resersurBacklogExactPatchV4 = true;
 
             let selectedBacklogOrderId = '';
             let materialPhotosTemp = [];
@@ -10284,7 +10284,7 @@
                                 foto: fotoParaMaterial
                             });
                         }
-                        // Limpiar input y vista previa de foto para el siguiente material
+                        // Limpiar input y vista previa para permitir cargar otra foto en el siguiente material
                         const fileInp = document.getElementById('f5-foto');
                         if (fileInp) fileInp.value = '';
                         currentBacklogPhoto = '';
@@ -10295,7 +10295,8 @@
                 };
             }
 
-            // Al enviar la orden, conservar todas las fotos por material en backlogPhotos y backlogPhoto
+            // Al enviar la orden: si ya se cargaron fotos por material en "Siguiente", restaurar currentBacklogPhoto
+            // antes de llamar a origSubmitWO para que pase la validación obligatoria sin pedir volver a subir foto.
             const origSubmitWO = typeof window.submitMechanicWorkOrder === 'function' ? window.submitMechanicWorkOrder : null;
             if (origSubmitWO) {
                 window.submitMechanicWorkOrder = function () {
@@ -10317,12 +10318,20 @@
                             }
                         });
                     }
-                    if (fotosRecolectadas.length === 0 && typeof currentBacklogPhoto === 'string' && currentBacklogPhoto) {
+                    if (fotosRecolectadas.length === 0 && materialPhotosTemp.length > 0) {
+                        materialPhotosTemp.forEach(item => fotosRecolectadas.push(item));
+                    }
+                    if (typeof currentBacklogPhoto === 'string' && currentBacklogPhoto && !fotosRecolectadas.some(x => x.foto === currentBacklogPhoto)) {
                         fotosRecolectadas.push({
                             desc: 'Evidencia fotográfica',
                             sapCode: '',
                             foto: currentBacklogPhoto
                         });
+                    }
+
+                    // Si el usuario ya adjuntó al menos una foto en algún material, aseguramos que currentBacklogPhoto no esté vacío
+                    if ((!currentBacklogPhoto || !String(currentBacklogPhoto).trim()) && fotosRecolectadas.length > 0) {
+                        currentBacklogPhoto = fotosRecolectadas[fotosRecolectadas.length - 1].foto;
                     }
 
                     const snapFund = (document.getElementById('f5-fundamento')?.value || '').trim();
@@ -10356,7 +10365,9 @@
                             if (changed && typeof saveState === 'function') saveState();
                         }
                     }
-                    materialPhotosTemp = [];
+                    if (!equipoActual) {
+                        materialPhotosTemp = [];
+                    }
                     return res;
                 };
             }
