@@ -1,3 +1,8 @@
+
+
+
+Ícono de HTML
+index
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7644,6 +7649,15 @@
         charts: {}
     };
 
+    function puedeVerAA() {
+        const usr = (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) ? usuarioActivoInfo : (window.usuarioActivoInfo || null);
+        const perfil = String((typeof currentAuthorizedProfile !== 'undefined' ? currentAuthorizedProfile : window.currentAuthorizedProfile) || '').trim().toUpperCase();
+        const rolUsr = String((usr && usr.rol) || '').trim().toUpperCase();
+        const rolesArr = Array.isArray(usr?.rolesList) ? usr.rolesList.map(r => String(r).trim().toUpperCase()) : [];
+        const permitidos = ['SUPERVISOR', 'ADMIN', 'MAESTRO'];
+        return permitidos.includes(perfil) || permitidos.includes(rolUsr) || rolesArr.some(r => permitidos.includes(r));
+    }
+
     function getAssetByCodeOrId(raw) {
         const q = String(raw || '').trim();
         if (!q || !Array.isArray(window.flotaMaestra)) return null;
@@ -8613,6 +8627,16 @@
         remount: mountAllAA
     };
 
+    window.aaRenderizarMontajes = mountAllAA;
+
+    const origApplyRoleAA = typeof window.applyRoleAccessControl === 'function' ? window.applyRoleAccessControl : null;
+    if (origApplyRoleAA) {
+        window.applyRoleAccessControl = function () {
+            origApplyRoleAA.apply(this, arguments);
+            mountAllAA();
+        };
+    }
+
     loadPluginState();
     mountAllAA();
     syncFromCloudPlugin();
@@ -8905,4 +8929,4 @@
 
 </body>
 </html>
-Analizando
+Version PreAlpha. Puede contener errores
