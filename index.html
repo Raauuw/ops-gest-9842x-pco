@@ -9571,6 +9571,7 @@
                 const isAdminOrMaestro = roles.has('ADMIN') || roles.has('MAESTRO');
                 const hasLogistica = roles.has('LOGISTICA');
                 const hasPlaneamiento = roles.has('PLANEAMIENTO');
+                const onlyLogistica = hasLogistica && !hasPlaneamiento && !isAdminOrMaestro;
 
                 if (!hasLogistica && !hasPlaneamiento) return;
 
@@ -9590,16 +9591,24 @@
                     }
                     if (tabPlan) tabPlan.classList.remove('hidden');
                     if (viewPlan) viewPlan.classList.remove('hidden');
-                    if (typeof switchRole === 'function') {
-                        document.querySelectorAll('.role-view').forEach(el => {
-                            if (el.id !== 'view-planeamiento') el.classList.add('hidden');
-                        });
-                        if (viewPlan) viewPlan.classList.remove('hidden');
-                        if (tabPlan) {
-                            tabPlan.classList.remove('border-transparent', 'text-slate-400', 'font-semibold');
-                            tabPlan.classList.add('border-amber-500', 'text-amber-400', 'font-bold');
-                        }
+                    document.querySelectorAll('.role-view').forEach(el => {
+                        if (el.id !== 'view-planeamiento') el.classList.add('hidden');
+                    });
+                    if (tabPlan) {
+                        tabPlan.classList.remove('border-transparent', 'text-slate-400', 'font-semibold');
+                        tabPlan.classList.add('border-amber-500', 'text-amber-400', 'font-bold');
                     }
+                }
+
+                // Si es exclusivamente LOGISTICA, mostrar únicamente el bloque de inventario (#plan-inventario-integrado-box)
+                if (viewPlan) {
+                    Array.from(viewPlan.children).forEach(child => {
+                        if (child.id === 'plan-inventario-integrado-box') {
+                            child.classList.remove('hidden');
+                        } else {
+                            child.classList.toggle('hidden', onlyLogistica);
+                        }
+                    });
                 }
             }
 
@@ -9674,4 +9683,4 @@
 
 </body>
 </html>
-Version PreAlpha. Puede contener errores
+Se procesó y analizó mediante código
