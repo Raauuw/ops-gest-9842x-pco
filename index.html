@@ -9530,7 +9530,28 @@
             if (origRenderPlanner) {
                 window.renderPlannerView = function () {
                     const res = origRenderPlanner.apply(this, arguments);
-                    renderCtrlTable();
+                    if (!progEntries.length) {
+                        leerProgramaSemanalRaiz().then(list => {
+                            progEntries = list;
+                            renderCtrlTable();
+                        });
+                    } else {
+                        renderCtrlTable();
+                    }
+                    return res;
+                };
+            }
+
+            const origSwitchRole = typeof window.switchRole === 'function' ? window.switchRole : null;
+            if (origSwitchRole) {
+                window.switchRole = function (role) {
+                    const res = origSwitchRole.apply(this, arguments);
+                    if (role === 'planeamiento') {
+                        leerProgramaSemanalRaiz().then(list => {
+                            progEntries = list;
+                            renderCtrlTable();
+                        });
+                    }
                     return res;
                 };
             }
