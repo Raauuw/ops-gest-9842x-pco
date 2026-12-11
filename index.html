@@ -10158,6 +10158,79 @@
         })();
     </script>
 
+
+    <script>
+        /* ============================================================
+           RESERSUR - VERIFICACION DE MOTIVO EN PASO 1 Y NAVEGACION AL HACER CLIC EN EL ERROR
+           (SIN TOCAR EL RESTO DEL CODIGO)
+           ============================================================ */
+        (function () {
+            if (window.__resersurMotivoStep1ClickFixInstalled) return;
+            window.__resersurMotivoStep1ClickFixInstalled = true;
+
+            function irACampoMotivo() {
+                if (typeof irAPasoTaller === 'function') {
+                    irAPasoTaller(0);
+                } else {
+                    const s0 = document.getElementById('wizard-step-0');
+                    const s1 = document.getElementById('wizard-step-1');
+                    if (s0) s0.classList.remove('hidden');
+                    if (s1) s1.classList.add('hidden');
+                }
+                setTimeout(() => {
+                    const inp = document.getElementById('input-motivo-atencion');
+                    if (inp) {
+                        inp.disabled = false;
+                        inp.classList.remove('opacity-70', 'bg-slate-100', 'hidden');
+                        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        inp.focus();
+                    }
+                }, 120);
+            }
+
+            // Hacer clic en el toastContainer cuando aparezca el mensaje de Motivo para llevar directo al campo
+            const toastCont = document.getElementById('toastContainer');
+            if (toastCont && !toastCont.__motivoClickBound) {
+                toastCont.__motivoClickBound = true;
+                toastCont.addEventListener('click', function (ev) {
+                    const txt = (ev.target && ev.target.textContent) ? ev.target.textContent : '';
+                    if (txt.includes('Motivo de Atención')) {
+                        irACampoMotivo();
+                    }
+                });
+            }
+
+            // Reforzar validateStep1AndNext: si input-motivo-atencion está vacío pero el expediente en curso ya tiene motivoAtencion, recuperarlo;
+            // y si sigue vacío, mostrar toast clicable que dirige al campo.
+            const origValidateStep1 = typeof window.validateStep1AndNext === 'function' ? window.validateStep1AndNext : null;
+            if (origValidateStep1) {
+                window.validateStep1AndNext = function () {
+                    const inp = document.getElementById('input-motivo-atencion');
+                    if (inp && !inp.value.trim() && typeof workOrders !== 'undefined' && Array.isArray(workOrders)) {
+                        const rec = workOrders.find(o =>
+                            (typeof activeMergingOrderId !== 'undefined' && o.id === activeMergingOrderId) ||
+                            (typeof equipoActual !== 'undefined' && equipoActual && o.equipoCodigo === equipoActual.codigo && o.estatusOperativo === 'MANTENIMIENTO EN PROCESO')
+                        );
+                        if (rec && rec.motivoAtencion && String(rec.motivoAtencion).trim()) {
+                            inp.value = String(rec.motivoAtencion).trim();
+                        }
+                    }
+                    const res = origValidateStep1.apply(this, arguments);
+                    if (toastCont) {
+                        Array.from(toastCont.children).forEach(t => {
+                            if ((t.textContent || '').includes('Motivo de Atención')) {
+                                t.style.cursor = 'pointer';
+                                t.title = 'Haz clic aquí para ir al campo Motivo de Atención / Programación';
+                                t.onclick = irACampoMotivo;
+                            }
+                        });
+                    }
+                    return res;
+                };
+            }
+        })();
+    </script>
+
 </body>
 </html>
-Version PreAlpha. Puede contener errores
+Se procesó y analizó mediante código
