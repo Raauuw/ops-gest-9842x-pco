@@ -222,7 +222,7 @@
         </div>
 
         <nav style="background-color:#1c2e4a;border-top-color:rgba(255,255,255,0.08);" class="bg-[#1c2e4a] border-t border-white/10">
-            <div class="max-w-7xl mx-auto px-2 sm:px-4 flex overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-2 sm:px-4 flex flex-wrap sm:flex-nowrap overflow-x-auto">
                 <button onclick="switchRole('mecanico')" id="tab-mecanico" class="role-tab flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-amber-500 text-amber-400 flex items-center justify-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-helmet-safety"></i>
                     <span>1. Formatos Taller (Mecánico / Eléctrico)</span>
@@ -10153,7 +10153,8 @@
                 };
             }
 
-            setTimeout(syncPanelControlTabVisibility, 200);
+            setInterval(syncPanelControlTabVisibility, 500);
+            setTimeout(syncPanelControlTabVisibility, 150);
         })();
     </script>
 
