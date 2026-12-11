@@ -10609,6 +10609,8 @@
                         ${optionsHTML}
                     </select>
                 `;
+                const activeSel = document.getElementById('resersur-saved-users-select');
+                if (activeSel && (document.activeElement === activeSel || activeSel.dataset.picking === '1')) return;
                 if (box.innerHTML !== nextInner) {
                     box.innerHTML = nextInner;
                 }
@@ -10631,8 +10633,34 @@
                 };
             }
 
-            document.addEventListener('DOMContentLoaded', renderFiltroUsuariosGuardados);
-            setInterval(renderFiltroUsuariosGuardados, 800);
+            function renderFiltroUsuariosGuardadosSeguro() {
+                const sel = document.getElementById('resersur-saved-users-select');
+                if (sel && (document.activeElement === sel || sel.matches(':focus'))) {
+                    return;
+                }
+                renderFiltroUsuariosGuardados();
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                renderFiltroUsuariosGuardados();
+                const form = document.querySelector('#tecLoginModal form');
+                if (form) {
+                    form.addEventListener('focusin', function (ev) {
+                        if (ev && ev.target && ev.target.id === 'resersur-saved-users-select') {
+                            ev.target.dataset.picking = '1';
+                        }
+                    });
+                    form.addEventListener('focusout', function (ev) {
+                        if (ev && ev.target && ev.target.id === 'resersur-saved-users-select') {
+                            setTimeout(() => {
+                                if (ev.target) delete ev.target.dataset.picking;
+                                renderFiltroUsuariosGuardados();
+                            }, 250);
+                        }
+                    });
+                }
+            });
+            setInterval(renderFiltroUsuariosGuardadosSeguro, 800);
             setTimeout(renderFiltroUsuariosGuardados, 200);
         })();
     </script>
