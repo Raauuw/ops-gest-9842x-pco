@@ -10497,6 +10497,146 @@
         })();
     </script>
 
+    <script>
+        /* ============================================================
+           RESERSUR - FILTRO PARA SELECCIONAR ENTRE USUARIOS GUARDADOS
+           AL GUARDAR / RECORDAR EN ESTE DISPOSITIVO (SIN TOCAR RESTO)
+           ============================================================ */
+        (function () {
+            if (window.__resersurSavedUsersFilterInstalled) return;
+            window.__resersurSavedUsersFilterInstalled = true;
+
+            const LIST_KEY = 'resersur_saved_users_list_v1';
+            const SINGLE_KEY = 'resersur_remember_creds_v1';
+
+            function enc(v) {
+                try { return btoa(unescape(encodeURIComponent(String(v || '')))); }
+                catch (e) { return String(v || ''); }
+            }
+
+            function dec(v) {
+                try { return decodeURIComponent(escape(atob(String(v || '')))); }
+                catch (e) { return String(v || ''); }
+            }
+
+            function leerListaGuardados() {
+                if (typeof safeStorage === 'undefined') return [];
+                let list = [];
+                try {
+                    const rawList = safeStorage.get(LIST_KEY);
+                    if (rawList) {
+                        const parsed = JSON.parse(rawList);
+                        if (Array.isArray(parsed)) list = parsed;
+                    }
+                } catch (e) {}
+
+                // Migrar/incluir credencial única previa si existe
+                try {
+                    const rawSingle = safeStorage.get(SINGLE_KEY);
+                    if (rawSingle) {
+                        const s = JSON.parse(rawSingle);
+                        if (s && s.enabled && s.u) {
+                            const uDec = dec(s.u);
+                            const pDec = dec(s.p || '');
+                            if (uDec && !list.some(item => item && item.u === uDec)) {
+                                list.unshift({ u: uDec, p: pDec });
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                return list.filter(x => x && x.u);
+            }
+
+            function guardarUsuarioEnLista(usr, pass) {
+                if (typeof safeStorage === 'undefined' || !usr) return;
+                const list = leerListaGuardados();
+                const idx = list.findIndex(item => String(item.u).toLowerCase() === String(usr).toLowerCase());
+                const entry = { u: usr, p: pass || '' };
+                if (idx !== -1) {
+                    list[idx] = entry;
+                } else {
+                    list.push(entry);
+                }
+                safeStorage.set(LIST_KEY, JSON.stringify(list));
+            }
+
+            window.seleccionarUsuarioGuardadoFiltro = function (usrVal) {
+                if (!usrVal) return;
+                const list = leerListaGuardados();
+                const found = list.find(item => item.u === usrVal);
+                if (!found) return;
+                const uEl = document.getElementById('tec-login-user');
+                const pEl = document.getElementById('tec-login-pass');
+                const cEl = document.getElementById('tec-remember-device');
+                if (uEl) uEl.value = found.u;
+                if (pEl && found.p !== undefined) pEl.value = found.p;
+                if (cEl) cEl.checked = true;
+            };
+
+            function renderFiltroUsuariosGuardados() {
+                const list = leerListaGuardados();
+                const loginForm = document.querySelector('#tecLoginModal form');
+                if (!loginForm) return;
+
+                let box = document.getElementById('resersur-saved-users-filter-box');
+                if (list.length === 0) {
+                    if (box) box.remove();
+                    return;
+                }
+
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = 'resersur-saved-users-filter-box';
+                    box.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;';
+                    const firstField = loginForm.firstElementChild;
+                    if (firstField) {
+                        loginForm.insertBefore(box, firstField);
+                    } else {
+                        loginForm.prepend(box);
+                    }
+                }
+
+                const uCurrent = (document.getElementById('tec-login-user')?.value || '').trim();
+                const optionsHTML = list.map(item =>
+                    `<option value="${item.u.replace(/"/g, '&quot;')}" ${item.u === uCurrent ? 'selected' : ''}>${item.u}</option>`
+                ).join('');
+
+                const nextInner = `
+                    <label for="resersur-saved-users-select" style="display:block;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:4px;">Usuarios guardados en este dispositivo</label>
+                    <select id="resersur-saved-users-select" onchange="seleccionarUsuarioGuardadoFiltro(this.value)" style="width:100%;background:#ffffff;border:1px solid #94a3b8;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:700;color:#0f172a;">
+                        <option value="">-- Seleccionar usuario guardado --</option>
+                        ${optionsHTML}
+                    </select>
+                `;
+                if (box.innerHTML !== nextInner) {
+                    box.innerHTML = nextInner;
+                }
+            }
+
+            const origSubmit = typeof window.loginTecnicoSubmit === 'function' ? window.loginTecnicoSubmit : null;
+            if (origSubmit) {
+                window.loginTecnicoSubmit = function (e) {
+                    const uEl = document.getElementById('tec-login-user');
+                    const pEl = document.getElementById('tec-login-pass');
+                    const cEl = document.getElementById('tec-remember-device');
+                    const usr = uEl ? uEl.value.trim() : '';
+                    const pass = pEl ? pEl.value : '';
+                    if (usr && (!cEl || cEl.checked)) {
+                        guardarUsuarioEnLista(usr, pass);
+                    }
+                    const res = origSubmit.apply(this, arguments);
+                    setTimeout(renderFiltroUsuariosGuardados, 80);
+                    return res;
+                };
+            }
+
+            document.addEventListener('DOMContentLoaded', renderFiltroUsuariosGuardados);
+            setInterval(renderFiltroUsuariosGuardados, 800);
+            setTimeout(renderFiltroUsuariosGuardados, 200);
+        })();
+    </script>
+
 </body>
 </html>
 Analizando
