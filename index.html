@@ -9537,6 +9537,141 @@
         })();
     </script>
 
+
+    <script>
+        /* ============================================================
+           RESERSUR - AISLAMIENTO DE ROLES LOGISTICA / PLANEAMIENTO + LOGISTICA
+           Y KPIs LOGISTICOS DE INVENTARIO (SIN TOCAR RESTO DEL CODIGO)
+           ============================================================ */
+        (function () {
+            if (window.__resersurLogisticaRoleIsolationApplied) return;
+            window.__resersurLogisticaRoleIsolationApplied = true;
+
+            function getActiveRolesUpper() {
+                const roles = new Set();
+                try {
+                    if (typeof currentAuthorizedProfile !== 'undefined' && currentAuthorizedProfile) {
+                        roles.add(String(currentAuthorizedProfile).trim().toUpperCase());
+                    }
+                    if (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) {
+                        if (usuarioActivoInfo.rol) roles.add(String(usuarioActivoInfo.rol).trim().toUpperCase());
+                        if (Array.isArray(usuarioActivoInfo.rolesList)) {
+                            usuarioActivoInfo.rolesList.forEach(r => roles.add(String(r).trim().toUpperCase()));
+                        }
+                        if (Array.isArray(usuarioActivoInfo.roles)) {
+                            usuarioActivoInfo.roles.forEach(r => roles.add(String(r).trim().toUpperCase()));
+                        }
+                    }
+                } catch (e) {}
+                return roles;
+            }
+
+            function enforceLogisticaRoleBoundaries() {
+                const roles = getActiveRolesUpper();
+                const isAdminOrMaestro = roles.has('ADMIN') || roles.has('MAESTRO');
+                const hasLogistica = roles.has('LOGISTICA');
+                const hasPlaneamiento = roles.has('PLANEAMIENTO');
+
+                if (!hasLogistica && !hasPlaneamiento) return;
+
+                const tabAdm = document.getElementById('tab-adminlog');
+                const tabPlan = document.getElementById('tab-planeamiento');
+                const adminKpiWrapper = document.getElementById('admin-kpi-wrapper');
+                const viewAdminLog = document.getElementById('view-adminlog');
+                const viewPlan = document.getElementById('view-planeamiento');
+                const btnAdminInvEdit = document.getElementById('btn-toggle-admin-inv-edit');
+
+                if (!isAdminOrMaestro) {
+                    if (tabAdm) tabAdm.classList.add('hidden');
+                    if (adminKpiWrapper) adminKpiWrapper.classList.add('hidden');
+                    if (btnAdminInvEdit) btnAdminInvEdit.classList.add('hidden');
+                    if (viewAdminLog && !viewAdminLog.classList.contains('hidden')) {
+                        viewAdminLog.classList.add('hidden');
+                    }
+                    if (tabPlan) tabPlan.classList.remove('hidden');
+                    if (viewPlan) viewPlan.classList.remove('hidden');
+                    if (typeof switchRole === 'function') {
+                        document.querySelectorAll('.role-view').forEach(el => {
+                            if (el.id !== 'view-planeamiento') el.classList.add('hidden');
+                        });
+                        if (viewPlan) viewPlan.classList.remove('hidden');
+                        if (tabPlan) {
+                            tabPlan.classList.remove('border-transparent', 'text-slate-400', 'font-semibold');
+                            tabPlan.classList.add('border-amber-500', 'text-amber-400', 'font-bold');
+                        }
+                    }
+                }
+            }
+
+            function renderLogisticaExtraKPIs() {
+                const box = document.getElementById('plan-inventario-integrado-box');
+                if (!box) return;
+                const invList = Array.isArray(sparePartsInventory) ? sparePartsInventory : [];
+                const totalItems = invList.length;
+                const disponibles = invList.filter(i => i.estado === 'DISPONIBLE').length;
+                const agotados = invList.filter(i => i.estado === 'AGOTADO' || Number(i.qty) === 0).length;
+                const enTransito = invList.filter(i => i.estado === 'EN TRANSITO / RECOJO').length;
+                const unidadesTotales = invList.reduce((acc, i) => acc + (parseInt(i.qty, 10) || 0), 0);
+
+                let kpiRow = document.getElementById('logistica-inv-kpis-row');
+                if (!kpiRow) {
+                    kpiRow = document.createElement('div');
+                    kpiRow.id = 'logistica-inv-kpis-row';
+                    kpiRow.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs';
+                    const hdr = box.firstElementChild;
+                    if (hdr && hdr.nextSibling) {
+                        box.insertBefore(kpiRow, hdr.nextSibling);
+                    } else {
+                        box.appendChild(kpiRow);
+                    }
+                }
+
+                kpiRow.innerHTML = `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-emerald-800 uppercase block">Ítems Disponibles</span>
+                        <div class="text-xl font-black text-emerald-700 mt-0.5">${disponibles} <span class="text-xs font-mono font-semibold text-emerald-900">/ ${totalItems}</span></div>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-rose-800 uppercase block">Agotados / Stock 0</span>
+                        <div class="text-xl font-black text-rose-700 mt-0.5">${agotados}</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-amber-800 uppercase block">En Tránsito / Recojo</span>
+                        <div class="text-xl font-black text-amber-700 mt-0.5">${enTransito}</div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                        <span class="text-[10px] font-bold text-blue-800 uppercase block">Unidades Físicas Total</span>
+                        <div class="text-xl font-black text-blue-800 mt-0.5 font-mono">${unidadesTotales.toLocaleString('es-PE')}</div>
+                    </div>
+                `;
+            }
+
+            const origApply = typeof window.applyRoleAccessControl === 'function' ? window.applyRoleAccessControl : null;
+            if (origApply) {
+                window.applyRoleAccessControl = function () {
+                    const res = origApply.apply(this, arguments);
+                    enforceLogisticaRoleBoundaries();
+                    return res;
+                };
+            }
+
+            const origRenderPlanInv = typeof window.renderPlaneamientoInventarioIntegrado === 'function' ? window.renderPlaneamientoInventarioIntegrado : null;
+            if (origRenderPlanInv) {
+                window.renderPlaneamientoInventarioIntegrado = function () {
+                    const res = origRenderPlanInv.apply(this, arguments);
+                    renderLogisticaExtraKPIs();
+                    enforceLogisticaRoleBoundaries();
+                    return res;
+                };
+            }
+
+            setTimeout(() => {
+                enforceLogisticaRoleBoundaries();
+                renderLogisticaExtraKPIs();
+            }, 300);
+        })();
+    </script>
+
 </body>
 </html>
 Version PreAlpha. Puede contener errores
