@@ -9222,6 +9222,321 @@
         })();
     </script>
 
+
+    <script>
+        /* ============================================================
+           RESERSUR - PLANEAMIENTO: CONTROL DE INGRESO vs programa_semanal.xlsx
+           Módulo aislado dentro de #view-planeamiento sin tocar lógica existente
+           ============================================================ */
+        (function () {
+            if (window.__resersurPlannerScheduleControlInstalled) return;
+            window.__resersurPlannerScheduleControlInstalled = true;
+
+            const STORAGE_KEY_CTRL = 'resersur_planner_ingreso_ctrl_v1';
+            let progEntries = [];
+            let ctrlState = {};
+
+            function loadCtrlState() {
+                try {
+                    const raw = safeStorage.get(STORAGE_KEY_CTRL);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') ctrlState = parsed;
+                    }
+                } catch (e) {}
+            }
+
+            function saveCtrlState() {
+                try {
+                    if (typeof isDemoModeActive !== 'undefined' && isDemoModeActive) return;
+                    safeStorage.set(STORAGE_KEY_CTRL, JSON.stringify(ctrlState));
+                    if (typeof firebaseDbUrl !== 'undefined' && firebaseDbUrl) {
+                        const baseUrl = String(firebaseDbUrl).replace(/\/+$/, '');
+                        fetch(`${baseUrl}/resersur_planner_ingreso_ctrl.json`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ ctrlState, updatedAt: Date.now() })
+                        }).catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            async function syncCtrlFromCloud() {
+                try {
+                    if (typeof isDemoModeActive !== 'undefined' && isDemoModeActive) return;
+                    if (typeof firebaseDbUrl === 'undefined' || !firebaseDbUrl) return;
+                    const baseUrl = String(firebaseDbUrl).replace(/\/+$/, '');
+                    const resp = await fetchWithTimeout(`${baseUrl}/resersur_planner_ingreso_ctrl.json`, {}, 4000);
+                    if (!resp || !resp.ok) return;
+                    const data = await resp.json();
+                    if (data && data.ctrlState && typeof data.ctrlState === 'object') {
+                        ctrlState = { ...ctrlState, ...data.ctrlState };
+                        safeStorage.set(STORAGE_KEY_CTRL, JSON.stringify(ctrlState));
+                        renderCtrlTable();
+                    }
+                } catch (e) {}
+            }
+
+            function parseFechaHoraProg(val) {
+                if (!val) return null;
+                if (typeof val === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+                    const dtObj = XLSX.SSF.parse_date_code(val);
+                    if (dtObj) {
+                        const pad = (n) => String(n).padStart(2, '0');
+                        const fechaStr = `${dtObj.y}-${pad(dtObj.m)}-${pad(dtObj.d)}`;
+                        const horaStr = `${pad(dtObj.H || 0)}:${pad(dtObj.M || 0)}`;
+                        return { fechaStr, horaStr, ts: new Date(`${fechaStr}T${horaStr}:00`).getTime() };
+                    }
+                }
+                const str = String(val).trim();
+                if (!str) return null;
+                const dMatch = str.match(/(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})/);
+                const hMatch = str.match(/(\d{1,2}:\d{2})/);
+                if (!dMatch) return null;
+                let fRaw = dMatch[1].replace(/\//g, '-');
+                const parts = fRaw.split('-');
+                let fechaStr = fRaw;
+                if (parts[0].length === 2 && parts[2].length === 4) {
+                    fechaStr = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                }
+                const horaStr = hMatch ? (hMatch[1].length === 4 ? '0' + hMatch[1] : hMatch[1]) : '07:00';
+                const ts = new Date(`${fechaStr}T${horaStr}:00`).getTime();
+                return { fechaStr, horaStr, ts: Number.isNaN(ts) ? null : ts };
+            }
+
+            async function leerProgramaSemanalRaiz() {
+                if (typeof esperarLibreriaXLSX === 'function') {
+                    await esperarLibreriaXLSX(3500);
+                }
+                if (typeof XLSX === 'undefined') return [];
+
+                for (const fileName of ['programa_semanal.xlsx', 'programa semanal.xlsx']) {
+                    try {
+                        const resp = await fetchWithTimeout(`./${encodeURIComponent(fileName)}?v=${Date.now()}`, {}, 4500);
+                        if (!resp || !resp.ok) continue;
+                        const buf = await resp.arrayBuffer();
+                        const wb = XLSX.read(buf, { type: 'array' });
+                        const extracted = [];
+
+                        wb.SheetNames.forEach(shName => {
+                            const rows = XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: '' });
+                            let colEq = -1, colFecha = -1, colHora = -1, colOt = -1, colMotivo = -1;
+
+                            rows.forEach((r, rIdx) => {
+                                const cells = r.map(c => (c || '').toString().trim());
+                                if (!cells.some(Boolean)) return;
+
+                                const isHeader = cells.some(c => /C[OÓ]DIGO|EQUIPO|PLACA|FLOTA|ACTIVO/i.test(c)) &&
+                                    cells.some(c => /FECHA|HORA|PROGRAM|OT|MOTIVO|ACTIVIDAD/i.test(c));
+
+                                if (isHeader) {
+                                    colEq = cells.findIndex(c => /C[OÓ]DIGO|EQUIPO|PLACA|FLOTA|ACTIVO/i.test(c));
+                                    colFecha = cells.findIndex(c => /FECHA/i.test(c));
+                                    colHora = cells.findIndex(c => /HORA/i.test(c));
+                                    colOt = cells.findIndex(c => /^(OT|N[°º]?\s*OT|ORDEN|OT\s*SAP)$/i.test(c));
+                                    colMotivo = cells.findIndex(c => /MOTIVO|ACTIVIDAD|TRABAJO|PAUTA|DESCRIPCI[OÓ]N|MANTENIMIENTO/i.test(c));
+                                    return;
+                                }
+
+                                const eqRaw = colEq >= 0 ? cells[colEq] : cells[0];
+                                const norm = typeof normalizarCodigo === 'function'
+                                    ? normalizarCodigo(eqRaw)
+                                    : String(eqRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                                if (!norm) return;
+
+                                const fleetMatch = Array.isArray(flotaMaestra)
+                                    ? flotaMaestra.find(f => f.normCodigo === norm || f.normPlaca === norm)
+                                    : null;
+
+                                const progFechaCell = colFecha >= 0 ? r[colFecha] : '';
+                                const progHoraCell = colHora >= 0 ? r[colHora] : '';
+                                const parsedDt = parseFechaHoraProg(progFechaCell) || parseFechaHoraProg(`${progFechaCell} ${progHoraCell}`);
+                                const fechaProg = parsedDt ? parsedDt.fechaStr : (String(progFechaCell || '').trim() || '--');
+                                const horaProg = progHoraCell
+                                    ? (String(progHoraCell).match(/(\d{1,2}:\d{2})/) ? String(progHoraCell).match(/(\d{1,2}:\d{2})/)[1] : String(progHoraCell).trim())
+                                    : (parsedDt ? parsedDt.horaStr : '07:00');
+
+                                const otProg = colOt >= 0 ? cells[colOt] : (cells.find(c => /^\d{7,12}$/.test(c)) || '--');
+                                const motivoProg = colMotivo >= 0 ? cells[colMotivo] : '';
+
+                                const key = `${shName}__${norm}__${rIdx}`;
+                                extracted.push({
+                                    key,
+                                    codigo: fleetMatch ? fleetMatch.codigo : eqRaw,
+                                    placa: fleetMatch ? (fleetMatch.placa || '') : '',
+                                    desc: fleetMatch ? (fleetMatch.desc || motivoProg || 'Equipo Programado') : (motivoProg || 'Equipo Programado'),
+                                    ot: otProg || '--',
+                                    fechaProg,
+                                    horaProg,
+                                    tsProg: new Date(`${fechaProg}T${horaProg}:00`).getTime()
+                                });
+                            });
+                        });
+
+                        if (extracted.length > 0) return extracted;
+                    } catch (e) {}
+                }
+                return [];
+            }
+
+            function clasificarRetraso(item, st) {
+                if (!st || st.condicion !== 'FUERA_DE_FECHA') {
+                    return { label: 'En fecha / Sin retraso', cls: 'bg-emerald-100 text-emerald-800' };
+                }
+                const fReal = st.fechaReal || '';
+                const hReal = st.horaReal || '00:00';
+                if (!fReal || !item.fechaProg || item.fechaProg === '--') {
+                    return { label: 'Fuera de fecha (verificar)', cls: 'bg-amber-100 text-amber-900' };
+                }
+                const tsProg = new Date(`${item.fechaProg}T${item.horaProg || '07:00'}:00`).getTime();
+                const tsReal = new Date(`${fReal}T${hReal}:00`).getTime();
+                if (Number.isNaN(tsProg) || Number.isNaN(tsReal)) {
+                    return { label: 'Fuera de fecha', cls: 'bg-amber-100 text-amber-900' };
+                }
+                const diffMs = tsReal - tsProg;
+                const diffDays = Math.floor(diffMs / 86400000);
+                if (diffDays >= 1) {
+                    return { label: `Días atrasados (+${diffDays} d)`, cls: 'bg-rose-100 text-rose-800' };
+                }
+                const diffHours = Math.max(0.5, Number((diffMs / 3600000).toFixed(1)));
+                return { label: `Por hora (+${diffHours} h)`, cls: 'bg-amber-100 text-amber-900' };
+            }
+
+            function ensureContainer() {
+                const planSec = document.getElementById('view-planeamiento');
+                if (!planSec) return null;
+                let box = document.getElementById('plan-control-ingreso-semanal-box');
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = 'plan-control-ingreso-semanal-box';
+                    box.className = 'bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4';
+                    planSec.appendChild(box);
+                }
+                return box;
+            }
+
+            window.planCtrlUpdate = function (key, field, value) {
+                if (!ctrlState[key]) {
+                    ctrlState[key] = { enTaller: false, condicion: 'EN_FECHA', fechaReal: '', horaReal: '' };
+                }
+                ctrlState[key][field] = value;
+                if (field === 'condicion' && value === 'FUERA_DE_FECHA') {
+                    if (!ctrlState[key].fechaReal && typeof getFormattedDate === 'function') {
+                        ctrlState[key].fechaReal = getFormattedDate();
+                    }
+                    if (!ctrlState[key].horaReal && typeof getCurrentTime === 'function') {
+                        ctrlState[key].horaReal = getCurrentTime();
+                    }
+                }
+                saveCtrlState();
+                renderCtrlTable();
+            };
+
+            window.planCtrlReloadExcel = async function () {
+                progEntries = await leerProgramaSemanalRaiz();
+                renderCtrlTable();
+                if (typeof showToast === 'function') {
+                    showToast(`Programa semanal leído (${progEntries.length} registro(s)).`, 'success');
+                }
+            };
+
+            function renderCtrlTable() {
+                const box = ensureContainer();
+                if (!box) return;
+
+                const enTallerCnt = progEntries.filter(it => ctrlState[it.key]?.enTaller).length;
+                const fueraFechaCnt = progEntries.filter(it => ctrlState[it.key]?.condicion === 'FUERA_DE_FECHA').length;
+
+                box.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                        <div>
+                            <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control de Ingreso • programa_semanal.xlsx</span>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Control de Ingreso a Taller (En Fecha / Fuera de Fecha y En Taller)</h3>
+                            <p class="text-xs text-slate-500">Compara el ingreso programado en <code class="bg-slate-100 px-1 rounded">programa_semanal.xlsx</code> con fecha/hora real para distinguir retraso por hora o días atrasados.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold px-2.5 py-1 rounded-lg">En Taller: <strong>${enTallerCnt}</strong></span>
+                            <span class="bg-rose-50 text-rose-800 border border-rose-200 font-bold px-2.5 py-1 rounded-lg">Fuera de Fecha: <strong>${fueraFechaCnt}</strong></span>
+                            <button type="button" onclick="window.planCtrlReloadExcel()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold px-3 py-1.5 rounded-lg text-xs">
+                                <i class="fa-solid fa-rotate mr-1"></i>Actualizar Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                    <th class="py-2.5 px-3">Equipo / Placa</th>
+                                    <th class="py-2.5 px-3">OT</th>
+                                    <th class="py-2.5 px-3">Prog. (Fecha / Hora)</th>
+                                    <th class="py-2.5 px-3 text-center">En Taller</th>
+                                    <th class="py-2.5 px-3">Estado Ingreso</th>
+                                    <th class="py-2.5 px-3">Fecha / Hora Real</th>
+                                    <th class="py-2.5 px-3">Diagnóstico Retraso</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${progEntries.length === 0
+                                    ? `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No se encontraron registros en programa_semanal.xlsx o aún no se ha cargado el archivo en la raíz.</td></tr>`
+                                    : progEntries.map(it => {
+                                        const st = ctrlState[it.key] || { enTaller: false, condicion: 'EN_FECHA', fechaReal: '', horaReal: '' };
+                                        const isOut = st.condicion === 'FUERA_DE_FECHA';
+                                        const diag = clasificarRetraso(it, st);
+                                        return `
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="py-2 px-3">
+                                                    <strong class="font-mono text-slate-900">${it.codigo}</strong>
+                                                    <span class="text-slate-500 font-mono text-[11px]">${it.placa ? '(' + it.placa + ')' : ''}</span>
+                                                    <div class="text-[11px] text-slate-600">${it.desc}</div>
+                                                </td>
+                                                <td class="py-2 px-3 font-mono font-bold text-blue-800">${it.ot}</td>
+                                                <td class="py-2 px-3 font-mono text-[11px]">${it.fechaProg} • <strong>${it.horaProg}</strong></td>
+                                                <td class="py-2 px-3 text-center">
+                                                    <input type="checkbox" ${st.enTaller ? 'checked' : ''} onchange="window.planCtrlUpdate('${it.key}', 'enTaller', this.checked)" class="w-4 h-4 rounded text-emerald-600 cursor-pointer" title="Marcar si está en taller">
+                                                </td>
+                                                <td class="py-2 px-3">
+                                                    <select onchange="window.planCtrlUpdate('${it.key}', 'condicion', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+                                                        <option value="EN_FECHA" ${!isOut ? 'selected' : ''}>En fecha</option>
+                                                        <option value="FUERA_DE_FECHA" ${isOut ? 'selected' : ''}>Fuera de fecha</option>
+                                                    </select>
+                                                </td>
+                                                <td class="py-2 px-3">
+                                                    <div class="flex flex-wrap items-center gap-1.5 ${isOut ? '' : 'opacity-50'}">
+                                                        <input type="date" value="${st.fechaReal || ''}" ${isOut ? '' : 'disabled'} onchange="window.planCtrlUpdate('${it.key}', 'fechaReal', this.value)" class="bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-mono">
+                                                        <input type="time" value="${st.horaReal || ''}" ${isOut ? '' : 'disabled'} onchange="window.planCtrlUpdate('${it.key}', 'horaReal', this.value)" class="bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-mono">
+                                                    </div>
+                                                </td>
+                                                <td class="py-2 px-3">
+                                                    <span class="${diag.cls} text-[10px] font-extrabold px-2.5 py-1 rounded-full inline-block">${diag.label}</span>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            const origRenderPlanner = typeof window.renderPlannerView === 'function' ? window.renderPlannerView : null;
+            if (origRenderPlanner) {
+                window.renderPlannerView = function () {
+                    const res = origRenderPlanner.apply(this, arguments);
+                    renderCtrlTable();
+                    return res;
+                };
+            }
+
+            loadCtrlState();
+            leerProgramaSemanalRaiz().then(list => {
+                progEntries = list;
+                renderCtrlTable();
+            });
+            syncCtrlFromCloud();
+        })();
+    </script>
+
 </body>
 </html>
 Version PreAlpha. Puede contener errores
