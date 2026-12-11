@@ -10231,6 +10231,174 @@
         })();
     </script>
 
+
+    <script>
+        /* ============================================================
+           RESERSUR - VISUALIZACION DE FOTO DE BACKLOG EN PLANEAMIENTO,
+           SUPERVISOR Y ADMINISTRADOR (SIN TOCAR RESTO DEL CODIGO)
+           ============================================================ */
+        (function () {
+            if (window.__resersurBacklogPhotoAccessInstalled) return;
+            window.__resersurBacklogPhotoAccessInstalled = true;
+
+            window.verFotoBacklogCompleta = function (orderId) {
+                const ord = (typeof workOrders !== 'undefined' && Array.isArray(workOrders))
+                    ? workOrders.find(o => o && o.id === orderId)
+                    : null;
+                if (!ord || !ord.backlogPhoto) {
+                    if (typeof showToast === 'function') showToast('Este backlog no tiene foto adjunta.', 'warning');
+                    return;
+                }
+                let modal = document.getElementById('resersurBacklogPhotoModal');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'resersurBacklogPhotoModal';
+                    modal.className = 'fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4';
+                    modal.onclick = function (e) {
+                        if (e.target === modal) modal.classList.add('hidden');
+                    };
+                    document.body.appendChild(modal);
+                }
+                const nombreArchivo = `${ord.equipoCodigo || 'EQUIPO'}_${ord.nroBacklog || ord.ot || 'BACKLOG'}.jpg`;
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-300">
+                        <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 text-xs">
+                            <div>
+                                <strong class="text-amber-400">${ord.equipoCodigo || ''} (${ord.equipoPlaca || ''})</strong>
+                                <span class="ml-2 font-mono">${ord.nroBacklog || 'UI-F-RES-03'} • OT ${ord.ot || '--'}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="${ord.backlogPhoto}" download="${nombreArchivo}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded text-[11px]">
+                                    <i class="fa-solid fa-download mr-1"></i>Descargar Foto
+                                </a>
+                                <button type="button" onclick="if(typeof openDossierModal==='function'){document.getElementById('resersurBacklogPhotoModal').classList.add('hidden');openDossierModal('${ord.id}');}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-1 rounded text-[11px]">
+                                    Ver Formato UI-F-RES-03
+                                </button>
+                                <button type="button" onclick="document.getElementById('resersurBacklogPhotoModal').classList.add('hidden')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-[11px]">✕</button>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-slate-100 flex flex-col items-center gap-2">
+                            <img src="${ord.backlogPhoto}" alt="Evidencia fotográfica backlog" class="max-h-[70vh] w-auto rounded-lg border border-slate-300 shadow" />
+                            ${ord.backlogFundamento ? `<p class="text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-2.5 w-full"><strong>Fundamento técnico:</strong> ${ord.backlogFundamento}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+            };
+
+            function renderPhotoChipHTML(o) {
+                if (!o || !o.backlogPhoto) return '';
+                return `
+                    <div class="mt-1.5 flex items-center gap-2.5 bg-white border border-rose-200 rounded-lg p-1.5" data-bkl-photo-injected="${o.id}">
+                        <img src="${o.backlogPhoto}" alt="Foto Backlog" onclick="verFotoBacklogCompleta('${o.id}')" class="h-12 w-12 object-cover rounded border border-slate-300 cursor-pointer hover:opacity-90" title="Clic para ampliar foto del backlog" />
+                        <div class="flex-1 min-w-0 text-[11px]">
+                            <div class="font-extrabold text-rose-900"><i class="fa-solid fa-camera mr-1"></i>Evidencia Fotográfica Backlog</div>
+                            <div class="flex flex-wrap items-center gap-2 mt-1">
+                                <button type="button" onclick="verFotoBacklogCompleta('${o.id}')" class="bg-slate-900 hover:bg-slate-700 text-amber-400 font-bold px-2 py-0.5 rounded text-[10px]">Ver Foto</button>
+                                <button type="button" onclick="openDossierModal('${o.id}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-2 py-0.5 rounded text-[10px]">Ver Formato UI-F-RES-03</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function injectBacklogPhotosInViews() {
+                if (typeof workOrders === 'undefined' || !Array.isArray(workOrders)) return;
+                const bklWithPhoto = workOrders.filter(o => o && o.backlogPhoto);
+                if (bklWithPhoto.length === 0) return;
+
+                // 1) Planeamiento: tarjetas en #plan-backlog-list
+                const planList = document.getElementById('plan-backlog-list');
+                if (planList) {
+                    Array.from(planList.children).forEach(card => {
+                        if (card.querySelector('[data-bkl-photo-injected]')) return;
+                        const txt = card.textContent || '';
+                        const match = bklWithPhoto.find(o =>
+                            (o.nroBacklog && txt.includes(o.nroBacklog)) ||
+                            (o.equipoCodigo && o.equipoPlaca && txt.includes(`${o.equipoCodigo} (${o.equipoPlaca})`))
+                        );
+                        if (match) {
+                            const div = document.createElement('div');
+                            div.innerHTML = renderPhotoChipHTML(match);
+                            card.appendChild(div.firstElementChild);
+                        }
+                    });
+                }
+
+                // 2) Supervisor: bandeja #sup-queue-container
+                const supQueue = document.getElementById('sup-queue-container');
+                if (supQueue) {
+                    Array.from(supQueue.children).forEach(card => {
+                        if (card.querySelector('[data-bkl-photo-injected]')) return;
+                        const btn = card.querySelector('button[onclick*="openDossierModal"]');
+                        const oc = btn ? (btn.getAttribute('onclick') || '') : '';
+                        const m = /openDossierModal\(['"]([^'"]+)['"]\)/.exec(oc);
+                        const match = m ? bklWithPhoto.find(o => o.id === m[1]) : null;
+                        if (match) {
+                            const div = document.createElement('div');
+                            div.innerHTML = renderPhotoChipHTML(match);
+                            card.appendChild(div.firstElementChild);
+                        }
+                    });
+                }
+
+                // 3) Supervisor y Administrador: bloque "4. Pendientes / Backlog" (#daily-pend-tbody y #adm-daily-pend-tbody)
+                ['daily-pend-tbody', 'adm-daily-pend-tbody'].forEach(tbodyId => {
+                    const tbody = document.getElementById(tbodyId);
+                    if (!tbody) return;
+                    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+                        if (tr.querySelector('[data-bkl-photo-injected]')) return;
+                        const txt = tr.textContent || '';
+                        const match = bklWithPhoto.find(o =>
+                            o.equipoCodigo && o.ot && txt.includes(o.equipoCodigo) && txt.includes(o.ot)
+                        );
+                        if (match && tr.firstElementChild) {
+                            const div = document.createElement('div');
+                            div.innerHTML = renderPhotoChipHTML(match);
+                            tr.firstElementChild.appendChild(div.firstElementChild);
+                        }
+                    });
+                });
+
+                // 4) Administrador: pestaña "Detalle por Equipo y Seguridad" (#adm-detalle-equipos-tbody)
+                const detTbody = document.getElementById('adm-detalle-equipos-tbody');
+                if (detTbody) {
+                    Array.from(detTbody.querySelectorAll('tr')).forEach(tr => {
+                        if (tr.querySelector('[data-bkl-photo-injected]')) return;
+                        const firstCell = tr.firstElementChild ? (tr.firstElementChild.textContent || '') : '';
+                        const match = bklWithPhoto.find(o => o.equipoCodigo && firstCell.includes(o.equipoCodigo));
+                        if (match && tr.lastElementChild) {
+                            const div = document.createElement('div');
+                            div.innerHTML = renderPhotoChipHTML(match);
+                            tr.lastElementChild.appendChild(div.firstElementChild);
+                        }
+                    });
+                }
+            }
+
+            const origRefresh = typeof window.refreshAllViews === 'function' ? window.refreshAllViews : null;
+            if (origRefresh) {
+                window.refreshAllViews = function () {
+                    const res = origRefresh.apply(this, arguments);
+                    setTimeout(injectBacklogPhotosInViews, 60);
+                    return res;
+                };
+            }
+
+            const origDet = typeof window.renderAdminDetalleEquipos === 'function' ? window.renderAdminDetalleEquipos : null;
+            if (origDet) {
+                window.renderAdminDetalleEquipos = function () {
+                    const res = origDet.apply(this, arguments);
+                    setTimeout(injectBacklogPhotosInViews, 30);
+                    return res;
+                };
+            }
+
+            setInterval(injectBacklogPhotosInViews, 900);
+            setTimeout(injectBacklogPhotosInViews, 300);
+        })();
+    </script>
+
 </body>
 </html>
 Se procesó y analizó mediante código
