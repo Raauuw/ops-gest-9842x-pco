@@ -7655,11 +7655,12 @@
 
     function getAssetByCodeOrId(raw) {
         const q = String(raw || '').trim();
-        if (!q || !Array.isArray(window.flotaMaestra)) return null;
+        const fleetList = getAvailableFleet();
+        if (!q || !Array.isArray(fleetList)) return null;
         const norm = typeof window.normalizarCodigo === 'function'
             ? window.normalizarCodigo(q)
             : q.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        return window.flotaMaestra.find(a =>
+        return fleetList.find(a =>
             String(a.codigo || '').toUpperCase() === q.toUpperCase() ||
             (a.normCodigo && a.normCodigo === norm) ||
             (a.normPlaca && a.normPlaca === norm)
@@ -8254,8 +8255,29 @@
         return '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">NORMAL (VERDE)</span>';
     }
 
+    function getAvailableFleet() {
+        if (Array.isArray(window.flotaMaestra) && window.flotaMaestra.length > 0) return window.flotaMaestra;
+        try {
+            if (typeof flotaMaestra !== 'undefined' && Array.isArray(flotaMaestra) && flotaMaestra.length > 0) {
+                window.flotaMaestra = flotaMaestra;
+                return flotaMaestra;
+            }
+        } catch (e) {}
+        try {
+            const cached = safeStorage.get('resersur_flota_cache_v10');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    window.flotaMaestra = parsed;
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+        return [];
+    }
+
     function buildModuleHTML(prefix) {
-        const assets = Array.isArray(window.flotaMaestra) ? window.flotaMaestra : [];
+        const assets = getAvailableFleet();
         const eqOpts = assets.map(e => `<option value="${e.codigo}">${e.codigo} | ${e.placa || 'S/P'} — ${e.desc || 'Activo'} (${normalizeMeterType(e.unidad)})</option>`).join('');
         const compOpts = AA_COMPARTIMENTOS.map(c => `<option value="${c}">${c}</option>`).join('');
 
@@ -8426,7 +8448,7 @@
         const norm = typeof window.normalizarCodigo === 'function'
             ? window.normalizarCodigo(qInp?.value || '')
             : String(qInp?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const list = Array.isArray(window.flotaMaestra) ? window.flotaMaestra : [];
+        const list = getAvailableFleet();
         const matches = !norm ? list : list.filter(a => {
             const cN = a.normCodigo || (typeof window.normalizarCodigo === 'function' ? window.normalizarCodigo(a.codigo) : String(a.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
             const pN = a.normPlaca || (typeof window.normalizarCodigo === 'function' ? window.normalizarCodigo(a.placa) : String(a.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
@@ -8635,6 +8657,8 @@
     loadPluginState();
     mountAllAA();
     syncFromCloudPlugin();
+    setTimeout(() => { if (getAvailableFleet().length > 0) mountAllAA(); }, 600);
+    setTimeout(() => { if (getAvailableFleet().length > 0) mountAllAA(); }, 1800);
 })();
 
 /* ============================================================
