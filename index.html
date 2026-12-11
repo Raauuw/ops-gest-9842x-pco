@@ -180,7 +180,7 @@
                 <img src="./logo-resersur.png?v=1" alt="RESERSUR GRUPO ROBERTS" class="h-10 sm:h-11 w-auto bg-white px-2 py-1 rounded-lg shadow-sm object-contain" />
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="roberts-brand-title font-extrabold text-sm sm:text-base tracking-wider inline-flex items-center gap-2"><span>RESERSUR TALLER</span><span class="roberts-erp-pill">ERP</span></h1>
+                        <h1 class="roberts-brand-title font-extrabold text-sm sm:text-base tracking-wider inline-flex items-center gap-2"><span>RESERSUR TALLER</span><span class="roberts-erp-pill" style="font-style:normal;font-family:Inter,sans-serif;text-transform:none;letter-spacing:0.01em;">CMMS / sistema operativo de taller y mantenimiento</span></h1>
                         <span id="demoModeBadge" class="hidden bg-emerald-400 text-slate-950 border-2 border-emerald-200 text-xs font-extrabold px-3 py-0.5 rounded-full uppercase shadow-md">MODO DEMO</span>
                         <span id="prodModeBadge" class="bg-amber-500/20 text-amber-400 border border-amber-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">MODO PRODUCCIÓN</span>
                     </div>
@@ -924,6 +924,9 @@
                         <button type="button" onclick="switchAdminSubTab('analisis_aceite')" id="adm-subbtn-analisis_aceite" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
                             <i class="fa-solid fa-vial-circle-check mr-1.5"></i>Análisis de Aceite (AA)
                         </button>
+                        <button type="button" onclick="switchAdminSubTab('prog_ingreso')" id="adm-subbtn-prog_ingreso" class="bg-slate-100 text-slate-700 hover:bg-slate-200 px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-calendar-check mr-1.5"></i>Ingreso Programados
+                        </button>
                     </div>
                     <span id="badge-admin-prog-count" class="text-[11px] font-mono font-bold bg-blue-50 text-blue-900 border border-blue-200 px-3 py-1 rounded-lg">
                         Programa Semanal: 0 equipos
@@ -1544,6 +1547,10 @@
                     <div id="aa-adm-mount" class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4"></div>
                 </div>
 
+                <div id="adm-subview-prog_ingreso" class="hidden space-y-5">
+                    <div id="adm-prog-ingreso-mount" class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4"></div>
+                </div>
+
                 <div id="adm-subview-diario" class="space-y-5">
                     <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
@@ -1822,7 +1829,7 @@
         <div style="background-color:#ffffff;color:#0f172a;width:100%;max-width:400px;border-radius:16px;padding:20px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.65);border:1px solid #cbd5e1;" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="roberts-panel-hdr px-4 py-2.5 rounded-xl flex items-center justify-between" style="margin-bottom:12px;">
                 <span class="text-[11px] uppercase tracking-wider text-slate-600">ACCESO AL SISTEMA</span>
-                <span class="font-mono text-[10px] text-[#233859] font-bold">ROBERTS ERP</span>
+                <span class="font-mono text-[10px] text-[#233859] font-bold">CMMS / sistema operativo de taller y mantenimiento</span>
             </div>
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
                 <div style="background-color:#233859;color:#ffffff;padding:10px;border-radius:10px;font-weight:700;">
@@ -9681,6 +9688,246 @@
         })();
     </script>
 
+
+    <script>
+        /* ============================================================
+           RESERSUR - ADMIN: REPORTE INGRESO EQUIPOS PROGRAMADOS
+           Lee programa_semanal.xlsx y el estado de control de ingreso
+           ============================================================ */
+        (function () {
+            if (window.__resersurAdminProgIngresoInstalled) return;
+            window.__resersurAdminProgIngresoInstalled = true;
+
+            const CTRL_KEY = 'resersur_planner_ingreso_ctrl_v1';
+
+            function getCtrlMap() {
+                try {
+                    const raw = safeStorage.get(CTRL_KEY);
+                    if (raw) {
+                        const p = JSON.parse(raw);
+                        if (p && typeof p === 'object') return p;
+                    }
+                } catch (e) {}
+                return {};
+            }
+
+            function parseFechaHora(val) {
+                if (!val) return null;
+                if (typeof val === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+                    const dtObj = XLSX.SSF.parse_date_code(val);
+                    if (dtObj) {
+                        const pad = (n) => String(n).padStart(2, '0');
+                        const fStr = `${dtObj.y}-${pad(dtObj.m)}-${pad(dtObj.d)}`;
+                        const hStr = `${pad(dtObj.H || 0)}:${pad(dtObj.M || 0)}`;
+                        return { fStr, hStr };
+                    }
+                }
+                const str = String(val).trim();
+                if (!str) return null;
+                const dMatch = str.match(/(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})/);
+                const hMatch = str.match(/(\d{1,2}:\d{2})/);
+                if (!dMatch) return null;
+                let fRaw = dMatch[1].replace(/\//g, '-');
+                const parts = fRaw.split('-');
+                let fStr = fRaw;
+                if (parts[0].length === 2 && parts[2].length === 4) {
+                    fStr = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                }
+                const hStr = hMatch ? (hMatch[1].length === 4 ? '0' + hMatch[1] : hMatch[1]) : '07:00';
+                return { fStr, hStr };
+            }
+
+            async function cargarListaProgramadosAdmin() {
+                if (typeof esperarLibreriaXLSX === 'function') await esperarLibreriaXLSX(3500);
+                if (typeof XLSX === 'undefined') return [];
+
+                for (const fileName of ['programa_semanal.xlsx', 'programa semanal.xlsx']) {
+                    try {
+                        const resp = await fetchWithTimeout(`./${encodeURIComponent(fileName)}?v=${Date.now()}`, {}, 4500);
+                        if (!resp || !resp.ok) continue;
+                        const buf = await resp.arrayBuffer();
+                        const wb = XLSX.read(buf, { type: 'array' });
+                        const out = [];
+
+                        wb.SheetNames.forEach(shName => {
+                            const rows = XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: '' });
+                            let colEq = -1, colFecha = -1, colHora = -1, colOt = -1, colMotivo = -1;
+
+                            rows.forEach((r, rIdx) => {
+                                const cells = r.map(c => (c || '').toString().trim());
+                                if (!cells.some(Boolean)) return;
+
+                                const isHdr = cells.some(c => /C[OÓ]DIGO|EQUIPO|PLACA|FLOTA|ACTIVO/i.test(c)) &&
+                                    cells.some(c => /FECHA|HORA|PROGRAM|OT|MOTIVO|ACTIVIDAD/i.test(c));
+                                if (isHdr) {
+                                    colEq = cells.findIndex(c => /C[OÓ]DIGO|EQUIPO|PLACA|FLOTA|ACTIVO/i.test(c));
+                                    colFecha = cells.findIndex(c => /FECHA/i.test(c));
+                                    colHora = cells.findIndex(c => /HORA/i.test(c));
+                                    colOt = cells.findIndex(c => /^(OT|N[°º]?\s*OT|ORDEN|OT\s*SAP)$/i.test(c));
+                                    colMotivo = cells.findIndex(c => /MOTIVO|ACTIVIDAD|TRABAJO|PAUTA|DESCRIPCI[OÓ]N|MANTENIMIENTO/i.test(c));
+                                    return;
+                                }
+
+                                const eqRaw = colEq >= 0 ? cells[colEq] : cells[0];
+                                const norm = typeof normalizarCodigo === 'function'
+                                    ? normalizarCodigo(eqRaw)
+                                    : String(eqRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                                if (!norm) return;
+
+                                const fleetMatch = Array.isArray(flotaMaestra)
+                                    ? flotaMaestra.find(f => f.normCodigo === norm || f.normPlaca === norm)
+                                    : null;
+
+                                const pDt = parseFechaHora(colFecha >= 0 ? r[colFecha] : '') ||
+                                    parseFechaHora(`${colFecha >= 0 ? r[colFecha] : ''} ${colHora >= 0 ? r[colHora] : ''}`);
+                                const fechaProg = pDt ? pDt.fStr : '--';
+                                const horaProg = (colHora >= 0 && String(r[colHora]).match(/(\d{1,2}:\d{2})/))
+                                    ? String(r[colHora]).match(/(\d{1,2}:\d{2})/)[1]
+                                    : (pDt ? pDt.hStr : '07:00');
+                                const otProg = colOt >= 0 ? cells[colOt] : (cells.find(c => /^\d{7,12}$/.test(c)) || '--');
+                                const motivoProg = colMotivo >= 0 ? cells[colMotivo] : '';
+
+                                out.push({
+                                    key: `${shName}__${norm}__${rIdx}`,
+                                    codigo: fleetMatch ? fleetMatch.codigo : eqRaw,
+                                    placa: fleetMatch ? (fleetMatch.placa || '') : '',
+                                    desc: fleetMatch ? (fleetMatch.desc || motivoProg || 'Equipo Programado') : (motivoProg || 'Equipo Programado'),
+                                    ot: otProg || '--',
+                                    fechaProg,
+                                    horaProg
+                                });
+                            });
+                        });
+
+                        if (out.length > 0) return out;
+                    } catch (e) {}
+                }
+                return [];
+            }
+
+            function detalleIngreso(item, st) {
+                if (!st || st.condicion !== 'FUERA_DE_FECHA') {
+                    return { estadoLabel: 'En fecha', estadoCls: 'bg-emerald-100 text-emerald-800', detalle: 'Ingresó en fecha y hora programadas' };
+                }
+                const fReal = st.fechaReal || '';
+                const hReal = st.horaReal || '00:00';
+                if (!fReal || !item.fechaProg || item.fechaProg === '--') {
+                    return { estadoLabel: 'Fuera de fecha', estadoCls: 'bg-rose-100 text-rose-800', detalle: 'Fuera de fecha (sin fecha/hora real completa)' };
+                }
+                const tsProg = new Date(`${item.fechaProg}T${item.horaProg || '07:00'}:00`).getTime();
+                const tsReal = new Date(`${fReal}T${hReal}:00`).getTime();
+                if (Number.isNaN(tsProg) || Number.isNaN(tsReal)) {
+                    return { estadoLabel: 'Fuera de fecha', estadoCls: 'bg-rose-100 text-rose-800', detalle: 'Fuera de fecha' };
+                }
+                const diffMs = tsReal - tsProg;
+                const diffDays = Math.floor(diffMs / 86400000);
+                if (diffDays >= 1) {
+                    return {
+                        estadoLabel: 'Fuera de fecha',
+                        estadoCls: 'bg-rose-100 text-rose-800',
+                        detalle: `Llegó ${diffDays} día(s) atrasado (${fReal} ${hReal})`
+                    };
+                }
+                const diffHours = Math.max(0.5, Number((diffMs / 3600000).toFixed(1)));
+                return {
+                    estadoLabel: 'Fuera de fecha',
+                    estadoCls: 'bg-amber-100 text-amber-900',
+                    detalle: `Retraso por hora: +${diffHours} h (${fReal} ${hReal})`
+                };
+            }
+
+            async function renderAdminProgIngresoReport() {
+                const mount = document.getElementById('adm-prog-ingreso-mount');
+                if (!mount) return;
+                const items = await cargarListaProgramadosAdmin();
+                const ctrl = getCtrlMap();
+
+                const enFechaCnt = items.filter(it => (ctrl[it.key]?.condicion || 'EN_FECHA') === 'EN_FECHA').length;
+                const fueraFechaCnt = items.filter(it => ctrl[it.key]?.condicion === 'FUERA_DE_FECHA').length;
+                const enTallerCnt = items.filter(it => Boolean(ctrl[it.key]?.enTaller)).length;
+
+                mount.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                        <div>
+                            <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Reporte Gerencial • programa_semanal.xlsx</span>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1">Reporte de Equipos Programados: Ingreso en Fecha vs. Fuera de Fecha</h3>
+                            <p class="text-xs text-slate-500">Visualiza qué equipos programados ingresaron en fecha y cuáles llegaron fuera de fecha (por hora o días atrasados).</p>
+                        </div>
+                        <button type="button" onclick="window.admRefreshProgIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-bold px-3 py-2 rounded-lg">
+                            <i class="fa-solid fa-rotate mr-1"></i>Actualizar Reporte
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase block">Total Programados</span>
+                            <div class="text-2xl font-black text-slate-900 mt-0.5">${items.length}</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                            <span class="text-[10px] font-bold text-emerald-800 uppercase block">Ingresaron en Fecha</span>
+                            <div class="text-2xl font-black text-emerald-700 mt-0.5">${enFechaCnt}</div>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                            <span class="text-[10px] font-bold text-rose-800 uppercase block">Fuera de Fecha</span>
+                            <div class="text-2xl font-black text-rose-700 mt-0.5">${fueraFechaCnt}</div>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                            <span class="text-[10px] font-bold text-blue-800 uppercase block">Marcados En Taller</span>
+                            <div class="text-2xl font-black text-blue-800 mt-0.5">${enTallerCnt}</div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                                    <th class="py-2.5 px-3">Equipo / Placa</th>
+                                    <th class="py-2.5 px-3">OT</th>
+                                    <th class="py-2.5 px-3">Programado</th>
+                                    <th class="py-2.5 px-3 text-center">En Taller</th>
+                                    <th class="py-2.5 px-3">Cumplimiento Fecha</th>
+                                    <th class="py-2.5 px-3">Detalle Ingreso / Retraso</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${items.length === 0
+                                    ? `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-400 italic">No hay equipos en programa_semanal.xlsx.</td></tr>`
+                                    : items.map(it => {
+                                        const st = ctrl[it.key] || {};
+                                        const info = detalleIngreso(it, st);
+                                        return `
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="py-2 px-3">
+                                                    <strong class="font-mono text-slate-900">${it.codigo}</strong>
+                                                    <span class="font-mono text-slate-500 text-[11px]">${it.placa ? '(' + it.placa + ')' : ''}</span>
+                                                    <div class="text-[11px] text-slate-600">${it.desc}</div>
+                                                </td>
+                                                <td class="py-2 px-3 font-mono font-bold text-blue-800">${it.ot}</td>
+                                                <td class="py-2 px-3 font-mono text-[11px]">${it.fechaProg} • <strong>${it.horaProg}</strong></td>
+                                                <td class="py-2 px-3 text-center font-bold">${st.enTaller ? '<span class="text-emerald-700">✓ Sí</span>' : '<span class="text-slate-400">No</span>'}</td>
+                                                <td class="py-2 px-3"><span class="${info.estadoCls} text-[10px] font-extrabold px-2.5 py-1 rounded-full inline-block">${info.estadoLabel}</span></td>
+                                                <td class="py-2 px-3 text-slate-700 font-semibold">${info.detalle}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            window.admRefreshProgIngreso = renderAdminProgIngresoReport;
+
+            const origSwitch = typeof window.switchAdminSubTab === 'function' ? window.switchAdminSubTab : null;
+            if (origSwitch) {
+                window.switchAdminSubTab = function (tab) {
+                    origSwitch.apply(this, arguments);
+                    if (tab === 'prog_ingreso') renderAdminProgIngresoReport();
+                };
+            }
+        })();
+    </script>
+
 </body>
 </html>
-Se procesó y analizó mediante código
+Version PreAlpha. Puede contener errores
