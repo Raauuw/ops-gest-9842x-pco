@@ -685,7 +685,7 @@
                                 </select>
                             </div>
                             <div class="sm:col-span-1"><input type="number" id="f5-part-qty" min="1" value="1" class="w-full bg-white border border-rose-200 rounded-lg px-2 py-1.5 text-center font-bold"></div>
-                            <div class="sm:col-span-1"><button type="button" onclick="addBacklogPart()" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-extrabold py-1.5 rounded-lg">+</button></div>
+                            <div class="sm:col-span-1"><button type="button" onclick="addBacklogPart()" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-extrabold py-1.5 rounded-lg">Siguiente</button></div>
                         </div>
                         <ul id="f5-parts-list" class="space-y-1 text-xs"></ul>
                     </div>
@@ -10234,23 +10234,171 @@
 
     <script>
         /* ============================================================
-           RESERSUR - SELECTOR DE EQUIPO EN SOLICITUDES DE BACKLOG
-           (MUESTRA LA INFORMACION DEL EQUIPO RECIEN AL SELECCIONARLO)
+           RESERSUR - FOTOS POR MATERIAL AL PULSAR "SIGUIENTE",
+           MENSAJE "MUY PRONTO" EN RESERVA SAP Y SELECTOR DE EQUIPO
+           EN SOLICITUDES DE BACKLOG (SIN TOCAR RESTO DEL CODIGO)
            ============================================================ */
         (function () {
-            if (window.__resersurBacklogTeamSelectorInstalled) return;
-            window.__resersurBacklogTeamSelectorInstalled = true;
+            if (window.__resersurBacklogExactPatchV3) return;
+            window.__resersurBacklogExactPatchV3 = true;
 
             let selectedBacklogOrderId = '';
+            let materialPhotosTemp = [];
 
-            window.verFotoBacklogCompleta = function (orderId) {
+            // Capturar cada foto cargada en #f5-foto para el material actual
+            const origPreviewPhoto = typeof window.previewBacklogPhoto === 'function' ? window.previewBacklogPhoto : null;
+            if (origPreviewPhoto) {
+                window.previewBacklogPhoto = function (event) {
+                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const dataUrl = e.target.result;
+                        currentBacklogPhoto = dataUrl;
+                        const prevImg = document.getElementById('f5-foto-preview');
+                        const prevBox = document.getElementById('f5-foto-preview-box');
+                        if (prevImg) prevImg.src = dataUrl;
+                        if (prevBox) prevBox.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                };
+            }
+
+            // Al pulsar "Siguiente" (addBacklogPart): asociar la foto actual al material y preparar para el siguiente
+            const origAddPart = typeof window.addBacklogPart === 'function' ? window.addBacklogPart : null;
+            if (origAddPart) {
+                window.addBacklogPart = function () {
+                    const descEl = document.getElementById('f5-part-desc');
+                    const descVal = descEl ? descEl.value.trim() : '';
+                    const fotoParaMaterial = typeof currentBacklogPhoto === 'string' ? currentBacklogPhoto : '';
+                    const prevLen = Array.isArray(currentBacklogParts) ? currentBacklogParts.length : 0;
+
+                    const res = origAddPart.apply(this, arguments);
+
+                    if (Array.isArray(currentBacklogParts) && currentBacklogParts.length > prevLen) {
+                        const addedIdx = currentBacklogParts.length - 1;
+                        if (fotoParaMaterial) {
+                            currentBacklogParts[addedIdx].foto = fotoParaMaterial;
+                            materialPhotosTemp.push({
+                                desc: descVal || currentBacklogParts[addedIdx].desc || `Material #${addedIdx + 1}`,
+                                foto: fotoParaMaterial
+                            });
+                        }
+                        // Limpiar input y vista previa de foto para el siguiente material
+                        const fileInp = document.getElementById('f5-foto');
+                        if (fileInp) fileInp.value = '';
+                        currentBacklogPhoto = '';
+                        const prevBox = document.getElementById('f5-foto-preview-box');
+                        if (prevBox) prevBox.classList.add('hidden');
+                    }
+                    return res;
+                };
+            }
+
+            // Al enviar la orden, conservar todas las fotos por material en backlogPhotos y backlogPhoto
+            const origSubmitWO = typeof window.submitMechanicWorkOrder === 'function' ? window.submitMechanicWorkOrder : null;
+            if (origSubmitWO) {
+                window.submitMechanicWorkOrder = function () {
+                    const toggleEl = document.getElementById('f5-toggle');
+                    const partDescEl = document.getElementById('f5-part-desc');
+                    if (toggleEl && toggleEl.checked && partDescEl && partDescEl.value.trim() && typeof window.addBacklogPart === 'function') {
+                        window.addBacklogPart();
+                    }
+
+                    const fotosRecolectadas = [];
+                    if (Array.isArray(currentBacklogParts)) {
+                        currentBacklogParts.forEach((p, idx) => {
+                            if (p && p.foto) {
+                                fotosRecolectadas.push({
+                                    desc: p.desc || `Material #${idx + 1}`,
+                                    sapCode: p.sapCode || '',
+                                    foto: p.foto
+                                });
+                            }
+                        });
+                    }
+                    if (fotosRecolectadas.length === 0 && typeof currentBacklogPhoto === 'string' && currentBacklogPhoto) {
+                        fotosRecolectadas.push({
+                            desc: 'Evidencia fotográfica',
+                            sapCode: '',
+                            foto: currentBacklogPhoto
+                        });
+                    }
+
+                    const snapFund = (document.getElementById('f5-fundamento')?.value || '').trim();
+                    const snapToggle = !!(toggleEl && toggleEl.checked);
+                    const snapEqCod = (typeof equipoActual !== 'undefined' && equipoActual) ? equipoActual.codigo : '';
+                    const snapParts = Array.isArray(currentBacklogParts) ? JSON.parse(JSON.stringify(currentBacklogParts)) : [];
+
+                    const res = origSubmitWO.apply(this, arguments);
+
+                    if (snapToggle && snapEqCod && typeof workOrders !== 'undefined' && Array.isArray(workOrders)) {
+                        const rec = workOrders.find(o => o && o.equipoCodigo === snapEqCod);
+                        if (rec) {
+                            let changed = false;
+                            if (snapParts.length > 0 && (!Array.isArray(rec.backlogParts) || rec.backlogParts.length === 0)) {
+                                rec.backlogParts = snapParts;
+                                changed = true;
+                            }
+                            if (fotosRecolectadas.length > 0) {
+                                rec.backlogPhotos = fotosRecolectadas;
+                                if (!rec.backlogPhoto) rec.backlogPhoto = fotosRecolectadas[fotosRecolectadas.length - 1].foto;
+                                changed = true;
+                            }
+                            if (snapFund && !rec.backlogFundamento) {
+                                rec.backlogFundamento = snapFund;
+                                changed = true;
+                            }
+                            if (!rec.nroBacklog) {
+                                rec.nroBacklog = `BKL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+                                changed = true;
+                            }
+                            if (changed && typeof saveState === 'function') saveState();
+                        }
+                    }
+                    materialPhotosTemp = [];
+                    return res;
+                };
+            }
+
+            // Al presionar "Generar Reserva SAP", mostrar mensaje "MUY PRONTO"
+            window.createSapReservation = function () {
+                if (typeof showToast === 'function') {
+                    showToast('MUY PRONTO', 'info');
+                }
+            };
+
+            window.verFotoBacklogCompleta = function (orderId, photoIdx = 0) {
                 const ord = (typeof workOrders !== 'undefined' && Array.isArray(workOrders))
                     ? workOrders.find(o => o && o.id === orderId)
                     : null;
-                if (!ord || !ord.backlogPhoto) {
+                if (!ord) return;
+
+                const fotosList = [];
+                if (Array.isArray(ord.backlogPhotos) && ord.backlogPhotos.length > 0) {
+                    ord.backlogPhotos.forEach(f => {
+                        if (f && f.foto) fotosList.push({ desc: f.desc || 'Material', foto: f.foto });
+                    });
+                }
+                if (Array.isArray(ord.backlogParts)) {
+                    ord.backlogParts.forEach((p, i) => {
+                        if (p && p.foto && !fotosList.some(x => x.foto === p.foto)) {
+                            fotosList.push({ desc: p.desc || `Material #${i + 1}`, foto: p.foto });
+                        }
+                    });
+                }
+                if (fotosList.length === 0 && ord.backlogPhoto) {
+                    fotosList.push({ desc: 'Evidencia fotográfica', foto: ord.backlogPhoto });
+                }
+
+                if (fotosList.length === 0) {
                     if (typeof showToast === 'function') showToast('Este backlog no tiene foto adjunta.', 'warning');
                     return;
                 }
+
+                const idxSafe = Math.max(0, Math.min(fotosList.length - 1, Number(photoIdx) || 0));
+                const actual = fotosList[idxSafe];
+
                 let modal = document.getElementById('resersurBacklogPhotoModal');
                 if (!modal) {
                     modal = document.createElement('div');
@@ -10261,27 +10409,23 @@
                     };
                     document.body.appendChild(modal);
                 }
-                const nombreArchivo = `${ord.equipoCodigo || 'EQUIPO'}_${ord.nroBacklog || ord.ot || 'BACKLOG'}.jpg`;
+                const nombreArchivo = `${ord.equipoCodigo || 'EQUIPO'}_${ord.nroBacklog || ord.ot || 'BACKLOG'}_${idxSafe + 1}.jpg`;
                 modal.innerHTML = `
                     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-300">
                         <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 text-xs">
                             <div>
                                 <strong class="text-amber-400">${ord.equipoCodigo || ''} (${ord.equipoPlaca || ''})</strong>
-                                <span class="ml-2 font-mono">${ord.nroBacklog || 'UI-F-RES-03'} • OT ${ord.ot || '--'}</span>
+                                <span class="ml-2 font-mono">${actual.desc} (${idxSafe + 1}/${fotosList.length})</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <a href="${ord.backlogPhoto}" download="${nombreArchivo}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded text-[11px]">
+                                <a href="${actual.foto}" download="${nombreArchivo}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded text-[11px]">
                                     <i class="fa-solid fa-download mr-1"></i>Descargar Foto
                                 </a>
-                                <button type="button" onclick="if(typeof openDossierModal==='function'){document.getElementById('resersurBacklogPhotoModal').classList.add('hidden');openDossierModal('${ord.id}');}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-1 rounded text-[11px]">
-                                    Ver Formato UI-F-RES-03
-                                </button>
                                 <button type="button" onclick="document.getElementById('resersurBacklogPhotoModal').classList.add('hidden')" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-[11px]">✕</button>
                             </div>
                         </div>
                         <div class="p-4 bg-slate-100 flex flex-col items-center gap-2">
-                            <img src="${ord.backlogPhoto}" alt="Evidencia fotográfica backlog" class="max-h-[70vh] w-auto rounded-lg border border-slate-300 shadow" />
-                            ${ord.backlogFundamento ? `<p class="text-xs text-slate-700 bg-white border border-slate-200 rounded-lg p-2.5 w-full"><strong>Fundamento técnico:</strong> ${ord.backlogFundamento}</p>` : ''}
+                            <img src="${actual.foto}" alt="Evidencia fotográfica backlog" class="max-h-[70vh] w-auto rounded-lg border border-slate-300 shadow" />
                         </div>
                     </div>
                 `;
@@ -10294,10 +10438,31 @@
                     o && (
                         (Array.isArray(o.backlogParts) && o.backlogParts.length > 0) ||
                         Boolean(o.backlogPhoto) ||
+                        (Array.isArray(o.backlogPhotos) && o.backlogPhotos.length > 0) ||
                         Boolean(o.backlogFundamento) ||
                         Boolean(o.nroBacklog)
                     )
                 );
+            }
+
+            function getFotosDeOrdenBacklog(ord) {
+                const list = [];
+                if (Array.isArray(ord.backlogPhotos)) {
+                    ord.backlogPhotos.forEach((f, i) => {
+                        if (f && f.foto) list.push({ desc: f.desc || `Material #${i + 1}`, foto: f.foto });
+                    });
+                }
+                if (Array.isArray(ord.backlogParts)) {
+                    ord.backlogParts.forEach((p, i) => {
+                        if (p && p.foto && !list.some(x => x.foto === p.foto)) {
+                            list.push({ desc: p.desc || `Material #${i + 1}`, foto: p.foto });
+                        }
+                    });
+                }
+                if (list.length === 0 && ord.backlogPhoto) {
+                    list.push({ desc: 'Evidencia fotográfica', foto: ord.backlogPhoto });
+                }
+                return list;
             }
 
             window.seleccionarEquipoBacklog = function (orderId) {
@@ -10327,47 +10492,46 @@
 
                 if (selectedOrder) {
                     const parts = Array.isArray(selectedOrder.backlogParts) ? selectedOrder.backlogParts : [];
-                    const readyInInv = parts.some(p =>
-                        typeof sparePartsInventory !== 'undefined' &&
-                        Array.isArray(sparePartsInventory) &&
-                        sparePartsInventory.some(inv => inv.estado === 'DISPONIBLE' && (inv.sapCode === p.sapCode || (inv.equipoOt && inv.equipoOt.includes(selectedOrder.equipoCodigo))))
-                    );
                     const partsHTML = parts.length > 0
                         ? `<ul class="space-y-0.5 text-[11px] text-slate-700">${parts.map(p => `<li>• <strong>${p.qty}x</strong> ${p.desc} <span class="font-mono text-slate-500">(${p.sapCode})</span></li>`).join('')}</ul>`
                         : '';
-                    const photoHTML = selectedOrder.backlogPhoto
+
+                    const fotosOrden = getFotosDeOrdenBacklog(selectedOrder);
+                    const fotosHTML = fotosOrden.length > 0
                         ? `
-                            <div class="mt-1.5 flex items-center gap-2.5 bg-white border border-rose-200 rounded-lg p-1.5">
-                                <img src="${selectedOrder.backlogPhoto}" alt="Foto Backlog" onclick="verFotoBacklogCompleta('${selectedOrder.id}')" class="h-12 w-12 object-cover rounded border border-slate-300 cursor-pointer hover:opacity-90" title="Clic para ampliar foto del backlog" />
-                                <div class="flex-1 min-w-0 text-[11px]">
-                                    <div class="font-extrabold text-rose-900"><i class="fa-solid fa-camera mr-1"></i>Evidencia Fotográfica Backlog</div>
-                                    <div class="flex flex-wrap items-center gap-2 mt-1">
-                                        <button type="button" onclick="verFotoBacklogCompleta('${selectedOrder.id}')" class="bg-slate-900 hover:bg-slate-700 text-amber-400 font-bold px-2 py-0.5 rounded text-[10px]">Ver Foto</button>
-                                        <button type="button" onclick="openDossierModal('${selectedOrder.id}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-2 py-0.5 rounded text-[10px]">Ver Formato UI-F-RES-03</button>
-                                    </div>
+                            <div class="mt-1.5 space-y-1.5">
+                                <div class="text-[10px] font-extrabold text-rose-900 uppercase"><i class="fa-solid fa-camera mr-1"></i>Fotos por Material (${fotosOrden.length})</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    ${fotosOrden.map((f, idxF) => `
+                                        <div class="flex items-center gap-2 bg-white border border-rose-200 rounded-lg p-1.5">
+                                            <img src="${f.foto}" alt="${f.desc}" onclick="verFotoBacklogCompleta('${selectedOrder.id}', ${idxF})" class="h-12 w-12 object-cover rounded border border-slate-300 cursor-pointer hover:opacity-90" title="Clic para ampliar" />
+                                            <div class="flex-1 min-w-0 text-[10px]">
+                                                <div class="font-bold text-slate-800 truncate">${f.desc}</div>
+                                                <button type="button" onclick="verFotoBacklogCompleta('${selectedOrder.id}', ${idxF})" class="mt-1 bg-slate-900 hover:bg-slate-700 text-amber-400 font-bold px-2 py-0.5 rounded">Ver Foto</button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
                                 </div>
                             </div>
                         `
-                        : `<div class="mt-1.5"><button type="button" onclick="openDossierModal('${selectedOrder.id}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-2.5 py-1 rounded text-[10px]">Ver Formato UI-F-RES-03</button></div>`;
+                        : '';
 
                     detalleHTML = `
-                        <div class="border ${readyInInv ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/30'} rounded-xl p-3 space-y-2 text-xs">
+                        <div class="border border-rose-200 bg-rose-50/30 rounded-xl p-3 space-y-2 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <div>
                                     <span class="font-mono font-extrabold text-slate-900">${selectedOrder.equipoCodigo || ''} (${selectedOrder.equipoPlaca || 'S/P'})</span>
                                     <span class="ml-1.5 font-mono text-rose-800 font-bold">${selectedOrder.nroBacklog || 'UI-F-RES-03'}</span>
                                 </div>
-                                ${readyInInv ? '<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">✓ Repuesto Disponible en Almacén</span>' : ''}
+                                <button type="button" onclick="openDossierModal('${selectedOrder.id}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-2 py-0.5 rounded text-[10px]">Ver Formato UI-F-RES-03</button>
                             </div>
                             <div class="text-[11px] text-slate-600"><strong>Equipo:</strong> ${selectedOrder.equipoDesc || '--'} • <strong>OT:</strong> <span class="font-mono">${selectedOrder.ot || '--'}</span></div>
                             ${selectedOrder.backlogFundamento ? `<p class="text-[11px] text-slate-700 bg-white p-1.5 rounded border border-rose-100"><strong>Sustento:</strong> ${selectedOrder.backlogFundamento}</p>` : ''}
                             ${partsHTML}
-                            ${photoHTML}
+                            ${fotosHTML}
                             <div class="flex items-center justify-between pt-1 border-t border-slate-200">
                                 <span class="font-mono text-[11px]">${selectedOrder.reservaCreada ? `Reserva SAP: <strong>${selectedOrder.nroReservaSAP}</strong>` : 'Sin reserva SAP'}</span>
-                                ${!selectedOrder.reservaCreada
-                                    ? `<button type="button" onclick="createSapReservation('${selectedOrder.id}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-2.5 py-1 rounded text-[11px]">Generar Reserva SAP</button>`
-                                    : `<span class="text-emerald-700 font-extrabold text-[11px]">✓ Gestionado</span>`}
+                                <button type="button" onclick="createSapReservation('${selectedOrder.id}')" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-2.5 py-1 rounded text-[11px]">Generar Reserva SAP</button>
                             </div>
                         </div>
                     `;
@@ -10377,41 +10541,42 @@
                     `<option value="${o.id}" ${o.id === selectedBacklogOrderId ? 'selected' : ''}>${o.equipoCodigo || ''} (${o.equipoPlaca || 'S/P'}) — ${o.nroBacklog || 'UI-F-RES-03'}</option>`
                 ).join('');
 
-                const nextHTML = `
-                    <div class="space-y-2.5 text-xs" data-bkl-selector-box="1">
-                        <div>
-                            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Seleccionar Equipo con Backlog</label>
-                            <select id="plan-backlog-equipo-select" onchange="seleccionarEquipoBacklog(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-900">
-                                <option value="">-- Seleccionar equipo --</option>
-                                ${optionsHTML}
-                            </select>
+                const currentSelect = document.getElementById('plan-backlog-equipo-select');
+                if (!currentSelect || !planList.querySelector('[data-bkl-selector-box="1"]')) {
+                    planList.innerHTML = `
+                        <div class="space-y-2.5 text-xs" data-bkl-selector-box="1">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Seleccionar Equipo con Backlog</label>
+                                <select id="plan-backlog-equipo-select" onchange="seleccionarEquipoBacklog(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-900">
+                                    <option value="">-- Seleccionar equipo --</option>
+                                    ${optionsHTML}
+                                </select>
+                            </div>
+                            <div id="plan-backlog-detalle-slot">${detalleHTML}</div>
                         </div>
-                        ${detalleHTML}
-                    </div>
-                `;
-
-                if (planList.getAttribute('data-rendered-bkl') !== nextHTML) {
-                    planList.setAttribute('data-rendered-bkl', nextHTML);
-                    planList.innerHTML = nextHTML;
+                    `;
+                } else {
+                    currentSelect.innerHTML = `<option value="">-- Seleccionar equipo --</option>` + optionsHTML;
+                    currentSelect.value = selectedBacklogOrderId;
+                    const slot = document.getElementById('plan-backlog-detalle-slot');
+                    if (slot) slot.innerHTML = detalleHTML;
                 }
             }
 
-            const origRefresh = typeof window.refreshAllViews === 'function' ? window.refreshAllViews : null;
-            if (origRefresh) {
-                window.refreshAllViews = function () {
-                    const res = origRefresh.apply(this, arguments);
-                    setTimeout(renderBacklogSelectorUI, 40);
+            const origRenderPlanner = typeof window.renderPlannerView === 'function' ? window.renderPlannerView : null;
+            if (origRenderPlanner) {
+                window.renderPlannerView = function () {
+                    const res = origRenderPlanner.apply(this, arguments);
+                    renderBacklogSelectorUI();
                     return res;
                 };
             }
 
-            setInterval(renderBacklogSelectorUI, 800);
-            setTimeout(renderBacklogSelectorUI, 250);
+            setInterval(renderBacklogSelectorUI, 700);
+            setTimeout(renderBacklogSelectorUI, 200);
         })();
     </script>
 
-
-
 </body>
 </html>
-Se procesó y analizó mediante código
+Version PreAlpha. Puede contener errores
