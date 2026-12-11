@@ -242,6 +242,10 @@
                     <span id="tab-adminlog-label">4. Administración y Logística</span>
                     <span id="badge-inv-disp" class="bg-emerald-500 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
                 </button>
+                <button onclick="switchRole('panelcontrol')" id="tab-panelcontrol" class="role-tab hidden flex-1 sm:flex-none px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center justify-center gap-2 whitespace-nowrap transition">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Panel de control</span>
+                </button>
             </div>
         </nav>
     </header>
@@ -1816,6 +1820,45 @@
                         </thead>
                         <tbody id="inv-table-tbody" class="divide-y divide-slate-200"></tbody>
                     </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA PANEL DE CONTROL (ROL MAESTRO) -->
+        <section id="view-panelcontrol" class="role-view hidden space-y-5">
+            <div class="bg-white rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-5">
+                <div class="border-b border-slate-200 pb-3">
+                    <span class="bg-slate-900 text-amber-400 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Rol Maestro • Administración de Datos</span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Panel de control</h2>
+                    <p class="text-xs text-slate-500">Descargue una copia de seguridad completa de la información o ejecute el borrado total previo al lanzamiento oficial.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-1">
+                            <h3 class="text-sm font-extrabold text-slate-900"><i class="fa-solid fa-download text-blue-700 mr-1.5"></i>Copia de seguridad</h3>
+                            <p class="text-xs text-slate-600">Descarga un archivo JSON con la copia de seguridad de los registros, inventarios, usuarios y configuraciones almacenadas.</p>
+                        </div>
+                        <div>
+                            <button type="button" onclick="descargarCopiaSeguridadCompleta()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-xs px-4 py-2.5 rounded-lg transition flex items-center gap-2">
+                                <i class="fa-solid fa-file-arrow-down"></i>
+                                <span>Copia de seguridad</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-rose-50/50 border border-rose-200 rounded-xl p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-1">
+                            <h3 class="text-sm font-extrabold text-rose-900"><i class="fa-solid fa-radiation text-rose-600 mr-1.5"></i>Lanzamiento oficial</h3>
+                            <p class="text-xs text-rose-800">Elimina todos los registros para dejar el sistema limpio y listo para el lanzamiento oficial.</p>
+                        </div>
+                        <div>
+                            <button type="button" onclick="chasquidoDeThanos()" class="bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg transition flex items-center gap-2">
+                                <i class="fa-solid fa-bolt"></i>
+                                <span>chasqueo de thanos</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -9975,6 +10018,142 @@
             }
 
             setTimeout(() => renderAdminProgIngresoReport(true), 500);
+        })();
+    </script>
+
+
+    <script>
+        /* ============================================================
+           RESERSUR - PANEL DE CONTROL (ROL MAESTRO)
+           Copia de seguridad y chasqueo de thanos (sin tocar resto del código)
+           ============================================================ */
+        (function () {
+            if (window.__resersurPanelControlMaestroInstalled) return;
+            window.__resersurPanelControlMaestroInstalled = true;
+
+            function syncPanelControlTabVisibility() {
+                const tabPanel = document.getElementById('tab-panelcontrol');
+                if (!tabPanel) return;
+                const isMaestro = (typeof currentAuthorizedProfile !== 'undefined' && currentAuthorizedProfile === 'MAESTRO') ||
+                    (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && String(usuarioActivoInfo.rol || '').toUpperCase() === 'MAESTRO');
+                tabPanel.classList.toggle('hidden', !isMaestro);
+                if (!isMaestro) {
+                    const viewPanel = document.getElementById('view-panelcontrol');
+                    if (viewPanel) viewPanel.classList.add('hidden');
+                }
+            }
+
+            window.descargarCopiaSeguridadCompleta = function () {
+                const localSnapshot = {};
+                try {
+                    if (window.localStorage) {
+                        for (let i = 0; i < window.localStorage.length; i++) {
+                            const k = window.localStorage.key(i);
+                            if (k && (k.startsWith('resersur_') || k.includes('resersur'))) {
+                                localSnapshot[k] = window.localStorage.getItem(k);
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                const payload = {
+                    exportadoEn: new Date().toISOString(),
+                    sistema: 'RESERSUR TALLER • CMMS / sistema operativo de taller y mantenimiento',
+                    workOrders: typeof workOrders !== 'undefined' ? workOrders : [],
+                    sparePartsInventory: typeof sparePartsInventory !== 'undefined' ? sparePartsInventory : [],
+                    programaSemanal: typeof programaSemanal !== 'undefined' ? programaSemanal : [],
+                    usuariosTecnicos: typeof usuariosTecnicos !== 'undefined' ? usuariosTecnicos : [],
+                    localStorageSnapshot: localSnapshot
+                };
+
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                a.href = url;
+                a.download = `RESERSUR_COPIA_SEGURIDAD_${stamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                if (typeof showToast === 'function') {
+                    showToast('Copia de seguridad descargada correctamente.', 'success');
+                }
+            };
+
+            window.chasquidoDeThanos = function () {
+                const confirmar = window.confirm(
+                    '¿Ejecutar "chasqueo de thanos"? Se eliminarán todos los registros para dejar todo listo para el lanzamiento oficial.'
+                );
+                if (!confirmar) return;
+
+                if (typeof workOrders !== 'undefined') workOrders.length = 0;
+                if (typeof sparePartsInventory !== 'undefined') sparePartsInventory.length = 0;
+                if (typeof programaSemanal !== 'undefined') programaSemanal.length = 0;
+                if (typeof currentBacklogParts !== 'undefined') currentBacklogParts.length = 0;
+                if (typeof currentBacklogPhoto !== 'undefined') currentBacklogPhoto = '';
+                if (typeof activeMergingOrderId !== 'undefined') activeMergingOrderId = null;
+                if (typeof step1Validated !== 'undefined') step1Validated = false;
+                if (typeof equipoBloqueado !== 'undefined') equipoBloqueado = false;
+                if (typeof isDemoModeActive !== 'undefined') isDemoModeActive = false;
+
+                try {
+                    if (window.localStorage) {
+                        const keysToRemove = [];
+                        for (let i = 0; i < window.localStorage.length; i++) {
+                            const k = window.localStorage.key(i);
+                            if (k && (k.startsWith('resersur_taller_') || k.startsWith('resersur_programa_') || k.startsWith('resersur_planner_') || k.startsWith('resersur_aa_'))) {
+                                keysToRemove.push(k);
+                            }
+                        }
+                        keysToRemove.forEach(k => window.localStorage.removeItem(k));
+                    }
+                } catch (e) {}
+
+                if (typeof safeStorage !== 'undefined') {
+                    safeStorage.set('resersur_taller_wo_v10', '[]');
+                    safeStorage.set('resersur_taller_inv_v10', '[]');
+                }
+
+                if (typeof firebaseDbUrl !== 'undefined' && firebaseDbUrl) {
+                    const cleanUrl = String(firebaseDbUrl).replace(/\/+$/, '');
+                    fetch(`${cleanUrl}/resersur_taller_state.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ workOrders: [], sparePartsInventory: [], updatedAt: Date.now() })
+                    }).catch(() => {});
+                }
+
+                if (typeof refreshAllViews === 'function') {
+                    refreshAllViews();
+                } else if (typeof saveState === 'function') {
+                    saveState();
+                }
+
+                if (typeof showToast === 'function') {
+                    showToast('chasqueo de thanos ejecutado: todos los registros fueron eliminados para el lanzamiento oficial.', 'success');
+                }
+            };
+
+            const origApply = typeof window.applyRoleAccessControl === 'function' ? window.applyRoleAccessControl : null;
+            if (origApply) {
+                window.applyRoleAccessControl = function () {
+                    const res = origApply.apply(this, arguments);
+                    syncPanelControlTabVisibility();
+                    return res;
+                };
+            }
+
+            const origSwitchRole = typeof window.switchRole === 'function' ? window.switchRole : null;
+            if (origSwitchRole) {
+                window.switchRole = function (role) {
+                    const res = origSwitchRole.apply(this, arguments);
+                    syncPanelControlTabVisibility();
+                    return res;
+                };
+            }
+
+            setTimeout(syncPanelControlTabVisibility, 200);
         })();
     </script>
 
