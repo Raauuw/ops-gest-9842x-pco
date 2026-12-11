@@ -9713,13 +9713,14 @@
     <script>
         /* ============================================================
            RESERSUR - ADMIN: REPORTE INGRESO EQUIPOS PROGRAMADOS
-           Lee programa_semanal.xlsx y el estado de control de ingreso
+           Visible en la vista principal de Administración y en su subpestaña
            ============================================================ */
         (function () {
-            if (window.__resersurAdminProgIngresoInstalled) return;
-            window.__resersurAdminProgIngresoInstalled = true;
+            if (window.__resersurAdminProgIngresoInstalledV2) return;
+            window.__resersurAdminProgIngresoInstalledV2 = true;
 
             const CTRL_KEY = 'resersur_planner_ingreso_ctrl_v1';
+            let cachedProgItems = null;
 
             function getCtrlMap() {
                 try {
@@ -9758,7 +9759,10 @@
                 return { fStr, hStr };
             }
 
-            async function cargarListaProgramadosAdmin() {
+            async function cargarListaProgramadosAdmin(force = false) {
+                if (!force && Array.isArray(cachedProgItems) && cachedProgItems.length > 0) {
+                    return cachedProgItems;
+                }
                 if (typeof esperarLibreriaXLSX === 'function') await esperarLibreriaXLSX(3500);
                 if (typeof XLSX === 'undefined') return [];
 
@@ -9820,7 +9824,10 @@
                             });
                         });
 
-                        if (out.length > 0) return out;
+                        if (out.length > 0) {
+                            cachedProgItems = out;
+                            return out;
+                        }
                     } catch (e) {}
                 }
                 return [];
@@ -9857,22 +9864,17 @@
                 };
             }
 
-            async function renderAdminProgIngresoReport() {
-                const mount = document.getElementById('adm-prog-ingreso-mount');
-                if (!mount) return;
-                const items = await cargarListaProgramadosAdmin();
-                const ctrl = getCtrlMap();
-
+            function buildReportHTML(items, ctrl) {
                 const enFechaCnt = items.filter(it => (ctrl[it.key]?.condicion || 'EN_FECHA') === 'EN_FECHA').length;
                 const fueraFechaCnt = items.filter(it => ctrl[it.key]?.condicion === 'FUERA_DE_FECHA').length;
                 const enTallerCnt = items.filter(it => Boolean(ctrl[it.key]?.enTaller)).length;
 
-                mount.innerHTML = `
+                return `
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                         <div>
                             <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Reporte Gerencial • programa_semanal.xlsx</span>
                             <h3 class="text-base font-extrabold text-slate-900 mt-1">Reporte de Equipos Programados: Ingreso en Fecha vs. Fuera de Fecha</h3>
-                            <p class="text-xs text-slate-500">Visualiza qué equipos programados ingresaron en fecha y cuáles llegaron fuera de fecha (por hora o días atrasados).</p>
+                            <p class="text-xs text-slate-500">Visualiza qué unidades programadas ingresaron en fecha y cuáles llegaron fuera de fecha (por hora o días atrasados) según el registro de Planeamiento.</p>
                         </div>
                         <button type="button" onclick="window.admRefreshProgIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-bold px-3 py-2 rounded-lg">
                             <i class="fa-solid fa-rotate mr-1"></i>Actualizar Reporte
@@ -9937,15 +9939,45 @@
                 `;
             }
 
-            window.admRefreshProgIngreso = renderAdminProgIngresoReport;
+            async function renderAdminProgIngresoReport(forceReload = false) {
+                const mountSub = document.getElementById('adm-prog-ingreso-mount');
+                const diarioSec = document.getElementById('adm-subview-diario');
+                let mountDiario = document.getElementById('adm-diario-prog-ingreso-box');
+                if (diarioSec && !mountDiario) {
+                    mountDiario = document.createElement('div');
+                    mountDiario.id = 'adm-diario-prog-ingreso-box';
+                    mountDiario.className = 'bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4';
+                    diarioSec.appendChild(mountDiario);
+                }
+                if (!mountSub && !mountDiario) return;
+
+                const items = await cargarListaProgramadosAdmin(forceReload);
+                const ctrl = getCtrlMap();
+                const htmlContent = buildReportHTML(items, ctrl);
+                if (mountSub) mountSub.innerHTML = htmlContent;
+                if (mountDiario) mountDiario.innerHTML = htmlContent;
+            }
+
+            window.admRefreshProgIngreso = () => renderAdminProgIngresoReport(true);
 
             const origSwitch = typeof window.switchAdminSubTab === 'function' ? window.switchAdminSubTab : null;
             if (origSwitch) {
                 window.switchAdminSubTab = function (tab) {
                     origSwitch.apply(this, arguments);
-                    if (tab === 'prog_ingreso') renderAdminProgIngresoReport();
+                    renderAdminProgIngresoReport(false);
                 };
             }
+
+            const origRenderAdminLog = typeof window.renderAdminLogView === 'function' ? window.renderAdminLogView : null;
+            if (origRenderAdminLog) {
+                window.renderAdminLogView = function () {
+                    const res = origRenderAdminLog.apply(this, arguments);
+                    renderAdminProgIngresoReport(false);
+                    return res;
+                };
+            }
+
+            setTimeout(() => renderAdminProgIngresoReport(true), 500);
         })();
     </script>
 
