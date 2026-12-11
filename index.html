@@ -1889,6 +1889,10 @@
                     <label style="display:block;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:4px;">Contraseña</label>
                     <input type="password" id="tec-login-pass" autocomplete="current-password" placeholder="Contraseña..." style="width:100%;" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono">
                 </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;user-select:none;">
+                    <input type="checkbox" id="tec-remember-device" style="width:15px;height:15px;cursor:pointer;">
+                    <span>Recordar usuario y contraseña en este dispositivo</span>
+                </label>
                 <p id="tec-login-error" class="hidden text-xs font-bold text-rose-600"></p>
                 <div style="padding-top:4px;">
                     <button type="submit" style="width:100%;padding:10px 16px;background-color:#36527c;color:#ffffff;border:none;border-radius:8px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;" class="roberts-btn-primary w-full py-2.5 rounded-md text-xs font-bold uppercase tracking-wide">INGRESAR</button>
@@ -10419,6 +10423,80 @@
         })();
     </script>
 
+    <script>
+        /* ============================================================
+           RESERSUR - RECORDAR USUARIO Y CONTRASEÑA EN ESTE DISPOSITIVO
+           (SOLO EN LOGIN, SIN TOCAR RESTO DEL CODIGO)
+           ============================================================ */
+        (function () {
+            if (window.__resersurRememberCredsInstalled) return;
+            window.__resersurRememberCredsInstalled = true;
+
+            const STORAGE_KEY = 'resersur_remember_creds_v1';
+
+            function encodeCred(val) {
+                try {
+                    return btoa(unescape(encodeURIComponent(String(val || ''))));
+                } catch (e) {
+                    return String(val || '');
+                }
+            }
+
+            function decodeCred(val) {
+                try {
+                    return decodeURIComponent(escape(atob(String(val || ''))));
+                } catch (e) {
+                    return String(val || '');
+                }
+            }
+
+            function aplicarCredencialesRecordadas() {
+                if (typeof safeStorage === 'undefined') return;
+                const raw = safeStorage.get(STORAGE_KEY);
+                if (!raw) return;
+                try {
+                    const data = JSON.parse(raw);
+                    if (!data || !data.enabled) return;
+                    const uEl = document.getElementById('tec-login-user');
+                    const pEl = document.getElementById('tec-login-pass');
+                    const cEl = document.getElementById('tec-remember-device');
+                    if (cEl) cEl.checked = true;
+                    if (uEl && data.u) uEl.value = decodeCred(data.u);
+                    if (pEl && data.p) pEl.value = decodeCred(data.p);
+                } catch (e) {}
+            }
+
+            function guardarCredencialesSiMarcado() {
+                if (typeof safeStorage === 'undefined') return;
+                const cEl = document.getElementById('tec-remember-device');
+                const uEl = document.getElementById('tec-login-user');
+                const pEl = document.getElementById('tec-login-pass');
+                if (cEl && cEl.checked) {
+                    const usr = uEl ? uEl.value.trim() : '';
+                    const pass = pEl ? pEl.value : '';
+                    safeStorage.set(STORAGE_KEY, JSON.stringify({
+                        enabled: true,
+                        u: encodeCred(usr),
+                        p: encodeCred(pass)
+                    }));
+                } else {
+                    safeStorage.remove(STORAGE_KEY);
+                }
+            }
+
+            const origLoginSubmit = typeof window.loginTecnicoSubmit === 'function' ? window.loginTecnicoSubmit : null;
+            if (origLoginSubmit) {
+                window.loginTecnicoSubmit = function (e) {
+                    guardarCredencialesSiMarcado();
+                    return origLoginSubmit.apply(this, arguments);
+                };
+            }
+
+            document.addEventListener('DOMContentLoaded', aplicarCredencialesRecordadas);
+            setTimeout(aplicarCredencialesRecordadas, 150);
+        })();
+    </script>
+
 </body>
 </html>
-Se procesó y analizó mediante código
+Analizando
