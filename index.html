@@ -10588,6 +10588,194 @@
         })();
     </script>
 
+
+
+        /* ============================================================
+           RESERSUR - FUSION MISMO DIA MEC/ELEC, HH AUTOMATICA DESDE
+           BLOQUEO HASTA ENTREGA Y RESUMEN AUTOMATICO DE REPUESTOS
+           ============================================================ */
+        (function () {
+            if (window.__resersurMismoDiaHhRepuestosInstalled) return;
+            window.__resersurMismoDiaHhRepuestosInstalled = true;
+
+            let lockStartMs = 0;
+
+            function calcHorasDesdeBloqueo() {
+                if (!lockStartMs) return null;
+                const diffMs = Math.max(0, Date.now() - lockStartMs);
+                const horas = Math.round((diffMs / 3600000) * 10) / 10;
+                return horas > 0 ? horas : 0.1;
+            }
+
+            function actualizarResumenRepuestosTurno() {
+                const repInput = document.getElementById('f2-repuestos-usados');
+                if (!repInput) return;
+                const insumos = [];
+                if (Array.isArray(f2MecanicaRows)) {
+                    f2MecanicaRows.forEach(r => {
+                        if (r && r.insumos && String(r.insumos).trim()) {
+                            insumos.push(String(r.insumos).trim());
+                        }
+                    });
+                }
+                if (Array.isArray(f2ElectricaRows)) {
+                    f2ElectricaRows.forEach(r => {
+                        if (r && r.insumos && String(r.insumos).trim()) {
+                            insumos.push(String(r.insumos).trim());
+                        }
+                    });
+                }
+                const unicos = [...new Set(insumos)];
+                repInput.value = unicos.join(' | ');
+            }
+
+            function actualizarHhAutomaticaEnFilas() {
+                const hhCalc = calcHorasDesdeBloqueo();
+                if (hhCalc === null) return;
+                const esElec = typeof tecnicoSesionActual !== 'undefined' && tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
+                const targetArr = esElec ? f2ElectricaRows : f2MecanicaRows;
+                if (!Array.isArray(targetArr) || targetArr.length === 0) return;
+                const lastIdx = targetArr.length - 1;
+                if (targetArr[lastIdx] && !targetArr[lastIdx]._prev) {
+                    targetArr[lastIdx].hh = hhCalc;
+                    const tbodyId = esElec ? 'f2-electrica-tbody' : 'f2-mecanica-tbody';
+                    const tbody = document.getElementById(tbodyId);
+                    if (tbody) {
+                        const hhInputs = tbody.querySelectorAll('input[type="number"]');
+                        if (hhInputs && hhInputs[lastIdx]) {
+                            hhInputs[lastIdx].value = hhCalc;
+                        }
+                    }
+                }
+            }
+
+            // 1) Registrar inicio exacto al bloquear el equipo
+            const origConfirmLock = typeof window.confirmarProgramacionIngresoEquipo === 'function' ? window.confirmarProgramacionIngresoEquipo : null;
+            if (origConfirmLock) {
+                window.confirmarProgramacionIngresoEquipo = function () {
+                    lockStartMs = Date.now();
+                    const res = origConfirmLock.apply(this, arguments);
+                    if (typeof equipoActual !== 'undefined' && equipoActual && typeof workOrders !== 'undefined') {
+                        const rec = workOrders.find(o => o && o.equipoCodigo === equipoActual.codigo && o.estatusOperativo === 'MANTENIMIENTO EN PROCESO');
+                        if (rec && !rec.bloqueoTimestamp) {
+                            rec.bloqueoTimestamp = lockStartMs;
+                        }
+                    }
+                    return res;
+                };
+            }
+
+            // 2) Al actualizar celdas en F2, recalcular resumen de repuestos automáticamente
+            const origUpdateF2Cell = typeof window.updateF2Cell === 'function' ? window.updateF2Cell : null;
+            if (origUpdateF2Cell) {
+                window.updateF2Cell = function (discipline, idx, field, val) {
+                    const res = origUpdateF2Cell.apply(this, arguments);
+                    if (field === 'insumos') {
+                        actualizarResumenRepuestosTurno();
+                    }
+                    return res;
+                };
+            }
+
+            const origRenderF2Tables = typeof window.renderF2Tables === 'function' ? window.renderF2Tables : null;
+            if (origRenderF2Tables) {
+                window.renderF2Tables = function () {
+                    const res = origRenderF2Tables.apply(this, arguments);
+                    actualizarResumenRepuestosTurno();
+                    return res;
+                };
+            }
+
+            // 3) Al enviar/entregar el expediente: calcular HH automática desde bloqueo hasta entrega,
+            //    consolidar repuestos de mecánico y eléctrico, y fusionar si ya hay registro del mismo equipo en el mismo día.
+            const origSubmitWO2 = typeof window.submitMechanicWorkOrder === 'function' ? window.submitMechanicWorkOrder : null;
+            if (origSubmitWO2) {
+                window.submitMechanicWorkOrder = function () {
+                    actualizarResumenRepuestosTurno();
+                    const hhAutoEntrega = calcHorasDesdeBloqueo();
+                    const esElec = typeof tecnicoSesionActual !== 'undefined' && tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA';
+                    const targetArr = esElec ? f2ElectricaRows : f2MecanicaRows;
+                    if (hhAutoEntrega !== null && Array.isArray(targetArr) && targetArr.length > 0) {
+                        const lastIdx = targetArr.length - 1;
+                        if (targetArr[lastIdx] && !targetArr[lastIdx]._prev) {
+                            targetArr[lastIdx].hh = hhAutoEntrega;
+                        }
+                    }
+
+                    const eqCod = (typeof equipoActual !== 'undefined' && equipoActual) ? equipoActual.codigo : '';
+                    const dtIng = document.getElementById('input-fecha-ingreso')?.value;
+                    const fIng = dtIng ? dtIng.slice(0, 10) : (typeof getFormattedDate === 'function' ? getFormattedDate() : '');
+
+                    // Buscar si ya existe un registro del mismo equipo en el mismo día (incluso si ya fue enviado/aprobado antes)
+                    let mismoDiaRec = null;
+                    if (eqCod && fIng && typeof workOrders !== 'undefined' && Array.isArray(workOrders)) {
+                        mismoDiaRec = workOrders.find(o => o && o.equipoCodigo === eqCod && (o.fecha === fIng || o.fechaIngreso === fIng));
+                        if (mismoDiaRec && mismoDiaRec.bloqueoTimestamp && !lockStartMs) {
+                            lockStartMs = mismoDiaRec.bloqueoTimestamp;
+                        }
+                    }
+
+                    const res = origSubmitWO2.apply(this, arguments);
+
+                    // Si existía un registro del mismo día y se creó uno nuevo porque el anterior ya no estaba PENDIENTE, fusionar ambos en uno solo
+                    if (mismoDiaRec && eqCod && fIng && typeof workOrders !== 'undefined' && Array.isArray(workOrders)) {
+                        const matchesDia = workOrders.filter(o => o && o.equipoCodigo === eqCod && (o.fecha === fIng || o.fechaIngreso === fIng));
+                        if (matchesDia.length > 1) {
+                            const principal = matchesDia.find(o => o.id === mismoDiaRec.id) || matchesDia[0];
+                            const secundarios = matchesDia.filter(o => o.id !== principal.id);
+                            secundarios.forEach(sec => {
+                                if (Array.isArray(sec.f2Mecanica) && sec.f2Mecanica.length > 0) {
+                                    principal.f2Mecanica = typeof fusionarTareasSinDuplicar === 'function'
+                                        ? fusionarTareasSinDuplicar(principal.f2Mecanica, sec.f2Mecanica)
+                                        : [...(principal.f2Mecanica || []), ...sec.f2Mecanica];
+                                }
+                                if (Array.isArray(sec.f2Electrica) && sec.f2Electrica.length > 0) {
+                                    principal.f2Electrica = typeof fusionarTareasSinDuplicar === 'function'
+                                        ? fusionarTareasSinDuplicar(principal.f2Electrica, sec.f2Electrica)
+                                        : [...(principal.f2Electrica || []), ...sec.f2Electrica];
+                                }
+                                if (sec.tecnico) {
+                                    principal.tecnico = [...new Set(`${principal.tecnico || ''} / ${sec.tecnico}`.split(' / ').map(s => s.trim()).filter(Boolean))].join(' / ');
+                                }
+                                if (sec.repuestosUsados) {
+                                    principal.repuestosUsados = [...new Set(`${principal.repuestosUsados || ''} | ${sec.repuestosUsados}`.split('|').map(s => s.trim()).filter(Boolean))].join(' | ');
+                                }
+                                if (Array.isArray(sec.backlogParts) && sec.backlogParts.length > 0) {
+                                    principal.backlogParts = [...(principal.backlogParts || []), ...sec.backlogParts];
+                                }
+                                if (sec.backlogPhoto && !principal.backlogPhoto) principal.backlogPhoto = sec.backlogPhoto;
+                                if (Array.isArray(sec.backlogPhotos) && sec.backlogPhotos.length > 0) {
+                                    principal.backlogPhotos = [...(principal.backlogPhotos || []), ...sec.backlogPhotos];
+                                }
+                                if (sec.backlogFundamento && !principal.backlogFundamento) principal.backlogFundamento = sec.backlogFundamento;
+                                if (sec.nroBacklog && !principal.nroBacklog) principal.nroBacklog = sec.nroBacklog;
+                            });
+                            principal.hh = [...(principal.f2Mecanica || []), ...(principal.f2Electrica || [])].reduce((s, r) => s + (parseFloat(r.hh) || 0), 0);
+                            principal.actividades = [
+                                ...(principal.f2Mecanica || []).map(r => `[MEC] ${r.tarea}`),
+                                ...(principal.f2Electrica || []).map(r => `[ELEC] ${r.tarea}`)
+                            ].join(' | ');
+                            if (principal.estadoSupervisor === 'APROBADO') {
+                                principal.estadoSupervisor = 'PENDIENTE';
+                                principal.estatusOperativo = 'EN REVISIÓN';
+                            }
+                            workOrders = workOrders.filter(o => o.id === principal.id || !(o && o.equipoCodigo === eqCod && (o.fecha === fIng || o.fechaIngreso === fIng)));
+                            if (typeof saveState === 'function') saveState();
+                        }
+                    }
+
+                    lockStartMs = 0;
+                    return res;
+                };
+            }
+
+            setInterval(() => {
+                actualizarHhAutomaticaEnFilas();
+                actualizarResumenRepuestosTurno();
+            }, 5000);
+        })();
+    </script>
+
 </body>
 </html>
 Version PreAlpha. Puede contener errores
