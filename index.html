@@ -9057,6 +9057,171 @@
         </div>
     </div>
 
+
+    <script>
+        /* ============================================================
+           RESERSUR - AUTOGUARDADO LOCAL (DEBOUNCE) + NUBE CADA 30s
+           Solo sube a la nube si hay cambios pendientes (dirty)
+           ============================================================ */
+        (function () {
+            if (window.__resersurDraftAutosave30sInstalled) return;
+            window.__resersurDraftAutosave30sInstalled = true;
+
+            const DRAFT_STORAGE_PREFIX = 'resersur_draft_autosave_v1_';
+            let hasUnsavedChanges = false;
+            let debounceTimer = null;
+            let isSyncingDraft = false;
+
+            function getActiveUserKey() {
+                try {
+                    if (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo && (usuarioActivoInfo.login || usuarioActivoInfo.nombre)) {
+                        return String(usuarioActivoInfo.login || usuarioActivoInfo.nombre).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                    }
+                    if (typeof tecnicoSesionActual !== 'undefined' && tecnicoSesionActual && (tecnicoSesionActual.login || tecnicoSesionActual.nombre)) {
+                        return String(tecnicoSesionActual.login || tecnicoSesionActual.nombre).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                    }
+                } catch (e) {}
+                return 'anonimo';
+            }
+
+            function hasActiveSession() {
+                try {
+                    if (document.body && document.body.classList.contains('sin-sesion')) return false;
+                    if (typeof usuarioActivoInfo !== 'undefined' && usuarioActivoInfo) return true;
+                    if (typeof tecnicoSesionActual !== 'undefined' && tecnicoSesionActual) return true;
+                } catch (e) {}
+                return false;
+            }
+
+            function collectCurrentDraftPayload() {
+                const fields = {};
+                const trackedIds = [
+                    'ot-principal', 'ot-secundaria', 'tipo-atencion', 'frente-trabajo',
+                    'input-area-usuaria', 'input-operador', 'input-tecnico', 'input-fecha-ingreso',
+                    'input-motivo-atencion', 'nivel-combustible', 'input-hr', 'input-km',
+                    'f1-obs-ingreso', 'f2-estado-mecanica', 'f2-estado-electrica',
+                    'f2-repuestos-usados', 'f2-observaciones-pendientes', 'f5-llamada',
+                    'f5-accesorio', 'f5-accesorio-serie', 'f5-fundamento', 'f11-obs-tecnico',
+                    'hc-old-equipo', 'hc-old-fecha', 'hc-old-ot', 'hc-old-tipo', 'hc-old-estado',
+                    'hc-old-hr', 'hc-old-km', 'hc-old-tecnico', 'hc-old-hh', 'hc-old-frente',
+                    'hc-old-campo-donde', 'hc-old-trabajo', 'hc-old-trabajo-elec', 'hc-old-obs'
+                ];
+
+                trackedIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    if (el.type === 'checkbox') fields[id] = Boolean(el.checked);
+                    else fields[id] = el.value;
+                });
+
+                return {
+                    userKey: getActiveUserKey(),
+                    profile: typeof currentAuthorizedProfile !== 'undefined' ? currentAuthorizedProfile : 'TECNICO',
+                    wizardStep: typeof currentWizardStep !== 'undefined' ? currentWizardStep : 0,
+                    equipoCodigo: (typeof equipoActual !== 'undefined' && equipoActual && equipoActual.codigo) ? equipoActual.codigo : '',
+                    activeMergingOrderId: typeof activeMergingOrderId !== 'undefined' ? activeMergingOrderId : null,
+                    fields,
+                    updatedAt: new Date().toISOString()
+                };
+            }
+
+            function persistDraftLocally() {
+                if (!hasActiveSession()) return;
+                try {
+                    const payload = collectCurrentDraftPayload();
+                    safeStorage.set(DRAFT_STORAGE_PREFIX + payload.userKey, JSON.stringify(payload));
+                } catch (e) {}
+            }
+
+            function markDirtyAndDebounce() {
+                if (!hasActiveSession()) return;
+                if (typeof isDemoModeActive !== 'undefined' && isDemoModeActive) return;
+                hasUnsavedChanges = true;
+                if (debounceTimer) clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    persistDraftLocally();
+                }, 1500);
+            }
+
+            async function syncDraftToCloudIfDirty() {
+                if (!hasUnsavedChanges) return;
+                if (!hasActiveSession()) return;
+                if (typeof isDemoModeActive !== 'undefined' && isDemoModeActive) return;
+                if (isSyncingDraft) return;
+
+                isSyncingDraft = true;
+                try {
+                    const payload = collectCurrentDraftPayload();
+                    safeStorage.set(DRAFT_STORAGE_PREFIX + payload.userKey, JSON.stringify(payload));
+
+                    if (typeof firebaseDbUrl !== 'undefined' && firebaseDbUrl) {
+                        const baseUrl = String(firebaseDbUrl).replace(/\/+$/, '');
+                        const resp = await fetchWithTimeout(
+                            `${baseUrl}/resersur_taller_drafts/${encodeURIComponent(payload.userKey)}.json`,
+                            {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            },
+                            4500
+                        );
+                        if (!resp || !resp.ok) {
+                            throw new Error('Error al guardar borrador en nube');
+                        }
+                    }
+
+                    hasUnsavedChanges = false;
+                    if (typeof showToast === 'function') {
+                        showToast('Cambios guardados satisfactoriamente', 'success');
+                    }
+                } catch (e) {
+                    // Mantiene hasUnsavedChanges = true para reintentar en el siguiente ciclo de 30s
+                } finally {
+                    isSyncingDraft = false;
+                }
+            }
+
+            function bindInputListeners() {
+                document.addEventListener('input', (ev) => {
+                    const t = ev.target;
+                    if (!t || !t.closest) return;
+                    if (t.closest('#tecLoginModal') || t.closest('#authModal')) return;
+                    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') {
+                        markDirtyAndDebounce();
+                    }
+                }, true);
+
+                document.addEventListener('change', (ev) => {
+                    const t = ev.target;
+                    if (!t || !t.closest) return;
+                    if (t.closest('#tecLoginModal') || t.closest('#authModal')) return;
+                    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') {
+                        markDirtyAndDebounce();
+                    }
+                }, true);
+            }
+
+            // Limpiar bandera pendiente cuando se ejecuta un guardado explícito existente
+            const origSaveState = typeof window.saveState === 'function' ? window.saveState : null;
+            if (origSaveState) {
+                window.saveState = function () {
+                    const res = origSaveState.apply(this, arguments);
+                    hasUnsavedChanges = false;
+                    return res;
+                };
+            }
+
+            bindInputListeners();
+            setInterval(syncDraftToCloudIfDirty, 30000);
+
+            window.ResersurDraftAutosave = {
+                markDirty: markDirtyAndDebounce,
+                saveNow: syncDraftToCloudIfDirty,
+                hasPendingChanges: () => hasUnsavedChanges
+            };
+        })();
+    </script>
+
 </body>
 </html>
 Version PreAlpha. Puede contener errores
