@@ -3784,13 +3784,11 @@ async function cerrarSesion() {
       if (window.__resersurSoatPlacaConsultaRapida) return;
       window.__resersurSoatPlacaConsultaRapida = true;
 
-      const URL_APESEG_SOAT = "https://www.apeseg.org.pe/consultas-soat/";
-
-      function normalizarPlacaSoat(p) {
+      function normalizarPlacaDoc(p) {
         return String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
       }
 
-      function parseFechaSoatLocal(fechaStr) {
+      function parseFechaDocLocal(fechaStr) {
         if (!fechaStr) return null;
         const raw = String(fechaStr).trim();
         const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
@@ -3805,18 +3803,31 @@ async function cerrarSesion() {
         return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
       }
 
-      function formatearEstadoSoatHtml(fechaSoat, extraEtiqueta) {
-        const enlaceApeseg = extraEtiqueta || "";
-        if (!fechaSoat) {
-          return `SOAT: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>${enlaceApeseg}`;
-        }
-        const fVenc = parseFechaSoatLocal(fechaSoat);
-        if (!fVenc) {
-          return `SOAT: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>${enlaceApeseg}`;
-        }
+      function formatearFechaIsoDoc(dt) {
+        if (!dt || isNaN(dt.getTime())) return null;
+        const yyyy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const dd = String(dt.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function obtenerDiffDiasDoc(fechaStr) {
+        const fVenc = parseFechaDocLocal(fechaStr);
+        if (!fVenc) return null;
         const hoy = new Date();
         hoy.setHours(0, 0, 0, 0);
-        const diffDias = Math.round((fVenc.getTime() - hoy.getTime()) / (1000 * 3600 * 24));
+        return Math.round((fVenc.getTime() - hoy.getTime()) / (1000 * 3600 * 24));
+      }
+
+      function formatearEstadoDocHtml(etiqueta, fechaStr) {
+        if (!fechaStr) {
+          return `${etiqueta}: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>`;
+        }
+        const fVenc = parseFechaDocLocal(fechaStr);
+        if (!fVenc) {
+          return `${etiqueta}: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>`;
+        }
+        const diffDias = obtenerDiffDiasDoc(fechaStr);
         const fFmt = fVenc.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
         let estadoLbl = "";
@@ -3832,106 +3843,102 @@ async function cerrarSesion() {
           claseColor = "text-emerald-700";
         }
 
-        return `SOAT: &nbsp;<b>${fFmt}</b> - <span class="font-bold ${claseColor}">${estadoLbl}</span>${enlaceApeseg}`;
+        return `${etiqueta}: &nbsp;<b>${fFmt}</b> - <span class="font-bold ${claseColor}">${estadoLbl}</span>`;
       }
 
-      window.consultarSoatApesegPorPlaca = function (ev, placa) {
-        if (ev) ev.preventDefault();
-        const placaLimpia = normalizarPlacaSoat(placa);
-        if (placaLimpia && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText(placaLimpia).catch(function () {});
+      function extraerFechaDesdeRespuesta(data, tipoDoc) {
+        if (!data) return null;
+        if (typeof data === "string") {
+          const m = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(data);
+          return m ? formatearFechaIsoDoc(parseFechaDocLocal(m[1])) : null;
         }
-        window.open(URL_APESEG_SOAT, "_blank", "noopener,noreferrer");
-      };
-
-      async function consultarFechaApesegAutomatica(placaNorm) {
-        if (!placaNorm) return null;
-        try {
-          const cacheKey = "resersur_soat_placa_" + placaNorm;
-          const cached = localStorage.getItem(cacheKey);
-          if (cached && parseFechaSoatLocal(cached)) {
-            return cached;
+        if (typeof data === "object") {
+          const clavesSoat = ["vencimiento_soat", "soat_vencimiento", "fecha_vencimiento", "vigencia_hasta", "fechaFin", "vencimiento"];
+          const clavesCitv = ["vencimiento_citv", "citv_vencimiento", "vencimiento_rev_tecnica", "fecha_vencimiento", "vigencia_hasta", "fechaFin", "vencimiento"];
+          const claves = tipoDoc === "CITV" ? clavesCitv : clavesSoat;
+          for (const k of claves) {
+            if (data[k]) {
+              const dt = parseFechaDocLocal(data[k]);
+              if (dt) return formatearFechaIsoDoc(dt);
+            }
           }
-        } catch (e) {}
-
-        if (typeof fetch === "undefined") return null;
-
-        const customApiUrl = (typeof window.RESERSUR_SOAT_API_URL === "string" && window.RESERSUR_SOAT_API_URL.trim())
-          ? window.RESERSUR_SOAT_API_URL.trim()
-          : "";
-
-        const endpoints = [];
-        if (customApiUrl) {
-          endpoints.push(customApiUrl.replace("{placa}", encodeURIComponent(placaNorm)) + (customApiUrl.includes("{placa}") ? "" : (customApiUrl.includes("?") ? "&" : "?") + "placa=" + encodeURIComponent(placaNorm)));
-        }
-        endpoints.push(
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(URL_APESEG_SOAT + "?placa=" + placaNorm)}`,
-          `https://corsproxy.io/?${encodeURIComponent(URL_APESEG_SOAT + "?placa=" + placaNorm)}`
-        );
-
-        for (const url of endpoints) {
-          try {
-            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
-            const resp = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
-            if (timer) clearTimeout(timer);
-            if (!resp || !resp.ok) continue;
-
-            const contentType = (resp.headers && resp.headers.get && resp.headers.get("content-type")) || "";
-            let texto = "";
-            if (contentType.includes("application/json")) {
-              const jsonData = await resp.json();
-              const posibleFecha = jsonData && (jsonData.vencimiento_soat || jsonData.fecha_vencimiento || jsonData.vigencia_hasta || (jsonData.data && (jsonData.data.vencimiento_soat || jsonData.data.fecha_vencimiento)));
-              if (posibleFecha) texto = String(posibleFecha);
-              else texto = JSON.stringify(jsonData);
-            } else {
-              texto = await resp.text();
-            }
-
-            const matchFecha = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(texto);
-            if (matchFecha) {
-              const dt = parseFechaSoatLocal(matchFecha[1]);
-              if (dt) {
-                const yyyy = dt.getFullYear();
-                const mm = String(dt.getMonth() + 1).padStart(2, "0");
-                const dd = String(dt.getDate()).padStart(2, "0");
-                const iso = `${yyyy}-${mm}-${dd}`;
-                try { localStorage.setItem("resersur_soat_placa_" + placaNorm, iso); } catch (e) {}
-                return iso;
-              }
-            }
-          } catch (e) {}
+          if (data.data && typeof data.data === "object") {
+            return extraerFechaDesdeRespuesta(data.data, tipoDoc);
+          }
+          const str = JSON.stringify(data);
+          const m = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(str);
+          if (m) return formatearFechaIsoDoc(parseFechaDocLocal(m[1]));
         }
         return null;
       }
 
-      async function ejecutarConsultaYEstadoSoat(eq) {
+      async function consultarEndpointDocumento(tipoDoc, rutaApi, placaNorm) {
+        if (!placaNorm || typeof fetch === "undefined") return null;
+        const cacheKey = `resersur_${tipoDoc.toLowerCase()}_placa_${placaNorm}`;
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached && parseFechaDocLocal(cached)) {
+            const diffCached = obtenerDiffDiasDoc(cached);
+            if (diffCached !== null && diffCached >= 0) return cached;
+          }
+        } catch (e) {}
+
+        try {
+          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+          const resp = await fetch(`${rutaApi}?placa=${encodeURIComponent(placaNorm)}`, ctrl ? { signal: ctrl.signal } : {});
+          if (timer) clearTimeout(timer);
+          if (!resp || !resp.ok) return null;
+
+          const ct = (resp.headers && resp.headers.get && resp.headers.get("content-type")) || "";
+          const payload = ct.includes("application/json") ? await resp.json() : await resp.text();
+          const fechaIso = extraerFechaDesdeRespuesta(payload, tipoDoc);
+          if (fechaIso && parseFechaDocLocal(fechaIso)) {
+            try { localStorage.setItem(cacheKey, fechaIso); } catch (e) {}
+            return fechaIso;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function ejecutarConsultaDocumentos(eq) {
+        if (!eq) return;
         const soatEl = document.getElementById("rad-doc-soat");
-        if (!soatEl || !eq) return;
+        const citvEl = document.getElementById("rad-doc-citv");
+        const placaNorm = normalizarPlacaDoc(eq.placa);
 
-        const placaRaw = String(eq.placa || "").trim();
-        const placaNorm = normalizarPlacaSoat(placaRaw);
-        const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
-        const matchPlaca = placaNorm
-          ? listaEquipos.find(x => x && normalizarPlacaSoat(x.placa) === placaNorm && x.vencimiento_soat)
-          : null;
-
-        let fechaSoat = (matchPlaca && matchPlaca.vencimiento_soat) || eq.vencimiento_soat;
-        const enlaceApeseg = placaNorm
-          ? `<a href="${URL_APESEG_SOAT}" target="_blank" rel="noopener noreferrer" onclick="consultarSoatApesegPorPlaca(event, '${placaNorm}')" class="ml-2 font-sans text-[11px] font-bold text-blue-700 hover:underline">Verificar placa ${placaNorm} en APESEG ↗</a>`
-          : `<a href="${URL_APESEG_SOAT}" target="_blank" rel="noopener noreferrer" class="ml-2 font-sans text-[11px] font-bold text-blue-700 hover:underline">Consultar en APESEG ↗</a>`;
-
-        soatEl.innerHTML = formatearEstadoSoatHtml(fechaSoat, enlaceApeseg);
+        let fechaSoat = eq.vencimiento_soat || null;
+        let fechaCitv = eq.vencimiento_rev_tecnica || null;
 
         if (!fechaSoat && placaNorm) {
-          const fechaConsultada = await consultarFechaApesegAutomatica(placaNorm);
-          if (fechaConsultada && equipoRadiografia && equipoRadiografia.id_equipo === eq.id_equipo) {
-            eq.vencimiento_soat = fechaConsultada;
-            fechaSoat = fechaConsultada;
-            soatEl.innerHTML = formatearEstadoSoatHtml(fechaSoat, enlaceApeseg);
-            if (typeof sb !== "undefined" && sb && typeof sb.from === "function") {
-              sb.from("td_equipos").update({ vencimiento_soat: fechaConsultada }).eq("id_equipo", eq.id_equipo).catch(function () {});
-            }
+          try {
+            const c = localStorage.getItem("resersur_soat_placa_" + placaNorm);
+            if (c && parseFechaDocLocal(c)) fechaSoat = c;
+          } catch (e) {}
+        }
+        if (!fechaCitv && placaNorm) {
+          try {
+            const c = localStorage.getItem("resersur_citv_placa_" + placaNorm);
+            if (c && parseFechaDocLocal(c)) fechaCitv = c;
+          } catch (e) {}
+        }
+
+        if (soatEl) soatEl.innerHTML = formatearEstadoDocHtml("SOAT", fechaSoat);
+        if (citvEl) citvEl.innerHTML = formatearEstadoDocHtml("CITV", fechaCitv);
+
+        if (placaNorm) {
+          const [fSoatOnline, fCitvOnline] = await Promise.all([
+            consultarEndpointDocumento("SOAT", "/api/soat", placaNorm),
+            consultarEndpointDocumento("CITV", "/api/citv", placaNorm)
+          ]);
+
+          if (fSoatOnline && typeof equipoRadiografia !== "undefined" && equipoRadiografia && equipoRadiografia.id_equipo === eq.id_equipo) {
+            eq.vencimiento_soat = fSoatOnline;
+            if (soatEl) soatEl.innerHTML = formatearEstadoDocHtml("SOAT", fSoatOnline);
+          }
+          if (fCitvOnline && typeof equipoRadiografia !== "undefined" && equipoRadiografia && equipoRadiografia.id_equipo === eq.id_equipo) {
+            eq.vencimiento_rev_tecnica = fCitvOnline;
+            if (citvEl) citvEl.innerHTML = formatearEstadoDocHtml("CITV", fCitvOnline);
           }
         }
       }
@@ -3943,7 +3950,7 @@ async function cerrarSesion() {
           const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
           const eq = listaEquipos.find(e => e.id_equipo === idEq);
           if (eq) {
-            ejecutarConsultaYEstadoSoat(eq);
+            ejecutarConsultaDocumentos(eq);
           }
           return res;
         };
