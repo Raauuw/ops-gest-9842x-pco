@@ -3845,11 +3845,29 @@ async function cerrarSesion() {
       };
 
       async function consultarFechaApesegAutomatica(placaNorm) {
-        if (!placaNorm || typeof fetch === "undefined") return null;
-        const endpoints = [
+        if (!placaNorm) return null;
+        try {
+          const cacheKey = "resersur_soat_placa_" + placaNorm;
+          const cached = localStorage.getItem(cacheKey);
+          if (cached && parseFechaSoatLocal(cached)) {
+            return cached;
+          }
+        } catch (e) {}
+
+        if (typeof fetch === "undefined") return null;
+
+        const customApiUrl = (typeof window.RESERSUR_SOAT_API_URL === "string" && window.RESERSUR_SOAT_API_URL.trim())
+          ? window.RESERSUR_SOAT_API_URL.trim()
+          : "";
+
+        const endpoints = [];
+        if (customApiUrl) {
+          endpoints.push(customApiUrl.replace("{placa}", encodeURIComponent(placaNorm)) + (customApiUrl.includes("{placa}") ? "" : (customApiUrl.includes("?") ? "&" : "?") + "placa=" + encodeURIComponent(placaNorm)));
+        }
+        endpoints.push(
           `https://api.allorigins.win/raw?url=${encodeURIComponent(URL_APESEG_SOAT + "?placa=" + placaNorm)}`,
-          `https://corsproxy.io/?${encodeURIComponent(URL_APESEG_SOAT)}`
-        ];
+          `https://corsproxy.io/?${encodeURIComponent(URL_APESEG_SOAT + "?placa=" + placaNorm)}`
+        );
 
         for (const url of endpoints) {
           try {
@@ -3858,15 +3876,28 @@ async function cerrarSesion() {
             const resp = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
             if (timer) clearTimeout(timer);
             if (!resp || !resp.ok) continue;
-            const texto = await resp.text();
-            const matchFecha = /(\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(texto);
+
+            const contentType = (resp.headers && resp.headers.get && resp.headers.get("content-type")) || "";
+            let texto = "";
+            if (contentType.includes("application/json")) {
+              const jsonData = await resp.json();
+              const posibleFecha = jsonData && (jsonData.vencimiento_soat || jsonData.fecha_vencimiento || jsonData.vigencia_hasta || (jsonData.data && (jsonData.data.vencimiento_soat || jsonData.data.fecha_vencimiento)));
+              if (posibleFecha) texto = String(posibleFecha);
+              else texto = JSON.stringify(jsonData);
+            } else {
+              texto = await resp.text();
+            }
+
+            const matchFecha = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(texto);
             if (matchFecha) {
               const dt = parseFechaSoatLocal(matchFecha[1]);
               if (dt) {
                 const yyyy = dt.getFullYear();
                 const mm = String(dt.getMonth() + 1).padStart(2, "0");
                 const dd = String(dt.getDate()).padStart(2, "0");
-                return `${yyyy}-${mm}-${dd}`;
+                const iso = `${yyyy}-${mm}-${dd}`;
+                try { localStorage.setItem("resersur_soat_placa_" + placaNorm, iso); } catch (e) {}
+                return iso;
               }
             }
           } catch (e) {}
