@@ -256,7 +256,6 @@ canvas {
 
                 <div class="pt-1 text-xs font-mono space-y-0.5 text-slate-700">
                   <p id="rad-doc-soat">SOAT: --</p>
-                  <p id="rad-soat-placa-verif" class="text-[11px] font-sans text-slate-700"></p>
                   <p id="rad-doc-citv">CITV: --</p>
                   <p id="rad-doc-ccub">CCUB: --</p>
                 </div>
@@ -3785,65 +3784,51 @@ async function cerrarSesion() {
       if (window.__resersurSoatPlacaConsultaRapida) return;
       window.__resersurSoatPlacaConsultaRapida = true;
 
+      const URL_APESEG_SOAT = "https://www.apeseg.org.pe/consultas-soat/";
+
       function normalizarPlacaSoat(p) {
         return String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
       }
 
-      function parseFechaSoatLocal(fechaStr) {
-        if (!fechaStr) return null;
-        const raw = String(fechaStr).trim().slice(0, 10);
-        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-        if (m) {
-          return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      window.consultarSoatApesegPorPlaca = function (ev, placa) {
+        if (ev) ev.preventDefault();
+        const placaLimpia = normalizarPlacaSoat(placa);
+        if (placaLimpia && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(placaLimpia).catch(function () {});
         }
-        const d = new Date(raw);
-        return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      }
+        window.open(URL_APESEG_SOAT, "_blank", "noopener,noreferrer");
+      };
 
-      window.verificarSoatPorPlacaEnConsultaRapida = function (eq) {
-        const el = document.getElementById("rad-soat-placa-verif");
-        if (!el || !eq) return;
+      function actualizarLineaSoatConApeseg(eq) {
+        const soatEl = document.getElementById("rad-doc-soat");
+        if (!soatEl || !eq) return;
 
         const placaRaw = String(eq.placa || "").trim();
         const placaNorm = normalizarPlacaSoat(placaRaw);
-
-        if (!placaNorm) {
-          el.innerHTML = `🔎 <b>Verificación SOAT por Placa:</b> <span class="text-amber-700 font-bold">Sin placa registrada</span> en el equipo ${eq.id_equipo || ""}.`;
-          return;
-        }
-
         const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
-        const coincidenciasPlaca = listaEquipos.filter(x => x && normalizarPlacaSoat(x.placa) === placaNorm);
-        const registroConSoat = coincidenciasPlaca.find(x => x.vencimiento_soat) || eq;
-        const fechaSoatStr = registroConSoat ? registroConSoat.vencimiento_soat : eq.vencimiento_soat;
+        const matchPlaca = placaNorm
+          ? listaEquipos.find(x => x && normalizarPlacaSoat(x.placa) === placaNorm && x.vencimiento_soat)
+          : null;
+        const fechaSoat = (matchPlaca && matchPlaca.vencimiento_soat) || eq.vencimiento_soat;
 
-        const hoy = new Date();
-        hoy.setHours(0, 0, 0, 0);
-        const fVenc = parseFechaSoatLocal(fechaSoatStr);
-
-        let estadoHtml = "";
-        if (!fVenc) {
-          estadoHtml = `<span class="text-slate-600 font-bold">SIN FECHA DE SOAT</span>`;
-        } else {
-          const diffDias = Math.round((fVenc.getTime() - hoy.getTime()) / (1000 * 3600 * 24));
-          const fFmt = fVenc.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
-          if (diffDias < 0) {
-            estadoHtml = `<span class="text-rose-700 font-bold">VENCIDO</span> (venció el ${fFmt} hace ${Math.abs(diffDias)} día(s))`;
-          } else if (diffDias <= 30) {
-            estadoHtml = `<span class="text-amber-700 font-bold">POR VENCER (${diffDias} día(s))</span> • Vence: <b>${fFmt}</b>`;
-          } else {
-            estadoHtml = `<span class="text-emerald-700 font-bold">VIGENTE</span> (${diffDias} día(s) restantes) • Vence: <b>${fFmt}</b>`;
+        let estadoTexto = '<span class="text-slate-400">NO REGISTRADO</span>';
+        if (fechaSoat) {
+          const hoy = new Date();
+          hoy.setHours(0, 0, 0, 0);
+          const f = new Date(String(fechaSoat).slice(0, 10) + "T00:00:00");
+          if (!isNaN(f.getTime())) {
+            const fFmt = f.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+            const vigente = f >= hoy;
+            estadoTexto = `<b>${fFmt}</b> - <span class="font-bold ${vigente ? "text-emerald-700" : "text-rose-600"}">${vigente ? "VIGENTE" : "VENCIDO"}</span>`;
           }
         }
 
-        let extraPlaca = "";
-        if (coincidenciasPlaca.length > 1) {
-          const codigos = coincidenciasPlaca.map(c => c.id_equipo).join(", ");
-          extraPlaca = ` <span class="text-blue-800">(Placa compartida en ${coincidenciasPlaca.length} registro(s): ${codigos})</span>`;
-        }
+        const enlaceApeseg = placaNorm
+          ? `<a href="${URL_APESEG_SOAT}" target="_blank" rel="noopener noreferrer" onclick="consultarSoatApesegPorPlaca(event, '${placaNorm}')" class="ml-2 font-sans text-[11px] font-bold text-blue-700 hover:underline">Verificar placa ${placaNorm} en APESEG ↗</a>`
+          : `<a href="${URL_APESEG_SOAT}" target="_blank" rel="noopener noreferrer" class="ml-2 font-sans text-[11px] font-bold text-blue-700 hover:underline">Consultar en APESEG ↗</a>`;
 
-        el.innerHTML = `🔎 <b>Placa ${placaRaw}:</b> SOAT ${estadoHtml}${extraPlaca}`;
-      };
+        soatEl.innerHTML = `SOAT: &nbsp;${estadoTexto}${enlaceApeseg}`;
+      }
 
       const origSelRad = typeof window.seleccionarEquipoRadiografia === "function" ? window.seleccionarEquipoRadiografia : null;
       if (origSelRad) {
@@ -3852,7 +3837,7 @@ async function cerrarSesion() {
           const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
           const eq = listaEquipos.find(e => e.id_equipo === idEq);
           if (eq) {
-            window.verificarSoatPorPlacaEnConsultaRapida(eq);
+            actualizarLineaSoatConApeseg(eq);
           }
           return res;
         };
