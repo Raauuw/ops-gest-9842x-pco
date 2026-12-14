@@ -1064,6 +1064,131 @@ canvas {
         </div>
       </div>
 
+      <div class="border border-slate-300 rounded-xl p-3 bg-slate-50/70 space-y-2 text-xs">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <span class="font-bold text-slate-800">🗺️ Plano 2D — Bahías de Mantenimiento (Clic para seleccionar bahía)</span>
+          <span id="modal-mapa-bahia-sel" class="font-mono text-[11px] font-bold text-blue-800">Sin selección en plano</span>
+        </div>
+        <div class="w-full overflow-x-auto bg-white border border-slate-200 rounded-lg p-1.5">
+          <svg id="modal-mapa-planta-svg" viewBox="0 0 1200 420" class="w-full h-auto min-w-[640px] select-none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="20" width="1160" height="380" rx="8" fill="#ffffff" stroke="#334155" stroke-width="2" />
+            <text x="600" y="45" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">MAPA DE BAHÍAS DE MANTENIMIENTO (MNTO. 1 – 12 Y MNTO. LIVIANA)</text>
+
+            <!-- Fila superior de zonas/bahías -->
+            <rect x="45" y="65" width="44" height="110" fill="#0284c7" stroke="#111827" stroke-width="1.2" />
+            <text x="67" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" transform="rotate(-90 67 120)">Compresora</text>
+
+            <g data-modal-mnto="Mnto. 12" data-bay-candidates="BAHIA-12,BAHIA-04,BAHIA-01" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 12', ['BAHIA-12','BAHIA-04','BAHIA-01'])" class="cursor-pointer">
+              <rect data-modal-rect x="89" y="65" width="42" height="110" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="110" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827" transform="rotate(-90 110 120)">Mnto. 12</text>
+            </g>
+
+            <g data-modal-mnto="Mnto. Liviana" data-bay-candidates="BAHIA-LIVIANA,MNTO-LIVIANA,BAHIA-02" onclick="seleccionarBahiaDesdePlanoModal('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','BAHIA-02'])" class="cursor-pointer">
+              <rect data-modal-rect x="131" y="65" width="102" height="110" fill="#facc15" stroke="#111827" stroke-width="1.4" />
+              <text x="182" y="114" text-anchor="middle" font-size="12.5" font-weight="800" fill="#111827">Mnto.</text>
+              <text x="182" y="130" text-anchor="middle" font-size="12.5" font-weight="800" fill="#111827">Liviana</text>
+            </g>
+
+            <rect x="233" y="65" width="54" height="130" fill="#7dd3fc" stroke="#111827" stroke-width="1.2" />
+            <text x="260" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" transform="rotate(-90 260 130)">Lavado</text>
+
+            <rect x="287" y="65" width="54" height="130" fill="#7dd3fc" stroke="#111827" stroke-width="1.2" />
+            <text x="314" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" transform="rotate(-90 314 130)">Engrase</text>
+
+            <rect x="341" y="65" width="42" height="130" fill="#d1d5db" stroke="#111827" stroke-width="1.2" />
+            <text x="362" y="130" text-anchor="middle" font-size="9" font-weight="700" fill="#111827" transform="rotate(-90 362 130)">Lubricantes</text>
+
+            <g data-modal-mnto="Mnto. 1" data-bay-candidates="BAHIA-01,MNTO-01,MNTO-1" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 1', ['BAHIA-01','MNTO-01','MNTO-1'])" class="cursor-pointer">
+              <rect data-modal-rect x="383" y="65" width="54" height="130" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="410" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827" transform="rotate(-90 410 130)">Mnto. 1</text>
+            </g>
+            <g data-modal-mnto="Mnto. 2" data-bay-candidates="BAHIA-02,MNTO-02,MNTO-2" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 2', ['BAHIA-02','MNTO-02','MNTO-2'])" class="cursor-pointer">
+              <rect data-modal-rect x="437" y="65" width="54" height="130" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="464" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827" transform="rotate(-90 464 130)">Mnto. 2</text>
+            </g>
+            <g data-modal-mnto="Mnto. 3" data-bay-ids="BAHIA-03,MNTO-03,MNTO-3" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 3', ['BAHIA-03','MNTO-03','MNTO-3'])" class="cursor-pointer">
+              <rect data-modal-rect x="491" y="65" width="54" height="130" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="518" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827" transform="rotate(-90 518 130)">Mnto. 3</text>
+            </g>
+
+            <rect x="570" y="65" width="84" height="72" fill="#e9d5ff" stroke="#111827" stroke-width="1.2" />
+            <text x="612" y="105" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Almacen 1</text>
+
+            <rect x="654" y="65" width="90" height="54" fill="#6b7280" stroke="#111827" stroke-width="1.2" />
+            <text x="699" y="96" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">ZAI</text>
+
+            <rect x="744" y="65" width="92" height="54" fill="#f3e8ff" stroke="#111827" stroke-width="1.2" />
+            <text x="790" y="96" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Almacen 2</text>
+
+            <rect x="836" y="65" width="174" height="54" fill="#d1d5db" stroke="#111827" stroke-width="1.2" />
+            <text x="923" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#111827">Neumáticos Segregación</text>
+
+            <!-- Columna derecha: Soldadura y Mnto. 4 - 11 -->
+            <rect x="1010" y="65" width="145" height="34" fill="#fef3c7" stroke="#111827" stroke-width="1.2" />
+            <text x="1082" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Soldadura</text>
+
+            <g data-modal-mnto="Mnto. 4" data-bay-candidates="BAHIA-04,MNTO-04,MNTO-4" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 4', ['BAHIA-04','MNTO-04','MNTO-4'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="99" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="121" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 4</text>
+            </g>
+            <g data-modal-mnto="Mnto. 5" data-bay-candidates="BAHIA-05,MNTO-05,MNTO-5" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 5', ['BAHIA-05','MNTO-05','MNTO-5'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="135" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="157" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 5</text>
+            </g>
+            <g data-modal-mnto="Mnto. 6" data-bay-candidates="BAHIA-06,MNTO-06,MNTO-6" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 6', ['BAHIA-06','MNTO-06','MNTO-6'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="171" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="193" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 6</text>
+            </g>
+            <g data-modal-mnto="Mnto. 7" data-bay-candidates="BAHIA-07,MNTO-07,MNTO-7" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 7', ['BAHIA-07','MNTO-07','MNTO-7'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="207" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="229" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 7</text>
+            </g>
+            <g data-modal-mnto="Mnto. 8" data-bay-candidates="BAHIA-08,MNTO-08,MNTO-8" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 8', ['BAHIA-08','MNTO-08','MNTO-8'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="243" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="265" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 8</text>
+            </g>
+            <g data-modal-mnto="Mnto. 9" data-bay-candidates="BAHIA-09,MNTO-09,MNTO-9" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 9', ['BAHIA-09','MNTO-09','MNTO-9'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="279" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="301" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 9</text>
+            </g>
+            <g data-modal-mnto="Mnto. 10" data-bay-candidates="BAHIA-10,MNTO-10" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 10', ['BAHIA-10','MNTO-10'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="315" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="337" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 10</text>
+            </g>
+            <g data-modal-mnto="Mnto. 11" data-bay-candidates="BAHIA-11,MNTO-11" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 11', ['BAHIA-11','MNTO-11'])" class="cursor-pointer">
+              <rect data-modal-rect x="1010" y="351" width="145" height="36" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
+              <text x="1082" y="373" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Mnto. 11</text>
+            </g>
+
+            <!-- Bloques centrales e inferiores -->
+            <rect x="658" y="130" width="92" height="125" fill="#1d4ed8" stroke="#111827" stroke-width="1.2" />
+            <text x="704" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Enllante</text>
+
+            <rect x="45" y="235" width="52" height="145" fill="#f97316" stroke="#111827" stroke-width="1.2" />
+            <text x="71" y="308" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" transform="rotate(-90 71 308)">Vestuario</text>
+
+            <rect x="435" y="265" width="44" height="115" fill="#f3e8ff" stroke="#111827" stroke-width="1.2" />
+            <text x="457" y="322" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827" transform="rotate(-90 457 322)">Almacen 3</text>
+
+            <rect x="479" y="280" width="155" height="100" fill="#16a34a" stroke="#111827" stroke-width="1.2" />
+            <text x="556" y="325" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Oficina de</text>
+            <text x="556" y="341" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Supervisión y Planeamiento</text>
+
+            <rect x="745" y="270" width="52" height="110" fill="#fdba74" stroke="#111827" stroke-width="1.2" />
+            <text x="771" y="325" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" transform="rotate(-90 771 325)">Parqueo</text>
+
+            <rect x="805" y="340" width="75" height="40" fill="#eab308" stroke="#111827" stroke-width="1.2" />
+            <text x="842" y="364" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">Garita</text>
+
+            <rect x="886" y="340" width="58" height="40" fill="#dc2626" stroke="#111827" stroke-width="1.2" />
+            <text x="915" y="364" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Comedor</text>
+
+            <rect x="944" y="340" width="58" height="40" fill="#7e22ce" stroke="#111827" stroke-width="1.2" />
+            <text x="973" y="364" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">Baño</text>
+          </svg>
+        </div>
+      </div>
+
       <button onclick="confirmarIngresoBahia()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl shadow cursor-pointer text-sm">
         ✅ Confirmar Registro en Bahía
       </button>
@@ -3349,6 +3474,40 @@ async function cerrarSesion() {
         };
       }
       setInterval(refrescarMapaMantenimiento, 1000);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      if (window.__resersurModalMapaBahiaHook) return;
+      window.__resersurModalMapaBahiaHook = true;
+
+      window.seleccionarBahiaDesdePlanoModal = function (nombreMnto, candidatos) {
+        const sel = document.getElementById("ing-bahia");
+        const lbl = document.getElementById("modal-mapa-bahia-sel");
+        if (!sel) return;
+        const opts = Array.from(sel.options || []);
+        const match = opts.find(o => candidatos.some(c => String(o.value || "").toUpperCase() === String(c).toUpperCase()));
+        if (match) {
+          sel.value = match.value;
+          if (typeof window.verificarDisponibilidadBahia === "function") {
+            window.verificarDisponibilidadBahia();
+          }
+          if (lbl) lbl.textContent = `${nombreMnto} → ${match.text}`;
+        } else if (lbl) {
+          lbl.textContent = `${nombreMnto} (seleccionado en plano)`;
+        }
+
+        document.querySelectorAll("#modal-mapa-planta-svg [data-modal-rect]").forEach(r => {
+          r.setAttribute("stroke", "#111827");
+          r.setAttribute("stroke-width", "1.4");
+        });
+        const g = document.querySelector(`#modal-mapa-planta-svg [data-modal-mnto="${nombreMnto}"] [data-modal-rect]`);
+        if (g) {
+          g.setAttribute("stroke", "#1d4ed8");
+          g.setAttribute("stroke-width", "3");
+        }
+      };
     })();
   </script>
 
