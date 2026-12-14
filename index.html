@@ -389,67 +389,265 @@ canvas {
           <div class="bg-white p-5 rounded-2xl tarjeta-suave space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-2">
               <div>
-                <h2 class="text-sm font-bold text-slate-900">🗺️ Mapa Interactivo — Bahías de Mantenimiento (Mnto. 1–12 y Mnto. Liviana)</h2>
-                <p class="text-xs text-slate-500">Haz clic o pasa el cursor sobre una bahía para ver su estado, unidad asignada, OT y técnico.</p>
+                <h2 class="text-sm font-bold text-slate-900">🗺️ Mapa Interactivo — Ubicación de Zonas de Trabajo y Limpieza</h2>
+                <p class="text-xs text-slate-500">Haz clic o pasa el cursor sobre las bahías de mantenimiento (Mnto. 1–12 y Mnto. Liviana) para ver estado, equipo, OT y técnico.</p>
               </div>
               <div id="mapa-bahia-info-box" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-slate-700 font-medium">
-                Selecciona o pasa el cursor sobre una bahía de mantenimiento.
+                Pasa el cursor o haz clic sobre una bahía de mantenimiento.
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-2.5 pt-1" id="mapa-mnto-grid">
-              <button type="button" data-mnto-key="Mnto. 1" data-bay-ids="BAHIA-01" onmouseenter="mostrarDetalleMapaBahia('Mnto. 1', ['BAHIA-01'])" onclick="clickMapaBahiaMantenimiento('Mnto. 1', ['BAHIA-01'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 1</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 2" data-bay-ids="BAHIA-02" onmouseenter="mostrarDetalleMapaBahia('Mnto. 2', ['BAHIA-02'])" onclick="clickMapaBahiaMantenimiento('Mnto. 2', ['BAHIA-02'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 2</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 3" data-bay-ids="BAHIA-03" onmouseenter="mostrarDetalleMapaBahia('Mnto. 3', ['BAHIA-03'])" onclick="clickMapaBahiaMantenimiento('Mnto. 3', ['BAHIA-03'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 3</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 4" data-bay-ids="BAHIA-04" onmouseenter="mostrarDetalleMapaBahia('Mnto. 4', ['BAHIA-04'])" onclick="clickMapaBahiaMantenimiento('Mnto. 4', ['BAHIA-04'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 4</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 5" data-bay-ids="BAHIA-05" onmouseenter="mostrarDetalleMapaBahia('Mnto. 5', ['BAHIA-05'])" onclick="clickMapaBahiaMantenimiento('Mnto. 5', ['BAHIA-05'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 5</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 6" data-bay-ids="BAHIA-06" onmouseenter="mostrarDetalleMapaBahia('Mnto. 6', ['BAHIA-06'])" onclick="clickMapaBahiaMantenimiento('Mnto. 6', ['BAHIA-06'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 6</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 7" data-bay-ids="BAHIA-07" onmouseenter="mostrarDetalleMapaBahia('Mnto. 7', ['BAHIA-07'])" onclick="clickMapaBahiaMantenimiento('Mnto. 7', ['BAHIA-07'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 7</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 8" data-bay-ids="BAHIA-08" onmouseenter="mostrarDetalleMapaBahia('Mnto. 8', ['BAHIA-08'])" onclick="clickMapaBahiaMantenimiento('Mnto. 8', ['BAHIA-08'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 8</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 9" data-bay-ids="BAHIA-09" onmouseenter="mostrarDetalleMapaBahia('Mnto. 9', ['BAHIA-09'])" onclick="clickMapaBahiaMantenimiento('Mnto. 9', ['BAHIA-09'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 9</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 10" data-bay-ids="BAHIA-10" onmouseenter="mostrarDetalleMapaBahia('Mnto. 10', ['BAHIA-10'])" onclick="clickMapaBahiaMantenimiento('Mnto. 10', ['BAHIA-10'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 10</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 11" data-bay-ids="BAHIA-11" onmouseenter="mostrarDetalleMapaBahia('Mnto. 11', ['BAHIA-11'])" onclick="clickMapaBahiaMantenimiento('Mnto. 11', ['BAHIA-11'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 11</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. 12" data-bay-ids="BAHIA-12" onmouseenter="mostrarDetalleMapaBahia('Mnto. 12', ['BAHIA-12'])" onclick="clickMapaBahiaMantenimiento('Mnto. 12', ['BAHIA-12'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
-                <div class="font-bold text-xs text-slate-900">Mnto. 12</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
-              <button type="button" data-mnto-key="Mnto. Liviana" data-bay-ids="BAHIA-LIVIANA,MNTO-LIVIANA,LIVIANA" onmouseenter="mostrarDetalleMapaBahia('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','LIVIANA'])" onclick="clickMapaBahiaMantenimiento('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','LIVIANA'])" class="p-3 rounded-xl border border-amber-300 bg-amber-50/40 hover:border-blue-600 text-left transition cursor-pointer col-span-2 sm:col-span-1">
-                <div class="font-bold text-xs text-slate-900">Mnto. Liviana</div>
-                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
-              </button>
+            <div class="w-full overflow-x-auto border border-slate-300 rounded-xl bg-white p-2">
+              <svg id="mapa-planta-svg" viewBox="0 0 1440 810" class="w-full h-auto min-w-[760px] select-none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1d4ed8" />
+                  </marker>
+                </defs>
+
+                <!-- Título superior -->
+                <text x="720" y="42" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#111827">MAPA DE UBICACIÓN DE ZONAS DE TRABAJO Y LIMPIEZA</text>
+
+                <!-- Contorno perimetral general tipo croquis -->
+                <polygon points="105,122 1265,122 1265,672 1190,695 105,575" fill="#ffffff" stroke="#111827" stroke-width="3" />
+
+                <!-- Fila superior: Compresora, Mnto. 12, Mnto. Liviana, Lavado, Engrase, Area de Lubricantes, Mnto. 1-3, Almacen 1, ZAI, Almacen 2, Área neumáticos -->
+                <!-- Compresora -->
+                <rect x="108" y="125" width="38" height="106" fill="#0284c7" stroke="#111827" stroke-width="1.5" />
+                <text x="127" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" transform="rotate(-90 127 178)">Compresora</text>
+
+                <!-- Mnto. 12 (Interactiva) -->
+                <g data-mnto-key="Mnto. 12" data-bay-ids="BAHIA-12,MNTO-12" onmouseenter="mostrarDetalleMapaBahia('Mnto. 12', ['BAHIA-12','MNTO-12'])" onclick="clickMapaBahiaMantenimiento('Mnto. 12', ['BAHIA-12','MNTO-12'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="146" y="125" width="36" height="106" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="164" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" transform="rotate(-90 164 178)">Mnto. 12</text>
+                </g>
+
+                <!-- Mnto. Liviana (Interactiva) -->
+                <g data-mnto-key="Mnto. Liviana" data-bay-ids="BAHIA-LIVIANA,MNTO-LIVIANA,LIVIANA" onmouseenter="mostrarDetalleMapaBahia('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','LIVIANA'])" onclick="clickMapaBahiaMantenimiento('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','LIVIANA'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="182" y="125" width="96" height="106" fill="#facc15" stroke="#111827" stroke-width="1.5" />
+                  <text x="230" y="168" text-anchor="middle" font-size="14" font-weight="800" fill="#111827">Mnto.</text>
+                  <text x="230" y="186" text-anchor="middle" font-size="14" font-weight="800" fill="#111827">Liviana</text>
+                  <text data-mnto-svg-label x="230" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#1e293b"></text>
+                </g>
+
+                <!-- Lavado -->
+                <rect x="278" y="125" width="52" height="132" fill="#7dd3fc" stroke="#111827" stroke-width="1.5" />
+                <text x="304" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 304 191)">Lavado</text>
+
+                <!-- Engrase -->
+                <rect x="330" y="125" width="52" height="132" fill="#7dd3fc" stroke="#111827" stroke-width="1.5" />
+                <text x="356" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 356 191)">Engrase</text>
+
+                <!-- Area de Lubricantes -->
+                <rect x="382" y="125" width="38" height="132" fill="#d1d5db" stroke="#111827" stroke-width="1.5" />
+                <text x="401" y="191" text-anchor="middle" font-size="10" font-weight="700" fill="#111827" transform="rotate(-90 401 191)">Area de Lubricantes</text>
+
+                <!-- Mnto. 1, Mnto. 2, Mnto. 3 (Interactivas) -->
+                <g data-mnto-key="Mnto. 1" data-bay-ids="BAHIA-01,MNTO-01,MNTO-1" onmouseenter="mostrarDetalleMapaBahia('Mnto. 1', ['BAHIA-01','MNTO-01','MNTO-1'])" onclick="clickMapaBahiaMantenimiento('Mnto. 1', ['BAHIA-01','MNTO-01','MNTO-1'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="420" y="125" width="54" height="132" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="447" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 447 191)">Mnto. 1</text>
+                </g>
+                <g data-mnto-key="Mnto. 2" data-bay-ids="BAHIA-02,MNTO-02,MNTO-2" onmouseenter="mostrarDetalleMapaBahia('Mnto. 2', ['BAHIA-02','MNTO-02','MNTO-2'])" onclick="clickMapaBahiaMantenimiento('Mnto. 2', ['BAHIA-02','MNTO-02','MNTO-2'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="474" y="125" width="54" height="132" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="501" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 501 191)">Mnto. 2</text>
+                </g>
+                <g data-mnto-key="Mnto. 3" data-bay-ids="BAHIA-03,MNTO-03,MNTO-3" onmouseenter="mostrarDetalleMapaBahia('Mnto. 3', ['BAHIA-03','MNTO-03','MNTO-3'])" onclick="clickMapaBahiaMantenimiento('Mnto. 3', ['BAHIA-03','MNTO-03','MNTO-3'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="528" y="125" width="54" height="132" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="555" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 555 191)">Mnto. 3</text>
+                </g>
+
+                <!-- Almacen 1 -->
+                <rect x="615" y="125" width="96" height="82" fill="#e9d5ff" stroke="#111827" stroke-width="1.5" />
+                <text x="663" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Almacen</text>
+                <text x="663" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">1</text>
+
+                <!-- ZAI -->
+                <rect x="711" y="125" width="110" height="58" fill="#6b7280" stroke="#111827" stroke-width="1.5" />
+                <text x="766" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">ZAI</text>
+
+                <!-- Almacen 2 -->
+                <rect x="821" y="125" width="112" height="58" fill="#f3e8ff" stroke="#111827" stroke-width="1.5" />
+                <text x="877" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Almacen 2</text>
+
+                <!-- Área de neumáticos para segregación -->
+                <rect x="933" y="125" width="225" height="58" fill="#d1d5db" stroke="#111827" stroke-width="1.5" />
+                <text x="1045" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Área de neumáticos para</text>
+                <text x="1045" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">segregación</text>
+
+                <!-- Enllante (centro-derecha) -->
+                <rect x="718" y="195" width="106" height="176" fill="#1d4ed8" stroke="#111827" stroke-width="1.5" />
+                <text x="771" y="288" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Enllante</text>
+
+                <!-- Columna derecha: Soldadura y Mnto. 4 a Mnto. 11 -->
+                <rect x="1158" y="125" width="105" height="62" fill="#fef3c7" stroke="#111827" stroke-width="1.5" />
+                <text x="1210" y="161" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Soldadura</text>
+
+                <g data-mnto-key="Mnto. 4" data-bay-ids="BAHIA-04,MNTO-04,MNTO-4" onmouseenter="mostrarDetalleMapaBahia('Mnto. 4', ['BAHIA-04','MNTO-04','MNTO-4'])" onclick="clickMapaBahiaMantenimiento('Mnto. 4', ['BAHIA-04','MNTO-04','MNTO-4'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="187" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="214" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 4</text>
+                </g>
+                <g data-mnto-key="Mnto. 5" data-bay-ids="BAHIA-05,MNTO-05,MNTO-5" onmouseenter="mostrarDetalleMapaBahia('Mnto. 5', ['BAHIA-05','MNTO-05','MNTO-5'])" onclick="clickMapaBahiaMantenimiento('Mnto. 5', ['BAHIA-05','MNTO-05','MNTO-5'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="231" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 5</text>
+                </g>
+                <g data-mnto-key="Mnto. 6" data-bay-ids="BAHIA-06,MNTO-06,MNTO-6" onmouseenter="mostrarDetalleMapaBahia('Mnto. 6', ['BAHIA-06','MNTO-06','MNTO-6'])" onclick="clickMapaBahiaMantenimiento('Mnto. 6', ['BAHIA-06','MNTO-06','MNTO-6'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="275" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="302" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 6</text>
+                </g>
+                <g data-mnto-key="Mnto. 7" data-bay-ids="BAHIA-07,MNTO-07,MNTO-7" onmouseenter="mostrarDetalleMapaBahia('Mnto. 7', ['BAHIA-07','MNTO-07','MNTO-7'])" onclick="clickMapaBahiaMantenimiento('Mnto. 7', ['BAHIA-07','MNTO-07','MNTO-7'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="319" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="346" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 7</text>
+                </g>
+                <g data-mnto-key="Mnto. 8" data-bay-ids="BAHIA-08,MNTO-08,MNTO-8" onmouseenter="mostrarDetalleMapaBahia('Mnto. 8', ['BAHIA-08','MNTO-08','MNTO-8'])" onclick="clickMapaBahiaMantenimiento('Mnto. 8', ['BAHIA-08','MNTO-08','MNTO-8'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="363" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="390" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 8</text>
+                </g>
+                <g data-mnto-key="Mnto. 9" data-bay-ids="BAHIA-09,MNTO-09,MNTO-9" onmouseenter="mostrarDetalleMapaBahia('Mnto. 9', ['BAHIA-09','MNTO-09','MNTO-9'])" onclick="clickMapaBahiaMantenimiento('Mnto. 9', ['BAHIA-09','MNTO-09','MNTO-9'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="407" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="434" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 9</text>
+                </g>
+                <g data-mnto-key="Mnto. 10" data-bay-ids="BAHIA-10,MNTO-10" onmouseenter="mostrarDetalleMapaBahia('Mnto. 10', ['BAHIA-10','MNTO-10'])" onclick="clickMapaBahiaMantenimiento('Mnto. 10', ['BAHIA-10','MNTO-10'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="451" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="478" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 10</text>
+                </g>
+                <g data-mnto-key="Mnto. 11" data-bay-ids="BAHIA-11,MNTO-11" onmouseenter="mostrarDetalleMapaBahia('Mnto. 11', ['BAHIA-11','MNTO-11'])" onclick="clickMapaBahiaMantenimiento('Mnto. 11', ['BAHIA-11','MNTO-11'])" class="cursor-pointer">
+                  <rect data-mnto-rect x="1158" y="495" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+                  <text x="1210" y="522" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 11</text>
+                </g>
+
+                <!-- Comedor y Baño esquina inferior derecha -->
+                <polygon points="1038,575 1142,575 1142,672 1038,638" fill="#dc2626" stroke="#111827" stroke-width="1.5" />
+                <text x="1090" y="618" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" transform="rotate(14 1090 618)">Comedor</text>
+
+                <polygon points="1142,575 1263,575 1263,672 1142,672" fill="#7e22ce" stroke="#111827" stroke-width="1.5" />
+                <text x="1202" y="628" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Baño</text>
+
+                <!-- Zona inferior y centro -->
+                <!-- Vestuario borde izquierdo -->
+                <rect x="108" y="388" width="66" height="190" fill="#f97316" stroke="#111827" stroke-width="1.5" />
+                <text x="141" y="483" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 141 483)">Vestuario</text>
+
+                <!-- Almacen 3 -->
+                <rect x="478" y="428" width="52" height="178" fill="#f3e8ff" stroke="#111827" stroke-width="1.5" />
+                <text x="504" y="517" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 504 517)">Almacen 3</text>
+
+                <!-- Oficina de Supervisión y Planeamiento -->
+                <rect x="530" y="446" width="186" height="172" fill="#16a34a" stroke="#111827" stroke-width="1.5" />
+                <text x="623" y="515" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Oficina de</text>
+                <text x="623" y="534" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Supervisión y</text>
+                <text x="623" y="553" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Planeamiento</text>
+
+                <!-- Parqueo -->
+                <rect x="832" y="426" width="64" height="202" fill="#fdba74" stroke="#111827" stroke-width="1.5" />
+                <text x="864" y="527" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 864 527)">Parqueo</text>
+
+                <!-- Garita -->
+                <polygon points="896,574 988,574 988,654 896,632" fill="#eab308" stroke="#111827" stroke-width="1.5" />
+                <text x="942" y="615" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(10 942 615)">Garita</text>
+
+                <!-- Recuadros blancos con borde naranja y flechas azules -->
+                <!-- A. Paco -> Compresora y Mnto. 12 -->
+                <rect x="82" y="274" width="96" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="130" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">A. Paco</text>
+                <line x1="127" y1="274" x2="127" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+                <line x1="138" y1="274" x2="162" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- R. Prieto / V. Zanabria -> Mnto. Liviana -->
+                <rect x="172" y="314" width="124" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="234" y="333" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">R. Prieto</text>
+                <text x="234" y="349" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">V. Zanabria</text>
+                <line x1="234" y1="314" x2="234" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- D. Barriga -> Lavado -->
+                <rect x="252" y="424" width="100" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="302" y="444" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">D. Barriga</text>
+                <line x1="304" y1="424" x2="304" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- F. LUPACA -> Engrase y Area de Lubricantes -->
+                <rect x="312" y="314" width="96" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="360" y="333" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">F.</text>
+                <text x="360" y="349" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">LUPACA</text>
+                <line x1="356" y1="314" x2="356" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+                <line x1="372" y1="314" x2="399" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- J. Peralta -> Mnto. 1 -->
+                <rect x="404" y="366" width="88" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="448" y="386" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">J. Peralta</text>
+                <line x1="448" y1="366" x2="448" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- A. Alponte -> Mnto. 2 -->
+                <rect x="496" y="366" width="92" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="542" y="386" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">A. Alponte</text>
+                <line x1="518" y1="366" x2="504" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- J. Perez -> Mnto. 3 -->
+                <rect x="592" y="366" width="84" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="634" y="386" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">J. Perez</text>
+                <line x1="604" y1="366" x2="562" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- Y. CASAS -> Almacen 1 -->
+                <rect x="622" y="252" width="82" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="663" y="271" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">Y.</text>
+                <text x="663" y="287" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">CASAS</text>
+                <line x1="663" y1="252" x2="663" y2="211" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- R. Lopez -> Enllante -->
+                <rect x="726" y="424" width="90" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="771" y="444" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">R. Lopez</text>
+                <line x1="771" y1="424" x2="771" y2="375" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- E. HUACAN -> Soldadura y Mnto. 4 -->
+                <rect x="928" y="206" width="114" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="985" y="225" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">E.</text>
+                <text x="985" y="241" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">HUACAN</text>
+                <line x1="1042" y1="224" x2="1154" y2="162" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+                <line x1="1042" y1="228" x2="1154" y2="210" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- C. CHUHAYRO -> Mnto. 5 y Mnto. 6 -->
+                <rect x="920" y="274" width="130" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="985" y="293" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">C.</text>
+                <text x="985" y="309" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827">CHUHAYRO</text>
+                <line x1="1050" y1="294" x2="1154" y2="254" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+                <line x1="1050" y1="298" x2="1154" y2="298" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- D. Flor -> Mnto. 7 y Mnto. 8 -->
+                <rect x="936" y="352" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="985" y="372" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">D. Flor</text>
+                <line x1="1034" y1="366" x2="1154" y2="342" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+                <line x1="1034" y1="370" x2="1154" y2="386" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- J. Montoya -> Mnto. 9 -->
+                <rect x="932" y="416" width="106" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="985" y="436" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">J. Montoya</text>
+                <line x1="1038" y1="432" x2="1154" y2="430" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- A. Cruz -> Mnto. 10 -->
+                <rect x="936" y="466" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="985" y="486" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">A. Cruz</text>
+                <line x1="1034" y1="482" x2="1154" y2="474" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- F. Apaza -> Mnto. 11 -->
+                <rect x="936" y="514" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+                <text x="985" y="534" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">F. Apaza</text>
+                <line x1="1034" y1="530" x2="1154" y2="518" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+                <!-- LEYENDA inferior izquierda -->
+                <text x="108" y="655" font-size="15" font-weight="800" fill="#111827">LEYENDA</text>
+                <rect x="108" y="668" width="44" height="22" fill="#facc15" stroke="#111827" stroke-width="1.5" />
+                <text x="162" y="684" font-size="14" font-weight="700" fill="#111827">Mnto. Liviana</text>
+
+                <rect x="108" y="698" width="44" height="22" fill="#7dd3fc" stroke="#111827" stroke-width="1.5" />
+                <text x="162" y="714" font-size="14" font-weight="700" fill="#111827">Lavado y Engrase</text>
+
+                <rect x="108" y="728" width="44" height="22" fill="#bbf7d0" stroke="#111827" stroke-width="2" />
+                <text x="162" y="744" font-size="14" font-weight="700" fill="#111827">Mnto. 1 – 11</text>
+
+                <rect x="332" y="668" width="44" height="22" fill="#1d4ed8" stroke="#111827" stroke-width="1.5" />
+                <text x="386" y="684" font-size="14" font-weight="700" fill="#111827">Enllante</text>
+
+                <rect x="332" y="698" width="44" height="22" fill="#fef3c7" stroke="#65a30d" stroke-width="2" />
+                <text x="386" y="714" font-size="14" font-weight="700" fill="#111827">Soldadura</text>
+              </svg>
             </div>
           </div>
 
@@ -3111,9 +3309,17 @@ async function cerrarSesion() {
           const ids = (btn.getAttribute("data-bay-ids") || "").split(",").map(s => s.trim()).filter(Boolean);
           const ot = buscarOrdenActivaParaBayIds(ids);
           const stEl = btn.querySelector("[data-mnto-status]");
+          const svgRect = btn.querySelector("[data-mnto-rect]");
+          const svgLbl = btn.querySelector("[data-mnto-svg-label]");
           if (ot) {
             btn.classList.remove("border-slate-300", "bg-slate-50");
             btn.classList.add("border-amber-500", "bg-amber-50/60");
+            if (svgRect) {
+              if (!svgRect.dataset.origFill) svgRect.dataset.origFill = svgRect.getAttribute("fill") || "#bbf7d0";
+              svgRect.setAttribute("fill", "#f59e0b");
+              svgRect.setAttribute("stroke-width", "2.5");
+            }
+            if (svgLbl) svgLbl.textContent = `${ot.id_equipo} (${ot.porcentaje_avance || 0}%)`;
             if (stEl) {
               stEl.className = "text-[11px] text-amber-800 font-bold mt-0.5 truncate";
               stEl.textContent = `${ot.id_equipo} (${ot.porcentaje_avance || 0}%)`;
@@ -3121,6 +3327,11 @@ async function cerrarSesion() {
           } else {
             btn.classList.remove("border-amber-500", "bg-amber-50/60");
             btn.classList.add("border-slate-300", "bg-slate-50");
+            if (svgRect && svgRect.dataset.origFill) {
+              svgRect.setAttribute("fill", svgRect.dataset.origFill);
+              svgRect.setAttribute("stroke-width", "1.5");
+            }
+            if (svgLbl) svgLbl.textContent = "";
             if (stEl) {
               stEl.className = "text-[11px] text-emerald-700 font-medium mt-0.5";
               stEl.textContent = "Libre";
@@ -3143,4 +3354,5 @@ async function cerrarSesion() {
 
 </body>
 </html>
-Version PreAlpha. Puede contener errores
+index.html
+Mostrando index.html.
