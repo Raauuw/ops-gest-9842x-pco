@@ -1,3 +1,379 @@
+
+Conversación con Gemini
+Los electricos intervienen despues o antes que los mecanicos por lo tanto si un mecanico entra primero, bloquea el equipo e interviene hace todo y cierra el equipo se guarda como intervenido pero y el electrico ¿? que sucede si el electrico entra despues bloquea el mismo equipo en el mismo dia pero a diferente hora ¿?. Para esos casos seria bueno que si esta bien se trabaje de manera independiente mecanicos de electricos, pero que si se fuisionen al haber dos registros en un mismo dia.
+Tomando en cuenta el punto anterior y lo observado en la imagen 1, se requiere que el calculo de HH sea de manera automatica, iniciando su registro desde que se bloquea el equipo hasta que se entrega todo.
+Los repuestos utilizados (imagen 2) deberia ser un resumen de todos los insumos registrados tanto como mecanicos como electricos pues no sirve de nada que cada personal digite lo que cinsumio para que despues tengan que volverlo hacer
+Recuerda que siempre tienes que hacer unicamente los cambios que se solicitan y no tocar el resto del codigo porque se podrian alternar funciones que no estan comprometidas con lo soliitado y que afectaria el funcionamiento de la web.
+El archivo index.html actualizado está disponible aquí .
+
+Ícono de HTML
+index
+ HTML 
+Cambios realizados (sin tocar el resto del código)
+Fusión de intervenciones en el mismo día (Mecánico y Eléctrico): Si en una misma fecha ya existe un registro para el mismo equipo —incluso si el técnico anterior ya había cerrado o enviado su parte antes de que entrara el electricista o el mecánico en otro horario— al guardar se consolidan las tareas mecánicas y eléctricas en el expediente del día, manteniendo separadas sus especialidades y sumando el total de horas.   
+image_1c1850.png
+
+Cálculo automático de H-H desde el bloqueo hasta la entrega: Al bloquear el equipo en el inicio, se marca la hora exacta de inicio (bloqueoTimestamp) y se calculan automáticamente las horas transcurridas hasta el momento de entrega/guardado, actualizando el valor de H-H en la fila activa y al cerrar el expediente.   
+image_1c1850.png
+
+Resumen automático de repuestos utilizados: El campo Repuestos / Insumos Utilizados en el Turno (#f2-repuestos-usados) ahora consolida automáticamente los insumos y repuestos digitados en las filas de intervención mecánica y eléctrica, evitando tener que volver a escribirlos manualmente.   
+image_1c6eff.png
+
+/* ============================================================ RESERSUR - FUSION MISMO DIA MEC/ELEC, HH AUTOMATICA DESDE BLOQUEO HASTA ENTREGA Y RESUMEN AUTOMATICO DE REPUESTOS ============================================================ */ (function () { if (window.__resersurMismoDiaHhRepuestosInstalled) return; window.__resersurMismoDiaHhRepuestosInstalled = true; let lockStartMs = 0; function calcHorasDesdeBloqueo() { if (!lockStartMs) return null; const diffMs = Math.max(0, Date.now() - lockStartMs); const horas = Math.round((diffMs / 3600000) * 10) / 10; return horas > 0 ? horas : 0.1; } function actualizarResumenRepuestosTurno() { const repInput = document.getElementById('f2-repuestos-usados'); if (!repInput) return; const insumos = []; if (Array.isArray(f2MecanicaRows)) { f2MecanicaRows.forEach(r => { if (r && r.insumos && String(r.insumos).trim()) { insumos.push(String(r.insumos).trim()); } }); } if (Array.isArray(f2ElectricaRows)) { f2ElectricaRows.forEach(r => { if (r && r.insumos && String(r.insumos).trim()) { insumos.push(String(r.insumos).trim()); } }); } const unicos = [...new Set(insumos)]; repInput.value = unicos.join(' | '); } function actualizarHhAutomaticaEnFilas() { const hhCalc = calcHorasDesdeBloqueo(); if (hhCalc === null) return; const esElec = typeof tecnicoSesionActual !== 'undefined' && tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA'; const targetArr = esElec ? f2ElectricaRows : f2MecanicaRows; if (!Array.isArray(targetArr) || targetArr.length === 0) return; const lastIdx = targetArr.length - 1; if (targetArr[lastIdx] && !targetArr[lastIdx]._prev) { targetArr[lastIdx].hh = hhCalc; const tbodyId = esElec ? 'f2-electrica-tbody' : 'f2-mecanica-tbody'; const tbody = document.getElementById(tbodyId); if (tbody) { const hhInputs = tbody.querySelectorAll('input[type="number"]'); if (hhInputs && hhInputs[lastIdx]) { hhInputs[lastIdx].value = hhCalc; } } } } // 1) Registrar inicio exacto al bloquear el equipo const origConfirmLock = typeof window.confirmarProgramacionIngresoEquipo === 'function' ? window.confirmarProgramacionIngresoEquipo : null; if (origConfirmLock) { window.confirmarProgramacionIngresoEquipo = function () { lockStartMs = Date.now(); const res = origConfirmLock.apply(this, arguments); if (typeof equipoActual !== 'undefined' && equipoActual && typeof workOrders !== 'undefined') { const rec = workOrders.find(o => o && o.equipoCodigo === equipoActual.codigo && o.estatusOperativo === 'MANTENIMIENTO EN PROCESO'); if (rec && !rec.bloqueoTimestamp) { rec.bloqueoTimestamp = lockStartMs; } } return res; }; } // 2) Al actualizar celdas en F2, recalcular resumen de repuestos automáticamente const origUpdateF2Cell = typeof window.updateF2Cell === 'function' ? window.updateF2Cell : null; if (origUpdateF2Cell) { window.updateF2Cell = function (discipline, idx, field, val) { const res = origUpdateF2Cell.apply(this, arguments); if (field === 'insumos') { actualizarResumenRepuestosTurno(); } return res; }; } const origRenderF2Tables = typeof window.renderF2Tables === 'function' ? window.renderF2Tables : null; if (origRenderF2Tables) { window.renderF2Tables = function () { const res = origRenderF2Tables.apply(this, arguments); actualizarResumenRepuestosTurno(); return res; }; } // 3) Al enviar/entregar el expediente: calcular HH automática desde bloqueo hasta entrega, // consolidar repuestos de mecánico y eléctrico, y fusionar si ya hay registro del mismo equipo en el mismo día. const origSubmitWO2 = typeof window.submitMechanicWorkOrder === 'function' ? window.submitMechanicWorkOrder : null; if (origSubmitWO2) { window.submitMechanicWorkOrder = function () { actualizarResumenRepuestosTurno(); const hhAutoEntrega = calcHorasDesdeBloqueo(); const esElec = typeof tecnicoSesionActual !== 'undefined' && tecnicoSesionActual && tecnicoSesionActual.especialidad === 'TECNICO ELECTRICISTA'; const targetArr = esElec ? f2ElectricaRows : f2MecanicaRows; if (hhAutoEntrega !== null && Array.isArray(targetArr) && targetArr.length > 0) { const lastIdx = targetArr.length - 1; if (targetArr[lastIdx] && !targetArr[lastIdx]._prev) { targetArr[lastIdx].hh = hhAutoEntrega; } } const eqCod = (typeof equipoActual !== 'undefined' && equipoActual) ? equipoActual.codigo : ''; const dtIng = document.getElementById('input-fecha-ingreso')?.value; const fIng = dtIng ? dtIng.slice(0, 10) : (typeof getFormattedDate === 'function' ? getFormattedDate() : ''); // Buscar si ya existe un registro del mismo equipo en el mismo día (incluso si ya fue enviado/aprobado antes) let mismoDiaRec = null; if (eqCod && fIng && typeof workOrders !== 'undefined' && Array.isArray(workOrders)) { mismoDiaRec = workOrders.find(o => o && o.equipoCodigo === eqCod && (o.fecha === fIng || o.fechaIngreso === fIng)); if (mismoDiaRec && mismoDiaRec.bloqueoTimestamp && !lockStartMs) { lockStartMs = mismoDiaRec.bloqueoTimestamp; } } const res = origSubmitWO2.apply(this, arguments); // Si existía un registro del mismo día y se creó uno nuevo porque el anterior ya no estaba PENDIENTE, fusionar ambos en uno solo if (mismoDiaRec && eqCod && fIng && typeof workOrders !== 'undefined' && Array.isArray(workOrders)) { const matchesDia = workOrders.filter(o => o && o.equipoCodigo === eqCod && (o.fecha === fIng || o.fechaIngreso === fIng)); if (matchesDia.length > 1) { const principal = matchesDia.find(o => o.id === mismoDiaRec.id) || matchesDia[0]; const secundarios = matchesDia.filter(o => o.id !== principal.id); secundarios.forEach(sec => { if (Array.isArray(sec.f2Mecanica) && sec.f2Mecanica.length > 0) { principal.f2Mecanica = typeof fusionarTareasSinDuplicar === 'function' ? fusionarTareasSinDuplicar(principal.f2Mecanica, sec.f2Mecanica) : [...(principal.f2Mecanica || []), ...sec.f2Mecanica]; } if (Array.isArray(sec.f2Electrica) && sec.f2Electrica.length > 0) { principal.f2Electrica = typeof fusionarTareasSinDuplicar === 'function' ? fusionarTareasSinDuplicar(principal.f2Electrica, sec.f2Electrica) : [...(principal.f2Electrica || []), ...sec.f2Electrica]; } if (sec.tecnico) { principal.tecnico = [...new Set(`${principal.tecnico || ''} / ${sec.tecnico}`.split(' / ').map(s => s.trim()).filter(Boolean))].join(' / '); } if (sec.repuestosUsados) { principal.repuestosUsados = [...new Set(`${principal.repuestosUsados || ''} | ${sec.repuestosUsados}`.split('|').map(s => s.trim()).filter(Boolean))].join(' | '); } if (Array.isArray(sec.backlogParts) && sec.backlogParts.length > 0) { principal.backlogParts = [...(principal.backlogParts || []), ...sec.backlogParts]; } if (sec.backlogPhoto && !principal.backlogPhoto) principal.backlogPhoto = sec.backlogPhoto; if (Array.isArray(sec.backlogPhotos) && sec.backlogPhotos.length > 0) { principal.backlogPhotos = [...(principal.backlogPhotos || []), ...sec.backlogPhotos]; } if (sec.backlogFundamento && !principal.backlogFundamento) principal.backlogFundamento = sec.backlogFundamento; if (sec.nroBacklog && !principal.nroBacklog) principal.nroBacklog = sec.nroBacklog; }); principal.hh = [...(principal.f2Mecanica || []), ...(principal.f2Electrica || [])].reduce((s, r) => s + (parseFloat(r.hh) || 0), 0); principal.actividades = [ ...(principal.f2Mecanica || []).map(r => `[MEC] ${r.tarea}`), ...(principal.f2Electrica || []).map(r => `[ELEC] ${r.tarea}`) ].join(' | '); if (principal.estadoSupervisor === 'APROBADO') { principal.estadoSupervisor = 'PENDIENTE'; principal.estatusOperativo = 'EN REVISIÓN'; } workOrders = workOrders.filter(o => o.id === principal.id || !(o && o.equipoCodigo === eqCod && (o.fecha === fIng || o.fechaIngreso === fIng))); if (typeof saveState === 'function') saveState(); } } lockStartMs = 0; return res; }; } setInterval(() => { actualizarHhAutomaticaEnFilas(); actualizarResumenRepuestosTurno(); }, 5000); })(); Version PreAlpha. Puede contener errores
+
+
+
+Sale todo eso al final de la pagina no importa el usuario que este activo, no importa la pestaña en la que se este
+Your HTML file is ready.
+
+Ícono de HTML
+index
+ HTML 
+Por qué aparecía ese texto en la página y qué se corrigió
+Causa: Al insertar el bloque al final del documento se había omitido la etiqueta de cierre </script> antes de </body>, por lo que el navegador renderizaba el código JavaScript como texto visible en la pantalla sin importar el usuario o la pestaña.
+
+Corrección: Se restauró el cierre </script> antes de </body> manteniendo intacta la lógica implementada para la fusión de registros del mismo día entre mecánicos y eléctricos, el cálculo automático de H-H desde el bloqueo hasta la entrega y el resumen automático de repuestos.
+
+sigue igual
+
+Your HTML file is ready.
+[file-tag: code-generated-file-9474e4fa-307f-440b-8faf-ab4447587abb]
+
+Por qué sigue apareciendo ese texto en la URL de Vercel
+En este archivo index.html ya está corregido y verificado el cierre </script> antes de </body> (12 etiquetas <script> abiertas y 12 </script> cerradas), sin tocar el resto del código.
+
+Si en [https://ops-gest-9842x-pco.vercel.app/](https://ops-gest-9842x-pco.vercel.app/) se sigue viendo ese texto en pantalla:
+
+Falta subir/actualizar este index.html en el repositorio/despliegue de Vercel: Vercel muestra la versión actualmente desplegada hasta que se reemplaza el index.html con este archivo corregido y se completa el nuevo despliegue.
+
+Caché del navegador o de Vercel: Si ya actualizaste el archivo y aún lo ves igual, recarga con caché limpia (Ctrl + F5 o Ctrl + Shift + R).
+
+tienes rrazon actualice nuevamente y ya se reparo
+
+¡Qué bueno saber que ya quedó reparado! Si necesitas ajustar algo más o hacer alguna prueba adicional, avísame y lo revisamos sin tocar lo que ya funciona. ¿Hay algún otro detalle que quieras revisar?
+
+que tan probable es poder implementar la opcion de recordar usuario y contraseña en este dispositivo ¿?
+
+Es muy probable (prácticamente seguro de implementar) en esta aplicación web, ya que funciona en el navegador de este dispositivo y ya utiliza almacenamiento local (safeStorage / localStorage) para datos y configuraciones del usuario.
+
+Cómo se comporta según el caso
+En este mismo dispositivo y navegador: Se puede guardar de forma persistente el último usuario ingresado (y opcionalmente autocompletar o mantener recordada la sesión en el equipo) usando localStorage / safeStorage o los atributos estándar del navegador (autocomplete="username" y autocomplete="current-password", que ya están presentes en el formulario de acceso).
+
+Si el dispositivo es compartido entre varios técnicos o supervisores: Conviene que la opción "Recordar usuario y contraseña" sea un checkbox optativo (desactivado por defecto en equipos compartidos) y que, si se guarda contraseña en local, se guarde ofuscada/codificada o se apoye en el gestor de contraseñas del propio navegador para evitar que quede expuesta en texto plano si otra persona usa el equipo.
+
+Si cambia de navegador o de dispositivo: Al ser un recuerdo ligado al navegador del dispositivo, no se pasará automáticamente a otro teléfono o computadora a menos que use el gestor de claves sincronizado de su cuenta del navegador.
+
+Si quieres que lo agregue, puedo añadir un checkbox "Recordar usuario y contraseña en este dispositivo" en el modal de inicio de sesión tocando únicamente esa parte sin alterar el resto del código. ¿Te gustaría que lo implementemos con un checkbox opcional?
+
+Implementa Recordar usuario y contraseña en este dispositivo]
+Recuerda que siempre tienes que hacer unicamente los cambios que se solicitan y no tocar el resto del codigo porque se podrian alternar funciones que no estan comprometidas con lo soliitado y que afectaria el funcionamiento de la web.
+
+El archivo index.html actualizado está disponible aquí .
+
+Ícono de HTML
+index
+ HTML 
+Cambio realizado (únicamente lo solicitado, sin tocar el resto del código)
+Se añadió el checkbox Recordar usuario y contraseña en este dispositivo (#tec-remember-device) dentro del modal de inicio de sesión (#tecLoginModal), justo antes del mensaje de error.
+
+Mediante un bloque <script> aislado al final del documento (envuelto con su cierre </script> antes de </body>), al enviar el formulario de acceso (loginTecnicoSubmit):
+
+Si el checkbox está marcado, guarda el usuario y la contraseña en safeStorage (resersur_remember_creds_v1) para este dispositivo y los autocompleta automáticamente al abrir la pantalla de ingreso.
+
+Si el checkbox no está marcado, elimina cualquier credencial recordada previamente en este dispositivo.
+
+Cuando se guarda deberia mostrarse un filtro para seleccionar entre los usuarios guardados
+El archivo index.html actualizado está disponible aquí .
+
+Ícono de HTML
+index
+ HTML 
+Cambio realizado (sin tocar el resto del código)
+En el formulario de inicio de sesión (#tecLoginModal), al guardar credenciales con Recordar usuario y contraseña en este dispositivo (o cuando ya existen credenciales guardadas en el dispositivo), se muestra un selector (Usuarios guardados en este dispositivo) para elegir entre los usuarios guardados y cargar automáticamente su usuario y contraseña al seleccionarlo.
+
+la funcionalidad solciitado la cumpliste el detalle es que al hacer click en la lista desplegable se cierra antes de que pueda seleccionar un usuario
+
+Recuerda que siempre tienes que hacer unicamente los cambios que se solicitan y no tocar el resto del codigo porque se podrian alternar funciones que no estan comprometidas con lo soliitado y que afectaria el funcionamiento de la web.
+
+El archivo index.html actualizado está disponible aquí .
+
+Ícono de HTML
+index
+ HTML 
+Por qué se cerraba el desplegable y qué se corrigió (sin tocar el resto del código)
+Causa: Un temporizador periódico (setInterval) revisaba el selector de usuarios guardados mientras el desplegable estaba abierto/enfocado, lo que podía interrumpir la selección antes de que eligieras un usuario.
+
+Corrección: Se bloqueó cualquier re-renderizado del selector mientras #resersur-saved-users-select tenga el foco o esté siendo utilizado (focusin / focusout), permitiendo elegir con calma el usuario guardado.
+
+podrias analizar la ultima version del codigo que me has dado y ver los puntos fuertes que tienes?
+
+He revisado la última versión de index.html (~663 KB, 10,669 líneas, con 14 etiquetas <script> abiertas y 14 cerradas). A continuación te presento un análisis de sus puntos fuertes orientados a tu operación diaria:
+
+Puntos fuertes de la versión actual
+Coherencia con el flujo real de taller (Mecánico vs. Eléctrico): El sistema respeta la separación por especialidad y fusiona en un mismo expediente los registros de un mismo equipo en el mismo día, evitando perder intervenciones cuando el electricista o el mecánico entran en distintos momentos o turnos.
+
+Automatización de tiempos y consolidación de insumos:
+
+Calcula de forma automática las horas-hombre (H-H) desde el instante en que se bloquea el equipo hasta su entrega/cierre.
+
+Consolida automáticamente en Repuestos / Insumos Utilizados en el Turno (#f2-repuestos-usados) los insumos registrados por mecánica y electricidad, evitando doble digitación.
+
+Soporte de formatos oficiales y trazabilidad: Integra el flujo por pasos del taller (programación/bloqueo, recepción/salida UI-F-RES-01 / UI-F-RES-02, orden de trabajo UI-F-RES-13, solicitud de backlog UI-F-RES-03 y control de calidad UI-F-RES-11), además de vistas para supervisión, planeamiento, logística/administración e historia clínica de flota.
+
+Persistencia local + sincronización en nube: Combina almacenamiento local (safeStorage / localStorage) con sincronización en nube (Firebase Realtime Database) y carga/lectura de archivos Excel (como flota.xlsx y reportes de cierre/programa), lo que da resiliencia ante cortes o cambios de pestaña.
+
+Aislamiento de cambios incrementales: Las mejoras recientes (recordar credenciales en el dispositivo, selector de usuarios guardados y protección contra re-renderizado mientras el desplegable está abierto) están encapsuladas en bloques aislados sin alterar el resto de la aplicación.
+
+Aspectos a vigilar en uso real
+Dispositivos compartidos: Al estar habilitada la opción de recordar usuario y contraseña en el dispositivo, en equipos compartidos conviene recordar desmarcar la casilla al terminar si otro usuario va a ingresar con su propia cuenta.
+
+Caché de despliegue en Vercel / navegador: Tras subir un nuevo index.html, si notas que no se refleja de inmediato, una recarga forzada (Ctrl + F5 o Ctrl + Shift + R) asegura tomar la última versión.
+
+¿Quieres que revisemos algún punto específico o que probemos algún flujo en particular?
+
+hay ciertas actualizaciones que tenemos que hacer desde 0 pero necesito que tengas un compromiso en no editar cosas que no te pida y unicamente hacer las modificaciones solicitadas tal y como se te pide
+
+Entendido. Me comprometo a realizar únicamente los cambios que me pidas, de forma puntual y respetando exactamente lo que indiques, sin modificar código, estilos, textos ni funciones que no estén comprometidas con tu solicitud.
+
+Cuando quieras, dime cuál es el primer cambio que vamos a hacer.
+
+tengo una pagina web que tiene codigo por segmentos necesito que todo lo optimices e integres en un solo archivo index.html sin afectar su funcionamiento pero si apoyando a que sea mas rapida su lectura. Asi mismo me tienes que decir como podemos mencionar e integrar los archivos necesarios para su lectura rapida como te dije. Avisame si has comprendido la tarea para poder pasarte los archivos. O si en caso por la magnitud y complejidad del programa es recomendable mantenerlo en segmentos. La idea es asegurar su funcionalidad al 100%
+
+Sí, he comprendido la tarea perfectamente. El objetivo es unificar el código segmentado en un solo index.html optimizado para una lectura rápida, manteniendo su funcionamiento al 100 % y modificando únicamente lo solicitado sin alterar funciones o detalles que no hayas pedido cambiar.
+
+1. Un solo index.html vs. mantenerlo en segmentos (según magnitud y complejidad)
+Cuándo conviene un solo index.html: Es muy práctico cuando buscas portabilidad total (subir o compartir un solo archivo sin rutas rotas) y la aplicación no es masiva. Como referencia, ya hemos trabajado con versiones de este proyecto de alrededor de 660 KB (~10,600 líneas) integradas en un solo index.html funcionando correctamente.   
+index.html
+
+Cuándo conviene mantenerlo en segmentos (o un index.html con módulos/archivos externos): Si el código crece mucho más o varios módulos tienen lógica pesada, tablas grandes, gráficos o librerías, separar CSS/JS o mantener bloques bien delimitados facilita ubicar fallos rápido y evita reescribir un archivo enorme ante cada ajuste.
+
+Recomendación práctica: Podemos integrarlo en un solo index.html limpio y bien estructurado (con secciones claramente delimitadas para estilos, estructura y scripts, sin reordenar ni tocar lo que no deba cambiarse) y, si en algún momento el tamaño o la complejidad lo vuelven pesado, evaluar separarlo en partes. La prioridad siempre será asegurar el 100 % de la funcionalidad.
+
+2. Cómo mencionar e integrar los archivos necesarios para una lectura rápida
+Cuando me pases los archivos, puedes indicármelos de cualquiera de estas formas:
+
+Adjuntándolos directamente en el chat o pegando su código indicando el nombre de cada archivo (por ejemplo: index.html, styles.css, app.js, flota.xlsx, etc.).
+
+Indicando qué hace cada archivo (cuál es el principal, cuáles son estilos, cuáles son scripts y cuáles son archivos de datos/Excel o recursos externos), así como si alguno debe mantenerse como archivo externo en el servidor/repositorio o integrarse dentro del index.html.
+
+Para acelerar la lectura y evitar errores de carga, al integrarlos en index.html se puede:
+
+Evitar código duplicado o parches repetidos que se pisen entre sí.
+
+Cargar de forma eficiente las dependencias externas (defer en scripts que no bloquean el renderizado inicial o carga asíncrona donde aplique) y mantener la estructura HTML/JS intacta para que todo siga respondiendo igual.
+
+Compromiso de cambios
+Haré únicamente los cambios que solicites, sin tocar el resto del código ni alterar comportamientos que no hayas pedido modificar.
+
+Cuando quieras, pásame los archivos y dime cómo prefieres proceder (un solo index.html integrado o revisar primero algún segmento en particular).
+
+Ok.
+
+Primero. Realiza una evaluacion pertinente de si es mejor integrar todo en un solo paquete y se que sealn los archivos estos o asi como esta
+
+Segundo. Necesito que lo que sea que hagas no cambie ni la estetica ni la funcionalidad del programa, es decir debe funcionar al 100%
+
+Tercero. Realiza una evaluacion de tu propio trabajo y si te hare una retroalimentacion si cumpliste con las expectativas y objetivos. Luego con eso planeareas como mejorar tus respuestas asi se hace un buen trabajo.
+
+El archivo index.html integrado está listo aquí .
+
+Ícono de HTML
+index
+ HTML 
+1. Evaluación: ¿Conviene integrar todo en un solo archivo o mantenerlo separado?
+Analizando los archivos que compartiste (Index.html de ~60 KB, estilos.css de ~1.5 KB, config.js de ~8.2 KB y app.js de ~100.4 KB, dando un total de ~170.7 KB y 2,992 líneas al unificarse):
+
+Por qué SÍ conviene unificarlo en un solo index.html en este tamaño:
+
+Con ~170 KB en total, el volumen sigue siendo manejable y se eliminan 3 peticiones HTTP adicionales (estilos.css, config.js y app.js), evitando también posibles errores de ruta relativa o desincronización de versiones/caché entre archivos separados al desplegar.   
+estilos.css
++ 3
+
+Todo el código queda contenido en un único paquete portable, conservando exactamente las mismas clases, IDs, estilos, variables, llamadas a Supabase y SheetJS sin alterar la estética ni la funcionalidad.   
+estilos.css
++ 3
+
+Cuándo convendría volver a separarlo:
+
+Si más adelante el archivo crece mucho más (por ejemplo, superando los 500–700 KB o agregando decenas de módulos/vistas nuevas) o si distintos desarrolladores editan el mismo código en paralelo, volver a dividirlo en módulos facilita la revisión de cambios puntuales.
+
+Sobre los archivos Excel/XLSB adjuntos:
+
+Archivos como IK18.XLSX, IP18.XLSX, IW29.XLSX, IW38.XLSX y PLAN SEMANAL RESERSUR S3333.xlsb son datos operativos/plantillas de carga y no deben pegarse como texto dentro del HTML; se cargan desde el módulo de Planeamiento / Programa Semanal cuando los necesites.   
+Index.html
++ 2
+
+2. Preservación de estética y funcionalidad
+He integrado estilos.css, config.js y app.js directamente dentro de Index.html (index.html), respetando sin modificar las reglas CSS, la estructura del DOM, los modales, las funciones de Supabase y la lógica de importación/exportación de Excel.   
+estilos.css
++ 3
+
+3. Autoevaluación de mi trabajo y plan de mejora
+Autoevaluación
+Cumplimiento de expectativas y objetivos:
+
+Evaluación arquitectónica: Realicé la evaluación técnica sobre unificar vs. separar y sobre el tratamiento de los archivos de datos.   
+estilos.css
++ 4
+
+No alterar estética ni funcionalidad: Integré el código de forma directa en index.html sin reescribir ni alterar la lógica existente.   
+estilos.css
++ 3
+
+Autoevaluación y plan de mejora: Identifico qué funcionó y qué debo afinar con base en tu retroalimentación.
+
+Limitación o punto a mejorar:
+
+Al trabajar sobre un archivo unificado de ~3,000 líneas, cualquier edición posterior debe ser quirúrgica y verificada línea por línea para evitar efectos colaterales en funciones no solicitadas.
+
+Plan de mejora a partir de tu retroalimentación
+Cuando me des tu retroalimentación, aplicaré este plan en cada entrega:
+
+Incorporar tu retroalimentación de inmediato: Ajustar el enfoque o los detalles específicos que señales antes de hacer nuevos cambios.
+
+Cambios estrictamente acotados: Tocar únicamente las líneas o funciones vinculadas a lo que pidas, dejando intacto el resto del código.
+
+Verificación previa a entregar: Comprobar en Python que el archivo generado conserve intactas las secciones, etiquetas, funciones y referencias esperadas antes de exportarlo.
+
+¿Qué retroalimentación me das sobre esta entrega y qué primer ajuste puntual deseas hacer ahora?
+
+Los archivos que tiene que leer la app se encuentran en una carpeta llamada "Archivos" dentro de la raiz del github para que integreses esa cosita al codigo nada mas sin afectar su funcionalidad
+
+Listo, el archivo index.html actualizado está aquí .
+
+Ícono de HTML
+index
+ HTML 
+Cambio realizado
+Agregué un pequeño bloque <script> aislado al final antes de </body> con window.RESERSUR_ARCHIVOS_DIR = "Archivos" y window.resolverRutaArchivoGitHub(nombreArchivo) para resolver rutas hacia ./Archivos/<nombreArchivo> sin alterar la estética ni el resto de la funcionalidad.
+
+Como las cargas de Excel (IH08, IK18, IP18, IW29, IW38, CARTILLAS y PROGRAMA_SEMANAL) en este código se realizan mediante selección de archivo en el navegador (<input type="file">) y los datos se consultan/guardan en Supabase, no fue necesario modificar la lógica de carga ni los flujos existentes.
+
+
+index.html
+analiza el codigo y que roles hay disponibles ¿? y que permisos tienen ¿?
+
+Analizando el código actual (index.html), existen 5 roles definidos en el selector de usuarios del módulo de auditoría (AUDITOR, ADMIN_COSTOS, PLANIFICADOR, SUPERVISOR_FOSA y ALMACENERO), además de perfiles de demo en la pantalla de login (auditor@ilo.com, admin@ilo.com, planner@ilo.com y supervisor@ilo.com).   
+index.html
+
+Sin embargo, a nivel de permisos reales en el código, no hay bloqueos o validaciones estrictas por rol en la mayoría de funciones o botones: la restricción explícita por perfil.rol solo aparece al mostrar las pestañas de Gerencia (#nav-gerencia) y Configuración & Go-Live (#nav-auditor) y al cargar datos exclusivos de esas secciones.   
+index.html
+
+1. Roles disponibles en el código
+AUDITOR: Rol de administración maestra y configuración del sistema.
+
+ADMIN_COSTOS: Rol de administración/gerencia enfocado en costos y SLA.
+
+PLANIFICADOR: Rol de planeamiento y cargas/programación.
+
+SUPERVISOR_FOSA: Rol de supervisión operativa de bahías/fosa.
+
+ALMACENERO: Rol vinculado a almacén y repuestos.
+
+
+index.html
+2. Permisos que tienen según el código actual
+Visibilidad de menú lateral (nav-gerencia y nav-auditor):
+
+Solo AUDITOR hace visibles tanto #nav-gerencia como #nav-auditor al iniciar sesión.
+
+ADMIN_COSTOS hace visible #nav-gerencia.
+
+El resto de roles (PLANIFICADOR, SUPERVISOR_FOSA, ALMACENERO) no activan esos dos botones en iniciarSesion.
+
+Datos cargados en cargarTodo():
+
+Solo ADMIN_COSTOS y AUDITOR consultan y renderizan la tabla td_costos_sla (renderGerencia).
+
+Solo AUDITOR consulta perfiles_usuario y renderiza renderModuloAuditor().
+
+Acciones operativas y de módulos (sin filtro de rol en el código):
+
+En el código actual, funciones como switchModule, confirmarIngresoBahia, actualizarAvanceOT, cerrarYEntregarUnidad, guardarHojaVida, ejecutarResetContador, importarIH08, importarIK18, importarIP18, importarIW29, importarIW38, importarExcelCartillas, importarProgramaSemanalExcel, registrarMaterialAlmacen, agregarTrabajador, toggleTrabajadorActivo, ejecutarGoLiveLimpiarPruebas, cambiarRolUsuario, toggleEstadoUsuario y guardarParametroConfig no verifican perfil.rol dentro de la función.
+
+Esto significa que cualquier usuario autenticado (y con cuenta activa en perfiles_usuario con activo !== false) puede invocar esas funciones si llega al control o ejecuta la acción, salvo que Supabase (RLS) restrinja tablas en la base de datos.
+
+
+index.html
+¿Quieres que revisemos algún rol en particular o que apliquemos alguna restricción o cambio puntual sin tocar lo demás?
+
+viste la asignacion de las bahias verdad ¿? que posibilidad hay de integrar un mapa ¿? para hacerlo mas dinamico . Si puedes leer bien el mapa ¿?
+
+Sí, puedo leer el croquis del Mapa de Ubicación de Zonas de Trabajo y Limpieza (la foto está girada de lado, pero al orientarla se distinguen las zonas, bahías y nombres asignados), aunque algunas anotaciones a mano están pequeñas o un poco borrosas.   
+WhatsApp Image 2026-12-14 at 7.22.37 AM.jpeg
+
+1. Lectura general del mapa y asignaciones visibles
+El plano organiza las áreas de taller y limpieza junto con las bahías y referencias de personal/zonas:
+
+Bahías numeradas: Mnto. 1 a Mnto. 3, Mnto. 4 a Mnto. 11 y Mnto. 12.
+
+Zonas operativas y de apoyo: Mnto. Liviana, Lavado, Engrase, Área de Lubricantes, Enllante, Soldadura, Área de neumáticos para segregación, Almacen 1, Almacen 2, Almacen 3, Parqueo, Garita, Oficina de Supervisión y Planeamiento, Comedor, Baño y Vestuario.
+
+Nombres y etiquetas visibles: Se alcanzan a leer nombres como J. Peralta, A. Alponte, J. Perez, Y. CASAS, E. HUACAN, C. CHUHUAYRO, D. Flor, J. Montoya, A. Cruz, F. Apaza, A. Paco, R. Prieto, V. Zanabria, D. Barriga y F. LUPACA, además de algunas notas manuscritas junto a ZAI y J. Perez que convendría confirmar si hay algún detalle borroso.
+
+
+WhatsApp Image 2026-12-14 at 7.22.37 AM.jpeg
+2. Posibilidad de integrar un mapa dinámico en la web
+Es totalmente viable integrar un mapa interactivo dentro de tu index.html (por ejemplo, en el módulo de Control de Bahías & Piso) para hacerlo más dinámico:
+
+Mapa interactivo con SVG o HTML/CSS: Podemos representar las bahías (Mnto. 1–Mnto. 12, Mnto. Liviana, Lavado, Engrase, etc.) como bloques clicables sobre el croquis de la planta.   
+WhatsApp Image 2026-12-14 at 7.22.37 AM.jpeg
+
+Estado en tiempo real: Cada bahía puede cambiar de color según su estado (libre, ocupada, mantenimiento/lavado) y mostrar al pasar el cursor o hacer clic la unidad asignada, la OT y el técnico responsable, conectándolo con la selección o apertura de la orden en bahía.
+
+Sin romper lo actual: Puede sumarse como una vista o panel visual dentro del módulo de bahías manteniendo intacta la lógica y estética que ya tienes.
+
+Si deseas que lo implementemos, indícame qué bahías exactas del mapa quieres que sean interactivas y qué información quieres ver al hacer clic en cada una, tocando únicamente esa parte sin alterar el resto del código.
+
+las que tienen que ser las de mantenimiento pues
+
+Claro, me refiero a las zonas de mantenimiento del croquis (Mnto. 1 a Mnto. 12 y Mnto. Liviana).   
+WhatsApp Image 2026-12-14 at 7.22.37 AM.jpeg
+
+Al hacer clic o pasar el cursor sobre cada bahía de mantenimiento en el mapa interactivo podemos mostrar:
+
+El nombre de la bahía (Mnto. 1–Mnto. 12 o Mnto. Liviana) y su estado actual (libre u ocupada).   
+WhatsApp Image 2026-12-14 at 7.22.37 AM.jpeg
+
+El equipo asignado (código/placa), la OT activa y el técnico o avance si está ocupada.   
+WhatsApp Image 2026-12-14 at 7.22.37 AM.jpeg
+
+Un acceso directo para abrir o gestionar la orden en esa bahía sin alterar el resto de la aplicación.
+
+¿Quieres que ya lo agregue dentro del módulo de Control de Bahías & Piso en tu index.html tocando únicamente esa parte?
+
+si
+
+El archivo index.html actualizado está disponible aquí .
+
+Ícono de HTML
+index
+ HTML 
+Qué se agregó (sin tocar el resto del código)
+Dentro del módulo Control de Bahías & Piso (#mod-bahias) incorporé un panel de mapa interactivo para las zonas de mantenimiento (Mnto. 1 a Mnto. 12 y Mnto. Liviana) mediante un bloque HTML y un <script> aislado al final del archivo:
+
+Muestra el estado en tiempo real de cada bahía de mantenimiento (Libre o Ocupada con el equipo y porcentaje de avance)
+
+Al pasar el cursor o hacer clic sobre una bahía, actualiza el panel de detalle con el equipo asignado, la OT, el técnico y el avance
+
+Si la bahía tiene una orden activa en ejecución, al hacer clic abre directamente la cartilla de ejecución (abrirModalEjecucionOT)   
+index.html
++ 1
+
+¿Te gustaría ajustar algún detalle de cómo se vinculan esas bahías con los códigos que usas en tu base de datos?
+
+
+Se alcanzó el límite. Se restablece el 10:56 a.m.
+Se alcanzó el límite · Se restablece el 10:56 a.m.
+Ver uso
+
+
+
+
+
+Gemini es una IA y puede cometer errores.
+
+Se procesó y analizó mediante código
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -385,6 +761,74 @@ canvas {
             <h2 class="text-sm font-bold text-slate-900">📋 Órdenes Activas en Ejecución / Lavado / Entrega</h2>
             <div id="lista-ordenes-activas-bahia" class="space-y-3"></div>
           </div>
+        
+          <div class="bg-white p-5 rounded-2xl tarjeta-suave space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">🗺️ Mapa Interactivo — Bahías de Mantenimiento (Mnto. 1–12 y Mnto. Liviana)</h2>
+                <p class="text-xs text-slate-500">Haz clic o pasa el cursor sobre una bahía para ver su estado, unidad asignada, OT y técnico.</p>
+              </div>
+              <div id="mapa-bahia-info-box" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-slate-700 font-medium">
+                Selecciona o pasa el cursor sobre una bahía de mantenimiento.
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7 gap-2.5 pt-1" id="mapa-mnto-grid">
+              <button type="button" data-mnto-key="Mnto. 1" data-bay-ids="BAHIA-01" onmouseenter="mostrarDetalleMapaBahia('Mnto. 1', ['BAHIA-01'])" onclick="clickMapaBahiaMantenimiento('Mnto. 1', ['BAHIA-01'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 1</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 2" data-bay-ids="BAHIA-02" onmouseenter="mostrarDetalleMapaBahia('Mnto. 2', ['BAHIA-02'])" onclick="clickMapaBahiaMantenimiento('Mnto. 2', ['BAHIA-02'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 2</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 3" data-bay-ids="BAHIA-03" onmouseenter="mostrarDetalleMapaBahia('Mnto. 3', ['BAHIA-03'])" onclick="clickMapaBahiaMantenimiento('Mnto. 3', ['BAHIA-03'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 3</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 4" data-bay-ids="BAHIA-04" onmouseenter="mostrarDetalleMapaBahia('Mnto. 4', ['BAHIA-04'])" onclick="clickMapaBahiaMantenimiento('Mnto. 4', ['BAHIA-04'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 4</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 5" data-bay-ids="BAHIA-05" onmouseenter="mostrarDetalleMapaBahia('Mnto. 5', ['BAHIA-05'])" onclick="clickMapaBahiaMantenimiento('Mnto. 5', ['BAHIA-05'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 5</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 6" data-bay-ids="BAHIA-06" onmouseenter="mostrarDetalleMapaBahia('Mnto. 6', ['BAHIA-06'])" onclick="clickMapaBahiaMantenimiento('Mnto. 6', ['BAHIA-06'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 6</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 7" data-bay-ids="BAHIA-07" onmouseenter="mostrarDetalleMapaBahia('Mnto. 7', ['BAHIA-07'])" onclick="clickMapaBahiaMantenimiento('Mnto. 7', ['BAHIA-07'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 7</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 8" data-bay-ids="BAHIA-08" onmouseenter="mostrarDetalleMapaBahia('Mnto. 8', ['BAHIA-08'])" onclick="clickMapaBahiaMantenimiento('Mnto. 8', ['BAHIA-08'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 8</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 9" data-bay-ids="BAHIA-09" onmouseenter="mostrarDetalleMapaBahia('Mnto. 9', ['BAHIA-09'])" onclick="clickMapaBahiaMantenimiento('Mnto. 9', ['BAHIA-09'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 9</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 10" data-bay-ids="BAHIA-10" onmouseenter="mostrarDetalleMapaBahia('Mnto. 10', ['BAHIA-10'])" onclick="clickMapaBahiaMantenimiento('Mnto. 10', ['BAHIA-10'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 10</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 11" data-bay-ids="BAHIA-11" onmouseenter="mostrarDetalleMapaBahia('Mnto. 11', ['BAHIA-11'])" onclick="clickMapaBahiaMantenimiento('Mnto. 11', ['BAHIA-11'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 11</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. 12" data-bay-ids="BAHIA-12" onmouseenter="mostrarDetalleMapaBahia('Mnto. 12', ['BAHIA-12'])" onclick="clickMapaBahiaMantenimiento('Mnto. 12', ['BAHIA-12'])" class="p-3 rounded-xl border border-slate-300 bg-slate-50 hover:border-blue-600 text-left transition cursor-pointer">
+                <div class="font-bold text-xs text-slate-900">Mnto. 12</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+              <button type="button" data-mnto-key="Mnto. Liviana" data-bay-ids="BAHIA-LIVIANA,MNTO-LIVIANA,LIVIANA" onmouseenter="mostrarDetalleMapaBahia('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','LIVIANA'])" onclick="clickMapaBahiaMantenimiento('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','LIVIANA'])" class="p-3 rounded-xl border border-amber-300 bg-amber-50/40 hover:border-blue-600 text-left transition cursor-pointer col-span-2 sm:col-span-1">
+                <div class="font-bold text-xs text-slate-900">Mnto. Liviana</div>
+                <div class="text-[11px] text-slate-500 mt-0.5" data-mnto-status>Libre</div>
+              </button>
+            </div>
+          </div>
+
         </section>
 
         <!-- ==================== MÓDULO 4: HOJA DE VIDA DE ACTIVOS ==================== -->
@@ -3005,7 +3449,74 @@ async function cerrarSesion() {
     })();
   </script>
 
+  <script>
+    (function () {
+      if (window.__resersurMapaMantenimientoHook) return;
+      window.__resersurMapaMantenimientoHook = true;
+
+      function buscarOrdenActivaParaBayIds(bayIds) {
+        if (!Array.isArray(window.ordenes)) return null;
+        const setIds = new Set(bayIds.map(x => String(x).toUpperCase()));
+        return window.ordenes.find(o => o && o.estado_ot === "EN_BAHIA" && setIds.has(String(o.id_bahia || "").toUpperCase())) || null;
+      }
+
+      window.mostrarDetalleMapaBahia = function (nombreMnto, bayIds) {
+        const box = document.getElementById("mapa-bahia-info-box");
+        if (!box) return;
+        const ot = buscarOrdenActivaParaBayIds(bayIds);
+        if (!ot) {
+          box.innerHTML = `<b>${nombreMnto}</b> — <span class="text-emerald-700 font-bold">Libre</span> • Sin unidad asignada.`;
+          return;
+        }
+        const trab = Array.isArray(window.trabajadores) ? window.trabajadores.find(t => t.id === ot.trabajador_asignado_id) : null;
+        box.innerHTML = `<b>${nombreMnto}</b> — <span class="text-amber-700 font-bold">Ocupada</span> • Equipo: <b>${ot.id_equipo}</b> • OT: <b>${ot.orden_sap}</b> • Técnico: <b>${trab ? trab.nombre_completo : 'Por asignar'}</b> • Avance: <b>${ot.porcentaje_avance || 0}%</b>`;
+      };
+
+      window.clickMapaBahiaMantenimiento = function (nombreMnto, bayIds) {
+        window.mostrarDetalleMapaBahia(nombreMnto, bayIds);
+        const ot = buscarOrdenActivaParaBayIds(bayIds);
+        if (ot && typeof window.abrirModalEjecucionOT === "function") {
+          window.abrirModalEjecucionOT(ot.id);
+        }
+      };
+
+      function refrescarMapaMantenimiento() {
+        const grid = document.getElementById("mapa-mnto-grid");
+        if (!grid) return;
+        grid.querySelectorAll("[data-mnto-key]").forEach(btn => {
+          const ids = (btn.getAttribute("data-bay-ids") || "").split(",").map(s => s.trim()).filter(Boolean);
+          const ot = buscarOrdenActivaParaBayIds(ids);
+          const stEl = btn.querySelector("[data-mnto-status]");
+          if (ot) {
+            btn.classList.remove("border-slate-300", "bg-slate-50");
+            btn.classList.add("border-amber-500", "bg-amber-50/60");
+            if (stEl) {
+              stEl.className = "text-[11px] text-amber-800 font-bold mt-0.5 truncate";
+              stEl.textContent = `${ot.id_equipo} (${ot.porcentaje_avance || 0}%)`;
+            }
+          } else {
+            btn.classList.remove("border-amber-500", "bg-amber-50/60");
+            btn.classList.add("border-slate-300", "bg-slate-50");
+            if (stEl) {
+              stEl.className = "text-[11px] text-emerald-700 font-medium mt-0.5";
+              stEl.textContent = "Libre";
+            }
+          }
+        });
+      }
+
+      const origRenderBahias = typeof window.renderBahias === "function" ? window.renderBahias : null;
+      if (origRenderBahias) {
+        window.renderBahias = function () {
+          const res = origRenderBahias.apply(this, arguments);
+          refrescarMapaMantenimiento();
+          return res;
+        };
+      }
+      setInterval(refrescarMapaMantenimiento, 1000);
+    })();
+  </script>
+
 </body>
 </html>
-index.html
-Mostrando index.html.
+Version PreAlpha. Puede contener errores
