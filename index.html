@@ -256,6 +256,7 @@ canvas {
 
                 <div class="pt-1 text-xs font-mono space-y-0.5 text-slate-700">
                   <p id="rad-doc-soat">SOAT: --</p>
+                  <p id="rad-soat-placa-verif" class="text-[11px] font-sans text-slate-700"></p>
                   <p id="rad-doc-citv">CITV: --</p>
                   <p id="rad-doc-ccub">CCUB: --</p>
                 </div>
@@ -3776,6 +3777,86 @@ async function cerrarSesion() {
           if (estadoEl) estadoEl.textContent = "❌ Error al generar copia comprimida: " + (err && err.message ? err.message : err);
         }
       };
+    })();
+  </script>
+
+  <script>
+    (function () {
+      if (window.__resersurSoatPlacaConsultaRapida) return;
+      window.__resersurSoatPlacaConsultaRapida = true;
+
+      function normalizarPlacaSoat(p) {
+        return String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function parseFechaSoatLocal(fechaStr) {
+        if (!fechaStr) return null;
+        const raw = String(fechaStr).trim().slice(0, 10);
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+        if (m) {
+          return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+        }
+        const d = new Date(raw);
+        return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      }
+
+      window.verificarSoatPorPlacaEnConsultaRapida = function (eq) {
+        const el = document.getElementById("rad-soat-placa-verif");
+        if (!el || !eq) return;
+
+        const placaRaw = String(eq.placa || "").trim();
+        const placaNorm = normalizarPlacaSoat(placaRaw);
+
+        if (!placaNorm) {
+          el.innerHTML = `🔎 <b>Verificación SOAT por Placa:</b> <span class="text-amber-700 font-bold">Sin placa registrada</span> en el equipo ${eq.id_equipo || ""}.`;
+          return;
+        }
+
+        const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
+        const coincidenciasPlaca = listaEquipos.filter(x => x && normalizarPlacaSoat(x.placa) === placaNorm);
+        const registroConSoat = coincidenciasPlaca.find(x => x.vencimiento_soat) || eq;
+        const fechaSoatStr = registroConSoat ? registroConSoat.vencimiento_soat : eq.vencimiento_soat;
+
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        const fVenc = parseFechaSoatLocal(fechaSoatStr);
+
+        let estadoHtml = "";
+        if (!fVenc) {
+          estadoHtml = `<span class="text-slate-600 font-bold">SIN FECHA DE SOAT</span>`;
+        } else {
+          const diffDias = Math.round((fVenc.getTime() - hoy.getTime()) / (1000 * 3600 * 24));
+          const fFmt = fVenc.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+          if (diffDias < 0) {
+            estadoHtml = `<span class="text-rose-700 font-bold">VENCIDO</span> (venció el ${fFmt} hace ${Math.abs(diffDias)} día(s))`;
+          } else if (diffDias <= 30) {
+            estadoHtml = `<span class="text-amber-700 font-bold">POR VENCER (${diffDias} día(s))</span> • Vence: <b>${fFmt}</b>`;
+          } else {
+            estadoHtml = `<span class="text-emerald-700 font-bold">VIGENTE</span> (${diffDias} día(s) restantes) • Vence: <b>${fFmt}</b>`;
+          }
+        }
+
+        let extraPlaca = "";
+        if (coincidenciasPlaca.length > 1) {
+          const codigos = coincidenciasPlaca.map(c => c.id_equipo).join(", ");
+          extraPlaca = ` <span class="text-blue-800">(Placa compartida en ${coincidenciasPlaca.length} registro(s): ${codigos})</span>`;
+        }
+
+        el.innerHTML = `🔎 <b>Placa ${placaRaw}:</b> SOAT ${estadoHtml}${extraPlaca}`;
+      };
+
+      const origSelRad = typeof window.seleccionarEquipoRadiografia === "function" ? window.seleccionarEquipoRadiografia : null;
+      if (origSelRad) {
+        window.seleccionarEquipoRadiografia = function (idEq) {
+          const res = origSelRad.apply(this, arguments);
+          const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
+          const eq = listaEquipos.find(e => e.id_equipo === idEq);
+          if (eq) {
+            window.verificarSoatPorPlacaEnConsultaRapida(eq);
+          }
+          return res;
+        };
+      }
     })();
   </script>
 
