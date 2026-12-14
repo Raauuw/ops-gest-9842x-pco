@@ -3418,38 +3418,128 @@ async function cerrarSesion() {
       if (window.__resersurMapaMantenimientoHook) return;
       window.__resersurMapaMantenimientoHook = true;
 
-      function buscarOrdenActivaParaBayIds(bayIds) {
-        if (!Array.isArray(window.ordenes)) return null;
-        const setIds = new Set(bayIds.map(x => String(x).toUpperCase()));
-        return window.ordenes.find(o => o && o.estado_ot === "EN_BAHIA" && setIds.has(String(o.id_bahia || "").toUpperCase())) || null;
+      function getOrdenesSafe() {
+        try { return typeof ordenes !== "undefined" && Array.isArray(ordenes) ? ordenes : []; }
+        catch (e) { return []; }
+      }
+
+      function getTrabajadoresSafe() {
+        try { return typeof trabajadores !== "undefined" && Array.isArray(trabajadores) ? trabajadores : []; }
+        catch (e) { return []; }
+      }
+
+      function getEquiposSafe() {
+        try { return typeof equipos !== "undefined" && Array.isArray(equipos) ? equipos : []; }
+        catch (e) { return []; }
+      }
+
+      function getBahiasDinamicasSafe() {
+        try { return typeof obtenerListaBahiasDinamicas === "function" ? obtenerListaBahiasDinamicas() : []; }
+        catch (e) { return []; }
+      }
+
+      function buscarOrdenesActivasParaZona(nombreMnto, bayIds) {
+        const listaOrd = getOrdenesSafe();
+        const listaBah = getBahiasDinamicasSafe();
+        const bahiaMatch = listaBah.find(b => b.nombre === nombreMnto);
+        const ids = new Set((bayIds || []).map(x => String(x).trim().toUpperCase()));
+        if (bahiaMatch) {
+          if (bahiaMatch.id) ids.add(String(bahiaMatch.id).trim().toUpperCase());
+          (bahiaMatch.aliases || []).forEach(a => ids.add(String(a).trim().toUpperCase()));
+        }
+
+        const encontradas = listaOrd.filter(o => {
+          if (!o || o.estado_ot !== "EN_BAHIA") return false;
+          const idBahOrd = String(o.id_bahia || "").trim().toUpperCase();
+          if (ids.has(idBahOrd)) return true;
+          if (bahiaMatch && bahiaMatch.id_equipo_actual && String(o.id_equipo || "").trim().toUpperCase() === String(bahiaMatch.id_equipo_actual).trim().toUpperCase()) {
+            return true;
+          }
+          return false;
+        });
+
+        if (encontradas.length === 0 && bahiaMatch && bahiaMatch.estado_ocupacion === "OCUPADA" && bahiaMatch.id_equipo_actual) {
+          return [{
+            id: null,
+            id_equipo: bahiaMatch.id_equipo_actual,
+            orden_sap: "ACTIVA",
+            id_bahia: bahiaMatch.id,
+            porcentaje_avance: 0,
+            trabajador_asignado_id: null,
+            descripcion: "Unidad en bahía"
+          }];
+        }
+        return encontradas;
       }
 
       window.mostrarDetalleMapaBahia = function (nombreMnto, bayIds) {
         const box = document.getElementById("mapa-bahia-info-box");
         if (!box) return;
-        const ot = buscarOrdenActivaParaBayIds(bayIds);
-        if (!ot) {
+        const ots = buscarOrdenesActivasParaZona(nombreMnto, bayIds);
+        if (!ots || ots.length === 0) {
           box.innerHTML = `<b>${nombreMnto}</b> — <span class="text-emerald-700 font-bold">Libre</span> • Sin unidad asignada.`;
           return;
         }
-        const trab = Array.isArray(window.trabajadores) ? window.trabajadores.find(t => t.id === ot.trabajador_asignado_id) : null;
-        box.innerHTML = `<b>${nombreMnto}</b> — <span class="text-amber-700 font-bold">Ocupada</span> • Equipo: <b>${ot.id_equipo}</b> • OT: <b>${ot.orden_sap}</b> • Técnico: <b>${trab ? trab.nombre_completo : 'Por asignar'}</b> • Avance: <b>${ot.porcentaje_avance || 0}%</b>`;
+        const listaTrab = getTrabajadoresSafe();
+        const resumenUnidades = ots.map(ot => {
+          const trab = listaTrab.find(t => t.id === ot.trabajador_asignado_id);
+          return `SAP: <b>${ot.id_equipo}</b> (OT: <b>${ot.orden_sap || '-'}</b> • Téc: <b>${trab ? trab.nombre_completo : 'Por asignar'}</b> • Avance: <b>${ot.porcentaje_avance || 0}%</b>)`;
+        }).join(" | ");
+        box.innerHTML = `<b>${nombreMnto}</b> — <span class="text-amber-700 font-bold">Ocupada</span> • ${resumenUnidades}`;
       };
 
       window.clickMapaBahiaMantenimiento = function (nombreMnto, bayIds) {
         window.mostrarDetalleMapaBahia(nombreMnto, bayIds);
-        const ot = buscarOrdenActivaParaBayIds(bayIds);
-        if (ot && typeof window.abrirModalEjecucionOT === "function") {
-          window.abrirModalEjecucionOT(ot.id);
+        const modal = document.getElementById("modal-detalle-zona-mapa");
+        const titulo = document.getElementById("zona-modal-titulo");
+        const cont = document.getElementById("zona-modal-contenido");
+        if (!modal || !titulo || !cont) return;
+
+        const ots = buscarOrdenesActivasParaZona(nombreMnto, bayIds);
+        const listaTrab = getTrabajadoresSafe();
+        const listaEq = getEquiposSafe();
+
+        titulo.textContent = `📍 ${nombreMnto}`;
+        if (!ots || ots.length === 0) {
+          cont.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+              <p class="font-bold">Estado: LIBRE</p>
+              <p class="text-[11px] mt-1">No hay unidades asignadas actualmente en <b>${nombreMnto}</b>.</p>
+            </div>
+          `;
+        } else {
+          cont.innerHTML = ots.map(ot => {
+            const trab = listaTrab.find(t => t.id === ot.trabajador_asignado_id);
+            const eq = listaEq.find(e => String(e.id_equipo || "").toUpperCase() === String(ot.id_equipo || "").toUpperCase());
+            const btnCartilla = ot.id && typeof window.abrirModalEjecucionOT === "function"
+              ? `<button type="button" onclick="document.getElementById('modal-detalle-zona-mapa').classList.add('hidden'); abrirModalEjecucionOT('${ot.id}');" class="mt-2 bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer">📋 Abrir Cartilla (${ot.orden_sap})</button>`
+              : "";
+            return `
+              <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-300 space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono font-bold text-sm text-blue-900">SAP: ${ot.id_equipo}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-bold text-[10px]">OCUPADA</span>
+                </div>
+                ${eq ? `<p class="text-slate-700">Placa: <b>${eq.placa || '-'}</b> • Coloquial: <b>${eq.codigo_coloquial || '-'}</b></p>` : ""}
+                <p class="text-slate-800">Orden SAP: <b>${ot.orden_sap || '-'}</b> • Avance: <b>${ot.porcentaje_avance || 0}%</b></p>
+                <p class="text-slate-700">Técnico: <b>${trab ? trab.nombre_completo : 'Por asignar'}</b></p>
+                ${ot.descripcion ? `<p class="text-slate-600 text-[11px]">Detalle: ${ot.descripcion}</p>` : ""}
+                ${btnCartilla}
+              </div>
+            `;
+          }).join("");
         }
+        modal.classList.remove("hidden");
       };
 
       function refrescarMapaMantenimiento() {
         const grid = document.getElementById("mapa-mnto-grid");
         if (!grid) return;
         grid.querySelectorAll("[data-mnto-key]").forEach(btn => {
+          const nombreMnto = btn.getAttribute("data-mnto-key");
           const ids = (btn.getAttribute("data-bay-ids") || "").split(",").map(s => s.trim()).filter(Boolean);
-          const ot = buscarOrdenActivaParaBayIds(ids);
+          const ots = buscarOrdenesActivasParaZona(nombreMnto, ids);
+          const ot = ots && ots.length > 0 ? ots[0] : null;
           const stEl = btn.querySelector("[data-mnto-status]");
           const svgRect = btn.querySelector("[data-mnto-rect]");
           const svgLbl = btn.querySelector("[data-mnto-svg-label]");
@@ -3464,7 +3554,7 @@ async function cerrarSesion() {
             if (svgLbl) svgLbl.textContent = `${ot.id_equipo} (${ot.porcentaje_avance || 0}%)`;
             if (stEl) {
               stEl.className = "text-[11px] text-amber-800 font-bold mt-0.5 truncate";
-              stEl.textContent = `${ot.id_equipo} (${ot.porcentaje_avance || 0}%)`;
+              stEl.textContent = ots.length > 1 ? `${ots.length} und. (${ot.id_equipo})` : `${ot.id_equipo} (${ot.porcentaje_avance || 0}%)`;
             }
           } else {
             btn.classList.remove("border-amber-500", "bg-amber-50/60");
@@ -3570,6 +3660,20 @@ async function cerrarSesion() {
       }
     })();
   </script>
+
+
+  <div id="modal-detalle-zona-mapa" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl tarjeta-suave space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b border-slate-200 pb-2.5">
+        <h3 id="zona-modal-titulo" class="font-bold text-base text-slate-900">Detalle de Zona</h3>
+        <button type="button" onclick="document.getElementById('modal-detalle-zona-mapa').classList.add('hidden')" class="text-lg font-bold text-slate-500 hover:text-slate-800 cursor-pointer">✕</button>
+      </div>
+      <div id="zona-modal-contenido" class="space-y-2.5"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="document.getElementById('modal-detalle-zona-mapa').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Cerrar</button>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>
