@@ -1078,12 +1078,12 @@ canvas {
             <rect x="45" y="65" width="44" height="110" fill="#0284c7" stroke="#111827" stroke-width="1.2" />
             <text x="67" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" transform="rotate(-90 67 120)">Compresora</text>
 
-            <g data-modal-mnto="Mnto. 12" data-bay-candidates="BAHIA-12,BAHIA-04,BAHIA-01" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 12', ['BAHIA-12','BAHIA-04','BAHIA-01'])" class="cursor-pointer">
+            <g data-modal-mnto="Mnto. 12" data-bay-candidates="MNTO-12,BAHIA-12" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 12', ['MNTO-12','BAHIA-12'])" class="cursor-pointer">
               <rect data-modal-rect x="89" y="65" width="42" height="110" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
               <text x="110" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#111827" transform="rotate(-90 110 120)">Mnto. 12</text>
             </g>
 
-            <g data-modal-mnto="Mnto. Liviana" data-bay-candidates="BAHIA-LIVIANA,MNTO-LIVIANA,BAHIA-02" onclick="seleccionarBahiaDesdePlanoModal('Mnto. Liviana', ['BAHIA-LIVIANA','MNTO-LIVIANA','BAHIA-02'])" class="cursor-pointer">
+            <g data-modal-mnto="Mnto. Liviana" data-bay-candidates="MNTO-LIVIANA,BAHIA-LIVIANA,LIVIANA" onclick="seleccionarBahiaDesdePlanoModal('Mnto. Liviana', ['MNTO-LIVIANA','BAHIA-LIVIANA','LIVIANA'])" class="cursor-pointer">
               <rect data-modal-rect x="131" y="65" width="102" height="110" fill="#facc15" stroke="#111827" stroke-width="1.4" />
               <text x="182" y="114" text-anchor="middle" font-size="12.5" font-weight="800" fill="#111827">Mnto.</text>
               <text x="182" y="130" text-anchor="middle" font-size="12.5" font-weight="800" fill="#111827">Liviana</text>
@@ -1106,7 +1106,7 @@ canvas {
               <rect data-modal-rect x="437" y="65" width="54" height="130" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
               <text x="464" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827" transform="rotate(-90 464 130)">Mnto. 2</text>
             </g>
-            <g data-modal-mnto="Mnto. 3" data-bay-ids="BAHIA-03,MNTO-03,MNTO-3" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 3', ['BAHIA-03','MNTO-03','MNTO-3'])" class="cursor-pointer">
+            <g data-modal-mnto="Mnto. 3" data-bay-candidates="MNTO-03,MNTO-3,BAHIA-03" onclick="seleccionarBahiaDesdePlanoModal('Mnto. 3', ['MNTO-03','MNTO-3','BAHIA-03'])" class="cursor-pointer">
               <rect data-modal-rect x="491" y="65" width="54" height="130" fill="#bbf7d0" stroke="#111827" stroke-width="1.4" />
               <text x="518" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111827" transform="rotate(-90 518 130)">Mnto. 3</text>
             </g>
@@ -1626,7 +1626,7 @@ async function cargarTodo() {
   document.getElementById("badge-semana-spcc").textContent = semSpcc;
   document.getElementById("rec-semana-spcc").textContent = semSpcc;
   document.getElementById("prog-num-semana").textContent = semSpcc;
-  document.getElementById("bahias-total-cfg").textContent = cantBahias;
+  document.getElementById("bahias-total-cfg").textContent = obtenerListaBahiasDinamicas().length;
 
   const activosCount = equipos.filter(e => e.activo_en_flota !== false).length;
   document.getElementById("menu-count-activos").textContent = activosCount;
@@ -2593,21 +2593,38 @@ async function importarProgramaSemanalExcel(ev) {
 }
 
 // ==================== CONTROL DE BAHÍAS, CAMBIO DE BAHÍA & LIBERACIÓN DE TÉCNICO ====================
+const ZONAS_MANTENIMIENTO_MAPA = [
+  { id: "MNTO-01", nombre: "Mnto. 1", aliases: ["MNTO-01", "MNTO-1", "BAHIA-01"] },
+  { id: "MNTO-02", nombre: "Mnto. 2", aliases: ["MNTO-02", "MNTO-2", "BAHIA-02"] },
+  { id: "MNTO-03", nombre: "Mnto. 3", aliases: ["MNTO-03", "MNTO-3", "BAHIA-03"] },
+  { id: "MNTO-04", nombre: "Mnto. 4", aliases: ["MNTO-04", "MNTO-4", "BAHIA-04"] },
+  { id: "MNTO-05", nombre: "Mnto. 5", aliases: ["MNTO-05", "MNTO-5", "BAHIA-05"] },
+  { id: "MNTO-06", nombre: "Mnto. 6", aliases: ["MNTO-06", "MNTO-6", "BAHIA-06"] },
+  { id: "MNTO-07", nombre: "Mnto. 7", aliases: ["MNTO-07", "MNTO-7", "BAHIA-07"] },
+  { id: "MNTO-08", nombre: "Mnto. 8", aliases: ["MNTO-08", "MNTO-8", "BAHIA-08"] },
+  { id: "MNTO-09", nombre: "Mnto. 9", aliases: ["MNTO-09", "MNTO-9", "BAHIA-09"] },
+  { id: "MNTO-10", nombre: "Mnto. 10", aliases: ["MNTO-10", "BAHIA-10"] },
+  { id: "MNTO-11", nombre: "Mnto. 11", aliases: ["MNTO-11", "BAHIA-11"] },
+  { id: "MNTO-12", nombre: "Mnto. 12", aliases: ["MNTO-12", "BAHIA-12"] },
+  { id: "MNTO-LIVIANA", nombre: "Mnto. Liviana", aliases: ["MNTO-LIVIANA", "BAHIA-LIVIANA", "LIVIANA"] }
+];
+
 function obtenerListaBahiasDinamicas() {
-  const cantCfg = obtenerParametroNum("CANTIDAD_BAHIAS_TALLER", 4);
-  const resultado = [];
-  for (let i = 1; i <= cantCfg; i++) {
-    const idBahia = `BAHIA-0${i}`;
-    const existente = bahias.find(b => b.id === idBahia) || bahias[i - 1];
-    resultado.push({
-      id: existente ? existente.id : idBahia,
-      nombre: existente ? existente.nombre : `Bahía ${i} - Taller`,
-      sede: existente ? existente.sede : "TALLER PACOCHA",
-      estado_ocupacion: existente ? existente.estado_ocupacion : "LIBRE",
-      id_equipo_actual: existente ? existente.id_equipo_actual : null
-    });
-  }
-  return resultado;
+  return ZONAS_MANTENIMIENTO_MAPA.map(z => {
+    const aliasSet = new Set(z.aliases.map(a => a.toUpperCase()));
+    const otActiva = (ordenes || []).find(o => o && o.estado_ot === "EN_BAHIA" && aliasSet.has(String(o.id_bahia || "").toUpperCase()));
+    const existente = (bahias || []).find(b => aliasSet.has(String(b.id || "").toUpperCase()));
+    const ocupada = Boolean(otActiva) || (existente && existente.estado_ocupacion === "OCUPADA");
+    const eqActual = otActiva ? otActiva.id_equipo : (existente ? existente.id_equipo_actual : null);
+    return {
+      id: existente ? existente.id : z.id,
+      nombre: z.nombre,
+      aliases: z.aliases,
+      sede: existente && existente.sede ? existente.sede : "TALLER PACOCHA",
+      estado_ocupacion: ocupada ? "OCUPADA" : "LIBRE",
+      id_equipo_actual: ocupada ? eqActual : null
+    };
+  });
 }
 
 function obtenerTecnicosDisponibles() {
@@ -2726,7 +2743,7 @@ async function confirmarIngresoBahia() {
     }).eq("id", ordenActivaEnBahia.id);
 
     await sb.from("tm_bahias").upsert({
-      id: nuevaBahia, nombre: `Bahía ${nuevaBahia.replace("BAHIA-", "")}`, sede: "TALLER PACOCHA",
+      id: nuevaBahia, nombre: (obtenerListaBahiasDinamicas().find(x => x.id === nuevaBahia)?.nombre || nuevaBahia), sede: "TALLER PACOCHA",
       estado_ocupacion: "OCUPADA", id_equipo_actual: equipoRadiografia.id_equipo
     }, { onConflict: "id" });
 
@@ -2746,7 +2763,7 @@ async function confirmarIngresoBahia() {
     }).eq("id_equipo", equipoRadiografia.id_equipo);
 
     await sb.from("tm_bahias").upsert({
-      id: nuevaBahia, nombre: `Bahía ${nuevaBahia.replace("BAHIA-", "")}`, sede: "TALLER PACOCHA",
+      id: nuevaBahia, nombre: (obtenerListaBahiasDinamicas().find(x => x.id === nuevaBahia)?.nombre || nuevaBahia), sede: "TALLER PACOCHA",
       estado_ocupacion: "OCUPADA", id_equipo_actual: equipoRadiografia.id_equipo
     }, { onConflict: "id" });
 
@@ -3482,9 +3499,46 @@ async function cerrarSesion() {
       if (window.__resersurModalMapaBahiaHook) return;
       window.__resersurModalMapaBahiaHook = true;
 
-      window.seleccionarBahiaDesdePlanoModal = function (nombreMnto, candidatos) {
+      window.sincronizarPlanoModalConSelect = function () {
         const sel = document.getElementById("ing-bahia");
         const lbl = document.getElementById("modal-mapa-bahia-sel");
+        const svg = document.getElementById("modal-mapa-planta-svg");
+        if (!sel || !svg) return;
+
+        const valActual = String(sel.value || "").toUpperCase();
+        const lista = typeof obtenerListaBahiasDinamicas === "function" ? obtenerListaBahiasDinamicas() : [];
+
+        svg.querySelectorAll("[data-modal-mnto]").forEach(g => {
+          const nombreMnto = g.getAttribute("data-modal-mnto");
+          const rect = g.querySelector("[data-modal-rect]");
+          if (!rect) return;
+          if (!rect.dataset.origFill) rect.dataset.origFill = rect.getAttribute("fill") || "#bbf7d0";
+
+          const zonaInfo = lista.find(z => z.nombre === nombreMnto);
+          const ocupada = zonaInfo && zonaInfo.estado_ocupacion === "OCUPADA";
+          rect.setAttribute("fill", ocupada ? "#f59e0b" : rect.dataset.origFill);
+
+          const esSeleccionada = zonaInfo && (
+            String(zonaInfo.id).toUpperCase() === valActual ||
+            (zonaInfo.aliases || []).some(a => String(a).toUpperCase() === valActual)
+          );
+
+          if (esSeleccionada) {
+            rect.setAttribute("stroke", "#1d4ed8");
+            rect.setAttribute("stroke-width", "3.5");
+            if (lbl) {
+              const optSel = sel.options[sel.selectedIndex];
+              lbl.textContent = optSel ? optSel.text : nombreMnto;
+            }
+          } else {
+            rect.setAttribute("stroke", "#111827");
+            rect.setAttribute("stroke-width", "1.4");
+          }
+        });
+      };
+
+      window.seleccionarBahiaDesdePlanoModal = function (nombreMnto, candidatos) {
+        const sel = document.getElementById("ing-bahia");
         if (!sel) return;
         const opts = Array.from(sel.options || []);
         const match = opts.find(o => candidatos.some(c => String(o.value || "").toUpperCase() === String(c).toUpperCase()));
@@ -3493,21 +3547,27 @@ async function cerrarSesion() {
           if (typeof window.verificarDisponibilidadBahia === "function") {
             window.verificarDisponibilidadBahia();
           }
-          if (lbl) lbl.textContent = `${nombreMnto} → ${match.text}`;
-        } else if (lbl) {
-          lbl.textContent = `${nombreMnto} (seleccionado en plano)`;
         }
-
-        document.querySelectorAll("#modal-mapa-planta-svg [data-modal-rect]").forEach(r => {
-          r.setAttribute("stroke", "#111827");
-          r.setAttribute("stroke-width", "1.4");
-        });
-        const g = document.querySelector(`#modal-mapa-planta-svg [data-modal-mnto="${nombreMnto}"] [data-modal-rect]`);
-        if (g) {
-          g.setAttribute("stroke", "#1d4ed8");
-          g.setAttribute("stroke-width", "3");
-        }
+        window.sincronizarPlanoModalConSelect();
       };
+
+      const origVerificar = typeof window.verificarDisponibilidadBahia === "function" ? window.verificarDisponibilidadBahia : null;
+      if (origVerificar) {
+        window.verificarDisponibilidadBahia = function () {
+          const res = origVerificar.apply(this, arguments);
+          window.sincronizarPlanoModalConSelect();
+          return res;
+        };
+      }
+
+      const origAbrirModal = typeof window.abrirModalIngresoBahia === "function" ? window.abrirModalIngresoBahia : null;
+      if (origAbrirModal) {
+        window.abrirModalIngresoBahia = function () {
+          const res = origAbrirModal.apply(this, arguments);
+          setTimeout(window.sincronizarPlanoModalConSelect, 30);
+          return res;
+        };
+      }
     })();
   </script>
 
