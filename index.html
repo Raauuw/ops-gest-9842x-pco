@@ -954,7 +954,22 @@ canvas {
             </button>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white p-5 rounded-2xl tarjeta-suave space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2.5">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">🗜️ Copia de Seguridad Comprimida</h2>
+                <p class="text-[11px] text-slate-500">Empaqueta y comprime toda la información cargada en la aplicación para respaldarla en un solo archivo.</p>
+              </div>
+              <button type="button" onclick="generarYDescargarCopiaSeguridadComprimida()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-xl shadow cursor-pointer">
+                🗜️ Comprimir y Descargar Backup
+              </button>
+            </div>
+            <div id="backup-comprimido-estado" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              Listo para generar copia de seguridad comprimida con los datos actuales de la sesión.
+            </div>
+          </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div class="bg-white p-5 rounded-2xl tarjeta-suave space-y-3">
               <div class="border-b border-slate-200 pb-2">
                 <h2 class="text-sm font-bold text-slate-900">⚙️ Parámetros Operativos (Semana SPCC, Bahías e Intervalos)</h2>
@@ -3661,19 +3676,108 @@ async function cerrarSesion() {
     })();
   </script>
 
+  <script>
+    (function () {
+      if (window.__resersurBackupComprimidoHook) return;
+      window.__resersurBackupComprimidoHook = true;
 
-  <div id="modal-detalle-zona-mapa" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl tarjeta-suave space-y-3 text-xs">
-      <div class="flex justify-between items-center border-b border-slate-200 pb-2.5">
-        <h3 id="zona-modal-titulo" class="font-bold text-base text-slate-900">Detalle de Zona</h3>
-        <button type="button" onclick="document.getElementById('modal-detalle-zona-mapa').classList.add('hidden')" class="text-lg font-bold text-slate-500 hover:text-slate-800 cursor-pointer">✕</button>
-      </div>
-      <div id="zona-modal-contenido" class="space-y-2.5"></div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="document.getElementById('modal-detalle-zona-mapa').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Cerrar</button>
-      </div>
-    </div>
-  </div>
+      function safeReadVar(name, fallback) {
+        try {
+          const val = eval(name);
+          return val !== undefined ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function recolectarTodaLaInformacion() {
+        const localDump = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k) localDump[k] = localStorage.getItem(k);
+          }
+        } catch (e) {}
+
+        return {
+          generado_en: new Date().toISOString(),
+          usuario: safeReadVar("perfil", null),
+          datos: {
+            equipos: safeReadVar("equipos", []),
+            ordenes: safeReadVar("ordenes", []),
+            bahias: safeReadVar("bahias", []),
+            trabajadores: safeReadVar("trabajadores", []),
+            plantillas: safeReadVar("plantillas", []),
+            repuestosEq: safeReadVar("repuestosEq", []),
+            inventarioAlm: safeReadVar("inventarioAlm", []),
+            logs: safeReadVar("logs", []),
+            usuariosSistema: safeReadVar("usuariosSistema", []),
+            configSistema: safeReadVar("configSistema", []),
+            planesSap: safeReadVar("planesSap", []),
+            programaSemanal: safeReadVar("programaSemanal", []),
+            mapeoPlantillasBD: safeReadVar("mapeoPlantillasBD", []),
+            ordenColumnas: safeReadVar("ordenColumnas", [])
+          },
+          almacenamiento_local: localDump
+        };
+      }
+
+      async function comprimirDatosGzip(jsonString) {
+        const encoder = new TextEncoder();
+        const rawBytes = encoder.encode(jsonString);
+        if (typeof CompressionStream !== "undefined") {
+          const cs = new CompressionStream("gzip");
+          const writer = cs.writable.getWriter();
+          writer.write(rawBytes);
+          writer.close();
+          const compressedBuffer = await new Response(cs.readable).arrayBuffer();
+          return {
+            blob: new Blob([compressedBuffer], { type: "application/gzip" }),
+            extension: "json.gz",
+            bytesOriginales: rawBytes.length,
+            bytesComprimidos: compressedBuffer.byteLength,
+            metodo: "GZIP"
+          };
+        }
+        return {
+          blob: new Blob([rawBytes], { type: "application/json;charset=utf-8" }),
+          extension: "json",
+          bytesOriginales: rawBytes.length,
+          bytesComprimidos: rawBytes.length,
+          metodo: "JSON"
+        };
+      }
+
+      window.generarYDescargarCopiaSeguridadComprimida = async function () {
+        const estadoEl = document.getElementById("backup-comprimido-estado");
+        if (estadoEl) estadoEl.textContent = "⏳ Recopilando y comprimiendo información...";
+        try {
+          const payload = recolectarTodaLaInformacion();
+          const jsonStr = JSON.stringify(payload);
+          const res = await comprimirDatosGzip(jsonStr);
+          const fechaTag = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+          const nombreArchivo = `backup_cmms_${fechaTag}.${res.extension}`;
+
+          const url = URL.createObjectURL(res.blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = nombreArchivo;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+          if (estadoEl) {
+            const origKb = (res.bytesOriginales / 1024).toFixed(1);
+            const compKb = (res.bytesComprimidos / 1024).toFixed(1);
+            estadoEl.innerHTML = `✅ Copia generada: <b>${nombreArchivo}</b> (${res.metodo}) • Original: <b>${origKb} KB</b> → Comprimido: <b>${compKb} KB</b>.`;
+          }
+        } catch (err) {
+          if (estadoEl) estadoEl.textContent = "❌ Error al generar copia comprimida: " + (err && err.message ? err.message : err);
+        }
+      };
+    })();
+  </script>
 
 </body>
 </html>
