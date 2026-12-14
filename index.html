@@ -3790,6 +3790,51 @@ async function cerrarSesion() {
         return String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
       }
 
+      function parseFechaSoatLocal(fechaStr) {
+        if (!fechaStr) return null;
+        const raw = String(fechaStr).trim();
+        const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+        if (isoMatch) {
+          return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
+        }
+        const latMatch = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/.exec(raw);
+        if (latMatch) {
+          return new Date(parseInt(latMatch[3], 10), parseInt(latMatch[2], 10) - 1, parseInt(latMatch[1], 10));
+        }
+        const d = new Date(raw);
+        return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      }
+
+      function formatearEstadoSoatHtml(fechaSoat, extraEtiqueta) {
+        const enlaceApeseg = extraEtiqueta || "";
+        if (!fechaSoat) {
+          return `SOAT: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>${enlaceApeseg}`;
+        }
+        const fVenc = parseFechaSoatLocal(fechaSoat);
+        if (!fVenc) {
+          return `SOAT: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>${enlaceApeseg}`;
+        }
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        const diffDias = Math.round((fVenc.getTime() - hoy.getTime()) / (1000 * 3600 * 24));
+        const fFmt = fVenc.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+        let estadoLbl = "";
+        let claseColor = "";
+        if (diffDias < 0) {
+          estadoLbl = "VENCIDO";
+          claseColor = "text-rose-600";
+        } else if (diffDias < 30) {
+          estadoLbl = "PRONTO A VENCERSE";
+          claseColor = "text-amber-600";
+        } else {
+          estadoLbl = "VIGENTE";
+          claseColor = "text-emerald-700";
+        }
+
+        return `SOAT: &nbsp;<b>${fFmt}</b> - <span class="font-bold ${claseColor}">${estadoLbl}</span>${enlaceApeseg}`;
+      }
+
       window.consultarSoatApesegPorPlaca = function (ev, placa) {
         if (ev) ev.preventDefault();
         const placaLimpia = normalizarPlacaSoat(placa);
@@ -3799,7 +3844,37 @@ async function cerrarSesion() {
         window.open(URL_APESEG_SOAT, "_blank", "noopener,noreferrer");
       };
 
-      function actualizarLineaSoatConApeseg(eq) {
+      async function consultarFechaApesegAutomatica(placaNorm) {
+        if (!placaNorm || typeof fetch === "undefined") return null;
+        const endpoints = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(URL_APESEG_SOAT + "?placa=" + placaNorm)}`,
+          `https://corsproxy.io/?${encodeURIComponent(URL_APESEG_SOAT)}`
+        ];
+
+        for (const url of endpoints) {
+          try {
+            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+            const resp = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+            if (timer) clearTimeout(timer);
+            if (!resp || !resp.ok) continue;
+            const texto = await resp.text();
+            const matchFecha = /(\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(texto);
+            if (matchFecha) {
+              const dt = parseFechaSoatLocal(matchFecha[1]);
+              if (dt) {
+                const yyyy = dt.getFullYear();
+                const mm = String(dt.getMonth() + 1).padStart(2, "0");
+                const dd = String(dt.getDate()).padStart(2, "0");
+                return `${yyyy}-${mm}-${dd}`;
+              }
+            }
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      async function ejecutarConsultaYEstadoSoat(eq) {
         const soatEl = document.getElementById("rad-doc-soat");
         if (!soatEl || !eq) return;
 
@@ -3809,25 +3884,25 @@ async function cerrarSesion() {
         const matchPlaca = placaNorm
           ? listaEquipos.find(x => x && normalizarPlacaSoat(x.placa) === placaNorm && x.vencimiento_soat)
           : null;
-        const fechaSoat = (matchPlaca && matchPlaca.vencimiento_soat) || eq.vencimiento_soat;
 
-        let estadoTexto = '<span class="text-slate-400">NO REGISTRADO</span>';
-        if (fechaSoat) {
-          const hoy = new Date();
-          hoy.setHours(0, 0, 0, 0);
-          const f = new Date(String(fechaSoat).slice(0, 10) + "T00:00:00");
-          if (!isNaN(f.getTime())) {
-            const fFmt = f.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
-            const vigente = f >= hoy;
-            estadoTexto = `<b>${fFmt}</b> - <span class="font-bold ${vigente ? "text-emerald-700" : "text-rose-600"}">${vigente ? "VIGENTE" : "VENCIDO"}</span>`;
-          }
-        }
-
+        let fechaSoat = (matchPlaca && matchPlaca.vencimiento_soat) || eq.vencimiento_soat;
         const enlaceApeseg = placaNorm
           ? `<a href="${URL_APESEG_SOAT}" target="_blank" rel="noopener noreferrer" onclick="consultarSoatApesegPorPlaca(event, '${placaNorm}')" class="ml-2 font-sans text-[11px] font-bold text-blue-700 hover:underline">Verificar placa ${placaNorm} en APESEG ↗</a>`
           : `<a href="${URL_APESEG_SOAT}" target="_blank" rel="noopener noreferrer" class="ml-2 font-sans text-[11px] font-bold text-blue-700 hover:underline">Consultar en APESEG ↗</a>`;
 
-        soatEl.innerHTML = `SOAT: &nbsp;${estadoTexto}${enlaceApeseg}`;
+        soatEl.innerHTML = formatearEstadoSoatHtml(fechaSoat, enlaceApeseg);
+
+        if (!fechaSoat && placaNorm) {
+          const fechaConsultada = await consultarFechaApesegAutomatica(placaNorm);
+          if (fechaConsultada && equipoRadiografia && equipoRadiografia.id_equipo === eq.id_equipo) {
+            eq.vencimiento_soat = fechaConsultada;
+            fechaSoat = fechaConsultada;
+            soatEl.innerHTML = formatearEstadoSoatHtml(fechaSoat, enlaceApeseg);
+            if (typeof sb !== "undefined" && sb && typeof sb.from === "function") {
+              sb.from("td_equipos").update({ vencimiento_soat: fechaConsultada }).eq("id_equipo", eq.id_equipo).catch(function () {});
+            }
+          }
+        }
       }
 
       const origSelRad = typeof window.seleccionarEquipoRadiografia === "function" ? window.seleccionarEquipoRadiografia : null;
@@ -3837,7 +3912,7 @@ async function cerrarSesion() {
           const listaEquipos = (typeof equipos !== "undefined" && Array.isArray(equipos)) ? equipos : [];
           const eq = listaEquipos.find(e => e.id_equipo === idEq);
           if (eq) {
-            actualizarLineaSoatConApeseg(eq);
+            ejecutarConsultaYEstadoSoat(eq);
           }
           return res;
         };
