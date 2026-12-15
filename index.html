@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=HOiAPk4ekZ_HSNxRBnBJAcetTIyiM0UnZOxxac3ak55hw_v5mRvZ1e3wb6hX8eXOwdzvzxYRsMG0RTg0tKkCyR5AGjajBlR0kV7mcD__yzWJ5lA2248RkebOU2aU83LYUKrkfVyoQXTerHxk1lNoodDatw28Wbm93QenCzGXQpNAW9TTituC1cngOGGh-R9aKSxVg5f10_VlEYHUBWYUxUn2ltwxATO_Ws7966t7wNQrUx2jRNLTzCk9M_jYuzRRb6ry8pn_YxWagP0Ms_yNKjAsuEpfcJqOb14-9tTLzPuIxg1XKitLt7rdZ6E4zxtD" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=bittNnjqzGiXL_rsJ1DL2crD1SfOAId-5VmYBtszmwp72NEIEHmictAr_AXG01kcBQdA1QZH8-k1wfBMJuPY8nhlC1_UvAd_AbXmVWEU4kAuL9jNnEeVbdVdhj-0SArLjzN-8kTwQ_k9L5CANZUIBZrAl9sK_KNj8S5q2i5pNDekI1KObh4iyenpXXj8DrK1EEw4WbC8nagK9GsZOW_vsUt-1Ie2dfxYpmxeSX8HVs5SA5LFBPQSzKIKJiZsKlOxbMY6x-yIZCnsiXS3SCN6VxuC4cqVfxmDX77I3hkhGmvhb0_QNQpjZOB2xYrVb2MB" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1128,6 +1128,9 @@
         if (b.getAttribute("data-nav") === destino) b.classList.add("nav-active");
       });
       renderizarTodo();
+      if (equipoConsultaActual) {
+        actualizarBannerProgramaSemanalConsulta(equipoConsultaActual, calcularSemanaSpcc());
+      }
       forzarOcultamientoTecnico();
     }
 
@@ -1301,6 +1304,40 @@
       return `${label}: <b>${d.toLocaleDateString("es-PE")}</b> - <span class="font-bold ${cls}">${est}</span>`;
     }
 
+    function actualizarBannerProgramaSemanalConsulta(eq, sem) {
+      const banner = document.getElementById("con-sem-banner");
+      if (!banner || !eq) return;
+
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const prog = Array.isArray(state.programa) ? state.programa : [];
+      const coincidencia = prog.find(p => {
+        const pn = norm(p.equipo || p.id_equipo || p.placa);
+        return pn && (pn === norm(eq.id_equipo) || pn === norm(eq.placa) || pn === norm(eq.coloquial));
+      });
+
+      if (rolAct === "SUPERVISION") {
+        if (coincidencia) {
+          const diaTxt = coincidencia.dia ? ` (${coincidencia.dia})` : "";
+          const detTxt = coincidencia.detalle ? ` — ${coincidencia.detalle}` : "";
+          banner.textContent = `Sí está en el Programa Semanal • Semana ${sem}${diaTxt}${detTxt}`;
+          banner.className = "inline-block px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold";
+        } else {
+          banner.textContent = `No está en el Programa Semanal • Semana ${sem}`;
+          banner.className = "inline-block px-3 py-1.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-bold";
+        }
+        return;
+      }
+
+      if (coincidencia) {
+        const diaTxt = coincidencia.dia ? ` (${coincidencia.dia})` : "";
+        banner.textContent = `Programado en Semana SPCC ${sem}${diaTxt}`;
+        banner.className = "inline-block px-3 py-1 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-semibold";
+      } else {
+        banner.textContent = `No programado en Semana SPCC: ${sem}`;
+        banner.className = "inline-block px-3 py-1 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium";
+      }
+    }
+
     async function abrirEquipoConsulta(idEq) {
       document.getElementById("con-sugerencias").classList.add("hidden");
       const eq = flota.find(x => x.id_equipo === idEq);
@@ -1311,7 +1348,7 @@
       document.getElementById("con-titulo-eq").innerHTML = `SAP: ${eq.id_equipo} (${eq.coloquial}) - <span class="text-emerald-700">OPERATIVO</span>`;
       document.getElementById("con-sub-eq").textContent = `${eq.desc} • Área: ${eq.area}`;
       document.getElementById("con-op-eq").textContent = `OPERADOR: ${eq.operador}`;
-      document.getElementById("con-sem-banner").textContent = `Semana SPCC actual: ${sem}`;
+      actualizarBannerProgramaSemanalConsulta(eq, sem);
       document.getElementById("con-soat").innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
       document.getElementById("con-citv").innerHTML = formatoDocSoatCitv("CITV", eq.citv);
       document.getElementById("con-ccub").innerHTML = formatoDocSoatCitv("CCUB", eq.ccub);
