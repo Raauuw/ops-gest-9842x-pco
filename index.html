@@ -391,8 +391,8 @@
       <!-- SUB-MÓDULO 3.1: FORMATOS DE TALLER -->
       <div id="b3-view-taller" class="space-y-4">
         <div class="flex flex-wrap gap-2 text-xs font-extrabold">
-          <button type="button" onclick="irPasoB3(0)" id="b3-step-0" class="bg-slate-900 text-amber-400 px-3 py-1.5 rounded-lg cursor-pointer">0. Ingreso / Equipo</button>
-          <button type="button" onclick="irPasoB3(1)" id="b3-step-1" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">1. Recepción / Salida (F01/F02)</button>
+          <button type="button" onclick="irPasoB3(0)" id="b3-step-0" class="bg-slate-900 text-amber-400 px-3 py-1.5 rounded-lg cursor-pointer">0. Ingreso / Equipo [En observación]</button>
+          <button type="button" onclick="irPasoB3(1)" id="b3-step-1" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Recepción</button>
           <button type="button" onclick="irPasoB3(2)" id="b3-step-2" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">2. OT (F13) & Backlog (F03)</button>
           <button type="button" onclick="irPasoB3(3)" id="b3-step-3" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">3. Control Calidad (F11)</button>
         </div>
@@ -576,6 +576,143 @@
             <button type="button" onclick="b3CopiarIK11()" class="bg-blue-700 text-white font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer">Copiar Lote IK11</button>
           </div>
           <div id="b3-ik11-lista" class="font-mono text-[11px] bg-slate-900 text-emerald-300 rounded-lg p-2.5 max-h-36 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+
+    <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
+
+    <!-- ==================== BLOQUE 4: ADMINISTRACIÓN, PRUEBAS DE ACEITE, ROLES Y GO-LIVE ==================== -->
+    <section id="sec-bloque-4" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Bloque 4 — Administración, Pruebas de Aceite, Roles y Go-Live</h2>
+          <p class="text-xs text-slate-500">KPIs operativos, historial completo de pruebas de aceite (AA), selector de roles (ADMINISTRADOR, LOGISTICA, PLANNER, AUDITOR CONTROL MAESTRO, SUPERVISION, CAPATAZ) y consola de configuración / Go-Live.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="font-bold text-slate-700">Rol activo:</label>
+          <select id="b4-selector-rol" onchange="b4CambiarRol(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-xl bg-slate-50 font-extrabold text-slate-900 cursor-pointer">
+            <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+            <option value="LOGISTICA">LOGISTICA</option>
+            <option value="PLANNER">PLANNER</option>
+            <option value="AUDITOR CONTROL MAESTRO">AUDITOR CONTROL MAESTRO</option>
+            <option value="SUPERVISION">SUPERVISION</option>
+            <option value="CAPATAZ">CAPATAZ</option>
+          </select>
+          <span id="b4-badge-rol" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">ADMINISTRADOR</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+        <button type="button" onclick="switchB4Tab('kpis')" id="b4-tab-kpis" class="bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl cursor-pointer">
+          1. KPIs y Reportes
+        </button>
+        <button type="button" onclick="switchB4Tab('aceite')" id="b4-tab-aceite" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
+          2. Pruebas de Aceite (AA)
+        </button>
+        <button type="button" onclick="switchB4Tab('auditor')" id="b4-tab-auditor" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
+          3. Auditoría, Roles y Go-Live
+        </button>
+      </div>
+
+      <!-- SUB-MÓDULO 4.1: KPIs -->
+      <div id="b4-view-kpis" class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+            <span class="text-[10px] font-extrabold text-slate-500 uppercase">Flota Catalogada</span>
+            <div id="b4-kpi-flota" class="text-2xl font-black text-slate-900 mt-1">0</div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Unidades en maestra local</p>
+          </div>
+          <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/50">
+            <span class="text-[10px] font-extrabold text-blue-800 uppercase">Programación Semanal</span>
+            <div id="b4-kpi-prog" class="text-2xl font-black text-blue-800 mt-1">0</div>
+            <p class="text-[11px] text-blue-700 mt-0.5">Unidades programadas</p>
+          </div>
+          <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50">
+            <span class="text-[10px] font-extrabold text-emerald-800 uppercase">Expedientes Registrados</span>
+            <div id="b4-kpi-exp" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+            <p class="text-[11px] text-emerald-700 mt-0.5">Órdenes / formatos de taller</p>
+          </div>
+          <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/50">
+            <span class="text-[10px] font-extrabold text-amber-900 uppercase">Pruebas de Aceite</span>
+            <div id="b4-kpi-aceite" class="text-2xl font-black text-amber-800 mt-1">0</div>
+            <p class="text-[11px] text-amber-800 mt-0.5">Muestras registradas en historial</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-MÓDULO 4.2: HISTORIAL COMPLETO DE PRUEBAS DE ACEITE (AA) -->
+      <div id="b4-view-aceite" class="hidden space-y-4 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h3 class="font-extrabold text-slate-900">Registrar Muestra / Prueba de Aceite (Historial AA)</h3>
+            <input type="text" id="b4-aa-filtro" oninput="renderB4Aceite()" placeholder="Filtrar por equipo, compartimento o diagnóstico..." class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <input type="text" id="b4-aa-equipo" placeholder="Equipo (Ej: Z3L760) *" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold uppercase" />
+            <input type="date" id="b4-aa-fecha" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono" />
+            <select id="b4-aa-comp" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold">
+              <option value="MOTOR">Motor</option>
+              <option value="TRANSMISION">Transmisión</option>
+              <option value="HIDRAULICO">Hidráulico</option>
+              <option value="DIFERENCIAL">Diferencial</option>
+              <option value="EJE_MANDOS">Eje / Mandos</option>
+            </select>
+            <input type="number" step="0.1" id="b4-aa-lectura" placeholder="Lectura HR/KM" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-bold" />
+            <select id="b4-aa-cond" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold">
+              <option value="NORMAL">Normal</option>
+              <option value="PRECAUCION">Precaución</option>
+              <option value="CRITICO">Crítico / Alerta</option>
+            </select>
+            <button type="button" onclick="b4RegistrarPruebaAceite()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-2 rounded-lg cursor-pointer">
+              + Guardar Muestra
+            </button>
+          </div>
+          <input type="text" id="b4-aa-diag" placeholder="Diagnóstico / viscosidad / desgaste / recomendación..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                <th class="py-2 px-2.5">Fecha</th>
+                <th class="py-2 px-2.5">Equipo</th>
+                <th class="py-2 px-2.5">Compartimento</th>
+                <th class="py-2 px-2.5">Lectura</th>
+                <th class="py-2 px-2.5">Condición</th>
+                <th class="py-2 px-2.5">Diagnóstico / Observación</th>
+                <th class="py-2 px-2.5">Registrado por</th>
+              </tr>
+            </thead>
+            <tbody id="b4-aa-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-MÓDULO 4.3: CONFIGURACIÓN MAESTRA, ROLES Y GO-LIVE -->
+      <div id="b4-view-auditor" class="hidden space-y-4 text-xs">
+        <div class="bg-indigo-950 text-white p-4 rounded-xl flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h3 class="font-extrabold text-sm">Consola de Configuración Maestra & Go-Live</h3>
+            <p class="text-[11px] text-indigo-200">Respalda la información del navegador o reinicia datos operativos locales para salida a producción.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="b4ExportarBackupJson()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-lg cursor-pointer">
+              Descargar Backup JSON
+            </button>
+            <button type="button" onclick="b4EjecutarGoLive()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3.5 py-2 rounded-lg cursor-pointer">
+              Iniciar Go-Live (Limpiar Datos Operativos)
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+          <h4 class="font-extrabold text-slate-900 uppercase text-[11px]">Roles del Sistema Definidos</h4>
+          <p class="text-slate-600">
+            <b>ADMINISTRADOR</b> • <b>LOGISTICA</b> • <b>PLANNER</b> • <b>AUDITOR CONTROL MAESTRO</b> • <b>SUPERVISION</b> • <b>CAPATAZ</b>.
+            (El filtrado estricto de pantallas por cada rol lo iremos ajustando según tus indicaciones).
+          </p>
         </div>
       </div>
     </section>
@@ -1750,6 +1887,179 @@
       renderB3F11();
       renderB3Supervision();
       renderB3Planeamiento();
+    })();
+  </script>
+
+
+  <script>
+    (function () {
+      if (window.__cmmsBloque4Inicializado) return;
+      window.__cmmsBloque4Inicializado = true;
+
+      let b4PruebasAceite = [];
+      let b4RolActual = "ADMINISTRADOR";
+
+      function cargarB4() {
+        try {
+          const rolSaved = localStorage.getItem("cmms_rol_activo_b4");
+          if (rolSaved) b4RolActual = rolSaved;
+        } catch (e) {}
+        try {
+          const aaSaved = JSON.parse(localStorage.getItem("cmms_pruebas_aceite_b4") || "[]");
+          if (Array.isArray(aaSaved)) b4PruebasAceite = aaSaved;
+        } catch (e) {}
+
+        const sel = document.getElementById("b4-selector-rol");
+        const badge = document.getElementById("b4-badge-rol");
+        if (sel) sel.value = b4RolActual;
+        if (badge) badge.textContent = b4RolActual;
+        const fechaInp = document.getElementById("b4-aa-fecha");
+        if (fechaInp && !fechaInp.value) fechaInp.value = new Date().toISOString().slice(0, 10);
+      }
+
+      function guardarB4() {
+        try {
+          localStorage.setItem("cmms_rol_activo_b4", b4RolActual);
+          localStorage.setItem("cmms_pruebas_aceite_b4", JSON.stringify(b4PruebasAceite));
+        } catch (e) {}
+      }
+
+      window.b4CambiarRol = function (nuevoRol) {
+        b4RolActual = String(nuevoRol || "ADMINISTRADOR");
+        guardarB4();
+        const badge = document.getElementById("b4-badge-rol");
+        if (badge) badge.textContent = b4RolActual;
+      };
+
+      window.switchB4Tab = function (tab) {
+        ["kpis", "aceite", "auditor"].forEach(t => {
+          const v = document.getElementById("b4-view-" + t);
+          const b = document.getElementById("b4-tab-" + t);
+          if (v) v.classList.toggle("hidden", t !== tab);
+          if (b) {
+            b.className = t === tab
+              ? "bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl cursor-pointer"
+              : "bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer";
+          }
+        });
+        renderB4Kpis();
+        renderB4Aceite();
+      };
+
+      window.b4RegistrarPruebaAceite = function () {
+        const eqRaw = (document.getElementById("b4-aa-equipo")?.value || "").trim().toUpperCase();
+        const fecha = document.getElementById("b4-aa-fecha")?.value || new Date().toISOString().slice(0, 10);
+        const comp = document.getElementById("b4-aa-comp")?.value || "MOTOR";
+        const lectura = parseFloat(document.getElementById("b4-aa-lectura")?.value || "0") || 0;
+        const cond = document.getElementById("b4-aa-cond")?.value || "NORMAL";
+        const diag = (document.getElementById("b4-aa-diag")?.value || "").trim() || "Muestra registrada sin novedades";
+
+        if (!eqRaw) return alert("Ingresa el código o placa del equipo.");
+
+        b4PruebasAceite.unshift({
+          id: "AA-" + Date.now(),
+          fecha,
+          equipo: eqRaw,
+          compartimento: comp,
+          lectura,
+          condicion: cond,
+          diagnostico: diag,
+          usuario: b4RolActual
+        });
+
+        guardarB4();
+        if (document.getElementById("b4-aa-diag")) document.getElementById("b4-aa-diag").value = "";
+        renderB4Kpis();
+        renderB4Aceite();
+      };
+
+      function renderB4Aceite() {
+        const tbody = document.getElementById("b4-aa-tbody");
+        if (!tbody) return;
+        const q = String(document.getElementById("b4-aa-filtro")?.value || "").trim().toUpperCase();
+        const lista = b4PruebasAceite.filter(x => {
+          if (!q) return true;
+          return String(x.equipo || "").toUpperCase().includes(q)
+            || String(x.compartimento || "").toUpperCase().includes(q)
+            || String(x.diagnostico || "").toUpperCase().includes(q);
+        });
+
+        tbody.innerHTML = lista.length === 0
+          ? `<tr><td colspan="7" class="py-3 px-2.5 text-center text-slate-400 italic">Sin pruebas de aceite registradas en el historial.</td></tr>`
+          : lista.map(x => {
+              let cls = "text-emerald-700 bg-emerald-50";
+              if (x.condicion === "PRECAUCION") cls = "text-amber-800 bg-amber-50";
+              else if (x.condicion === "CRITICO") cls = "text-rose-700 bg-rose-50";
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2 px-2.5 font-mono">${x.fecha}</td>
+                  <td class="py-2 px-2.5 font-mono font-bold text-blue-900">${x.equipo}</td>
+                  <td class="py-2 px-2.5 font-bold">${x.compartimento}</td>
+                  <td class="py-2 px-2.5 font-mono">${x.lectura ? x.lectura.toLocaleString("es-PE") : "--"}</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${cls}">${x.condicion}</span></td>
+                  <td class="py-2 px-2.5">${x.diagnostico}</td>
+                  <td class="py-2 px-2.5 text-slate-600">${x.usuario}</td>
+                </tr>
+              `;
+            }).join("");
+      }
+
+      function renderB4Kpis() {
+        const elFlota = document.getElementById("b4-kpi-flota");
+        const elProg = document.getElementById("b4-kpi-prog");
+        const elExp = document.getElementById("b4-kpi-exp");
+        const elAa = document.getElementById("b4-kpi-aceite");
+
+        const cantFlota = typeof flota !== "undefined" && Array.isArray(flota) ? flota.length : 0;
+        let cantProg = 0;
+        let cantExp = 0;
+        try {
+          const p = JSON.parse(localStorage.getItem("cmms_prog_semanal_b2") || "[]");
+          if (Array.isArray(p)) cantProg = p.length;
+        } catch (e) {}
+        try {
+          const ex = JSON.parse(localStorage.getItem("cmms_b3_expedientes_v1") || "[]");
+          if (Array.isArray(ex)) cantExp = ex.length;
+        } catch (e) {}
+
+        if (elFlota) elFlota.textContent = String(cantFlota);
+        if (elProg) elProg.textContent = String(cantProg);
+        if (elExp) elExp.textContent = String(cantExp);
+        if (elAa) elAa.textContent = String(b4PruebasAceite.length);
+      }
+
+      window.b4ExportarBackupJson = function () {
+        const dump = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("cmms_")) dump[k] = localStorage.getItem(k);
+          }
+        } catch (e) {}
+        const blob = new Blob([JSON.stringify({ exportado_en: new Date().toISOString(), datos: dump }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `backup_cmms_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      };
+
+      window.b4EjecutarGoLive = function () {
+        if (!confirm("¿Confirmas limpiar los datos operativos locales (programación semanal, expedientes, inventario y pruebas de aceite) para iniciar Go-Live?")) return;
+        ["cmms_prog_semanal_b2", "cmms_asignaciones_bahia_b2", "cmms_b3_expedientes_v1", "cmms_b3_inventario_v1", "cmms_pruebas_aceite_b4"].forEach(k => {
+          try { localStorage.removeItem(k); } catch (e) {}
+        });
+        b4PruebasAceite = [];
+        renderB4Kpis();
+        renderB4Aceite();
+        alert("Go-Live ejecutado: datos operativos locales limpiados.");
+      };
+
+      cargarB4();
+      renderB4Kpis();
+      renderB4Aceite();
+      setInterval(renderB4Kpis, 2000);
     })();
   </script>
 
