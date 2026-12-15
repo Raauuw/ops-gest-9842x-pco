@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=kdm1ONKBH90hDQlLUsqyCxi-I0QfZ8YGZ_Q6Gjjazpxh7woZMEjpSJygWn5bTrTlavsX1jAISrZeQopNoR9Pe0nNrNRwFNdSSeG2tGCvrJlSGEBexL6qD6PNJlVsurWg1e9m0CigKHvSzKzrpsJy-yWyIUqET8vYyzJkeLUTDQ0vALsEEJIdFQRsoqmNDSO7lCAaEZvY9gjD-CksZalLbL-JKG3t6MRGW8RQ2z4FzDVRIG9JSr6oEmr2YAGkgT9qe2Bu-2RhOC9R9Fxk63jIjmTV5QT3SX2SKc0v5l_BFf3acNHLrJOosPC__1On6yn6" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=4HShkGGh3lqHl0_nHWu9cI-XUa6imgz-rTEGD6OPaOHeuMZl3xUXKnWCqdfBnU0WsYRa1re-QeS3mJTizgZPRkPrFHCHW4-u18vdWf1jelROzk5bNObrXF4XpvVQMkQ9YO-_uR-ZinHZRmD-KS3-DHR4vUresQ2vIrXFL38tYQLgduxbc7U0iDIHRHaLpTBh9DsGWAsaA1NOTLb6chCpRJ7cmyog68a3jBUvo4cI1wPODboj5cE8-BuRGsMkLsyDAmoTDd1n9k-tShDN-lQ11OHy3CxQ_ZooTlkn6qBwUoZKeE9n0NfqbBzohca10qEz" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -195,7 +195,7 @@
                     </button>
                   </div>
                 </div>
-                <button type="button" onclick="abrirModulo('bahias')" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-xs cursor-pointer">
+                <button type="button" id="btn-ir-bahias-consulta" onclick="abrirModulo('bahias')" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-xs cursor-pointer">
                   Ir a Control de Bahías
                 </button>
                 <button type="button" id="btn-asignar-personal-consulta" onclick="abrirVentanaAsignarPersonal()"
@@ -296,7 +296,7 @@
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Programa Semanal SPCC — Semana <span id="prog-sem-lbl" class="text-blue-700">3333</span></h2>
               <p class="text-slate-500">Distribución de Lunes a Domingo con control de asistencia (Programado, Ingresó, No ingresó, Ingresó fuera de fecha).</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div id="prog-acciones-edicion" class="flex flex-wrap gap-2">
               <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
                 Cargar Excel Semanal
                 <input type="file" accept=".xlsx,.xls,.xlsb" onchange="cargarExcelProgramaSemanal(event)" class="hidden" />
@@ -535,8 +535,8 @@
               <div id="trab-lista-equipos" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
 
-            <!-- Ventana de OT, Cartilla Preventiva (si aplica) y Tareas Realizadas -->
-            <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <!-- Ventana derecha: se habilita recién al hacer clic en un equipo asignado -->
+            <div id="trab-panel-derecho" class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 opacity-50 pointer-events-none">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                 <div>
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase">Equipo Seleccionado</span>
@@ -546,6 +546,10 @@
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase block">OT Asignada (Plan Semanal)</span>
                   <span id="trab-ot-asignada-lbl" class="font-mono font-extrabold text-xs text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg inline-block">--</span>
                 </div>
+              </div>
+
+              <div id="trab-estado-cierre-banner" class="hidden text-[11px] font-extrabold px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300">
+                Registro cerrado para este equipo.
               </div>
 
               <!-- Pestaña adicional visible solo cuando el equipo viene por mantenimiento preventivo -->
@@ -559,19 +563,25 @@
                 <div id="trab-cartilla-items" class="space-y-1 text-[11px] text-slate-800"></div>
               </div>
 
-              <!-- Registro de tarea realizada -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <!-- Registro de tarea realizada (sin ingreso manual de horas) -->
+              <div class="space-y-2">
                 <input type="text" id="trab-tarea-input" placeholder="Describe la tarea realizada..."
-                  class="sm:col-span-9 bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
-                <input type="number" step="0.5" min="0.5" id="trab-hh-input" value="2" placeholder="H-H"
-                  class="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-bold text-center" />
-              </div>
-
-              <div class="flex justify-end">
-                <button type="button" onclick="agregarTareaRealizadaTrabajo()"
-                  class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
-                  + Agregar Tarea Realizada
-                </button>
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span id="trab-tiempo-auto-lbl" class="font-mono text-[11px] font-bold text-slate-600">
+                    Tiempo automático (1er a último registro): 0 min
+                  </span>
+                  <div class="flex gap-2">
+                    <button type="button" id="btn-agregar-tarea-trab" onclick="agregarTareaRealizadaTrabajo()"
+                      class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                      + Agregar Tarea Realizada
+                    </button>
+                    <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
+                      class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                      Guardar y Cerrar Registro
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <!-- Tareas realizadas en esta OT / equipo -->
@@ -1007,6 +1017,7 @@
       document.getElementById("sidebar-user-name").textContent = `${encontrado.nombre || encontrado.usuario} (${encontrado.usuario})`;
 
       aplicarPermisosMenuIzquierdo(encontrado.rol);
+      aplicarRestriccionesRolesTecnicos();
     }
 
     function cerrarSesionApp() {
@@ -1868,6 +1879,22 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     // ==================== TRABAJO (TECNICOS MECANICO / ELECTRICO) Y SUPERVISION RECOPILADA ====================
     let trabEquipoSeleccionado = null;
 
+    function esRolTecnicoEspecialidad(rol) {
+      const r = String(rol || "").toUpperCase();
+      return r === "MECANICO" || r === "ELECTRICO";
+    }
+
+    function aplicarRestriccionesRolesTecnicos() {
+      const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
+      const esTec = esRolTecnicoEspecialidad(rol);
+
+      const btnBahiasCon = document.getElementById("btn-ir-bahias-consulta");
+      if (btnBahiasCon) btnBahiasCon.classList.toggle("hidden", esTec);
+
+      const progAcc = document.getElementById("prog-acciones-edicion");
+      if (progAcc) progAcc.classList.toggle("hidden", esTec);
+    }
+
     function obtenerEspecialidadUsuarioActual() {
       const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "MECANICO";
       if (rol === "ELECTRICO") return "ELECTRICO";
@@ -1908,6 +1935,25 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       return base;
     }
 
+    function calcularDuracionAutoEquipo(codEq) {
+      const tareas = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
+        .filter(t => norm(t.equipo) === norm(codEq) && typeof t.ts === "number" && !isNaN(t.ts))
+        .sort((a, b) => a.ts - b.ts);
+      if (tareas.length < 2) {
+        return { minutos: 0, texto: "0 min (se calcula del 1er al último registro)" };
+      }
+      const diffMs = Math.max(0, tareas[tareas.length - 1].ts - tareas[0].ts);
+      const mins = Math.round(diffMs / 60000);
+      const hrs = (mins / 60).toFixed(2);
+      return { minutos: mins, texto: `${mins} min (${hrs} h) del 1er al último registro` };
+    }
+
+    function estaEquipoCerradoTrabajo(codEq) {
+      const asig = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
+        .find(a => norm(a.equipo) === norm(codEq));
+      return Boolean(asig && asig.cerrado);
+    }
+
     function seleccionarEquipoTrabajo(codEq) {
       trabEquipoSeleccionado = String(codEq || "").trim().toUpperCase();
       renderModuloTrabajo();
@@ -1915,47 +1961,81 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
     async function agregarTareaRealizadaTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
+      if (estaEquipoCerradoTrabajo(trabEquipoSeleccionado)) {
+        return alert("El registro de este equipo ya fue cerrado.");
+      }
       const desc = String(document.getElementById("trab-tarea-input")?.value || "").trim();
-      const hh = parseFloat(document.getElementById("trab-hh-input")?.value || "1") || 1;
       if (!desc) return alert("Escribe la tarea realizada.");
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
       const otAsig = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "SIN OT EN PLAN";
       const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
       const rolTec = obtenerEspecialidadUsuarioActual();
+      const ahora = Date.now();
 
       if (!Array.isArray(state.tareasTrabajo)) state.tareasTrabajo = [];
       state.tareasTrabajo.unshift({
-        id: "TR-" + Date.now(),
-        fechaHora: new Date().toLocaleString("es-PE"),
+        id: "TR-" + ahora,
+        ts: ahora,
+        fechaHora: new Date(ahora).toLocaleString("es-PE"),
         quien,
         rol: rolTec,
         equipo: trabEquipoSeleccionado,
         ot: otAsig,
         tarea: desc,
-        hh
+        duracionAuto: "Calculando..."
       });
+
+      const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
+      state.tareasTrabajo
+        .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado))
+        .forEach(t => { t.duracionAuto = dur.texto; });
 
       if (document.getElementById("trab-tarea-input")) document.getElementById("trab-tarea-input").value = "";
       await sincronizarTodoConNube(true);
     }
 
+    async function cerrarRegistroEquipoTrabajo() {
+      if (!trabEquipoSeleccionado) return alert("Selecciona un equipo primero.");
+      const asig = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
+        .find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
+      if (!asig) return;
+
+      const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
+      asig.cerrado = true;
+      asig.cerradoEn = new Date().toLocaleString("es-PE");
+      asig.tiempoTotalAuto = dur.texto;
+
+      (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
+        .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado))
+        .forEach(t => {
+          t.duracionAuto = dur.texto;
+          t.cerrado = true;
+        });
+
+      await sincronizarTodoConNube(true);
+      alert(`Registro del equipo ${trabEquipoSeleccionado} cerrado. Tiempo automático: ${dur.texto}.`);
+    }
+
     function renderModuloTrabajo() {
+      aplicarRestriccionesRolesTecnicos();
+
       const listaCont = document.getElementById("trab-lista-equipos");
       const badgeEsp = document.getElementById("trab-badge-esp");
       const sub = document.getElementById("trab-subtitulo-rol");
+      const panelDer = document.getElementById("trab-panel-derecho");
       if (!listaCont) return;
 
       const rolActual = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
-      const esEspecialidadTec = rolActual === "MECANICO" || rolActual === "ELECTRICO";
+      const esEspecialidadTec = esRolTecnicoEspecialidad(rolActual);
 
       if (badgeEsp) {
         badgeEsp.textContent = rolActual === "ELECTRICO" ? "TRABAJO ELÉCTRICO" : (rolActual === "MECANICO" ? "TRABAJO MECÁNICO" : `VISTA: ${rolActual}`);
       }
       if (sub) {
         sub.textContent = rolActual === "ELECTRICO"
-          ? "Mostrando equipos asignados para trabajo eléctrico."
-          : (rolActual === "MECANICO" ? "Mostrando equipos asignados para trabajo mecánico." : "Mostrando equipos asignados y tareas realizadas.");
+          ? "Haz clic en un equipo asignado para habilitar las tareas eléctricas."
+          : (rolActual === "MECANICO" ? "Haz clic en un equipo asignado para habilitar las tareas mecánicas." : "Haz clic en un equipo asignado para ver/registrar tareas.");
       }
 
       const todasAsig = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
@@ -1971,8 +2051,14 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       const countEl = document.getElementById("trab-count-eq");
       if (countEl) countEl.textContent = String(filtradas.length);
 
-      if (!trabEquipoSeleccionado && filtradas.length > 0) {
-        trabEquipoSeleccionado = filtradas[0].equipo;
+      if (trabEquipoSeleccionado && !filtradas.some(a => norm(a.equipo) === norm(trabEquipoSeleccionado))) {
+        trabEquipoSeleccionado = null;
+      }
+
+      const habilitado = Boolean(trabEquipoSeleccionado);
+      if (panelDer) {
+        panelDer.classList.toggle("opacity-50", !habilitado);
+        panelDer.classList.toggle("pointer-events-none", !habilitado);
       }
 
       listaCont.innerHTML = filtradas.length === 0
@@ -1984,7 +2070,9 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
                 class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${activo ? "bg-blue-50 border-blue-600" : "bg-white border-slate-200 hover:bg-slate-100"}">
                 <div class="flex justify-between items-center font-bold">
                   <span class="font-mono text-blue-900">${a.equipo}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-slate-200 text-slate-800">${a.especialidad === "ELECTRICO" ? "ELÉCTRICO" : "MECÁNICO"}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded ${a.cerrado ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-800"}">
+                    ${a.cerrado ? "CERRADO" : (a.especialidad === "ELECTRICO" ? "ELÉCTRICO" : "MECÁNICO")}
+                  </span>
                 </div>
                 <p class="text-[11px] text-slate-600 mt-0.5">Técnico: <b>${a.tecnicoNombre}</b></p>
               </button>
@@ -1996,16 +2084,32 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       const pmBox = document.getElementById("trab-box-cartilla-pm");
       const pmInt = document.getElementById("trab-pm-intervalo");
       const pmItems = document.getElementById("trab-cartilla-items");
+      const durLbl = document.getElementById("trab-tiempo-auto-lbl");
+      const cierreBanner = document.getElementById("trab-estado-cierre-banner");
+      const btnAdd = document.getElementById("btn-agregar-tarea-trab");
+      const btnCerrar = document.getElementById("btn-cerrar-registro-trab");
+      const inpTarea = document.getElementById("trab-tarea-input");
 
       if (!trabEquipoSeleccionado) {
         if (eqLbl) eqLbl.textContent = "Ninguno";
         if (otLbl) otLbl.textContent = "--";
         if (pmBox) pmBox.classList.add("hidden");
+        if (durLbl) durLbl.textContent = "Tiempo automático (1er a último registro): 0 min";
+        if (cierreBanner) cierreBanner.classList.add("hidden");
       } else {
         if (eqLbl) eqLbl.textContent = trabEquipoSeleccionado;
         const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
         const otNum = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT en plan semanal";
         if (otLbl) otLbl.textContent = otNum;
+
+        const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
+        if (durLbl) durLbl.textContent = `Tiempo automático: ${dur.texto}`;
+
+        const cerrado = estaEquipoCerradoTrabajo(trabEquipoSeleccionado);
+        if (cierreBanner) cierreBanner.classList.toggle("hidden", !cerrado);
+        if (btnAdd) btnAdd.disabled = cerrado;
+        if (btnCerrar) btnCerrar.disabled = cerrado;
+        if (inpTarea) inpTarea.disabled = cerrado;
 
         const intervaloPm = detectarIntervaloPreventivo(prog);
         if (pmBox && pmInt && pmItems) {
@@ -2026,7 +2130,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       const tareasCont = document.getElementById("trab-lista-tareas");
       if (tareasCont) {
         const tareasEq = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : []).filter(t =>
-          !trabEquipoSeleccionado || norm(t.equipo) === norm(trabEquipoSeleccionado)
+          trabEquipoSeleccionado && norm(t.equipo) === norm(trabEquipoSeleccionado)
         );
         tareasCont.innerHTML = tareasEq.length === 0
           ? `<p class="text-slate-400 italic">Sin tareas registradas para este equipo.</p>`
@@ -2036,7 +2140,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
                   <span class="font-bold text-slate-900">${t.tarea}</span>
                   <p class="text-[10px] text-slate-500 font-mono">${t.fechaHora} • ${t.quien} (${t.rol}) • OT: ${t.ot}</p>
                 </div>
-                <span class="font-mono font-extrabold text-blue-900 bg-blue-50 px-2 py-0.5 rounded">${t.hh} H-H</span>
+                <span class="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[10px]">${t.duracionAuto || "Auto"}</span>
               </div>
             `).join("");
       }
@@ -2054,7 +2158,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
               <td class="py-2 px-3 font-mono font-bold text-blue-900">${t.rol}</td>
               <td class="py-2 px-3 font-mono font-extrabold">${t.equipo}</td>
               <td class="py-2 px-3 font-mono">${t.ot}</td>
-              <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.hh} H-H)</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
+              <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.duracionAuto || "Auto"})</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
             </tr>
           `).join("");
     }
@@ -2062,7 +2166,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     function copiarReporteDiarioSupervision() {
       const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
       if (tareas.length === 0) return alert("No hay información recopilada para copiar.");
-      const txt = tareas.map(t => `${t.fechaHora} | Técnico: ${t.quien} | Rol: ${t.rol} | Equipo: ${t.equipo} | OT: ${t.ot} | Tarea: ${t.tarea} (${t.hh} H-H)`).join("\n");
+      const txt = tareas.map(t => `${t.fechaHora} | Técnico: ${t.quien} | Rol: ${t.rol} | Equipo: ${t.equipo} | OT: ${t.ot} | Tarea: ${t.tarea} (${t.duracionAuto || "Auto"})`).join("\n");
       navigator.clipboard?.writeText(txt);
       alert("Información recopilada copiada para el reporte diario.");
     }
