@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=H1kzEj51Aqsm28hauhBD6AjnOL974FXLOTnlISsfOxYwF5igqIyvfGt5-JCQHMz7m1UbzMh2W5h0PU_-6v21VPSJ1FJYCPfy_fh17VHttOEX7RGV3cTo0X-f3nquPc9BFBQHiB6UE-jWuv9GVSq9wCgY5Sb0hNVGvNPYvI3cS9M9LE9D7Fq4xkbBZBWbHZkBCBQY-KQo5eikzqcpAEopYwBMJK52M2EK8NHzCwgUT1hRhEvgoCFY8GyaSecp5Ey-XgWUxjJlgXyBMenQwAwtOAhDOHqyX-GxcAst2gbqU6IgrlM3y4UQsdRpjhvQt8ia" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=kdm1ONKBH90hDQlLUsqyCxi-I0QfZ8YGZ_Q6Gjjazpxh7woZMEjpSJygWn5bTrTlavsX1jAISrZeQopNoR9Pe0nNrNRwFNdSSeG2tGCvrJlSGEBexL6qD6PNJlVsurWg1e9m0CigKHvSzKzrpsJy-yWyIUqET8vYyzJkeLUTDQ0vALsEEJIdFQRsoqmNDSO7lCAaEZvY9gjD-CksZalLbL-JKG3t6MRGW8RQ2z4FzDVRIG9JSr6oEmr2YAGkgT9qe2Bu-2RhOC9R9Fxk63jIjmTV5QT3SX2SKc0v5l_BFf3acNHLrJOosPC__1On6yn6" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -96,7 +96,7 @@
           </button>
 
           <button type="button" data-nav="taller" onclick="abrirModulo('taller')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
-            <span>🔧</span> <span>Formatos Taller</span>
+            <span>🔧</span> <span>Trabajo</span>
           </button>
           <button type="button" data-nav="supervision" onclick="abrirModulo('supervision')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📋</span> <span>Supervisión & Reporte Diario</span>
@@ -513,93 +513,108 @@
           </div>
         </div>
 
-        <!-- ==================== MÓDULO: FORMATOS TALLER ==================== -->
+        <!-- ==================== MÓDULO: TRABAJO ==================== -->
         <section id="mod-taller" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
           <div class="border-b border-slate-200 pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Formatos de Taller (Recepción, OT, Backlog y Calidad)</h2>
-              <p class="text-slate-500">Flujo ordenado por pasos con condición de repuesto (NUEVO / SEGUNDO USO).</p>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Trabajo</h2>
+              <p id="trab-subtitulo-rol" class="text-slate-500">Equipos asignados, OT, cartilla preventiva (si aplica) y tareas realizadas.</p>
             </div>
-            <div class="flex flex-wrap gap-1.5 font-extrabold">
-              <button type="button" onclick="irPasoTallerMod(0)" id="tal-btn-0" class="bg-slate-900 text-amber-400 px-3 py-1.5 rounded-lg cursor-pointer">0. Ingreso [En observación]</button>
-              <button type="button" onclick="irPasoTallerMod(1)" id="tal-btn-1" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Recepción</button>
-              <button type="button" onclick="irPasoTallerMod(2)" id="tal-btn-2" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">OT & Backlog</button>
-              <button type="button" onclick="irPasoTallerMod(3)" id="tal-btn-3" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Control Calidad</button>
-            </div>
+            <span id="trab-badge-esp" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">
+              ESPECIALIDAD
+            </span>
           </div>
 
-          <div id="tal-step-0" class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input type="text" id="tal-eq" placeholder="Código / Placa *" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold uppercase" />
-              <input type="text" id="tal-ot" placeholder="N° OT SAP *" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
-              <select id="tal-cond" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
-                <option value="PROGRAMADO">Programado (P)</option>
-                <option value="NO PROGRAMADO">No Programado (NP)</option>
-              </select>
-              <input type="text" id="tal-tec" placeholder="Técnico Responsable *" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Equipos asignados al técnico -->
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-slate-900 uppercase text-[11px]">Equipos Asignados</h3>
+                <span id="trab-count-eq" class="font-mono text-[10px] font-bold bg-slate-200 px-2 py-0.5 rounded">0</span>
+              </div>
+              <div id="trab-lista-equipos" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
-            <div class="flex justify-end">
-              <button type="button" onclick="irPasoTallerMod(1)" class="bg-slate-900 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">Continuar a Recepción →</button>
-            </div>
-          </div>
 
-          <div id="tal-step-1" class="hidden space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <span class="font-extrabold text-slate-900">Checklist de Recepción (UI-F-RES-01 / UI-F-RES-02)</span>
-              <label class="inline-flex items-center gap-1.5 font-bold"><input type="checkbox" id="tal-seg" /> Seguridad IPERC / LOTO OK</label>
-            </div>
-            <p class="text-slate-600">Verifica estado físico, niveles, luces e implementos de seguridad antes de intervenir.</p>
-            <div class="flex justify-between">
-              <button type="button" onclick="irPasoTallerMod(0)" class="bg-slate-200 px-3 py-1.5 rounded-lg font-bold cursor-pointer">← Atrás</button>
-              <button type="button" onclick="irPasoTallerMod(2)" class="bg-slate-900 text-amber-400 px-4 py-1.5 rounded-lg font-extrabold cursor-pointer">Siguiente →</button>
-            </div>
-          </div>
+            <!-- Ventana de OT, Cartilla Preventiva (si aplica) y Tareas Realizadas -->
+            <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <span class="text-[10px] font-extrabold text-slate-500 uppercase">Equipo Seleccionado</span>
+                  <h3 id="trab-eq-activo-lbl" class="font-extrabold text-sm text-slate-900">Ninguno</h3>
+                </div>
+                <div class="text-right">
+                  <span class="text-[10px] font-extrabold text-slate-500 uppercase block">OT Asignada (Plan Semanal)</span>
+                  <span id="trab-ot-asignada-lbl" class="font-mono font-extrabold text-xs text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg inline-block">--</span>
+                </div>
+              </div>
 
-          <div id="tal-step-2" class="hidden space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input type="text" id="tal-tarea" placeholder="Tarea ejecutada (UI-F-RES-13) *" class="sm:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2" />
-              <input type="number" step="0.5" id="tal-hh" value="2" placeholder="H-H" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
-              <select id="tal-rep-cond" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
-                <option value="NUEVO">Repuesto: NUEVO</option>
-                <option value="SEGUNDO USO">Repuesto: SEGUNDO USO</option>
-              </select>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" id="tal-bkl" placeholder="Solicitud Backlog (UI-F-RES-03) si aplica..." class="bg-white border border-rose-300 rounded-lg px-3 py-2" />
-              <input type="file" accept="image/*" onchange="talLeerFoto(event)" class="bg-white border border-rose-300 rounded-lg px-2 py-1.5" />
-            </div>
-            <div class="flex justify-between">
-              <button type="button" onclick="irPasoTallerMod(1)" class="bg-slate-200 px-3 py-1.5 rounded-lg font-bold cursor-pointer">← Atrás</button>
-              <button type="button" onclick="irPasoTallerMod(3)" class="bg-slate-900 text-amber-400 px-4 py-1.5 rounded-lg font-extrabold cursor-pointer">Siguiente →</button>
-            </div>
-          </div>
+              <!-- Pestaña adicional visible solo cuando el equipo viene por mantenimiento preventivo -->
+              <div id="trab-box-cartilla-pm" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-emerald-950 uppercase text-[11px]">
+                    Cartilla de Mantenimiento Preventivo — <span id="trab-pm-intervalo" class="font-mono">PM</span>
+                  </span>
+                  <span class="text-[10px] font-bold bg-emerald-200 text-emerald-950 px-2 py-0.5 rounded">PREVENTIVO</span>
+                </div>
+                <div id="trab-cartilla-items" class="space-y-1 text-[11px] text-slate-800"></div>
+              </div>
 
-          <div id="tal-step-3" class="hidden space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <label class="inline-flex items-center gap-2 font-bold text-slate-900">
-              <input type="checkbox" id="tal-qc-ok" checked /> Conformidad de Control de Calidad (UI-F-RES-11)
-            </label>
-            <div class="flex justify-between">
-              <button type="button" onclick="irPasoTallerMod(2)" class="bg-slate-200 px-3 py-1.5 rounded-lg font-bold cursor-pointer">← Atrás</button>
-              <button type="button" onclick="guardarOrdenTaller()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl cursor-pointer">
-                Guardar Expediente
-              </button>
+              <!-- Registro de tarea realizada -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="text" id="trab-tarea-input" placeholder="Describe la tarea realizada..."
+                  class="sm:col-span-9 bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+                <input type="number" step="0.5" min="0.5" id="trab-hh-input" value="2" placeholder="H-H"
+                  class="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-bold text-center" />
+              </div>
+
+              <div class="flex justify-end">
+                <button type="button" onclick="agregarTareaRealizadaTrabajo()"
+                  class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                  + Agregar Tarea Realizada
+                </button>
+              </div>
+
+              <!-- Tareas realizadas en esta OT / equipo -->
+              <div class="border-t border-slate-200 pt-2.5 space-y-1.5">
+                <p class="text-[10px] font-extrabold text-slate-600 uppercase">Tareas Realizadas</p>
+                <div id="trab-lista-tareas" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+              </div>
             </div>
           </div>
         </section>
 
         <!-- ==================== MÓDULO: SUPERVISIÓN & REPORTE DIARIO ==================== -->
         <section id="mod-supervision" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
-          <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Supervisión QC & Reporte Diario</h2>
-              <p class="text-slate-500">Liberación de unidades y consolidado diario.</p>
+              <p class="text-slate-500">Información recopilada de técnicos, rol (MECÁNICO / ELÉCTRICO), equipos, OTs y tareas realizadas para el reporte diario.</p>
             </div>
+            <button type="button" onclick="copiarReporteDiarioSupervision()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
+              Copiar Resumen Reporte Diario
+            </button>
           </div>
-          <div id="sup-lista-pendientes" class="space-y-2"></div>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead>
                 <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="py-2 px-3">Quién (Técnico)</th>
+                  <th class="py-2 px-3">Rol</th>
+                  <th class="py-2 px-3">Equipo</th>
+                  <th class="py-2 px-3">OT Asignada</th>
+                  <th class="py-2 px-3">Tareas Realizadas y H-H</th>
+                </tr>
+              </thead>
+              <tbody id="sup-tbody-recopilado" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+
+          <div id="sup-lista-pendientes" class="space-y-2"></div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-800 text-white uppercase text-[10px]">
                   <th class="py-2 px-3">Fecha</th>
                   <th class="py-2 px-3">Equipo</th>
                   <th class="py-2 px-3">OT SAP</th>
@@ -755,6 +770,8 @@
               <select id="usr-nuevo-rol" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-extrabold">
                 <option value="ROL MAESTRO">ROL MAESTRO</option>
                 <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                <option value="MECANICO">MECANICO</option>
+                <option value="ELECTRICO">ELECTRICO</option>
                 <option value="CAPATAZ">CAPATAZ</option>
                 <option value="SUPERVISION">SUPERVISION</option>
                 <option value="PLANNER">PLANNER</option>
@@ -826,6 +843,8 @@
       "PLANNER": ["consulta", "programa", "bahias", "planeamiento", "kpis", "aceite", "cliente"],
       "LOGISTICA": ["consulta", "almacen"],
       "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
+      "MECANICO": ["consulta", "programa", "bahias", "taller"],
+      "ELECTRICO": ["consulta", "programa", "bahias", "taller"],
       "CLIENTE": ["cliente"]
     };
 
@@ -837,7 +856,8 @@
       almacen: [],
       aceite: [],
       recepciones: [],
-      asignacionesPersonal: []
+      asignacionesPersonal: [],
+      tareasTrabajo: []
     };
 
     let usuarioLogueado = null;
@@ -921,6 +941,7 @@
             if (Array.isArray(remote.aceite)) state.aceite = remote.aceite;
             if (Array.isArray(remote.recepciones)) state.recepciones = remote.recepciones;
             if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
+            if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           }
           asegurarCuentaMaestra();
           guardarLocal();
@@ -1066,7 +1087,7 @@
     function renderTablaUsuarios() {
       const tbody = document.getElementById("usr-tabla-tbody");
       if (!tbody) return;
-      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "AUDITOR CONTROL MAESTRO", "CLIENTE"];
+      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "AUDITOR CONTROL MAESTRO", "CLIENTE"];
       tbody.innerHTML = state.usuarios.map(u => `
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-mono font-bold text-blue-900">${u.usuario}</td>
@@ -1546,6 +1567,8 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
     function renderizarTodo() {
       renderTablaUsuarios();
+      renderModuloTrabajo();
+      renderSupervisionRecopilada();
       renderAsignarPersonal();
       renderTablaKpis();
 
@@ -1839,6 +1862,209 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
               ${puedeEditar ? `<button type="button" onclick="apEliminarAsignacion('${a.id}')" class="text-rose-700 font-bold hover:underline cursor-pointer">✕</button>` : ""}
             </div>
           `).join("");
+    }
+
+
+    // ==================== TRABAJO (TECNICOS MECANICO / ELECTRICO) Y SUPERVISION RECOPILADA ====================
+    let trabEquipoSeleccionado = null;
+
+    function obtenerEspecialidadUsuarioActual() {
+      const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "MECANICO";
+      if (rol === "ELECTRICO") return "ELECTRICO";
+      if (rol === "MECANICO") return "MECANICO";
+      return rol;
+    }
+
+    function buscarProgParaEquipo(codEq) {
+      const q = norm(codEq);
+      if (!q) return null;
+      return (Array.isArray(state.programa) ? state.programa : []).find(p => {
+        const pn = norm(p.equipo || p.id_equipo || p.placa);
+        return pn === q;
+      }) || null;
+    }
+
+    function detectarIntervaloPreventivo(progItem) {
+      if (!progItem) return null;
+      const texto = `${progItem.detalle || ""} ${progItem.observacion || ""}`.toUpperCase();
+      if (!/PREVENT|PM\s*\d+|250|500|1000|2000/.test(texto)) return null;
+      const m = /(\d{2,4}\s*(?:HR|HRS|H|KM))/.exec(texto);
+      return m ? m[1].replace(/\s+/g, "") : "PREVENTIVO";
+    }
+
+    function obtenerCartillaPreventiva(intervalo) {
+      const base = [
+        "Cambio de aceite y filtro de motor",
+        "Inspección / limpieza de filtros de aire y combustible",
+        "Engrase general de puntos y articulaciones",
+        "Revisión de niveles de fluidos y fugas"
+      ];
+      if (intervalo && intervalo.includes("500")) {
+        return [...base, "Revisión de correas, tensiones y sistema de enfriamiento (Pauta 500HR)"];
+      }
+      if (intervalo && intervalo.includes("250")) {
+        return [...base, "Inspección de frenos, luces y batería (Pauta 250HR)"];
+      }
+      return base;
+    }
+
+    function seleccionarEquipoTrabajo(codEq) {
+      trabEquipoSeleccionado = String(codEq || "").trim().toUpperCase();
+      renderModuloTrabajo();
+    }
+
+    async function agregarTareaRealizadaTrabajo() {
+      if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
+      const desc = String(document.getElementById("trab-tarea-input")?.value || "").trim();
+      const hh = parseFloat(document.getElementById("trab-hh-input")?.value || "1") || 1;
+      if (!desc) return alert("Escribe la tarea realizada.");
+
+      const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
+      const otAsig = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "SIN OT EN PLAN";
+      const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+      const rolTec = obtenerEspecialidadUsuarioActual();
+
+      if (!Array.isArray(state.tareasTrabajo)) state.tareasTrabajo = [];
+      state.tareasTrabajo.unshift({
+        id: "TR-" + Date.now(),
+        fechaHora: new Date().toLocaleString("es-PE"),
+        quien,
+        rol: rolTec,
+        equipo: trabEquipoSeleccionado,
+        ot: otAsig,
+        tarea: desc,
+        hh
+      });
+
+      if (document.getElementById("trab-tarea-input")) document.getElementById("trab-tarea-input").value = "";
+      await sincronizarTodoConNube(true);
+    }
+
+    function renderModuloTrabajo() {
+      const listaCont = document.getElementById("trab-lista-equipos");
+      const badgeEsp = document.getElementById("trab-badge-esp");
+      const sub = document.getElementById("trab-subtitulo-rol");
+      if (!listaCont) return;
+
+      const rolActual = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
+      const esEspecialidadTec = rolActual === "MECANICO" || rolActual === "ELECTRICO";
+
+      if (badgeEsp) {
+        badgeEsp.textContent = rolActual === "ELECTRICO" ? "TRABAJO ELÉCTRICO" : (rolActual === "MECANICO" ? "TRABAJO MECÁNICO" : `VISTA: ${rolActual}`);
+      }
+      if (sub) {
+        sub.textContent = rolActual === "ELECTRICO"
+          ? "Mostrando equipos asignados para trabajo eléctrico."
+          : (rolActual === "MECANICO" ? "Mostrando equipos asignados para trabajo mecánico." : "Mostrando equipos asignados y tareas realizadas.");
+      }
+
+      const todasAsig = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+      const filtradas = todasAsig.filter(a => {
+        if (!esEspecialidadTec) return true;
+        const espAsig = String(a.especialidad || "").toUpperCase();
+        const coincideEsp = espAsig === rolActual;
+        const coincideUsuario = usuarioLogueado && String(a.tecnicoUsuario || "").toLowerCase() === String(usuarioLogueado.usuario || "").toLowerCase();
+        const coincideNombre = usuarioLogueado && String(a.tecnicoNombre || "").toLowerCase() === String((usuarioLogueado.nombre || "").toLowerCase());
+        return coincideEsp && (coincideUsuario || coincideNombre || !a.tecnicoUsuario);
+      });
+
+      const countEl = document.getElementById("trab-count-eq");
+      if (countEl) countEl.textContent = String(filtradas.length);
+
+      if (!trabEquipoSeleccionado && filtradas.length > 0) {
+        trabEquipoSeleccionado = filtradas[0].equipo;
+      }
+
+      listaCont.innerHTML = filtradas.length === 0
+        ? `<p class="text-slate-400 italic py-3">No hay equipos asignados para este rol/técnico.</p>`
+        : filtradas.map(a => {
+            const activo = a.equipo === trabEquipoSeleccionado;
+            return `
+              <button type="button" onclick="seleccionarEquipoTrabajo('${a.equipo}')"
+                class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${activo ? "bg-blue-50 border-blue-600" : "bg-white border-slate-200 hover:bg-slate-100"}">
+                <div class="flex justify-between items-center font-bold">
+                  <span class="font-mono text-blue-900">${a.equipo}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-slate-200 text-slate-800">${a.especialidad === "ELECTRICO" ? "ELÉCTRICO" : "MECÁNICO"}</span>
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5">Técnico: <b>${a.tecnicoNombre}</b></p>
+              </button>
+            `;
+          }).join("");
+
+      const eqLbl = document.getElementById("trab-eq-activo-lbl");
+      const otLbl = document.getElementById("trab-ot-asignada-lbl");
+      const pmBox = document.getElementById("trab-box-cartilla-pm");
+      const pmInt = document.getElementById("trab-pm-intervalo");
+      const pmItems = document.getElementById("trab-cartilla-items");
+
+      if (!trabEquipoSeleccionado) {
+        if (eqLbl) eqLbl.textContent = "Ninguno";
+        if (otLbl) otLbl.textContent = "--";
+        if (pmBox) pmBox.classList.add("hidden");
+      } else {
+        if (eqLbl) eqLbl.textContent = trabEquipoSeleccionado;
+        const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
+        const otNum = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT en plan semanal";
+        if (otLbl) otLbl.textContent = otNum;
+
+        const intervaloPm = detectarIntervaloPreventivo(prog);
+        if (pmBox && pmInt && pmItems) {
+          if (intervaloPm) {
+            pmBox.classList.remove("hidden");
+            pmInt.textContent = intervaloPm;
+            pmItems.innerHTML = obtenerCartillaPreventiva(intervaloPm).map(it => `
+              <label class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded border border-emerald-200">
+                <input type="checkbox" class="rounded" /> <span>${it}</span>
+              </label>
+            `).join("");
+          } else {
+            pmBox.classList.add("hidden");
+          }
+        }
+      }
+
+      const tareasCont = document.getElementById("trab-lista-tareas");
+      if (tareasCont) {
+        const tareasEq = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : []).filter(t =>
+          !trabEquipoSeleccionado || norm(t.equipo) === norm(trabEquipoSeleccionado)
+        );
+        tareasCont.innerHTML = tareasEq.length === 0
+          ? `<p class="text-slate-400 italic">Sin tareas registradas para este equipo.</p>`
+          : tareasEq.map(t => `
+              <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex justify-between items-center gap-2">
+                <div>
+                  <span class="font-bold text-slate-900">${t.tarea}</span>
+                  <p class="text-[10px] text-slate-500 font-mono">${t.fechaHora} • ${t.quien} (${t.rol}) • OT: ${t.ot}</p>
+                </div>
+                <span class="font-mono font-extrabold text-blue-900 bg-blue-50 px-2 py-0.5 rounded">${t.hh} H-H</span>
+              </div>
+            `).join("");
+      }
+    }
+
+    function renderSupervisionRecopilada() {
+      const tbody = document.getElementById("sup-tbody-recopilado");
+      if (!tbody) return;
+      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
+      tbody.innerHTML = tareas.length === 0
+        ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin información recopilada de trabajos de técnicos todavía.</td></tr>`
+        : tareas.map(t => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-bold text-slate-900">${t.quien}</td>
+              <td class="py-2 px-3 font-mono font-bold text-blue-900">${t.rol}</td>
+              <td class="py-2 px-3 font-mono font-extrabold">${t.equipo}</td>
+              <td class="py-2 px-3 font-mono">${t.ot}</td>
+              <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.hh} H-H)</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
+            </tr>
+          `).join("");
+    }
+
+    function copiarReporteDiarioSupervision() {
+      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
+      if (tareas.length === 0) return alert("No hay información recopilada para copiar.");
+      const txt = tareas.map(t => `${t.fechaHora} | Técnico: ${t.quien} | Rol: ${t.rol} | Equipo: ${t.equipo} | OT: ${t.ot} | Tarea: ${t.tarea} (${t.hh} H-H)`).join("\n");
+      navigator.clipboard?.writeText(txt);
+      alert("Información recopilada copiada para el reporte diario.");
     }
 
     // Inicialización
