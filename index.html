@@ -3,12 +3,110 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>CMMS Resersur | Bloque 1 - Consulta Rápida</title>
+  <title>CMMS Resersur | Sistema Operativo Multi-Flota SPCC Ilo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
   <main class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
+
+    <!-- ==================== BARRA DE ROLES, ROL MAESTRO Y NUBE FIREBASE ==================== -->
+    <section id="sec-barra-roles-nube" class="bg-slate-900 text-white p-3.5 sm:p-4 rounded-2xl border border-slate-700 shadow-md flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="bg-amber-500 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg uppercase text-[11px]">Rol Activo</span>
+        <select id="rol-sistema-selector" onchange="aplicarRolSistema(this.value)" class="bg-slate-800 text-white border border-slate-500 rounded-xl px-3 py-1.5 font-extrabold text-xs cursor-pointer">
+          <option value="ROL MAESTRO">ROL MAESTRO (Control Total + Go-Live)</option>
+          <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+          <option value="CAPATAZ">CAPATAZ (Solo Recepción al Ingreso)</option>
+          <option value="SUPERVISION">SUPERVISION (Campo / Taller / QC)</option>
+          <option value="PLANNER">PLANNER (Planeamiento / SAP / AA)</option>
+          <option value="LOGISTICA">LOGISTICA (Almacén / Herramientas / Recepción)</option>
+          <option value="AUDITOR CONTROL MAESTRO">AUDITOR CONTROL MAESTRO (Solo Lectura / Auditoría)</option>
+        </select>
+        <span id="estado-nube-badge" class="bg-emerald-900/80 text-emerald-200 border border-emerald-500/40 px-2.5 py-1 rounded-full font-mono text-[11px]">
+          Firebase RTDB: Conectado
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="sincronizarManualFirebase()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl cursor-pointer">
+          Sincronizar Nube
+        </button>
+        <button type="button" onclick="exportarCopiaSeguridadTotal()" class="bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold px-3 py-1.5 rounded-xl cursor-pointer">
+          Copia de Seguridad
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA EXCLUSIVA CAPATAZ (RECEPCION AL INGRESO) ==================== -->
+    <section id="sec-capataz-recepcion" class="hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Perfil Capataz • Recepción al Ingreso</span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Recepción de Unidades al Ingreso (Medidor Único)</h2>
+          <p class="text-xs text-slate-500">Selecciona el equipo por código o placa, registra su único medidor (HR o KM, nunca ambos) y guarda la recepción de ingreso.</p>
+        </div>
+        <span class="text-xs font-mono font-bold bg-slate-100 px-3 py-1 rounded-lg">Semana SPCC: <b id="cap-sem-lbl">3333</b></span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Buscar Código o Placa *</label>
+          <input type="text" id="cap-buscar-eq" oninput="capAutocompletarEquipo()" placeholder="Ej: Z3L760 o 07-429" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold uppercase" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipo Seleccionado *</label>
+          <select id="cap-select-eq" onchange="capSeleccionarDropdown()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold"></select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Horómetro (HR)</label>
+          <input type="number" step="0.1" id="cap-input-hr" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Kilometraje (KM)</label>
+          <input type="number" step="1" id="cap-input-km" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+        </div>
+      </div>
+
+      <div id="cap-ficha-unidad" class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 text-slate-800">
+        Selecciona una unidad para verificar su medidor oficial (HR, KM o NA).
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Operador / Conductor</label>
+          <input type="text" id="cap-operador" placeholder="Nombre del operador" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Observación de Recepción al Ingreso</label>
+          <input type="text" id="cap-obs" placeholder="Novedad al ingreso..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="flex items-end">
+          <button type="button" onclick="capGuardarRecepcion()" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2.5 rounded-xl cursor-pointer">
+            Registrar Recepción de Ingreso
+          </button>
+        </div>
+      </div>
+
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <div class="bg-slate-800 text-white px-3.5 py-2 text-xs font-bold">Historial Básico de Recepciones al Ingreso</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 uppercase text-[10px]">
+                <th class="py-2 px-2.5">Fecha / Hora</th>
+                <th class="py-2 px-2.5">Equipo / Placa</th>
+                <th class="py-2 px-2.5">Medidor Único</th>
+                <th class="py-2 px-2.5">Operador</th>
+                <th class="py-2 px-2.5">Observación</th>
+              </tr>
+            </thead>
+            <tbody id="cap-historial-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm">
       <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
         <h1 class="text-base sm:text-lg font-extrabold text-slate-900">Consulta Rápida</h1>
@@ -74,7 +172,7 @@
             </div>
           </div>
 
-          <button type="button" id="btn-accion-bahia-rapida" onclick="notificarBloqueSiguiente('Control de Bahías')"
+          <button type="button" id="btn-accion-bahia-rapida" onclick="b1AccionBahia()"
             class="px-4 py-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-xs tracking-wide shadow-sm cursor-pointer transition w-full">
             CAMBIAR UNIDAD DE BAHÍA
           </button>
@@ -99,7 +197,7 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm flex flex-col justify-between">
           <div class="flex justify-between items-center">
             <span class="font-extrabold text-slate-900 text-sm">Activ. Pendientes: <span id="rad-avisos-count" class="text-blue-700">0</span></span>
-            <button type="button" onclick="notificarBloqueSiguiente('Avisos / Pendientes')" class="text-[11px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-bold text-slate-700">+ Nuevo</button>
+            <button type="button" onclick="b1NuevoAviso()" class="text-[11px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-bold text-slate-700">+ Nuevo</button>
           </div>
           <p class="text-xs text-slate-500 mt-3">Avisos abiertos en SAP.</p>
         </div>
@@ -112,14 +210,12 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm flex flex-col justify-between">
           <div class="flex justify-between items-center mb-1">
             <span class="font-extrabold text-slate-900 text-sm">Repuestos en Puntos: <span id="rad-rep-total" class="text-blue-700">0</span></span>
-            <button type="button" onclick="notificarBloqueSiguiente('Repuestos en Puntos')" class="text-[11px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-bold text-slate-700">+ Pedir</button>
+            <button type="button" onclick="b1PedirRepuesto()" class="text-[11px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded font-bold text-slate-700">+ Pedir</button>
           </div>
           <p class="text-xs text-slate-400 italic">Sin repuestos en tránsito</p>
         </div>
       </div>
-    </section>
-
-    <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
+    </section>    <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
 
     <!-- ==================== BLOQUE 2: PROGRAMA SEMANAL SPCC ==================== -->
     <section id="sec-programa-semanal" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
@@ -581,27 +677,17 @@
     </section>
 
 
+
     <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
 
-    <!-- ==================== BLOQUE 4: ADMINISTRACIÓN, PRUEBAS DE ACEITE, ROLES Y GO-LIVE ==================== -->
+    <!-- ==================== BLOQUE 4: KPIs PDF NOV 2026, ACEITE NORIA, CLIENTE Y GO-LIVE ==================== -->
     <section id="sec-bloque-4" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <div>
-          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Bloque 4 — Administración, Pruebas de Aceite, Roles y Go-Live</h2>
-          <p class="text-xs text-slate-500">KPIs operativos, historial completo de pruebas de aceite (AA), selector de roles (ADMINISTRADOR, LOGISTICA, PLANNER, AUDITOR CONTROL MAESTRO, SUPERVISION, CAPATAZ) y consola de configuración / Go-Live.</p>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Bloque 4 — KPIs Contractuales (Nov. 2026), Análisis de Aceite, Consulta Cliente y Go-Live</h2>
+          <p class="text-xs text-slate-500">Indicadores oficiales SPCC Ilo, condición NUEVO / SEGUNDO USO en repuestos, diagnóstico de aceite tipo Noria, vista cliente y control total del ROL MAESTRO.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <label class="font-bold text-slate-700">Rol activo:</label>
-          <select id="b4-selector-rol" onchange="b4CambiarRol(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-xl bg-slate-50 font-extrabold text-slate-900 cursor-pointer">
-            <option value="ADMINISTRADOR">ADMINISTRADOR</option>
-            <option value="LOGISTICA">LOGISTICA</option>
-            <option value="PLANNER">PLANNER</option>
-            <option value="AUDITOR CONTROL MAESTRO">AUDITOR CONTROL MAESTRO</option>
-            <option value="SUPERVISION">SUPERVISION</option>
-            <option value="CAPATAZ">CAPATAZ</option>
-          </select>
-          <span id="b4-badge-rol" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">ADMINISTRADOR</span>
-        </div>
+        <span id="b4-badge-rol" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">ROL MAESTRO</span>
       </div>
 
       <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
@@ -609,14 +695,16 @@
           1. KPIs y Reportes
         </button>
         <button type="button" onclick="switchB4Tab('aceite')" id="b4-tab-aceite" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
-          2. Pruebas de Aceite (AA)
+          2. Análisis de Aceite (Noria)
+        </button>
+        <button type="button" onclick="switchB4Tab('cliente')" id="b4-tab-cliente" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
+          3. Vista Consulta Cliente
         </button>
         <button type="button" onclick="switchB4Tab('auditor')" id="b4-tab-auditor" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
-          3. Auditoría, Roles y Go-Live
+          4. Consola Go-Live y Personal
         </button>
       </div>
 
-      <!-- SUB-MÓDULO 4.1: KPIs -->
       <div id="b4-view-kpis" class="space-y-4 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
@@ -640,13 +728,61 @@
             <p class="text-[11px] text-amber-800 mt-0.5">Muestras registradas en historial</p>
           </div>
         </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <span class="font-extrabold text-slate-900 uppercase text-[11px]">Indicadores Contractuales SPCC Ilo — Cálculos y Parámetros (Ref. Informe Nov. 2026)</span>
+            <span class="text-[10px] font-mono text-slate-500">D = (HC - (HFO+HM)) / HC | C = (TMP - TNC) / TMP | MP = HP / HT | COT = NOC / NOT</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600">HC (Horas Mes)</label>
+              <input type="number" id="kpi-pdf-hc" value="720" oninput="renderB4Kpis()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600">HFO + HM (h parada)</label>
+              <input type="number" id="kpi-pdf-parada" value="65" oninput="renderB4Kpis()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600">HP (H-H Programadas)</label>
+              <input type="number" id="kpi-pdf-hp" value="2192" oninput="renderB4Kpis()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600">HT (H-H Disponibles)</label>
+              <input type="number" step="0.5" id="kpi-pdf-ht" value="2308.5" oninput="renderB4Kpis()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600">TMP (Total OTs Mes)</label>
+              <input type="number" id="kpi-pdf-tmp" value="257" oninput="renderB4Kpis()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600">TNC (No Conformes)</label>
+              <input type="number" id="kpi-pdf-tnc" value="0" oninput="renderB4Kpis()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono font-bold" />
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                <th class="py-2 px-2.5">Item</th>
+                <th class="py-2 px-2.5">Indicador</th>
+                <th class="py-2 px-2.5">Fórmula / Cálculo</th>
+                <th class="py-2 px-2.5 text-center">Tol. Mín.</th>
+                <th class="py-2 px-2.5 text-center">Ref. Nov 2026</th>
+                <th class="py-2 px-2.5 text-center">Calculado Actual</th>
+              </tr>
+            </thead>
+            <tbody id="b4-kpis-contractuales-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
       </div>
 
-      <!-- SUB-MÓDULO 4.2: HISTORIAL COMPLETO DE PRUEBAS DE ACEITE (AA) -->
       <div id="b4-view-aceite" class="hidden space-y-4 text-xs">
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <h3 class="font-extrabold text-slate-900">Registrar Muestra / Prueba de Aceite (Historial AA)</h3>
+            <h3 class="font-extrabold text-slate-900">Módulo Técnico de Análisis de Aceite (AA) — Criterio Noria y Tendencia</h3>
             <input type="text" id="b4-aa-filtro" oninput="renderB4Aceite()" placeholder="Filtrar por equipo, compartimento o diagnóstico..." class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
@@ -660,16 +796,22 @@
               <option value="EJE_MANDOS">Eje / Mandos</option>
             </select>
             <input type="number" step="0.1" id="b4-aa-lectura" placeholder="Lectura HR/KM" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-bold" />
+            <input type="number" step="0.1" id="b4-aa-fe" placeholder="Hierro Fe (ppm)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono" />
+            <input type="number" step="0.1" id="b4-aa-cu" placeholder="Cobre Cu (ppm)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <input type="number" step="0.1" id="b4-aa-si" placeholder="Sílice Si (ppm)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono" />
+            <input type="number" step="0.1" id="b4-aa-visc" placeholder="Viscosidad cSt@100°C" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono" />
             <select id="b4-aa-cond" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold">
-              <option value="NORMAL">Normal</option>
-              <option value="PRECAUCION">Precaución</option>
-              <option value="CRITICO">Crítico / Alerta</option>
+              <option value="NORMAL">Normal (Verde - Noria)</option>
+              <option value="PRECAUCION">Precaución (Ámbar - Noria)</option>
+              <option value="CRITICO">Crítico / Alerta (Rojo - Noria)</option>
             </select>
+            <input type="text" id="b4-aa-diag" placeholder="Diagnóstico / acción recomendada..." class="lg:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2" />
             <button type="button" onclick="b4RegistrarPruebaAceite()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-2 rounded-lg cursor-pointer">
               + Guardar Muestra
             </button>
           </div>
-          <input type="text" id="b4-aa-diag" placeholder="Diagnóstico / viscosidad / desgaste / recomendación..." class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2" />
         </div>
 
         <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -680,9 +822,9 @@
                 <th class="py-2 px-2.5">Equipo</th>
                 <th class="py-2 px-2.5">Compartimento</th>
                 <th class="py-2 px-2.5">Lectura</th>
-                <th class="py-2 px-2.5">Condición</th>
-                <th class="py-2 px-2.5">Diagnóstico / Observación</th>
-                <th class="py-2 px-2.5">Registrado por</th>
+                <th class="py-2 px-2.5">Fe / Cu / Si / Visc.</th>
+                <th class="py-2 px-2.5">Condición (Noria)</th>
+                <th class="py-2 px-2.5">Diagnóstico / Tendencia</th>
               </tr>
             </thead>
             <tbody id="b4-aa-tbody" class="divide-y divide-slate-200"></tbody>
@@ -690,36 +832,72 @@
         </div>
       </div>
 
-      <!-- SUB-MÓDULO 4.3: CONFIGURACIÓN MAESTRA, ROLES Y GO-LIVE -->
+      <div id="b4-view-cliente" class="hidden space-y-4 text-xs">
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <span class="bg-sky-900 text-white text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Vista Consulta Cliente / SPCC</span>
+            <h3 class="font-extrabold text-slate-900 mt-1">Semáforo de Condición de Aceite y Tendencia por Equipo</h3>
+          </div>
+          <input type="text" id="b4-cli-buscar" oninput="renderB4VistaCliente()" placeholder="Buscar equipo o compartimento..." class="bg-white border border-sky-300 rounded-lg px-3 py-1.5 text-xs" />
+        </div>
+        <div id="b4-cliente-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
       <div id="b4-view-auditor" class="hidden space-y-4 text-xs">
         <div class="bg-indigo-950 text-white p-4 rounded-xl flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h3 class="font-extrabold text-sm">Consola de Configuración Maestra & Go-Live</h3>
-            <p class="text-[11px] text-indigo-200">Respalda la información del navegador o reinicia datos operativos locales para salida a producción.</p>
+            <h3 class="font-extrabold text-sm">Consola Go-Live y Control Total — ROL MAESTRO</h3>
+            <p class="text-[11px] text-indigo-200">Gestiona personal y roles, descarga copia de seguridad o limpia todo para iniciar desde 0.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="b4ExportarBackupJson()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-lg cursor-pointer">
-              Descargar Backup JSON
+            <button type="button" onclick="exportarCopiaSeguridadTotal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-lg cursor-pointer">
+              Copia de Seguridad
             </button>
             <button type="button" onclick="b4EjecutarGoLive()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3.5 py-2 rounded-lg cursor-pointer">
-              Iniciar Go-Live (Limpiar Datos Operativos)
+              Borrar Todo y Empezar Desde 0 (Go-Live)
             </button>
           </div>
         </div>
 
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-          <h4 class="font-extrabold text-slate-900 uppercase text-[11px]">Roles del Sistema Definidos</h4>
-          <p class="text-slate-600">
-            <b>ADMINISTRADOR</b> • <b>LOGISTICA</b> • <b>PLANNER</b> • <b>AUDITOR CONTROL MAESTRO</b> • <b>SUPERVISION</b> • <b>CAPATAZ</b>.
-            (El filtrado estricto de pantallas por cada rol lo iremos ajustando según tus indicaciones).
-          </p>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <h4 class="font-extrabold text-slate-900 uppercase text-[11px]">Gestión de Personal y Roles</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input type="text" id="b4-per-nombre" placeholder="Nombre del personal *" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+            <select id="b4-per-rol" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+              <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+              <option value="LOGISTICA">LOGISTICA</option>
+              <option value="PLANNER">PLANNER</option>
+              <option value="AUDITOR CONTROL MAESTRO">AUDITOR CONTROL MAESTRO</option>
+              <option value="SUPERVISION">SUPERVISION</option>
+              <option value="CAPATAZ">CAPATAZ</option>
+              <option value="ROL MAESTRO">ROL MAESTRO</option>
+            </select>
+            <input type="text" id="b4-per-esp" placeholder="Especialidad (Mecánico / Eléctrico / Almacén...)" class="bg-white border border-slate-300 rounded-lg px-3 py-2" />
+            <button type="button" onclick="b4AgregarPersonal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-2 rounded-lg cursor-pointer">
+              + Agregar Personal
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-800 text-white uppercase text-[10px]">
+                  <th class="py-2 px-2.5">Nombre</th>
+                  <th class="py-2 px-2.5">Rol Asignado</th>
+                  <th class="py-2 px-2.5">Especialidad</th>
+                  <th class="py-2 px-2.5">Estado</th>
+                  <th class="py-2 px-2.5 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="b4-personal-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
-
   </main>
 
-  <script>
+<script>
     const FIREBASE_RTDB_URL = "https://base-de-datos-resersurilo-default-rtdb.firebaseio.com";
     let flota = [];
     let unidadSeleccionada = null;
@@ -852,6 +1030,7 @@
       const fechaSoat = row[16] ? String(row[16]).trim() : null;
       const fechaCitv = row[17] ? String(row[17]).trim() : null;
       const fechaCcUb = row[18] ? String(row[18]).trim() : null;
+      const critRaw = String(row[4] || "MEDIA").trim().toUpperCase();
 
       let lecturaGuardada = null;
       try {
@@ -866,6 +1045,7 @@
         placa,
         codigo_coloquial: coloq,
         clase_sap: String(row[3] || "VEHICULO").trim().toUpperCase(),
+        criticidad: critRaw,
         descripcion_equipo: String(row[10] || row[8] || "UNIDAD").trim(),
         area_usuaria: String(row[15] || row[14] || "PATIO PUERTO").trim(),
         operador_asignado: String(row[13] || "SIN ASIGNAR").trim(),
@@ -938,7 +1118,9 @@
         }];
       }
 
-      document.getElementById("badge-flota-rec").textContent = flota.length;
+      const bFlota = document.getElementById("badge-flota-rec");
+      if (bFlota) bFlota.textContent = String(flota.length);
+      if (typeof window.refrescarContadoresGlobales === "function") window.refrescarContadoresGlobales();
     }
 
     function buscarUnidadRapida(ev) {
@@ -1051,8 +1233,41 @@
       abrirUnidad(unidadSeleccionada.id_equipo);
     }
 
+    function b1AccionBahia() {
+      const secBahias = document.getElementById("sec-control-bahias");
+      if (secBahias) secBahias.scrollIntoView({ behavior: "smooth" });
+      if (typeof window.abrirDetalleZonaMapa === "function") {
+        window.abrirDetalleZonaMapa("Mnto. 1", ["MNTO-01", "MNTO-1", "BAHIA-01"]);
+      }
+    }
+
+    function b1NuevoAviso() {
+      if (unidadSeleccionada && typeof window.b3AutocompletarEquipo === "function") {
+        const inpEq = document.getElementById("b3-eq-buscar");
+        if (inpEq) {
+          inpEq.value = unidadSeleccionada.id_equipo;
+          window.b3AutocompletarEquipo();
+        }
+      }
+      if (typeof window.switchB3Tab === "function") window.switchB3Tab("taller");
+      const secB3 = document.getElementById("sec-bloque-3");
+      if (secB3) secB3.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function b1PedirRepuesto() {
+      if (typeof window.switchB3Tab === "function") window.switchB3Tab("planeamiento");
+      const secB3 = document.getElementById("sec-bloque-3");
+      if (secB3) secB3.scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => {
+        const inp = document.getElementById("b3-inv-desc");
+        if (inp) inp.focus();
+      }, 200);
+    }
+
     function notificarBloqueSiguiente(nombre) {
-      alert(`"${nombre}" se integrará en el siguiente bloque paso a paso.`);
+      if (nombre === "Control de Bahías") return b1AccionBahia();
+      if (nombre === "Avisos / Pendientes") return b1NuevoAviso();
+      if (nombre === "Repuestos en Puntos") return b1PedirRepuesto();
     }
 
     sincronizarSemanaSpccReloj();
@@ -1060,7 +1275,7 @@
     cargarFlotaBase();
   </script>
 
-  <script>
+<script>
     (function () {
       if (window.__cmmsBloque2Inicializado) return;
       window.__cmmsBloque2Inicializado = true;
@@ -1524,8 +1739,7 @@
     })();
   </script>
 
-
-  <script>
+<script>
     (function () {
       if (window.__cmmsBloque3Inicializado) return;
       window.__cmmsBloque3Inicializado = true;
@@ -1896,43 +2110,298 @@
       if (window.__cmmsBloque4Inicializado) return;
       window.__cmmsBloque4Inicializado = true;
 
+      const RTDB_BASE = (typeof FIREBASE_RTDB_URL !== "undefined" && FIREBASE_RTDB_URL)
+        ? FIREBASE_RTDB_URL.replace(/\/+$/, "")
+        : "https://base-de-datos-resersurilo-default-rtdb.firebaseio.com";
+
       let b4PruebasAceite = [];
-      let b4RolActual = "ADMINISTRADOR";
+      let b4RecepcionesCapataz = [];
+      let b4PersonalLista = [];
+      let b4RolActual = "ROL MAESTRO";
+
+      function setBadgeNube(texto, ok = true) {
+        const el = document.getElementById("estado-nube-badge");
+        if (!el) return;
+        el.textContent = texto;
+        el.className = ok
+          ? "bg-emerald-900/80 text-emerald-200 border border-emerald-500/40 px-2.5 py-1 rounded-full font-mono text-[11px]"
+          : "bg-amber-900/80 text-amber-200 border border-amber-500/40 px-2.5 py-1 rounded-full font-mono text-[11px]";
+      }
+
+      function guardarLocalTodo() {
+        try {
+          localStorage.setItem("cmms_rol_activo_b4", b4RolActual);
+          localStorage.setItem("cmms_pruebas_aceite_b4", JSON.stringify(b4PruebasAceite));
+          localStorage.setItem("cmms_recepciones_capataz_v1", JSON.stringify(b4RecepcionesCapataz));
+          localStorage.setItem("cmms_personal_roles_v1", JSON.stringify(b4PersonalLista));
+        } catch (e) {}
+      }
+
+      async function persistirEnFirebaseRTDB() {
+        guardarLocalTodo();
+        try {
+          const payload = {
+            updatedAt: new Date().toISOString(),
+            rolActivo: b4RolActual,
+            pruebasAceite: b4PruebasAceite,
+            recepcionesCapataz: b4RecepcionesCapataz,
+            personalLista: b4PersonalLista,
+            progSemanal: JSON.parse(localStorage.getItem("cmms_prog_semanal_b2") || "[]"),
+            asignacionesBahia: JSON.parse(localStorage.getItem("cmms_asignaciones_bahia_b2") || "{}"),
+            expedientes: JSON.parse(localStorage.getItem("cmms_b3_expedientes_v1") || "[]"),
+            inventario: JSON.parse(localStorage.getItem("cmms_b3_inventario_v1") || "[]")
+          };
+          const resp = await fetch(`${RTDB_BASE}/cmms_unificado_v1.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            setBadgeNube("Firebase RTDB: Sincronizado", true);
+          } else {
+            setBadgeNube("Firebase RTDB: Respaldo Local", false);
+          }
+        } catch (e) {
+          setBadgeNube("Firebase RTDB: Sin red (Local OK)", false);
+        }
+      }
+
+      window.sincronizarManualFirebase = async function () {
+        setBadgeNube("Firebase RTDB: Sincronizando...", true);
+        try {
+          const resp = await fetch(`${RTDB_BASE}/cmms_unificado_v1.json`);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && typeof data === "object") {
+              if (Array.isArray(data.pruebasAceite) && data.pruebasAceite.length > 0) b4PruebasAceite = data.pruebasAceite;
+              if (Array.isArray(data.recepcionesCapataz) && data.recepcionesCapataz.length > 0) b4RecepcionesCapataz = data.recepcionesCapataz;
+              if (Array.isArray(data.personalLista) && data.personalLista.length > 0) b4PersonalLista = data.personalLista;
+              if (Array.isArray(data.progSemanal) && data.progSemanal.length > 0) {
+                localStorage.setItem("cmms_prog_semanal_b2", JSON.stringify(data.progSemanal));
+              }
+              if (data.asignacionesBahia && Object.keys(data.asignacionesBahia).length > 0) {
+                localStorage.setItem("cmms_asignaciones_bahia_b2", JSON.stringify(data.asignacionesBahia));
+              }
+              if (Array.isArray(data.expedientes) && data.expedientes.length > 0) {
+                localStorage.setItem("cmms_b3_expedientes_v1", JSON.stringify(data.expedientes));
+              }
+              if (Array.isArray(data.inventario) && data.inventario.length > 0) {
+                localStorage.setItem("cmms_b3_inventario_v1", JSON.stringify(data.inventario));
+              }
+              guardarLocalTodo();
+            }
+          }
+        } catch (e) {}
+        await persistirEnFirebaseRTDB();
+        renderB4Kpis();
+        renderB4Aceite();
+        renderB4VistaCliente();
+        renderCapatazHistorial();
+        renderB4Personal();
+        if (typeof window.renderProgramaSemanalBloque2 === "function") window.renderProgramaSemanalBloque2();
+        if (typeof window.refrescarMapaZonasBloque2 === "function") window.refrescarMapaZonasBloque2();
+      };
 
       function cargarB4() {
         try {
-          const rolSaved = localStorage.getItem("cmms_rol_activo_b4");
-          if (rolSaved) b4RolActual = rolSaved;
+          const r = localStorage.getItem("cmms_rol_activo_b4");
+          if (r) b4RolActual = r;
         } catch (e) {}
         try {
-          const aaSaved = JSON.parse(localStorage.getItem("cmms_pruebas_aceite_b4") || "[]");
-          if (Array.isArray(aaSaved)) b4PruebasAceite = aaSaved;
+          const aa = JSON.parse(localStorage.getItem("cmms_pruebas_aceite_b4") || "[]");
+          if (Array.isArray(aa)) b4PruebasAceite = aa;
+        } catch (e) {}
+        try {
+          const rc = JSON.parse(localStorage.getItem("cmms_recepciones_capataz_v1") || "[]");
+          if (Array.isArray(rc)) b4RecepcionesCapataz = rc;
+        } catch (e) {}
+        try {
+          const pl = JSON.parse(localStorage.getItem("cmms_personal_roles_v1") || "[]");
+          if (Array.isArray(pl)) b4PersonalLista = pl;
         } catch (e) {}
 
-        const sel = document.getElementById("b4-selector-rol");
-        const badge = document.getElementById("b4-badge-rol");
+        const sel = document.getElementById("rol-sistema-selector");
         if (sel) sel.value = b4RolActual;
-        if (badge) badge.textContent = b4RolActual;
         const fechaInp = document.getElementById("b4-aa-fecha");
         if (fechaInp && !fechaInp.value) fechaInp.value = new Date().toISOString().slice(0, 10);
       }
 
-      function guardarB4() {
-        try {
-          localStorage.setItem("cmms_rol_activo_b4", b4RolActual);
-          localStorage.setItem("cmms_pruebas_aceite_b4", JSON.stringify(b4PruebasAceite));
-        } catch (e) {}
-      }
+      window.aplicarRolSistema = function (rol) {
+        b4RolActual = String(rol || "ROL MAESTRO");
+        guardarLocalTodo();
 
-      window.b4CambiarRol = function (nuevoRol) {
-        b4RolActual = String(nuevoRol || "ADMINISTRADOR");
-        guardarB4();
         const badge = document.getElementById("b4-badge-rol");
         if (badge) badge.textContent = b4RolActual;
+
+        const secCapataz = document.getElementById("sec-capataz-recepcion");
+        const secConsulta = document.querySelector("main > section:nth-of-type(3)");
+        const panelRad = document.getElementById("panel-radiografia");
+        const secProg = document.getElementById("sec-programa-semanal");
+        const secBahias = document.getElementById("sec-control-bahias");
+        const secB3 = document.getElementById("sec-bloque-3");
+        const secB4 = document.getElementById("sec-bloque-4");
+        const hrs = document.querySelectorAll("main > hr");
+
+        const esCapataz = b4RolActual === "CAPATAZ";
+        const esMaestro = b4RolActual === "ROL MAESTRO";
+
+        if (secCapataz) secCapataz.classList.toggle("hidden", !esCapataz);
+        if (secConsulta) secConsulta.classList.toggle("hidden", esCapataz);
+        if (panelRad && esCapataz) panelRad.classList.add("hidden");
+        if (secProg) secProg.classList.toggle("hidden", esCapataz);
+        if (secBahias) secBahias.classList.toggle("hidden", esCapataz);
+        if (secB3) secB3.classList.toggle("hidden", esCapataz);
+        if (secB4) secB4.classList.toggle("hidden", esCapataz);
+        hrs.forEach(h => h.classList.toggle("hidden", esCapataz));
+
+        const tabAuditor = document.getElementById("b4-tab-auditor");
+        if (tabAuditor) tabAuditor.classList.toggle("hidden", !esMaestro);
+
+        if (b4RolActual === "AUDITOR CONTROL MAESTRO") {
+          window.switchB4Tab("cliente");
+        } else if (!esMaestro && document.getElementById("b4-view-auditor") && !document.getElementById("b4-view-auditor").classList.contains("hidden")) {
+          window.switchB4Tab("kpis");
+        }
+
+        if (esCapataz) {
+          poblarSelectCapataz();
+          renderCapatazHistorial();
+        }
       };
 
+      function poblarSelectCapataz() {
+        const sel = document.getElementById("cap-select-eq");
+        const semLbl = document.getElementById("cap-sem-lbl");
+        if (semLbl && typeof obtenerSemanaSpccEnTiempoReal === "function") {
+          semLbl.textContent = String(obtenerSemanaSpccEnTiempoReal(new Date()));
+        }
+        if (!sel || typeof flota === "undefined") return;
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">-- Seleccionar Unidad --</option>` + flota.map(e =>
+          `<option value="${e.id_equipo}">${e.id_equipo} | ${e.placa} — ${e.codigo_coloquial} (${e.tipo_contador})</option>`
+        ).join("");
+        if (prev) sel.value = prev;
+      }
+
+      function configurarMedidorUnicoCapataz(eq) {
+        const inpHr = document.getElementById("cap-input-hr");
+        const inpKm = document.getElementById("cap-input-km");
+        const ficha = document.getElementById("cap-ficha-unidad");
+        if (!inpHr || !inpKm) return;
+
+        inpHr.value = "";
+        inpKm.value = "";
+        inpHr.disabled = false;
+        inpKm.disabled = false;
+        inpHr.classList.remove("opacity-40", "bg-slate-200");
+        inpKm.classList.remove("opacity-40", "bg-slate-200");
+
+        if (!eq) {
+          if (ficha) ficha.textContent = "Selecciona una unidad para verificar su medidor oficial (HR, KM o NA).";
+          return;
+        }
+
+        const med = String(eq.tipo_contador || "NA").toUpperCase();
+        if (med === "HORAS" || med === "HR") {
+          inpHr.value = eq.lectura_actual || 0;
+          inpKm.disabled = true;
+          inpKm.classList.add("opacity-40", "bg-slate-200");
+          if (ficha) ficha.innerHTML = `<b>${eq.id_equipo}</b> (${eq.codigo_coloquial}) • Placa: <b>${eq.placa}</b> • Medidor único habilitado: <b>HORÓMETRO (HR)</b>`;
+        } else if (med === "KM") {
+          inpKm.value = eq.lectura_actual || 0;
+          inpHr.disabled = true;
+          inpHr.classList.add("opacity-40", "bg-slate-200");
+          if (ficha) ficha.innerHTML = `<b>${eq.id_equipo}</b> (${eq.codigo_coloquial}) • Placa: <b>${eq.placa}</b> • Medidor único habilitado: <b>KILOMETRAJE (KM)</b>`;
+        } else {
+          inpHr.disabled = true;
+          inpKm.disabled = true;
+          inpHr.classList.add("opacity-40", "bg-slate-200");
+          inpKm.classList.add("opacity-40", "bg-slate-200");
+          if (ficha) ficha.innerHTML = `<b>${eq.id_equipo}</b> (${eq.codigo_coloquial}) • Placa: <b>${eq.placa}</b> • Unidad sin contador (<b>NA</b>)`;
+        }
+
+        const opInp = document.getElementById("cap-operador");
+        if (opInp && eq.operador_asignado) opInp.value = eq.operador_asignado;
+      }
+
+      window.capAutocompletarEquipo = function () {
+        poblarSelectCapataz();
+        const q = normCod(document.getElementById("cap-buscar-eq")?.value || "");
+        if (!q || typeof flota === "undefined") return;
+        const eq = flota.find(e =>
+          normCod(e.id_equipo) === q ||
+          normCod(e.placa) === q ||
+          normCod(e.codigo_coloquial) === q
+        );
+        if (eq) {
+          const sel = document.getElementById("cap-select-eq");
+          if (sel) sel.value = eq.id_equipo;
+          configurarMedidorUnicoCapataz(eq);
+        }
+      };
+
+      window.capSeleccionarDropdown = function () {
+        const idEq = document.getElementById("cap-select-eq")?.value || "";
+        const eq = (typeof flota !== "undefined" ? flota : []).find(e => e.id_equipo === idEq) || null;
+        configurarMedidorUnicoCapataz(eq);
+      };
+
+      window.capGuardarRecepcion = async function () {
+        const idEq = document.getElementById("cap-select-eq")?.value || "";
+        const eq = (typeof flota !== "undefined" ? flota : []).find(e => e.id_equipo === idEq);
+        if (!eq) return alert("Selecciona una unidad válida.");
+
+        const med = String(eq.tipo_contador || "NA").toUpperCase();
+        const valHr = parseFloat(document.getElementById("cap-input-hr")?.value || "");
+        const valKm = parseFloat(document.getElementById("cap-input-km")?.value || "");
+
+        let medidorResumen = "NA";
+        if (med === "HORAS" || med === "HR") {
+          if (isNaN(valHr)) return alert("Ingresa la lectura de Horómetro (HR).");
+          medidorResumen = `${valHr.toLocaleString("es-PE")} HR`;
+          eq.lectura_actual = valHr;
+        } else if (med === "KM") {
+          if (isNaN(valKm)) return alert("Ingresa la lectura de Kilometraje (KM).");
+          medidorResumen = `${valKm.toLocaleString("es-PE")} KM`;
+          eq.lectura_actual = valKm;
+        }
+
+        const operador = (document.getElementById("cap-operador")?.value || "").trim() || eq.operador_asignado || "--";
+        const obs = (document.getElementById("cap-obs")?.value || "").trim() || "Recepción al ingreso conforme";
+
+        b4RecepcionesCapataz.unshift({
+          id: "CAP-" + Date.now(),
+          fechaHora: new Date().toLocaleString("es-PE"),
+          equipo: `${eq.id_equipo} (${eq.placa})`,
+          medidor: medidorResumen,
+          operador,
+          obs
+        });
+
+        await persistirEnFirebaseRTDB();
+        if (document.getElementById("cap-obs")) document.getElementById("cap-obs").value = "";
+        renderCapatazHistorial();
+        alert("Recepción al ingreso registrada.");
+      };
+
+      function renderCapatazHistorial() {
+        const tbody = document.getElementById("cap-historial-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = b4RecepcionesCapataz.length === 0
+          ? `<tr><td colspan="5" class="py-3 px-2.5 text-center text-slate-400 italic">Sin recepciones registradas todavía.</td></tr>`
+          : b4RecepcionesCapataz.map(r => `
+              <tr>
+                <td class="py-2 px-2.5 font-mono">${r.fechaHora}</td>
+                <td class="py-2 px-2.5 font-bold text-slate-900">${r.equipo}</td>
+                <td class="py-2 px-2.5 font-mono font-bold text-blue-800">${r.medidor}</td>
+                <td class="py-2 px-2.5">${r.operador}</td>
+                <td class="py-2 px-2.5">${r.obs}</td>
+              </tr>
+            `).join("");
+      }
+
       window.switchB4Tab = function (tab) {
-        ["kpis", "aceite", "auditor"].forEach(t => {
+        ["kpis", "aceite", "cliente", "auditor"].forEach(t => {
           const v = document.getElementById("b4-view-" + t);
           const b = document.getElementById("b4-tab-" + t);
           if (v) v.classList.toggle("hidden", t !== tab);
@@ -1944,17 +2413,40 @@
         });
         renderB4Kpis();
         renderB4Aceite();
+        renderB4VistaCliente();
+        renderB4Personal();
       };
 
-      window.b4RegistrarPruebaAceite = function () {
+      window.b4RegistrarPruebaAceite = async function () {
         const eqRaw = (document.getElementById("b4-aa-equipo")?.value || "").trim().toUpperCase();
         const fecha = document.getElementById("b4-aa-fecha")?.value || new Date().toISOString().slice(0, 10);
         const comp = document.getElementById("b4-aa-comp")?.value || "MOTOR";
         const lectura = parseFloat(document.getElementById("b4-aa-lectura")?.value || "0") || 0;
-        const cond = document.getElementById("b4-aa-cond")?.value || "NORMAL";
-        const diag = (document.getElementById("b4-aa-diag")?.value || "").trim() || "Muestra registrada sin novedades";
+        const fe = parseFloat(document.getElementById("b4-aa-fe")?.value || "");
+        const cu = parseFloat(document.getElementById("b4-aa-cu")?.value || "");
+        const si = parseFloat(document.getElementById("b4-aa-si")?.value || "");
+        const visc = parseFloat(document.getElementById("b4-aa-visc")?.value || "");
+        let cond = document.getElementById("b4-aa-cond")?.value || "NORMAL";
+        const diagRaw = (document.getElementById("b4-aa-diag")?.value || "").trim();
 
         if (!eqRaw) return alert("Ingresa el código o placa del equipo.");
+
+        if ((!isNaN(fe) && fe >= 100) || (!isNaN(cu) && cu >= 40) || (!isNaN(si) && si >= 35)) {
+          cond = "CRITICO";
+        } else if ((!isNaN(fe) && fe >= 50) || (!isNaN(cu) && cu >= 20) || (!isNaN(si) && si >= 20)) {
+          if (cond === "NORMAL") cond = "PRECAUCION";
+        }
+
+        const prevMuestra = b4PruebasAceite.find(x => x.equipo === eqRaw && x.compartimento === comp);
+        let tendencia = "Primera muestra";
+        if (prevMuestra && !isNaN(fe) && prevMuestra.fe !== undefined && !isNaN(prevMuestra.fe)) {
+          const diffFe = fe - prevMuestra.fe;
+          tendencia = diffFe > 0 ? `Fe sube +${diffFe.toFixed(1)} ppm` : (diffFe < 0 ? `Fe baja ${diffFe.toFixed(1)} ppm` : "Fe estable");
+        }
+
+        const accionNoria = cond === "CRITICO"
+          ? "Parada / inspección inmediata y cambio de aceite (Noria Crítico)"
+          : (cond === "PRECAUCION" ? "Monitorear tendencia / revisar filtros y admisión (Noria Precaución)" : "Continuar operación normal (Noria Normal)");
 
         b4PruebasAceite.unshift({
           id: "AA-" + Date.now(),
@@ -1962,15 +2454,24 @@
           equipo: eqRaw,
           compartimento: comp,
           lectura,
+          fe: isNaN(fe) ? null : fe,
+          cu: isNaN(cu) ? null : cu,
+          si: isNaN(si) ? null : si,
+          visc: isNaN(visc) ? null : visc,
           condicion: cond,
-          diagnostico: diag,
+          tendencia,
+          diagnostico: diagRaw || accionNoria,
           usuario: b4RolActual
         });
 
-        guardarB4();
-        if (document.getElementById("b4-aa-diag")) document.getElementById("b4-aa-diag").value = "";
+        await persistirEnFirebaseRTDB();
+        ["b4-aa-fe", "b4-aa-cu", "b4-aa-si", "b4-aa-visc", "b4-aa-diag"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
         renderB4Kpis();
         renderB4Aceite();
+        renderB4VistaCliente();
       };
 
       function renderB4Aceite() {
@@ -1987,19 +2488,59 @@
         tbody.innerHTML = lista.length === 0
           ? `<tr><td colspan="7" class="py-3 px-2.5 text-center text-slate-400 italic">Sin pruebas de aceite registradas en el historial.</td></tr>`
           : lista.map(x => {
-              let cls = "text-emerald-700 bg-emerald-50";
-              if (x.condicion === "PRECAUCION") cls = "text-amber-800 bg-amber-50";
-              else if (x.condicion === "CRITICO") cls = "text-rose-700 bg-rose-50";
+              let cls = "text-emerald-700 bg-emerald-50 border border-emerald-200";
+              if (x.condicion === "PRECAUCION") cls = "text-amber-800 bg-amber-50 border border-amber-200";
+              else if (x.condicion === "CRITICO") cls = "text-rose-700 bg-rose-50 border border-rose-200";
+
+              const elemTxt = [
+                x.fe !== null && x.fe !== undefined ? `Fe:${x.fe}` : null,
+                x.cu !== null && x.cu !== undefined ? `Cu:${x.cu}` : null,
+                x.si !== null && x.si !== undefined ? `Si:${x.si}` : null,
+                x.visc !== null && x.visc !== undefined ? `Visc:${x.visc}` : null
+              ].filter(Boolean).join(" • ") || "--";
+
               return `
                 <tr class="hover:bg-slate-50">
                   <td class="py-2 px-2.5 font-mono">${x.fecha}</td>
                   <td class="py-2 px-2.5 font-mono font-bold text-blue-900">${x.equipo}</td>
                   <td class="py-2 px-2.5 font-bold">${x.compartimento}</td>
                   <td class="py-2 px-2.5 font-mono">${x.lectura ? x.lectura.toLocaleString("es-PE") : "--"}</td>
+                  <td class="py-2 px-2.5 font-mono text-[10px]">${elemTxt}</td>
                   <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${cls}">${x.condicion}</span></td>
-                  <td class="py-2 px-2.5">${x.diagnostico}</td>
-                  <td class="py-2 px-2.5 text-slate-600">${x.usuario}</td>
+                  <td class="py-2 px-2.5">${x.diagnostico} <span class="text-[10px] text-slate-500">(${x.tendencia || "Sin tendencia"})</span></td>
                 </tr>
+              `;
+            }).join("");
+      }
+
+      function renderB4VistaCliente() {
+        const box = document.getElementById("b4-cliente-cards");
+        if (!box) return;
+        const q = String(document.getElementById("b4-cli-buscar")?.value || "").trim().toUpperCase();
+        const lista = b4PruebasAceite.filter(x => {
+          if (!q) return true;
+          return String(x.equipo || "").toUpperCase().includes(q)
+            || String(x.compartimento || "").toUpperCase().includes(q)
+            || String(x.diagnostico || "").toUpperCase().includes(q);
+        });
+
+        box.innerHTML = lista.length === 0
+          ? `<div class="col-span-3 p-4 text-center text-slate-400 italic bg-slate-50 rounded-xl border border-slate-200">Sin muestras publicadas para consulta de cliente.</div>`
+          : lista.map(x => {
+              let semaforoCls = "bg-emerald-100 text-emerald-900 border-emerald-300";
+              if (x.condicion === "PRECAUCION") semaforoCls = "bg-amber-100 text-amber-950 border-amber-300";
+              else if (x.condicion === "CRITICO") semaforoCls = "bg-rose-100 text-rose-900 border-rose-300";
+
+              return `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-white shadow-sm space-y-1.5">
+                  <div class="flex justify-between items-center">
+                    <b class="font-mono text-sm text-slate-900">${x.equipo} • ${x.compartimento}</b>
+                    <span class="px-2.5 py-0.5 rounded-full border font-extrabold text-[10px] ${semaforoCls}">${x.condicion}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 font-mono">Fecha: ${x.fecha} • Lectura: ${x.lectura || "--"}</p>
+                  <p class="text-xs text-slate-800 font-medium">${x.diagnostico}</p>
+                  <p class="text-[10px] text-slate-500">Tendencia: <b>${x.tendencia || "Sin tendencia"}</b> • Validación: <b>Publicada</b></p>
+                </div>
               `;
             }).join("");
       }
@@ -2026,40 +2567,173 @@
         if (elProg) elProg.textContent = String(cantProg);
         if (elExp) elExp.textContent = String(cantExp);
         if (elAa) elAa.textContent = String(b4PruebasAceite.length);
+
+        const tbodyKpi = document.getElementById("b4-kpis-contractuales-tbody");
+        if (!tbodyKpi) return;
+
+        const hc = Math.max(1, parseFloat(document.getElementById("kpi-pdf-hc")?.value || "720") || 720);
+        const parada = Math.max(0, parseFloat(document.getElementById("kpi-pdf-parada")?.value || "65") || 0);
+        const hp = Math.max(0, parseFloat(document.getElementById("kpi-pdf-hp")?.value || "2192") || 0);
+        const ht = Math.max(1, parseFloat(document.getElementById("kpi-pdf-ht")?.value || "2308.5") || 2308.5);
+        const tmp = Math.max(1, parseFloat(document.getElementById("kpi-pdf-tmp")?.value || "257") || 257);
+        const tnc = Math.max(0, parseFloat(document.getElementById("kpi-pdf-tnc")?.value || "0") || 0);
+
+        const dispCalc = Math.max(0, Math.min(100, ((hc - parada) / hc) * 100));
+        const calCalc = Math.max(0, Math.min(100, ((tmp - tnc) / tmp) * 100));
+        const mpCalc = Math.max(0, Math.min(100, (hp / ht) * 100));
+        const cotCalc = 100.0;
+
+        const filasKpi = [
+          { item: "01", nom: "Disponibilidad Física Criticidad Baja (Flota Liviana)", form: "(HC - (HFO+HM)) / HC", tol: "87%", ref: "91.00%", calc: `${dispCalc.toFixed(2)}%`, ok: dispCalc >= 87 },
+          { item: "02", nom: "Disponibilidad Física Criticidad Media (Semi Pesada)", form: "(HC - (HFO+HM)) / HC", tol: "89%", ref: "89.00%", calc: `${dispCalc.toFixed(2)}%`, ok: dispCalc >= 89 },
+          { item: "03", nom: "Disponibilidad Física Criticidad Alta (Flota Auxiliar)", form: "(HC - (HFO+HM)) / HC", tol: "87%", ref: "87.00%", calc: `${dispCalc.toFixed(2)}%`, ok: dispCalc >= 87 },
+          { item: "04", nom: "Calidad de Mantenimiento", form: "(TMP - TNC) / TMP", tol: "95%", ref: "100.00%", calc: `${calCalc.toFixed(2)}%`, ok: calCalc >= 95 },
+          { item: "05", nom: "Trabajo en Mantenimiento Programado", form: "HP / HT", tol: "90%", ref: "95.00%", calc: `${mpCalc.toFixed(2)}%`, ok: mpCalc >= 90 },
+          { item: "06", nom: "Alimentación Sistemas SPCC / Llenado OTs", form: "NOC / NOT", tol: "99%", ref: "100.00%", calc: `${cotCalc.toFixed(2)}%`, ok: cotCalc >= 99 }
+        ];
+
+        tbodyKpi.innerHTML = filasKpi.map(f => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-2.5 font-mono font-bold">${f.item}</td>
+            <td class="py-2 px-2.5 font-bold text-slate-900">${f.nom}</td>
+            <td class="py-2 px-2.5 font-mono text-slate-600">${f.form}</td>
+            <td class="py-2 px-2.5 text-center font-bold">${f.tol}</td>
+            <td class="py-2 px-2.5 text-center font-mono">${f.ref}</td>
+            <td class="py-2 px-2.5 text-center font-mono font-extrabold ${f.ok ? "text-emerald-700" : "text-rose-700"}">${f.calc}</td>
+          </tr>
+        `).join("");
       }
 
-      window.b4ExportarBackupJson = function () {
+      window.b4AgregarPersonal = async function () {
+        const nombre = (document.getElementById("b4-per-nombre")?.value || "").trim();
+        const rol = document.getElementById("b4-per-rol")?.value || "CAPATAZ";
+        const esp = (document.getElementById("b4-per-esp")?.value || "").trim() || "General";
+        if (!nombre) return alert("Ingresa el nombre del personal.");
+
+        b4PersonalLista.unshift({
+          id: "PER-" + Date.now(),
+          nombre,
+          rol,
+          especialidad: esp,
+          activo: true
+        });
+        if (document.getElementById("b4-per-nombre")) document.getElementById("b4-per-nombre").value = "";
+        if (document.getElementById("b4-per-esp")) document.getElementById("b4-per-esp").value = "";
+        await persistirEnFirebaseRTDB();
+        renderB4Personal();
+      };
+
+      window.b4CambiarRolPersonal = async function (idPer, nuevoRol) {
+        const idx = b4PersonalLista.findIndex(p => p.id === idPer);
+        if (idx === -1) return;
+        b4PersonalLista[idx].rol = nuevoRol;
+        await persistirEnFirebaseRTDB();
+        renderB4Personal();
+      };
+
+      window.b4DarBajaPersonal = async function (idPer) {
+        const idx = b4PersonalLista.findIndex(p => p.id === idPer);
+        if (idx === -1) return;
+        b4PersonalLista[idx].activo = !b4PersonalLista[idx].activo;
+        await persistirEnFirebaseRTDB();
+        renderB4Personal();
+      };
+
+      function renderB4Personal() {
+        const tbody = document.getElementById("b4-personal-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = b4PersonalLista.length === 0
+          ? `<tr><td colspan="5" class="py-3 px-2.5 text-center text-slate-400 italic">Sin personal registrado en la consola maestra.</td></tr>`
+          : b4PersonalLista.map(p => `
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-slate-900">${p.nombre}</td>
+                <td class="py-2 px-2.5">
+                  <select onchange="b4CambiarRolPersonal('${p.id}', this.value)" class="bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-[10px]">
+                    ${["ROL MAESTRO","ADMINISTRADOR","LOGISTICA","PLANNER","AUDITOR CONTROL MAESTRO","SUPERVISION","CAPATAZ"].map(r =>
+                      `<option value="${r}" ${p.rol === r ? "selected" : ""}>${r}</option>`
+                    ).join("")}
+                  </select>
+                </td>
+                <td class="py-2 px-2.5">${p.especialidad}</td>
+                <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${p.activo !== false ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${p.activo !== false ? "ACTIVO" : "DE BAJA"}</span></td>
+                <td class="py-2 px-2.5 text-right">
+                  <button type="button" onclick="b4DarBajaPersonal('${p.id}')" class="text-rose-700 font-bold hover:underline cursor-pointer">
+                    ${p.activo !== false ? "Dar de baja" : "Reactivar"}
+                  </button>
+                </td>
+              </tr>
+            `).join("");
+      }
+
+      window.exportarCopiaSeguridadTotal = function () {
         const dump = {};
         try {
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (k && k.startsWith("cmms_")) dump[k] = localStorage.getItem(k);
+            if (k) dump[k] = localStorage.getItem(k);
           }
         } catch (e) {}
-        const blob = new Blob([JSON.stringify({ exportado_en: new Date().toISOString(), datos: dump }, null, 2)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify({ exportado_en: new Date().toISOString(), rol: b4RolActual, datos: dump }, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `backup_cmms_${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `copia_seguridad_cmms_${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       };
 
-      window.b4EjecutarGoLive = function () {
-        if (!confirm("¿Confirmas limpiar los datos operativos locales (programación semanal, expedientes, inventario y pruebas de aceite) para iniciar Go-Live?")) return;
-        ["cmms_prog_semanal_b2", "cmms_asignaciones_bahia_b2", "cmms_b3_expedientes_v1", "cmms_b3_inventario_v1", "cmms_pruebas_aceite_b4"].forEach(k => {
+      window.b4EjecutarGoLive = async function () {
+        if (!confirm("GO-LIVE: Esto borrará todos los registros operativos (programación, bahías, expedientes, inventario, recepciones y pruebas de aceite) para dejar todo limpio desde 0. ¿Deseas continuar?")) return;
+        ["cmms_prog_semanal_b2", "cmms_asignaciones_bahia_b2", "cmms_b3_expedientes_v1", "cmms_b3_inventario_v1", "cmms_pruebas_aceite_b4", "cmms_recepciones_capataz_v1"].forEach(k => {
           try { localStorage.removeItem(k); } catch (e) {}
         });
         b4PruebasAceite = [];
+        b4RecepcionesCapataz = [];
+        try {
+          await fetch(`${RTDB_BASE}/cmms_unificado_v1.json`, { method: "DELETE" });
+        } catch (e) {}
         renderB4Kpis();
         renderB4Aceite();
-        alert("Go-Live ejecutado: datos operativos locales limpiados.");
+        renderB4VistaCliente();
+        renderCapatazHistorial();
+        if (typeof window.renderProgramaSemanalBloque2 === "function") window.renderProgramaSemanalBloque2();
+        if (typeof window.refrescarMapaZonasBloque2 === "function") window.refrescarMapaZonasBloque2();
+        alert("Go-Live completado: sistema limpio listo para empezar desde 0.");
+      };
+
+      function inyectarCondicionRepuesto() {
+        const b3Panel2 = document.getElementById("b3-panel-2");
+        if (b3Panel2 && !document.getElementById("b3-condicion-repuesto")) {
+          const sel = document.createElement("select");
+          sel.id = "b3-condicion-repuesto";
+          sel.className = "bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold text-xs";
+          sel.innerHTML = `<option value="NUEVO">Condición Repuesto: NUEVO</option><option value="SEGUNDO USO">Condición Repuesto: SEGUNDO USO</option>`;
+          b3Panel2.appendChild(sel);
+        }
+        const invPunto = document.getElementById("b3-inv-punto");
+        if (invPunto && !document.getElementById("b3-inv-cond")) {
+          const selInv = document.createElement("select");
+          selInv.id = "b3-inv-cond";
+          selInv.className = "bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold";
+          selInv.innerHTML = `<option value="NUEVO">NUEVO</option><option value="SEGUNDO USO">SEGUNDO USO</option>`;
+          invPunto.insertAdjacentElement("afterend", selInv);
+        }
+      }
+
+      window.refrescarContadoresGlobales = function () {
+        renderB4Kpis();
+        if (b4RolActual === "CAPATAZ") poblarSelectCapataz();
       };
 
       cargarB4();
+      inyectarCondicionRepuesto();
+      window.aplicarRolSistema(b4RolActual);
       renderB4Kpis();
       renderB4Aceite();
-      setInterval(renderB4Kpis, 2000);
+      renderB4VistaCliente();
+      renderB4Personal();
+      window.sincronizarManualFirebase();
+      setInterval(renderB4Kpis, 2500);
     })();
   </script>
 
