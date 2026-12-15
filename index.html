@@ -13,7 +13,7 @@
       <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
         <h1 class="text-base sm:text-lg font-extrabold text-slate-900">Consulta Rápida</h1>
         <span class="text-xs font-bold text-indigo-900 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
-          Semana SPCC: <b id="rec-semana-spcc">3332</b>
+          Semana SPCC: <b id="rec-semana-spcc">3333</b>
         </span>
       </div>
       <p class="text-xs text-slate-500 mb-3">Busca por código SAP, Placa o Coloquial (con o sin guiones). Presiona <b>Enter</b> para abrir la primera coincidencia.</p>
@@ -47,7 +47,7 @@
           </div>
 
           <div id="rad-banner-semana" class="inline-block w-fit px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium">
-            No programado en Semana SPCC: 3332
+            No programado en Semana SPCC: 3333
           </div>
 
           <div class="pt-1 text-xs font-mono space-y-0.5 text-slate-700">
@@ -130,6 +130,30 @@
       return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
     }
 
+    function obtenerSemanaSpccEnTiempoReal(fechaObj) {
+      const ref = fechaObj instanceof Date && !isNaN(fechaObj.getTime()) ? fechaObj : new Date();
+      const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+      const day = d.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMonday);
+      // Ancla del calendario SPCC (imagen_64ca6b.png): Lunes 30/11/2026 = 3331, Lunes 07/12/2026 = 3332, Lunes 14/12/2026 = 3333
+      const anclaLunes = new Date(2026, 10, 30);
+      const semanaAncla = 3331;
+      const semanasDiff = Math.round((monday.getTime() - anclaLunes.getTime()) / (7 * 24 * 3600 * 1000));
+      return semanaAncla + semanasDiff;
+    }
+
+    function sincronizarSemanaSpccReloj() {
+      const semActual = obtenerSemanaSpccEnTiempoReal(new Date());
+      const badgeSem = document.getElementById("rec-semana-spcc");
+      if (badgeSem) badgeSem.textContent = String(semActual);
+      const bannerSem = document.getElementById("rad-banner-semana");
+      if (bannerSem && !unidadSeleccionada) {
+        bannerSem.textContent = `No programado en Semana SPCC: ${semActual}`;
+      }
+      return semActual;
+    }
+
     function parseFecha(str) {
       if (!str) return null;
       const mIso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str).trim());
@@ -141,7 +165,7 @@
 
     function renderEstadoDoc(etiqueta, fechaStr) {
       const f = parseFecha(fechaStr);
-      if (!f) return `${etiqueta}:  <span class="text-slate-400">NO REGISTRADO</span>`;
+      if (!f) return `${etiqueta}: &nbsp;<span class="text-slate-400">NO REGISTRADO</span>`;
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
       const diffDias = Math.round((f.getTime() - hoy.getTime()) / (1000 * 3600 * 24));
@@ -155,7 +179,30 @@
         estado = "PRONTO A VENCERSE";
         cls = "text-amber-600";
       }
-      return `${etiqueta}:  <b>${fTxt}</b> - <span class="font-bold ${cls}">${estado}</span>`;
+      return `${etiqueta}: &nbsp;<b>${fTxt}</b> - <span class="font-bold ${cls}">${estado}</span>`;
+    }
+
+    function extraerFechaDesdePayload(data, tipo) {
+      if (!data) return null;
+      if (typeof data === "string") {
+        const m = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(data);
+        return m ? m[1] : null;
+      }
+      if (typeof data === "object") {
+        const claves = tipo === "CITV"
+          ? ["vencimiento_citv", "citv_vencimiento", "vencimiento_rev_tecnica", "fecha_vencimiento", "vigencia_hasta", "vencimiento"]
+          : ["vencimiento_soat", "soat_vencimiento", "fecha_vencimiento", "vigencia_hasta", "vencimiento"];
+        for (const k of claves) {
+          if (data[k] && parseFecha(data[k])) return data[k];
+        }
+        if (data.data && typeof data.data === "object") {
+          const fSub = extraerFechaDesdePayload(data.data, tipo);
+          if (fSub) return fSub;
+        }
+        const m = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(JSON.stringify(data));
+        if (m && parseFecha(m[1])) return m[1];
+      }
+      return null;
     }
 
     async function consultarDocOnline(tipo, ruta, placa) {
@@ -170,11 +217,11 @@
       try {
         const resp = await fetch(`${ruta}?placa=${encodeURIComponent(pNorm)}`);
         if (!resp.ok) return null;
-        const data = await resp.json();
-        const texto = JSON.stringify(data);
-        const match = /(\d{4}-\d{2}-\d{2}|\d{2}[\/\-]\d{2}[\/\-]\d{4})/.exec(texto);
-        if (match && parseFecha(match[1])) {
-          const dt = parseFecha(match[1]);
+        const ct = (resp.headers && resp.headers.get && resp.headers.get("content-type")) || "";
+        const data = ct.includes("application/json") ? await resp.json() : await resp.text();
+        const encontrada = extraerFechaDesdePayload(data, tipo);
+        if (encontrada && parseFecha(encontrada)) {
+          const dt = parseFecha(encontrada);
           const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
           try { localStorage.setItem(keyCache, iso); } catch (e) {}
           return iso;
@@ -183,38 +230,95 @@
       return null;
     }
 
-    async function cargarFlotaBase() {
+    async function esperarXlsxListo(maxMs = 4000) {
+      const inicio = Date.now();
+      while (typeof window.XLSX === "undefined" && (Date.now() - inicio) < maxMs) {
+        await new Promise(r => setTimeout(r, 80));
+      }
+      return typeof window.XLSX !== "undefined";
+    }
+
+    function mapearFilaFlota(row, idx) {
+      if (!Array.isArray(row)) return null;
+      const col0 = String(row[0] || "").trim();
+      const col1 = String(row[1] || "").trim();
+      if (!col0 || !col1) return null;
+      const up0 = col0.toUpperCase();
+      if (up0 === "CODIGO" || up0 === "CÓDIGO" || up0 === "ID_EQUIPO" || col0.includes("|")) return null;
+
+      const med = String(row[6] || "HR").trim().toUpperCase();
+      const idEq = up0;
+      const placa = col1.toUpperCase();
+      const coloq = String(row[15] || row[1] || row[0] || "").trim().toUpperCase();
+      const fechaSoat = row[16] ? String(row[16]).trim() : null;
+      const fechaCitv = row[17] ? String(row[17]).trim() : null;
+      const fechaCcUb = row[18] ? String(row[18]).trim() : null;
+
+      let lecturaGuardada = null;
       try {
-        if (typeof window.XLSX !== "undefined") {
-          const r = await fetch(`./flota.xlsx?v=${Date.now()}`);
-          if (r.ok) {
-            const buf = await r.arrayBuffer();
-            const wb = XLSX.read(buf, { type: "array" });
-            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
-            flota = rows
-              .filter(row => row[0] && String(row[0]).toUpperCase() !== "CODIGO")
-              .map((row, i) => {
-                const med = String(row[6] || "HR").toUpperCase();
-                return {
-                  id_equipo: String(row[0]).trim().toUpperCase(),
-                  placa: String(row[1] || "").trim().toUpperCase(),
-                  codigo_coloquial: String(row[15] || row[1] || row[0]).trim().toUpperCase(),
-                  clase_sap: String(row[3] || "VEHICULO").trim().toUpperCase(),
-                  descripcion_equipo: String(row[10] || row[8] || "UNIDAD").trim(),
-                  area_usuaria: String(row[15] || row[14] || "PATIO PUERTO").trim(),
-                  operador_asignado: String(row[13] || "SIN ASIGNAR").trim(),
-                  tipo_contador: med === "KM" ? "KM" : "HORAS",
-                  lectura_actual: med === "KM" ? 35000 + i * 100 : 1200 + i * 15,
-                  consumo_diario_promedio: med === "KM" ? 80 : 50,
-                  estado_operativo: "OPERATIVO",
-                  vencimiento_soat: null,
-                  vencimiento_rev_tecnica: null,
-                  vencimiento_ccub: null
-                };
-              });
-          }
+        const saved = localStorage.getItem("cmms_lectura_" + idEq);
+        if (saved !== null && saved !== "" && !isNaN(parseFloat(saved))) {
+          lecturaGuardada = parseFloat(saved);
         }
       } catch (e) {}
+
+      return {
+        id_equipo: idEq,
+        placa,
+        codigo_coloquial: coloq,
+        clase_sap: String(row[3] || "VEHICULO").trim().toUpperCase(),
+        descripcion_equipo: String(row[10] || row[8] || "UNIDAD").trim(),
+        area_usuaria: String(row[15] || row[14] || "PATIO PUERTO").trim(),
+        operador_asignado: String(row[13] || "SIN ASIGNAR").trim(),
+        tipo_contador: med === "KM" ? "KM" : "HORAS",
+        lectura_actual: lecturaGuardada !== null ? lecturaGuardada : (med === "KM" ? 35000 + idx * 100 : 1200 + idx * 15),
+        consumo_diario_promedio: med === "KM" ? 80 : 50,
+        estado_operativo: idEq === "Z3L760" ? "EN_BAHIA" : "OPERATIVO",
+        vencimiento_soat: parseFecha(fechaSoat) ? fechaSoat : null,
+        vencimiento_rev_tecnica: parseFecha(fechaCitv) ? fechaCitv : null,
+        vencimiento_ccub: parseFecha(fechaCcUb) ? fechaCcUb : null
+      };
+    }
+
+    async function cargarFlotaBase() {
+      const candidatos = ["./flota.xlsx", "./Archivos/flota.xlsx", "./archivos/flota.xlsx"];
+      await esperarXlsxListo(4000);
+
+      if (typeof window.XLSX !== "undefined") {
+        for (const ruta of candidatos) {
+          try {
+            const r = await fetch(`${ruta}?v=${Date.now()}`);
+            if (!r.ok) continue;
+            const buf = await r.arrayBuffer();
+            const wb = XLSX.read(buf, { type: "array" });
+            const parseadas = [];
+            wb.SheetNames.forEach(nombreHoja => {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets[nombreHoja], { header: 1, defval: "" });
+              rows.forEach((row, i) => {
+                const item = mapearFilaFlota(row, i);
+                if (item && !parseadas.some(x => x.id_equipo === item.id_equipo)) {
+                  parseadas.push(item);
+                }
+              });
+            });
+            if (parseadas.length > 0) {
+              flota = parseadas;
+              try { localStorage.setItem("cmms_flota_completa_cache", JSON.stringify(flota)); } catch (e) {}
+              break;
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (flota.length === 0) {
+        try {
+          const cachedFlota = localStorage.getItem("cmms_flota_completa_cache");
+          if (cachedFlota) {
+            const arr = JSON.parse(cachedFlota);
+            if (Array.isArray(arr) && arr.length > 0) flota = arr;
+          }
+        } catch (e) {}
+      }
 
       if (flota.length === 0) {
         flota = [{
@@ -234,6 +338,7 @@
           vencimiento_ccub: null
         }];
       }
+
       document.getElementById("badge-flota-rec").textContent = flota.length;
     }
 
@@ -248,7 +353,7 @@
         normCod(e.id_equipo).includes(q) ||
         normCod(e.placa).includes(q) ||
         normCod(e.codigo_coloquial).includes(q)
-      ).slice(0, 10);
+      ).slice(0, 15);
 
       if (ev && ev.key === "Enter" && sugerencias.length > 0) {
         abrirUnidad(sugerencias[0].id_equipo);
@@ -271,6 +376,9 @@
       const eq = flota.find(x => x.id_equipo === idEq);
       if (!eq) return;
       unidadSeleccionada = eq;
+
+      const semActual = sincronizarSemanaSpccReloj();
+      document.getElementById("rad-banner-semana").textContent = `No programado en Semana SPCC: ${semActual}`;
 
       const enBahia = eq.estado_operativo === "EN_BAHIA" || eq.estado_operativo === "EN_FOSA";
       document.getElementById("rad-titulo-principal").innerHTML = `
@@ -296,8 +404,17 @@
       document.getElementById("rad-pm").textContent = proxPm.toLocaleString();
       document.getElementById("rad-pm-detalle").textContent = `Con Prom: ${prom} ${unidad}, faltan ${faltan.toLocaleString()} ${unidad} ( ${fEst.toLocaleDateString("es-PE").replace(/\//g, "-")} )`;
 
-      document.getElementById("rad-doc-soat").innerHTML = renderEstadoDoc("SOAT", eq.vencimiento_soat);
-      document.getElementById("rad-doc-citv").innerHTML = renderEstadoDoc("CITV", eq.vencimiento_rev_tecnica);
+      let fechaSoatMostrada = eq.vencimiento_soat;
+      let fechaCitvMostrada = eq.vencimiento_rev_tecnica;
+      if (!fechaSoatMostrada) {
+        try { fechaSoatMostrada = localStorage.getItem("cmms_soat_cache_" + normCod(eq.placa)); } catch (e) {}
+      }
+      if (!fechaCitvMostrada) {
+        try { fechaCitvMostrada = localStorage.getItem("cmms_citv_cache_" + normCod(eq.placa)); } catch (e) {}
+      }
+
+      document.getElementById("rad-doc-soat").innerHTML = renderEstadoDoc("SOAT", fechaSoatMostrada);
+      document.getElementById("rad-doc-citv").innerHTML = renderEstadoDoc("CITV", fechaCitvMostrada);
       document.getElementById("rad-doc-ccub").innerHTML = renderEstadoDoc("CCUB", eq.vencimiento_ccub);
       document.getElementById("panel-radiografia").classList.remove("hidden");
 
@@ -305,8 +422,14 @@
         consultarDocOnline("SOAT", "/api/soat", eq.placa),
         consultarDocOnline("CITV", "/api/citv", eq.placa)
       ]);
-      if (fSoat) document.getElementById("rad-doc-soat").innerHTML = renderEstadoDoc("SOAT", fSoat);
-      if (fCitv) document.getElementById("rad-doc-citv").innerHTML = renderEstadoDoc("CITV", fCitv);
+      if (fSoat && unidadSeleccionada && unidadSeleccionada.id_equipo === eq.id_equipo) {
+        eq.vencimiento_soat = fSoat;
+        document.getElementById("rad-doc-soat").innerHTML = renderEstadoDoc("SOAT", fSoat);
+      }
+      if (fCitv && unidadSeleccionada && unidadSeleccionada.id_equipo === eq.id_equipo) {
+        eq.vencimiento_rev_tecnica = fCitv;
+        document.getElementById("rad-doc-citv").innerHTML = renderEstadoDoc("CITV", fCitv);
+      }
     }
 
     function manejarTeclaLectura(ev) {
@@ -333,7 +456,11 @@
       alert(`"${nombre}" se integrará en el siguiente bloque paso a paso.`);
     }
 
+    sincronizarSemanaSpccReloj();
+    setInterval(sincronizarSemanaSpccReloj, 60000);
     cargarFlotaBase();
   </script>
 </body>
 </html>
+index.html
+Mostrando index.html.
