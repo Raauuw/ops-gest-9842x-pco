@@ -165,15 +165,10 @@
 
       <div class="w-full overflow-x-auto border border-slate-300 rounded-xl bg-white p-2">
         <svg id="mapa-planta-svg" viewBox="0 0 1440 810" class="w-full h-auto min-w-[760px] select-none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1d4ed8" />
-            </marker>
-          </defs>
-
           <text x="720" y="42" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#111827">MAPA DE UBICACIÓN DE ZONAS DE TRABAJO Y LIMPIEZA</text>
           <polygon points="105,122 1265,122 1265,672 1190,695 105,575" fill="#ffffff" stroke="#111827" stroke-width="3" />
 
+          <!-- Fila superior pegada al borde superior y=125 -->
           <rect x="108" y="125" width="38" height="106" fill="#0284c7" stroke="#111827" stroke-width="1.5" />
           <text x="127" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" transform="rotate(-90 127 178)">Compresora</text>
 
@@ -234,6 +229,7 @@
           <rect x="718" y="195" width="106" height="176" fill="#1d4ed8" stroke="#111827" stroke-width="1.5" />
           <text x="771" y="288" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Enllante</text>
 
+          <!-- Columna derecha pegada al borde derecho -->
           <rect x="1158" y="125" width="105" height="62" fill="#fef3c7" stroke="#111827" stroke-width="1.5" />
           <text x="1210" y="161" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Soldadura</text>
 
@@ -285,80 +281,31 @@
             <text data-mnto-label x="1210" y="535" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
           </g>
 
-          <polygon points="1038,575 1142,575 1142,672 1038,638" fill="#dc2626" stroke="#111827" stroke-width="1.5" />
-          <text x="1090" y="618" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" transform="rotate(14 1090 618)">Comedor</text>
-
-          <polygon points="1142,575 1263,575 1263,672 1142,672" fill="#7e22ce" stroke="#111827" stroke-width="1.5" />
-          <text x="1202" y="628" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Baño</text>
-
-          <rect x="108" y="388" width="66" height="190" fill="#f97316" stroke="#111827" stroke-width="1.5" />
+          <!-- Bloques inferiores pegados hacia abajo al borde del polígono -->
+          <polygon points="107,385 174,385 174,581 107,574" fill="#f97316" stroke="#111827" stroke-width="1.5" />
           <text x="141" y="483" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 141 483)">Vestuario</text>
 
-          <rect x="478" y="428" width="52" height="178" fill="#f3e8ff" stroke="#111827" stroke-width="1.5" />
-          <text x="504" y="517" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 504 517)">Almacen 3</text>
+          <polygon points="478,432 530,432 530,621 478,615" fill="#f3e8ff" stroke="#111827" stroke-width="1.5" />
+          <text x="504" y="525" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 504 525)">Almacen 3</text>
 
-          <rect x="530" y="446" width="186" height="172" fill="#16a34a" stroke="#111827" stroke-width="1.5" />
-          <text x="623" y="515" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Oficina de</text>
-          <text x="623" y="534" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Supervisión y</text>
-          <text x="623" y="553" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Planeamiento</text>
+          <polygon points="530,452 716,452 716,641 530,621" fill="#16a34a" stroke="#111827" stroke-width="1.5" />
+          <text x="623" y="526" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Oficina de</text>
+          <text x="623" y="545" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Supervisión y</text>
+          <text x="623" y="564" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Planeamiento</text>
 
-          <rect x="832" y="426" width="64" height="202" fill="#fdba74" stroke="#111827" stroke-width="1.5" />
-          <text x="864" y="527" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 864 527)">Parqueo</text>
+          <polygon points="832,438 896,438 896,661 832,654" fill="#fdba74" stroke="#111827" stroke-width="1.5" />
+          <text x="864" y="546" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 864 546)">Parqueo</text>
 
-          <polygon points="896,574 988,574 988,654 896,632" fill="#eab308" stroke="#111827" stroke-width="1.5" />
-          <text x="942" y="615" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(10 942 615)">Garita</text>
+          <polygon points="896,584 988,584 988,671 896,661" fill="#eab308" stroke="#111827" stroke-width="1.5" />
+          <text x="942" y="628" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(6 942 628)">Garita</text>
 
-          <!-- Recuadros blancos con borde naranja SIN nombres de técnicos y flechas azules -->
-          <rect x="82" y="274" width="96" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="127" y1="274" x2="127" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-          <line x1="138" y1="274" x2="162" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <polygon points="1038,592 1142,592 1142,688 1038,677" fill="#dc2626" stroke="#111827" stroke-width="1.5" />
+          <text x="1090" y="640" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" transform="rotate(6 1090 640)">Comedor</text>
 
-          <rect x="172" y="314" width="124" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="234" y1="314" x2="234" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <polygon points="1142,592 1263,592 1263,671 1190,693 1142,688" fill="#7e22ce" stroke="#111827" stroke-width="1.5" />
+          <text x="1202" y="644" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Baño</text>
 
-          <rect x="252" y="424" width="100" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="304" y1="424" x2="304" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="312" y="314" width="96" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="356" y1="314" x2="356" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-          <line x1="372" y1="314" x2="399" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="404" y="366" width="88" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="448" y1="366" x2="448" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="496" y="366" width="92" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="518" y1="366" x2="504" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="592" y="366" width="84" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="604" y1="366" x2="562" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="622" y="252" width="82" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="663" y1="252" x2="663" y2="211" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="726" y="424" width="90" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="771" y1="424" x2="771" y2="375" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="928" y="206" width="114" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="1042" y1="224" x2="1154" y2="162" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-          <line x1="1042" y1="228" x2="1154" y2="210" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="920" y="274" width="130" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="1050" y1="294" x2="1154" y2="254" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-          <line x1="1050" y1="298" x2="1154" y2="298" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="936" y="352" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="1034" y1="366" x2="1154" y2="342" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-          <line x1="1034" y1="370" x2="1154" y2="386" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="932" y="416" width="106" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="1038" y1="432" x2="1154" y2="430" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="936" y="466" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="1034" y1="482" x2="1154" y2="474" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
-          <rect x="936" y="514" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
-          <line x1="1034" y1="530" x2="1154" y2="518" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
-
+          <!-- LEYENDA -->
           <text x="108" y="655" font-size="15" font-weight="800" fill="#111827">LEYENDA</text>
           <rect x="108" y="668" width="44" height="22" fill="#facc15" stroke="#111827" stroke-width="1.5" />
           <text x="162" y="684" font-size="14" font-weight="700" fill="#111827">Mnto. Liviana</text>
@@ -785,24 +732,64 @@
       let progSemanalItems = [];
       let asignacionesBahia = {};
 
+      function normalizarFechaExcelAIso(val) {
+        if (!val && val !== 0) return null;
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          const y = val.getUTCFullYear();
+          const m = String(val.getUTCMonth() + 1).padStart(2, "0");
+          const d = String(val.getUTCDate()).padStart(2, "0");
+          return `${y}-${m}-${d}`;
+        }
+        if (typeof val === "number" && val > 20000 && val < 80000) {
+          const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+          if (!isNaN(dt.getTime())) {
+            const y = dt.getUTCFullYear();
+            const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+            const d = String(dt.getUTCDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+          }
+        }
+        const s = String(val).trim();
+        const mIso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+        if (mIso) {
+          return `${mIso[1]}-${mIso[2].padStart(2, "0")}-${mIso[3].padStart(2, "0")}`;
+        }
+        const mLat = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/.exec(s);
+        if (mLat) {
+          const anio = mLat[3].length === 2 ? `20${mLat[3]}` : mLat[3];
+          return `${anio}-${mLat[2].padStart(2, "0")}-${mLat[1].padStart(2, "0")}`;
+        }
+        return null;
+      }
+
+      function nombreDiaDesdeFecha(fechaIso) {
+        const dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+        const iso = normalizarFechaExcelAIso(fechaIso);
+        if (!iso) return "LUNES";
+        const partes = iso.split("-").map(Number);
+        const dt = new Date(partes[0], partes[1] - 1, partes[2]);
+        return isNaN(dt.getTime()) ? "LUNES" : dias[dt.getDay()];
+      }
+
       function cargarEstadoBloque2() {
         try {
           const p = JSON.parse(localStorage.getItem("cmms_prog_semanal_b2") || "[]");
-          if (Array.isArray(p)) progSemanalItems = p;
+          if (Array.isArray(p)) {
+            progSemanalItems = p.map(it => {
+              const iso = normalizarFechaExcelAIso(it.fecha) || it.fecha;
+              return {
+                ...it,
+                fecha: iso,
+                dia: iso ? nombreDiaDesdeFecha(iso) : (it.dia || "LUNES"),
+                estado_ingreso: it.estado_ingreso || "PROGRAMADO"
+              };
+            });
+          }
         } catch (e) {}
         try {
           const b = JSON.parse(localStorage.getItem("cmms_asignaciones_bahia_b2") || "{}");
           if (b && typeof b === "object") asignacionesBahia = b;
         } catch (e) {}
-
-        if (Object.keys(asignacionesBahia).length === 0 && typeof unidadSeleccionada !== "undefined" && unidadSeleccionada) {
-          asignacionesBahia["MNTO-01"] = {
-            id_equipo: unidadSeleccionada.id_equipo,
-            placa: unidadSeleccionada.placa,
-            coloquial: unidadSeleccionada.codigo_coloquial,
-            detalle: unidadSeleccionada.descripcion_equipo
-          };
-        }
       }
 
       function guardarEstadoBloque2() {
@@ -810,12 +797,6 @@
           localStorage.setItem("cmms_prog_semanal_b2", JSON.stringify(progSemanalItems));
           localStorage.setItem("cmms_asignaciones_bahia_b2", JSON.stringify(asignacionesBahia));
         } catch (e) {}
-      }
-
-      function nombreDiaDesdeFecha(fechaIso) {
-        const dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
-        const dt = new Date(String(fechaIso || "") + "T00:00:00");
-        return isNaN(dt.getTime()) ? "LUNES" : dias[dt.getDay()];
       }
 
       function resolverEquipoLocal(texto) {
@@ -826,6 +807,84 @@
           normCod(e.placa) === q ||
           normCod(e.codigo_coloquial) === q
         ) || null;
+      }
+
+      function parsearLibroProgramaSemanal(wb) {
+        const nuevos = [];
+        wb.SheetNames.forEach(sheetName => {
+          const sheet = wb.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
+          rows.forEach((r, idx) => {
+            const normRow = {};
+            Object.entries(r).forEach(([k, v]) => {
+              normRow[String(k || "").trim().toUpperCase()] = v;
+            });
+
+            const rawEq = String(
+              normRow["ID_EQUIPO"] || normRow["EQUIPO"] || normRow["CODIGO"] ||
+              normRow["CÓDIGO"] || normRow["PLACA"] || normRow["UNIDAD"] || ""
+            ).trim().toUpperCase();
+            if (!rawEq || rawEq === "ID_EQUIPO" || rawEq === "CODIGO") return;
+
+            const fechaRaw = normRow["FECHA"] ?? normRow["FECHA_PROGRAMADA"] ?? normRow["DIA"] ?? "";
+            const fechaIso = normalizarFechaExcelAIso(fechaRaw) || new Date().toISOString().slice(0, 10);
+            const eq = resolverEquipoLocal(rawEq);
+
+            const zonaRaw = String(normRow["ZONA"] || normRow["BAHIA"] || normRow["BAHÍA"] || "").trim().toUpperCase();
+            const zonaDef = ZONAS_MNTO.find(z => z.id === zonaRaw || z.aliases.includes(zonaRaw));
+
+            const tipoTrab = String(normRow["TIPO_TRABAJO"] || normRow["DETALLE"] || normRow["ACTIVIDAD"] || "PROGRAMADO").trim();
+            const obs = String(normRow["OBSERVACION"] || normRow["OBSERVACIÓN"] || "").trim();
+            const ot = String(normRow["ORDEN_SAP"] || normRow["OT"] || "").trim();
+
+            nuevos.push({
+              uid: `PRG-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              id_equipo: eq ? eq.id_equipo : rawEq,
+              placa: eq ? eq.placa : rawEq,
+              coloquial: eq ? eq.codigo_coloquial : rawEq,
+              fecha: fechaIso,
+              dia: nombreDiaDesdeFecha(fechaIso),
+              zona: zonaDef ? zonaDef.id : zonaRaw,
+              zonaNombre: zonaDef ? zonaDef.nombre : zonaRaw,
+              detalle: tipoTrab,
+              observacion: obs,
+              orden_sap: ot,
+              estado_ingreso: "PROGRAMADO"
+            });
+          });
+        });
+        return nuevos;
+      }
+
+      async function intentarCargarProgramaDesdeRepo() {
+        if (typeof window.XLSX === "undefined") {
+          await new Promise(r => setTimeout(r, 350));
+        }
+        if (typeof window.XLSX === "undefined") return;
+
+        const rutas = [
+          "./Plantilla_PROGRAMA_SEMANAL_SAP.xlsx",
+          "./programa_semanal.xlsx",
+          "./programa semanal.xlsx",
+          "./Archivos/Plantilla_PROGRAMA_SEMANAL_SAP.xlsx",
+          "./Archivos/programa_semanal.xlsx"
+        ];
+        for (const ruta of rutas) {
+          try {
+            const resp = await fetch(`${ruta}?v=${Date.now()}`);
+            if (!resp.ok) continue;
+            const buf = await resp.arrayBuffer();
+            const wb = XLSX.read(buf, { type: "array", cellDates: true });
+            const items = parsearLibroProgramaSemanal(wb);
+            if (items.length > 0 && progSemanalItems.length === 0) {
+              progSemanalItems = items;
+              guardarEstadoBloque2();
+              window.renderProgramaSemanalBloque2();
+              window.refrescarMapaZonasBloque2();
+              break;
+            }
+          } catch (e) {}
+        }
       }
 
       function obtenerEquiposEnZona(nombreZona, idsCandidatos) {
@@ -861,6 +920,14 @@
         });
       }
 
+      window.cambiarEstadoIngresoProg = function (uid, nuevoEstado) {
+        const idx = progSemanalItems.findIndex(x => x.uid === uid);
+        if (idx === -1) return;
+        progSemanalItems[idx].estado_ingreso = nuevoEstado;
+        guardarEstadoBloque2();
+        window.renderProgramaSemanalBloque2();
+      };
+
       window.renderProgramaSemanalBloque2 = function () {
         const semActual = typeof sincronizarSemanaSpccReloj === "function" ? sincronizarSemanaSpccReloj() : 3333;
         const lblSem = document.getElementById("prog-num-semana");
@@ -874,23 +941,39 @@
           const itemsDia = progSemanalItems.filter(x => String(x.dia || "").toUpperCase() === dia);
           const tarjetas = itemsDia.length === 0
             ? `<p class="text-[11px] text-slate-400 italic py-4 text-center">Sin unidades</p>`
-            : itemsDia.map(u => `
-                <div class="p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-[11px] space-y-1">
-                  <div class="flex justify-between items-center">
-                    <b class="font-mono text-blue-800">${u.id_equipo}</b>
-                    <span class="font-bold text-slate-700">${u.coloquial || u.placa || ""}</span>
+            : itemsDia.map((u, i) => {
+                const uid = u.uid || `${dia}-${i}`;
+                if (!u.uid) u.uid = uid;
+                const est = u.estado_ingreso || "PROGRAMADO";
+                let cardCls = "border-slate-300 bg-slate-50";
+                if (est === "INGRESO") cardCls = "border-emerald-400 bg-emerald-50/70";
+                else if (est === "NO_INGRESO") cardCls = "border-rose-400 bg-rose-50/70";
+                else if (est === "FUERA_DE_FECHA") cardCls = "border-amber-400 bg-amber-50/80";
+
+                return `
+                  <div class="p-2.5 rounded-xl border ${cardCls} text-[11px] space-y-1.5">
+                    <div class="flex justify-between items-center gap-1">
+                      <b class="font-mono text-blue-800">${u.id_equipo}</b>
+                      <span class="text-[10px] font-mono text-slate-500">${u.fecha || ""}</span>
+                    </div>
+                    <p class="text-[10px] font-semibold text-slate-800 line-clamp-2" title="${u.detalle || ""}">${u.detalle || "PROGRAMADO"}</p>
+                    ${u.orden_sap ? `<p class="text-[10px] font-mono text-slate-500">OT: ${u.orden_sap}</p>` : ""}
+                    <select onchange="cambiarEstadoIngresoProg('${uid}', this.value)" class="w-full px-1.5 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-bold text-slate-800">
+                      <option value="PROGRAMADO" ${est === "PROGRAMADO" ? "selected" : ""}>Programado</option>
+                      <option value="INGRESO" ${est === "INGRESO" ? "selected" : ""}>Ingresó</option>
+                      <option value="NO_INGRESO" ${est === "NO_INGRESO" ? "selected" : ""}>No ingresó</option>
+                      <option value="FUERA_DE_FECHA" ${est === "FUERA_DE_FECHA" ? "selected" : ""}>Ingresó fuera de fecha</option>
+                    </select>
                   </div>
-                  <p class="text-[10px] text-slate-600 truncate">${u.detalle || "PROGRAMADO"}</p>
-                  <p class="text-[10px] font-bold text-indigo-800">${u.zonaNombre || u.zona || "Por asignar"}</p>
-                </div>
-              `).join("");
+                `;
+              }).join("");
 
           return `
             <div class="bg-white rounded-xl border border-slate-300 flex flex-col overflow-hidden">
               <div class="bg-slate-800 text-white px-3 py-2 text-center font-bold text-xs">
                 ${dia} <span class="ml-1 bg-slate-600 px-1.5 py-0.2 rounded-full text-[10px]">${itemsDia.length}</span>
               </div>
-              <div class="p-2.5 space-y-2 flex-1">${tarjetas}</div>
+              <div class="p-2.5 space-y-2 flex-1 max-h-[540px] overflow-y-auto">${tarjetas}</div>
             </div>
           `;
         }).join("");
@@ -1026,18 +1109,21 @@
         const detalle = document.getElementById("prog-detalle").value.trim() || "PROGRAMADO";
         if (!rawEq || !fecha) return alert("Ingresa el equipo y la fecha.");
 
+        const fechaIso = normalizarFechaExcelAIso(fecha) || fecha;
         const eq = resolverEquipoLocal(rawEq);
         const zonaDef = ZONAS_MNTO.find(z => z.id === zonaId);
 
         progSemanalItems.push({
+          uid: `PRG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           id_equipo: eq ? eq.id_equipo : rawEq,
           placa: eq ? eq.placa : rawEq,
           coloquial: eq ? eq.codigo_coloquial : rawEq,
-          fecha,
-          dia: nombreDiaDesdeFecha(fecha),
+          fecha: fechaIso,
+          dia: nombreDiaDesdeFecha(fechaIso),
           zona: zonaId,
           zonaNombre: zonaDef ? zonaDef.nombre : "",
-          detalle
+          detalle,
+          estado_ingreso: "PROGRAMADO"
         });
         guardarEstadoBloque2();
         document.getElementById("modal-prog-semanal").classList.add("hidden");
@@ -1049,13 +1135,14 @@
         if (typeof window.XLSX === "undefined") return alert("Cargando librería Excel...");
         const ws = XLSX.utils.json_to_sheet([{
           FECHA: new Date().toISOString().slice(0, 10),
-          ID_EQUIPO: "Z3L760",
-          ZONA: "MNTO-01",
-          DETALLE: "MANTENIMIENTO PREVENTIVO"
+          ID_EQUIPO: "07-412",
+          TIPO_TRABAJO: "MANTENIMIENTO PREVENTIVO",
+          ORDEN_SAP: "2006149575",
+          OBSERVACION: "PM 250 HR"
         }]);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Programa_Semanal");
-        XLSX.writeFile(wb, "Plantilla_Programa_Semanal_SPCC.xlsx");
+        XLSX.utils.book_append_sheet(wb, ws, "PROGRAMA_SEMANAL");
+        XLSX.writeFile(wb, "Plantilla_PROGRAMA_SEMANAL_SAP.xlsx");
       };
 
       window.importarProgramaSemanalBloque2 = function (ev) {
@@ -1063,33 +1150,17 @@
         if (!file || typeof window.XLSX === "undefined") return;
         const reader = new FileReader();
         reader.onload = function (e) {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-          let agregados = 0;
-          rows.forEach(r => {
-            const rawEq = String(r.ID_EQUIPO || r.EQUIPO || r.CODIGO || r.PLACA || "").trim().toUpperCase();
-            if (!rawEq) return;
-            const fechaRaw = r.FECHA || r.FECHA_PROGRAMADA || new Date().toISOString().slice(0, 10);
-            const fechaIso = String(fechaRaw).slice(0, 10);
-            const eq = resolverEquipoLocal(rawEq);
-            const zonaRaw = String(r.ZONA || r.BAHIA || "").trim().toUpperCase();
-            const zonaDef = ZONAS_MNTO.find(z => z.id === zonaRaw || z.aliases.includes(zonaRaw));
-            progSemanalItems.push({
-              id_equipo: eq ? eq.id_equipo : rawEq,
-              placa: eq ? eq.placa : rawEq,
-              coloquial: eq ? eq.codigo_coloquial : rawEq,
-              fecha: fechaIso,
-              dia: nombreDiaDesdeFecha(fechaIso),
-              zona: zonaDef ? zonaDef.id : zonaRaw,
-              zonaNombre: zonaDef ? zonaDef.nombre : zonaRaw,
-              detalle: String(r.DETALLE || r.TIPO_TRABAJO || r.OBSERVACION || "PROGRAMADO").trim()
-            });
-            agregados++;
-          });
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true });
+          const nuevos = parsearLibroProgramaSemanal(wb);
+          if (nuevos.length === 0) {
+            alert("No se encontraron registros válidos en el Excel seleccionado.");
+            return;
+          }
+          progSemanalItems = nuevos;
           guardarEstadoBloque2();
           window.renderProgramaSemanalBloque2();
           window.refrescarMapaZonasBloque2();
-          alert(`Se cargaron ${agregados} registros en el Programa Semanal.`);
+          ev.target.value = "";
         };
         reader.readAsArrayBuffer(file);
       };
@@ -1097,6 +1168,7 @@
       cargarEstadoBloque2();
       window.renderProgramaSemanalBloque2();
       window.refrescarMapaZonasBloque2();
+      intentarCargarProgramaDesdeRepo();
     })();
   </script>
 
