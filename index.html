@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_tVZRI0yxfFULb0wRtV0ZHG3zWa6P1KOlWTXy9Z16MBudWgtmUtJIGt4bh30AtXC8iSrgGGuQuWalrt-1olTrlL-BYopg9Emgy4gTitbtyVl08U8xJGLkjLg4ZOms2T8uq8i-deIL6zASuCZkeWiQlSEVuIRk_ytCCkgbEsAaAyBW4hHKFhiVYwuhBZjVS9g-P3ED6ITOUgL1nAWpzN8V3SkD0uF9tn0RDkNl1zu769_x7SkQu_DNNX2ddJvjU_GjCU-ij10cHBjrB00XVmGU3ZiSfGJNFgmlGBf3tg1kE9E33NqnKGRY0WySY3GuyNF" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=HOiAPk4ekZ_HSNxRBnBJAcetTIyiM0UnZOxxac3ak55hw_v5mRvZ1e3wb6hX8eXOwdzvzxYRsMG0RTg0tKkCyR5AGjajBlR0kV7mcD__yzWJ5lA2248RkebOU2aU83LYUKrkfVyoQXTerHxk1lNoodDatw28Wbm93QenCzGXQpNAW9TTituC1cngOGGh-R9aKSxVg5f10_VlEYHUBWYUxUn2ltwxATO_Ws7966t7wNQrUx2jRNLTzCk9M_jYuzRRb6ry8pn_YxWagP0Ms_yNKjAsuEpfcJqOb14-9tTLzPuIxg1XKitLt7rdZ6E4zxtD" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1690,12 +1690,29 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
                       <span class="text-slate-700 text-right">${it.zona}</span>
                     </div>
                     <p class="text-[11px] text-slate-800 leading-snug">${it.detalle}</p>
-                    <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white">
-                      <option value="PROGRAMADO" ${it.estado==="PROGRAMADO"?"selected":""}>Programado</option>
-                      <option value="INGRESO" ${it.estado==="INGRESO"?"selected":""}>Ingresó</option>
-                      <option value="NO_INGRESO" ${it.estado==="NO_INGRESO"?"selected":""}>No ingresó</option>
-                      <option value="FUERA_DE_FECHA" ${it.estado==="FUERA_DE_FECHA"?"selected":""}>Ingresó fuera de fecha</option>
-                    </select>
+                    ${(() => {
+                      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+                      if (rolAct === "SUPERVISION") {
+                        const valSup = (it.estado === "ATENDIDO" || it.estado === "NO_ATENDIDO" || it.estado === "EN_MANTENIMIENTO")
+                          ? it.estado
+                          : "NO_ATENDIDO";
+                        return `
+                          <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white">
+                            <option value="ATENDIDO" ${valSup === "ATENDIDO" ? "selected" : ""}>Atendido</option>
+                            <option value="NO_ATENDIDO" ${valSup === "NO_ATENDIDO" ? "selected" : ""}>No Atendido</option>
+                            <option value="EN_MANTENIMIENTO" ${valSup === "EN_MANTENIMIENTO" ? "selected" : ""}>En mantenimiento</option>
+                          </select>
+                        `;
+                      }
+                      return `
+                        <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white">
+                          <option value="PROGRAMADO" ${it.estado==="PROGRAMADO"?"selected":""}>Programado</option>
+                          <option value="INGRESO" ${it.estado==="INGRESO"?"selected":""}>Ingresó</option>
+                          <option value="NO_INGRESO" ${it.estado==="NO_INGRESO"?"selected":""}>No ingresó</option>
+                          <option value="FUERA_DE_FECHA" ${it.estado==="FUERA_DE_FECHA"?"selected":""}>Ingresó fuera de fecha</option>
+                        </select>
+                      `;
+                    })()}
                   </div>
                 `).join("")}
               </div>
@@ -1960,12 +1977,17 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     }
 
 
-    // ==================== TRABAJO (TECNICOS MECANICO / ELECTRICO) Y SUPERVISION RECOPILADA ====================
+    // ==================== TRABAJO (TECNICOS MECANICO / ELECTRICO / SUPERVISION) ====================
     let trabEquipoSeleccionado = null;
 
     function esRolTecnicoEspecialidad(rol) {
       const r = String(rol || "").toUpperCase();
       return r === "MECANICO" || r === "ELECTRICO";
+    }
+
+    function esRolSupervisorActual() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return r === "SUPERVISION";
     }
 
     function aplicarRestriccionesRolesTecnicos() {
@@ -2049,6 +2071,59 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       renderModuloTrabajo();
     }
 
+    function obtenerDiaSemanaActualSpcc() {
+      const dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+      return dias[new Date().getDay()];
+    }
+
+    function obtenerIndiceDiaSemana(diaStr) {
+      const orden = { "LUNES": 1, "MARTES": 2, "MIÉRCOLES": 3, "JUEVES": 4, "VIERNES": 5, "SÁBADO": 6, "DOMINGO": 7 };
+      return orden[String(diaStr || "").toUpperCase().trim()] || 0;
+    }
+
+    function clasificarEquiposSupervisorTrabajo() {
+      const prog = Array.isArray(state.programa) ? state.programa : [];
+      const asig = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+      const diaHoy = obtenerDiaSemanaActualSpcc();
+      const idxHoy = obtenerIndiceDiaSemana(diaHoy);
+
+      const asignados = asig.map(a => ({
+        equipo: String(a.equipo || "").trim().toUpperCase(),
+        tecnico: a.tecnicoNombre || "--",
+        especialidad: a.especialidad || "MECANICO",
+        cerrado: Boolean(a.cerrado)
+      }));
+
+      const setAsignados = new Set(asignados.map(x => norm(x.equipo)));
+
+      // 1. Equipos no asignados dentro del programa semanal según el día actual
+      const progDiaHoy = prog.filter(p => {
+        const dItem = p.dia ? String(p.dia).toUpperCase().trim() : diaDesdeIso(p.fecha);
+        return dItem === diaHoy;
+      });
+      const noAsignadosHoy = progDiaHoy.filter(p => {
+        const cod = String(p.equipo || p.id_equipo || p.placa || "").trim().toUpperCase();
+        return cod && !setAsignados.has(norm(cod));
+      });
+
+      // 2. Equipos en mantenimiento (acumulativo hasta que se declare ATENDIDO)
+      const enMantenimiento = prog.filter(p => String(p.estado || "").toUpperCase().trim() === "EN_MANTENIMIENTO");
+
+      // 3. Equipos terminados ("ATENDIDO")
+      const terminados = prog.filter(p => String(p.estado || "").toUpperCase().trim() === "ATENDIDO");
+
+      // 4. Equipos pendientes: días anteriores al día actual en la semana que NO están como ATENDIDO ni como EN_MANTENIMIENTO
+      const pendientes = prog.filter(p => {
+        const dItem = p.dia ? String(p.dia).toUpperCase().trim() : diaDesdeIso(p.fecha);
+        const idxItem = obtenerIndiceDiaSemana(dItem);
+        const est = String(p.estado || "").toUpperCase().trim();
+        const esDiaAnterior = idxHoy > 1 && idxItem > 0 && idxItem < idxHoy;
+        return esDiaAnterior && est !== "ATENDIDO" && est !== "EN_MANTENIMIENTO";
+      });
+
+      return { diaHoy, asignados, noAsignadosHoy, enMantenimiento, terminados, pendientes };
+    }
+
     async function agregarTareaRealizadaTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
       if (estaEquipoCerradoTrabajo(trabEquipoSeleccionado)) {
@@ -2110,13 +2185,112 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     function renderModuloTrabajo() {
       aplicarRestriccionesRolesTecnicos();
 
-      const listaCont = document.getElementById("trab-lista-equipos");
+      const modSec = document.getElementById("mod-taller");
       const badgeEsp = document.getElementById("trab-badge-esp");
       const sub = document.getElementById("trab-subtitulo-rol");
+      if (!modSec) return;
+
+      const rolActual = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
+
+      // Vista exclusiva para SUPERVISION dentro de Trabajo
+      if (rolActual === "SUPERVISION") {
+        if (badgeEsp) badgeEsp.textContent = "SUPERVISIÓN • CONTROL DE TRABAJO";
+        if (sub) sub.textContent = "Equipos asignados, sin asignar del día, en mantenimiento, terminados y pendientes acumulados.";
+
+        const info = clasificarEquiposSupervisorTrabajo();
+        const renderChipList = (arr, emptyMsg, badgeCls, formatter) => {
+          if (!arr || arr.length === 0) return `<p class="text-slate-400 italic py-2">${emptyMsg}</p>`;
+          return arr.map(item => `
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-white flex justify-between items-center gap-2">
+              ${formatter(item)}
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${badgeCls}">${info.diaHoy}</span>
+            </div>
+          `).join("");
+        };
+
+        modSec.innerHTML = `
+          <div class="border-b border-slate-200 pb-3 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Trabajo</h2>
+              <p class="text-slate-500">Vista exclusiva de Supervisión • Día actual: <b>${info.diaHoy}</b></p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">VISTA: SUPERVISION</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- 1. Equipos asignados -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-slate-900 uppercase text-[11px]">Equipos Asignados</h3>
+                <span class="font-mono text-[10px] font-bold bg-blue-100 text-blue-900 px-2 py-0.5 rounded">${info.asignados.length}</span>
+              </div>
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${renderChipList(info.asignados, "Sin equipos asignados.", "bg-blue-100 text-blue-900", a => `
+                  <div><b class="font-mono text-blue-900">${a.equipo}</b> • <span class="text-slate-700">${a.tecnico}</span></div>
+                `)}
+              </div>
+            </div>
+
+            <!-- 2. Equipos no asignados dentro del programa semanal del día -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-slate-900 uppercase text-[11px]">Sin Asignar (${info.diaHoy})</h3>
+                <span class="font-mono text-[10px] font-bold bg-amber-100 text-amber-950 px-2 py-0.5 rounded">${info.noAsignadosHoy.length}</span>
+              </div>
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${renderChipList(info.noAsignadosHoy, `Todos los equipos de ${info.diaHoy} están asignados o no hay programa hoy.`, "bg-amber-100 text-amber-950", p => `
+                  <div><b class="font-mono text-slate-900">${p.equipo}</b> • <span class="text-slate-600">${p.detalle || "Programado"}</span></div>
+                `)}
+              </div>
+            </div>
+
+            <!-- 3. Equipos en mantenimiento (acumulativo hasta ser Atendido) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-slate-900 uppercase text-[11px]">En Mantenimiento (Acumulado)</h3>
+                <span class="font-mono text-[10px] font-bold bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded">${info.enMantenimiento.length}</span>
+              </div>
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${renderChipList(info.enMantenimiento, "Sin equipos en mantenimiento actualmente.", "bg-indigo-100 text-indigo-900", p => `
+                  <div><b class="font-mono text-indigo-950">${p.equipo}</b> • <span class="text-slate-600">${p.dia || ""}</span></div>
+                `)}
+              </div>
+            </div>
+
+            <!-- 4. Equipos terminados ("Atendido") -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-slate-900 uppercase text-[11px]">Terminados (Atendido)</h3>
+                <span class="font-mono text-[10px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded">${info.terminados.length}</span>
+              </div>
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${renderChipList(info.terminados, "Sin equipos marcados como Atendido.", "bg-emerald-100 text-emerald-900", p => `
+                  <div><b class="font-mono text-emerald-900">${p.equipo}</b> • <span class="text-slate-600">${p.dia || ""}</span></div>
+                `)}
+              </div>
+            </div>
+
+            <!-- 5. Equipos pendientes (días previos sin Atendido ni En mantenimiento, acumulados hasta ser Atendido) -->
+            <div class="md:col-span-2 bg-rose-50/50 border border-rose-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-rose-950 uppercase text-[11px]">Equipos Pendientes (Días Anteriores Acumulados)</h3>
+                <span class="font-mono text-[10px] font-bold bg-rose-100 text-rose-900 px-2 py-0.5 rounded">${info.pendientes.length}</span>
+              </div>
+              <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                ${renderChipList(info.pendientes, "Sin equipos pendientes acumulados de días anteriores.", "bg-rose-100 text-rose-900", p => `
+                  <div><b class="font-mono text-rose-950">${p.equipo}</b> • Programado: <b>${p.dia || ""}</b> • <span class="text-slate-700">${p.detalle || ""}</span></div>
+                `)}
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const listaCont = document.getElementById("trab-lista-equipos");
       const panelDer = document.getElementById("trab-panel-derecho");
       if (!listaCont) return;
 
-      const rolActual = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
       const esEspecialidadTec = esRolTecnicoEspecialidad(rolActual);
 
       if (badgeEsp) {
