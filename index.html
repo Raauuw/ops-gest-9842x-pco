@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=0IuM470UUOg0QYIJo_xnDt5aT-74A_vkLQYJXCNdmAGrrhA6tyK5SXUJcGRVe1J0U2m-iGefTJY2Lv3dDgJV4Yeafty_wzP31Ngw0oDR53U6MqgGPN2Spyi_Rerzrm4oHLz4ay5bPFlINop6phXyh6al5rRHwCnyb3hcTXH6KvXsBXGnrYamLAK9DhTCS1vTyD5K3isKuATPUukCfgMRvpKaa9UewH64ePbsByA8cdflDKyNjf4EyAbRtV2a9KbdPHFS9PdGO5MjuGgLZJlTzrSYtuV__u4xzyVJQebpFXdRdpmU-eojoN7XurFNOE9h" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_tVZRI0yxfFULb0wRtV0ZHG3zWa6P1KOlWTXy9Z16MBudWgtmUtJIGt4bh30AtXC8iSrgGGuQuWalrt-1olTrlL-BYopg9Emgy4gTitbtyVl08U8xJGLkjLg4ZOms2T8uq8i-deIL6zASuCZkeWiQlSEVuIRk_ytCCkgbEsAaAyBW4hHKFhiVYwuhBZjVS9g-P3ED6ITOUgL1nAWpzN8V3SkD0uF9tn0RDkNl1zu769_x7SkQu_DNNX2ddJvjU_GjCU-ij10cHBjrB00XVmGU3ZiSfGJNFgmlGBf3tg1kE9E33NqnKGRY0WySY3GuyNF" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -830,6 +830,12 @@
             </div>
           </div>
         </section>
+
+
+    <!-- Aviso al final de la página -->
+    <footer id="footer-version-temprana" class="pt-4 pb-2 text-center">
+      <p class="text-xs font-medium text-slate-500">Esta es una version temprana de la app. Puede contener errores</p>
+    </footer>
 
       </div>
     </main>
@@ -1802,24 +1808,22 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     }
 
     function apObtenerTecnicosDisponibles() {
-      const baseTecnicos = [
-        { usuario: "tmecanico1", nombre: "Carlos Quispe Mamani", especialidad: "MECANICO", activo: true },
-        { usuario: "telectrico1", nombre: "Luis Alberto Condori", especialidad: "ELECTRICO", activo: true },
-        { usuario: "tmecanico2", nombre: "Jorge Huamaní Torres", especialidad: "MECANICO", activo: true },
-        { usuario: "telectrico2", nombre: "Miguel Ángel Flores", especialidad: "ELECTRICO", activo: true }
-      ];
-
-      const desdeEstado = (Array.isArray(state.usuarios) ? state.usuarios : [])
-        .filter(u => u && u.activo !== false && u.usuario !== "gmanrique")
+      return (Array.isArray(state.usuarios) ? state.usuarios : [])
+        .filter(u => {
+          if (!u || u.activo === false) return false;
+          const rolUp = String(u.rol || "").toUpperCase().trim();
+          return rolUp === "MECANICO" || rolUp === "ELECTRICO";
+        })
         .map(u => {
-          const rolUp = String(u.rol || "").toUpperCase();
-          const esp = rolUp.includes("ELEC") ? "ELECTRICO" : "MECANICO";
-          return { usuario: u.usuario, nombre: u.nombre || u.usuario, especialidad: esp, activo: true };
+          const rolUp = String(u.rol || "").toUpperCase().trim();
+          const esp = rolUp === "ELECTRICO" ? "ELECTRICO" : "MECANICO";
+          return {
+            usuario: u.usuario,
+            nombre: u.nombre || u.usuario,
+            especialidad: esp,
+            activo: true
+          };
         });
-
-      const mapa = new Map();
-      [...baseTecnicos, ...desdeEstado].forEach(t => mapa.set(String(t.usuario).toLowerCase(), t));
-      return Array.from(mapa.values());
     }
 
     function apFiltrarTecnicos() {
