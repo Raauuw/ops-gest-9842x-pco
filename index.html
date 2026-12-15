@@ -118,6 +118,306 @@
         </div>
       </div>
     </section>
+
+    <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
+
+    <!-- ==================== BLOQUE 2: PROGRAMA SEMANAL SPCC ==================== -->
+    <section id="sec-programa-semanal" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Programa Semanal SPCC — Semana <span id="prog-num-semana" class="text-blue-700">3333</span></h2>
+          <p class="text-xs text-slate-500">Programación de unidades de Lunes a Domingo con importación de Excel y asignación de zona/bahía.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <button type="button" onclick="descargarPlantillaSemanal()" class="text-xs bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3 py-2 rounded-xl font-bold text-slate-700 cursor-pointer">
+            Plantilla Excel
+          </button>
+          <label class="text-xs bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-3 py-2 rounded-xl font-bold text-emerald-800 cursor-pointer">
+            Cargar Excel Semanal
+            <input type="file" accept=".xlsx,.xls,.xlsb" onchange="importarProgramaSemanalBloque2(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="abrirModalProgSemanal()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">
+            + Programar Unidad
+          </button>
+        </div>
+      </div>
+
+      <div id="grid-dias-semana" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+    </section>
+
+    <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
+
+    <!-- ==================== BLOQUE 2: CONTROL DE BAHÍAS & MAPA INTERACTIVO ==================== -->
+    <section id="sec-control-bahias" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Control de Bahías & Mapa Interactivo</h2>
+          <p class="text-xs text-slate-500">Haz clic o pasa el cursor sobre las zonas de mantenimiento (Mnto. 1–12 y Mnto. Liviana) para ver equipos ya ubicados y equipos programados.</p>
+        </div>
+        <span class="text-xs bg-blue-50 border border-blue-200 text-blue-900 px-3 py-1.5 rounded-xl font-bold">
+          Zonas Mnto.: <b id="bahias-total-cfg">13</b>
+        </span>
+      </div>
+
+      <div id="mapa-bahia-info-box" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-700 font-medium">
+        Pasa el cursor o haz clic sobre una zona de mantenimiento del mapa.
+      </div>
+
+      <div class="w-full overflow-x-auto border border-slate-300 rounded-xl bg-white p-2">
+        <svg id="mapa-planta-svg" viewBox="0 0 1440 810" class="w-full h-auto min-w-[760px] select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1d4ed8" />
+            </marker>
+          </defs>
+
+          <text x="720" y="42" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#111827">MAPA DE UBICACIÓN DE ZONAS DE TRABAJO Y LIMPIEZA</text>
+          <polygon points="105,122 1265,122 1265,672 1190,695 105,575" fill="#ffffff" stroke="#111827" stroke-width="3" />
+
+          <rect x="108" y="125" width="38" height="106" fill="#0284c7" stroke="#111827" stroke-width="1.5" />
+          <text x="127" y="178" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" transform="rotate(-90 127 178)">Compresora</text>
+
+          <g data-mnto-key="Mnto. 12" data-bay-ids="MNTO-12,BAHIA-12" onmouseenter="mostrarDetalleZonaMapa('Mnto. 12', ['MNTO-12','BAHIA-12'])" onclick="abrirDetalleZonaMapa('Mnto. 12', ['MNTO-12','BAHIA-12'])" class="cursor-pointer">
+            <rect data-mnto-rect x="146" y="125" width="36" height="106" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="164" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" transform="rotate(-90 164 178)">Mnto. 12</text>
+            <text data-mnto-label x="164" y="178" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a" transform="rotate(-90 164 178)"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. Liviana" data-bay-ids="MNTO-LIVIANA,BAHIA-LIVIANA,LIVIANA" onmouseenter="mostrarDetalleZonaMapa('Mnto. Liviana', ['MNTO-LIVIANA','BAHIA-LIVIANA','LIVIANA'])" onclick="abrirDetalleZonaMapa('Mnto. Liviana', ['MNTO-LIVIANA','BAHIA-LIVIANA','LIVIANA'])" class="cursor-pointer">
+            <rect data-mnto-rect x="182" y="125" width="96" height="106" fill="#facc15" stroke="#111827" stroke-width="1.5" />
+            <text x="230" y="168" text-anchor="middle" font-size="14" font-weight="800" fill="#111827">Mnto.</text>
+            <text x="230" y="186" text-anchor="middle" font-size="14" font-weight="800" fill="#111827">Liviana</text>
+            <text data-mnto-label x="230" y="206" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <rect x="278" y="125" width="52" height="132" fill="#7dd3fc" stroke="#111827" stroke-width="1.5" />
+          <text x="304" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 304 191)">Lavado</text>
+
+          <rect x="330" y="125" width="52" height="132" fill="#7dd3fc" stroke="#111827" stroke-width="1.5" />
+          <text x="356" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 356 191)">Engrase</text>
+
+          <rect x="382" y="125" width="38" height="132" fill="#d1d5db" stroke="#111827" stroke-width="1.5" />
+          <text x="401" y="191" text-anchor="middle" font-size="10" font-weight="700" fill="#111827" transform="rotate(-90 401 191)">Area de Lubricantes</text>
+
+          <g data-mnto-key="Mnto. 1" data-bay-ids="MNTO-01,MNTO-1,BAHIA-01" onmouseenter="mostrarDetalleZonaMapa('Mnto. 1', ['MNTO-01','MNTO-1','BAHIA-01'])" onclick="abrirDetalleZonaMapa('Mnto. 1', ['MNTO-01','MNTO-1','BAHIA-01'])" class="cursor-pointer">
+            <rect data-mnto-rect x="420" y="125" width="54" height="132" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="447" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 447 191)">Mnto. 1</text>
+            <text data-mnto-label x="447" y="212" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" transform="rotate(-90 447 212)"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 2" data-bay-ids="MNTO-02,MNTO-2,BAHIA-02" onmouseenter="mostrarDetalleZonaMapa('Mnto. 2', ['MNTO-02','MNTO-2','BAHIA-02'])" onclick="abrirDetalleZonaMapa('Mnto. 2', ['MNTO-02','MNTO-2','BAHIA-02'])" class="cursor-pointer">
+            <rect data-mnto-rect x="474" y="125" width="54" height="132" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="501" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 501 191)">Mnto. 2</text>
+            <text data-mnto-label x="501" y="212" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" transform="rotate(-90 501 212)"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 3" data-bay-ids="MNTO-03,MNTO-3,BAHIA-03" onmouseenter="mostrarDetalleZonaMapa('Mnto. 3', ['MNTO-03','MNTO-3','BAHIA-03'])" onclick="abrirDetalleZonaMapa('Mnto. 3', ['MNTO-03','MNTO-3','BAHIA-03'])" class="cursor-pointer">
+            <rect data-mnto-rect x="528" y="125" width="54" height="132" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="555" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 555 191)">Mnto. 3</text>
+            <text data-mnto-label x="555" y="212" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" transform="rotate(-90 555 212)"></text>
+          </g>
+
+          <rect x="615" y="125" width="96" height="82" fill="#e9d5ff" stroke="#111827" stroke-width="1.5" />
+          <text x="663" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Almacen</text>
+          <text x="663" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">1</text>
+
+          <rect x="711" y="125" width="110" height="58" fill="#6b7280" stroke="#111827" stroke-width="1.5" />
+          <text x="766" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">ZAI</text>
+
+          <rect x="821" y="125" width="112" height="58" fill="#f3e8ff" stroke="#111827" stroke-width="1.5" />
+          <text x="877" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Almacen 2</text>
+
+          <rect x="933" y="125" width="225" height="58" fill="#d1d5db" stroke="#111827" stroke-width="1.5" />
+          <text x="1045" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Área de neumáticos para</text>
+          <text x="1045" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">segregación</text>
+
+          <rect x="718" y="195" width="106" height="176" fill="#1d4ed8" stroke="#111827" stroke-width="1.5" />
+          <text x="771" y="288" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Enllante</text>
+
+          <rect x="1158" y="125" width="105" height="62" fill="#fef3c7" stroke="#111827" stroke-width="1.5" />
+          <text x="1210" y="161" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Soldadura</text>
+
+          <g data-mnto-key="Mnto. 4" data-bay-ids="MNTO-04,MNTO-4,BAHIA-04" onmouseenter="mostrarDetalleZonaMapa('Mnto. 4', ['MNTO-04','MNTO-4','BAHIA-04'])" onclick="abrirDetalleZonaMapa('Mnto. 4', ['MNTO-04','MNTO-4','BAHIA-04'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="187" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="214" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 4</text>
+            <text data-mnto-label x="1210" y="227" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 5" data-bay-ids="MNTO-05,MNTO-5,BAHIA-05" onmouseenter="mostrarDetalleZonaMapa('Mnto. 5', ['MNTO-05','MNTO-5','BAHIA-05'])" onclick="abrirDetalleZonaMapa('Mnto. 5', ['MNTO-05','MNTO-5','BAHIA-05'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="231" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 5</text>
+            <text data-mnto-label x="1210" y="271" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 6" data-bay-ids="MNTO-06,MNTO-6,BAHIA-06" onmouseenter="mostrarDetalleZonaMapa('Mnto. 6', ['MNTO-06','MNTO-6','BAHIA-06'])" onclick="abrirDetalleZonaMapa('Mnto. 6', ['MNTO-06','MNTO-6','BAHIA-06'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="275" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="302" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 6</text>
+            <text data-mnto-label x="1210" y="315" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 7" data-bay-ids="MNTO-07,MNTO-7,BAHIA-07" onmouseenter="mostrarDetalleZonaMapa('Mnto. 7', ['MNTO-07','MNTO-7','BAHIA-07'])" onclick="abrirDetalleZonaMapa('Mnto. 7', ['MNTO-07','MNTO-7','BAHIA-07'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="319" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="346" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 7</text>
+            <text data-mnto-label x="1210" y="359" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 8" data-bay-ids="MNTO-08,MNTO-8,BAHIA-08" onmouseenter="mostrarDetalleZonaMapa('Mnto. 8', ['MNTO-08','MNTO-8','BAHIA-08'])" onclick="abrirDetalleZonaMapa('Mnto. 8', ['MNTO-08','MNTO-8','BAHIA-08'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="363" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="390" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 8</text>
+            <text data-mnto-label x="1210" y="403" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 9" data-bay-ids="MNTO-09,MNTO-9,BAHIA-09" onmouseenter="mostrarDetalleZonaMapa('Mnto. 9', ['MNTO-09','MNTO-9','BAHIA-09'])" onclick="abrirDetalleZonaMapa('Mnto. 9', ['MNTO-09','MNTO-9','BAHIA-09'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="407" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="434" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 9</text>
+            <text data-mnto-label x="1210" y="447" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 10" data-bay-ids="MNTO-10,BAHIA-10" onmouseenter="mostrarDetalleZonaMapa('Mnto. 10', ['MNTO-10','BAHIA-10'])" onclick="abrirDetalleZonaMapa('Mnto. 10', ['MNTO-10','BAHIA-10'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="451" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="478" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 10</text>
+            <text data-mnto-label x="1210" y="491" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <g data-mnto-key="Mnto. 11" data-bay-ids="MNTO-11,BAHIA-11" onmouseenter="mostrarDetalleZonaMapa('Mnto. 11', ['MNTO-11','BAHIA-11'])" onclick="abrirDetalleZonaMapa('Mnto. 11', ['MNTO-11','BAHIA-11'])" class="cursor-pointer">
+            <rect data-mnto-rect x="1158" y="495" width="105" height="44" fill="#bbf7d0" stroke="#111827" stroke-width="1.5" />
+            <text x="1210" y="522" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Mnto. 11</text>
+            <text data-mnto-label x="1210" y="535" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a"></text>
+          </g>
+
+          <polygon points="1038,575 1142,575 1142,672 1038,638" fill="#dc2626" stroke="#111827" stroke-width="1.5" />
+          <text x="1090" y="618" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" transform="rotate(14 1090 618)">Comedor</text>
+
+          <polygon points="1142,575 1263,575 1263,672 1142,672" fill="#7e22ce" stroke="#111827" stroke-width="1.5" />
+          <text x="1202" y="628" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Baño</text>
+
+          <rect x="108" y="388" width="66" height="190" fill="#f97316" stroke="#111827" stroke-width="1.5" />
+          <text x="141" y="483" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 141 483)">Vestuario</text>
+
+          <rect x="478" y="428" width="52" height="178" fill="#f3e8ff" stroke="#111827" stroke-width="1.5" />
+          <text x="504" y="517" text-anchor="middle" font-size="13" font-weight="700" fill="#111827" transform="rotate(-90 504 517)">Almacen 3</text>
+
+          <rect x="530" y="446" width="186" height="172" fill="#16a34a" stroke="#111827" stroke-width="1.5" />
+          <text x="623" y="515" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Oficina de</text>
+          <text x="623" y="534" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Supervisión y</text>
+          <text x="623" y="553" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Planeamiento</text>
+
+          <rect x="832" y="426" width="64" height="202" fill="#fdba74" stroke="#111827" stroke-width="1.5" />
+          <text x="864" y="527" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(-90 864 527)">Parqueo</text>
+
+          <polygon points="896,574 988,574 988,654 896,632" fill="#eab308" stroke="#111827" stroke-width="1.5" />
+          <text x="942" y="615" text-anchor="middle" font-size="14" font-weight="700" fill="#111827" transform="rotate(10 942 615)">Garita</text>
+
+          <!-- Recuadros blancos con borde naranja SIN nombres de técnicos y flechas azules -->
+          <rect x="82" y="274" width="96" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="127" y1="274" x2="127" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <line x1="138" y1="274" x2="162" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="172" y="314" width="124" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="234" y1="314" x2="234" y2="235" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="252" y="424" width="100" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="304" y1="424" x2="304" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="312" y="314" width="96" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="356" y1="314" x2="356" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <line x1="372" y1="314" x2="399" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="404" y="366" width="88" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="448" y1="366" x2="448" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="496" y="366" width="92" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="518" y1="366" x2="504" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="592" y="366" width="84" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="604" y1="366" x2="562" y2="261" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="622" y="252" width="82" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="663" y1="252" x2="663" y2="211" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="726" y="424" width="90" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="771" y1="424" x2="771" y2="375" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="928" y="206" width="114" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="1042" y1="224" x2="1154" y2="162" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <line x1="1042" y1="228" x2="1154" y2="210" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="920" y="274" width="130" height="44" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="1050" y1="294" x2="1154" y2="254" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <line x1="1050" y1="298" x2="1154" y2="298" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="936" y="352" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="1034" y1="366" x2="1154" y2="342" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+          <line x1="1034" y1="370" x2="1154" y2="386" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="932" y="416" width="106" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="1038" y1="432" x2="1154" y2="430" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="936" y="466" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="1034" y1="482" x2="1154" y2="474" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <rect x="936" y="514" width="98" height="32" rx="8" fill="#ffffff" stroke="#f97316" stroke-width="2" />
+          <line x1="1034" y1="530" x2="1154" y2="518" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrowBlue)" />
+
+          <text x="108" y="655" font-size="15" font-weight="800" fill="#111827">LEYENDA</text>
+          <rect x="108" y="668" width="44" height="22" fill="#facc15" stroke="#111827" stroke-width="1.5" />
+          <text x="162" y="684" font-size="14" font-weight="700" fill="#111827">Mnto. Liviana</text>
+
+          <rect x="108" y="698" width="44" height="22" fill="#7dd3fc" stroke="#111827" stroke-width="1.5" />
+          <text x="162" y="714" font-size="14" font-weight="700" fill="#111827">Lavado y Engrase</text>
+
+          <rect x="108" y="728" width="44" height="22" fill="#bbf7d0" stroke="#111827" stroke-width="2" />
+          <text x="162" y="744" font-size="14" font-weight="700" fill="#111827">Mnto. 1 – 11</text>
+
+          <rect x="332" y="668" width="44" height="22" fill="#1d4ed8" stroke="#111827" stroke-width="1.5" />
+          <text x="386" y="684" font-size="14" font-weight="700" fill="#111827">Enllante</text>
+
+          <rect x="332" y="698" width="44" height="22" fill="#fef3c7" stroke="#65a30d" stroke-width="2" />
+          <text x="386" y="714" font-size="14" font-weight="700" fill="#111827">Soldadura</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Modal Programar Unidad Semanal -->
+    <div id="modal-prog-semanal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-3 z-50">
+      <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-3 text-xs">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+          <h3 class="font-bold text-sm text-slate-900">Programar Unidad — Semana SPCC <span id="mod-prog-sem-txt">3333</span></h3>
+          <button type="button" onclick="document.getElementById('modal-prog-semanal').classList.add('hidden')" class="text-base font-bold text-slate-500 cursor-pointer">✕</button>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Equipo (SAP / Placa / Coloquial) *</label>
+          <input type="text" id="prog-id-equipo" placeholder="Ej: Z3L760 o 07-429" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold uppercase" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Fecha Programada *</label>
+          <input type="date" id="prog-fecha" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Zona / Bahía Asignada</label>
+          <select id="prog-zona" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-semibold"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tipo / Detalle de Trabajo</label>
+          <input type="text" id="prog-detalle" placeholder="Ej: MANTENIMIENTO PREVENTIVO - PM 250 HR" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+        </div>
+        <button type="button" onclick="guardarProgSemanalBloque2()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl cursor-pointer">
+          Guardar Programación
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Detalle de Zona del Mapa (Equipos ya ubicados + Equipos programados) -->
+    <div id="modal-zona-mapa" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-3 z-50">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-300 space-y-3 text-xs">
+        <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+          <h3 id="zona-modal-titulo" class="font-extrabold text-sm text-slate-900">Zona</h3>
+          <button type="button" onclick="document.getElementById('modal-zona-mapa').classList.add('hidden')" class="text-base font-bold text-slate-500 cursor-pointer">✕</button>
+        </div>
+        <div id="zona-modal-contenido" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
+      </div>
+    </div>
+
   </main>
 
   <script>
@@ -242,13 +542,13 @@
       if (!Array.isArray(row)) return null;
       const col0 = String(row[0] || "").trim();
       const col1 = String(row[1] || "").trim();
-      if (!col0 || !col1) return null;
+      if (!col0) return null;
       const up0 = col0.toUpperCase();
       if (up0 === "CODIGO" || up0 === "CÓDIGO" || up0 === "ID_EQUIPO" || col0.includes("|")) return null;
 
       const med = String(row[6] || "HR").trim().toUpperCase();
       const idEq = up0;
-      const placa = col1.toUpperCase();
+      const placa = (col1 || col0).toUpperCase();
       const coloq = String(row[15] || row[1] || row[0] || "").trim().toUpperCase();
       const fechaSoat = row[16] ? String(row[16]).trim() : null;
       const fechaCitv = row[17] ? String(row[17]).trim() : null;
@@ -460,7 +760,345 @@
     setInterval(sincronizarSemanaSpccReloj, 60000);
     cargarFlotaBase();
   </script>
+
+  <script>
+    (function () {
+      if (window.__cmmsBloque2Inicializado) return;
+      window.__cmmsBloque2Inicializado = true;
+
+      const ZONAS_MNTO = [
+        { id: "MNTO-01", nombre: "Mnto. 1", aliases: ["MNTO-01", "MNTO-1", "BAHIA-01"] },
+        { id: "MNTO-02", nombre: "Mnto. 2", aliases: ["MNTO-02", "MNTO-2", "BAHIA-02"] },
+        { id: "MNTO-03", nombre: "Mnto. 3", aliases: ["MNTO-03", "MNTO-3", "BAHIA-03"] },
+        { id: "MNTO-04", nombre: "Mnto. 4", aliases: ["MNTO-04", "MNTO-4", "BAHIA-04"] },
+        { id: "MNTO-05", nombre: "Mnto. 5", aliases: ["MNTO-05", "MNTO-5", "BAHIA-05"] },
+        { id: "MNTO-06", nombre: "Mnto. 6", aliases: ["MNTO-06", "MNTO-6", "BAHIA-06"] },
+        { id: "MNTO-07", nombre: "Mnto. 7", aliases: ["MNTO-07", "MNTO-7", "BAHIA-07"] },
+        { id: "MNTO-08", nombre: "Mnto. 8", aliases: ["MNTO-08", "MNTO-8", "BAHIA-08"] },
+        { id: "MNTO-09", nombre: "Mnto. 9", aliases: ["MNTO-09", "MNTO-9", "BAHIA-09"] },
+        { id: "MNTO-10", nombre: "Mnto. 10", aliases: ["MNTO-10", "BAHIA-10"] },
+        { id: "MNTO-11", nombre: "Mnto. 11", aliases: ["MNTO-11", "BAHIA-11"] },
+        { id: "MNTO-12", nombre: "Mnto. 12", aliases: ["MNTO-12", "BAHIA-12"] },
+        { id: "MNTO-LIVIANA", nombre: "Mnto. Liviana", aliases: ["MNTO-LIVIANA", "BAHIA-LIVIANA", "LIVIANA"] }
+      ];
+
+      let progSemanalItems = [];
+      let asignacionesBahia = {};
+
+      function cargarEstadoBloque2() {
+        try {
+          const p = JSON.parse(localStorage.getItem("cmms_prog_semanal_b2") || "[]");
+          if (Array.isArray(p)) progSemanalItems = p;
+        } catch (e) {}
+        try {
+          const b = JSON.parse(localStorage.getItem("cmms_asignaciones_bahia_b2") || "{}");
+          if (b && typeof b === "object") asignacionesBahia = b;
+        } catch (e) {}
+
+        if (Object.keys(asignacionesBahia).length === 0 && typeof unidadSeleccionada !== "undefined" && unidadSeleccionada) {
+          asignacionesBahia["MNTO-01"] = {
+            id_equipo: unidadSeleccionada.id_equipo,
+            placa: unidadSeleccionada.placa,
+            coloquial: unidadSeleccionada.codigo_coloquial,
+            detalle: unidadSeleccionada.descripcion_equipo
+          };
+        }
+      }
+
+      function guardarEstadoBloque2() {
+        try {
+          localStorage.setItem("cmms_prog_semanal_b2", JSON.stringify(progSemanalItems));
+          localStorage.setItem("cmms_asignaciones_bahia_b2", JSON.stringify(asignacionesBahia));
+        } catch (e) {}
+      }
+
+      function nombreDiaDesdeFecha(fechaIso) {
+        const dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+        const dt = new Date(String(fechaIso || "") + "T00:00:00");
+        return isNaN(dt.getTime()) ? "LUNES" : dias[dt.getDay()];
+      }
+
+      function resolverEquipoLocal(texto) {
+        const q = normCod(texto);
+        if (!q || typeof flota === "undefined") return null;
+        return flota.find(e =>
+          normCod(e.id_equipo) === q ||
+          normCod(e.placa) === q ||
+          normCod(e.codigo_coloquial) === q
+        ) || null;
+      }
+
+      function obtenerEquiposEnZona(nombreZona, idsCandidatos) {
+        const setIds = new Set((idsCandidatos || []).map(x => normCod(x)));
+        const zonaDef = ZONAS_MNTO.find(z => z.nombre === nombreZona);
+        if (zonaDef) {
+          setIds.add(normCod(zonaDef.id));
+          setIds.add(normCod(zonaDef.nombre));
+          (zonaDef.aliases || []).forEach(a => setIds.add(normCod(a)));
+        }
+        const ubicados = [];
+        Object.entries(asignacionesBahia || {}).forEach(([k, info]) => {
+          if (!info || !info.id_equipo) return;
+          if (setIds.has(normCod(k)) || (info.zona && normCod(info.zona) === normCod(nombreZona))) {
+            ubicados.push(info);
+          }
+        });
+        return ubicados;
+      }
+
+      function obtenerEquiposProgramadosEnZona(nombreZona, idsCandidatos) {
+        const setIds = new Set((idsCandidatos || []).map(x => normCod(x)));
+        const zonaDef = ZONAS_MNTO.find(z => z.nombre === nombreZona);
+        if (zonaDef) {
+          setIds.add(normCod(zonaDef.id));
+          setIds.add(normCod(zonaDef.nombre));
+          (zonaDef.aliases || []).forEach(a => setIds.add(normCod(a)));
+        }
+        return (progSemanalItems || []).filter(item => {
+          if (!item) return false;
+          const zNorm = normCod(item.zona || "");
+          return setIds.has(zNorm) || (zonaDef && normCod(zonaDef.nombre) === zNorm);
+        });
+      }
+
+      window.renderProgramaSemanalBloque2 = function () {
+        const semActual = typeof sincronizarSemanaSpccReloj === "function" ? sincronizarSemanaSpccReloj() : 3333;
+        const lblSem = document.getElementById("prog-num-semana");
+        if (lblSem) lblSem.textContent = String(semActual);
+
+        const diasOrden = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
+        const grid = document.getElementById("grid-dias-semana");
+        if (!grid) return;
+
+        grid.innerHTML = diasOrden.map(dia => {
+          const itemsDia = progSemanalItems.filter(x => String(x.dia || "").toUpperCase() === dia);
+          const tarjetas = itemsDia.length === 0
+            ? `<p class="text-[11px] text-slate-400 italic py-4 text-center">Sin unidades</p>`
+            : itemsDia.map(u => `
+                <div class="p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-[11px] space-y-1">
+                  <div class="flex justify-between items-center">
+                    <b class="font-mono text-blue-800">${u.id_equipo}</b>
+                    <span class="font-bold text-slate-700">${u.coloquial || u.placa || ""}</span>
+                  </div>
+                  <p class="text-[10px] text-slate-600 truncate">${u.detalle || "PROGRAMADO"}</p>
+                  <p class="text-[10px] font-bold text-indigo-800">${u.zonaNombre || u.zona || "Por asignar"}</p>
+                </div>
+              `).join("");
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-300 flex flex-col overflow-hidden">
+              <div class="bg-slate-800 text-white px-3 py-2 text-center font-bold text-xs">
+                ${dia} <span class="ml-1 bg-slate-600 px-1.5 py-0.2 rounded-full text-[10px]">${itemsDia.length}</span>
+              </div>
+              <div class="p-2.5 space-y-2 flex-1">${tarjetas}</div>
+            </div>
+          `;
+        }).join("");
+      };
+
+      window.refrescarMapaZonasBloque2 = function () {
+        const svg = document.getElementById("mapa-planta-svg");
+        if (!svg) return;
+        svg.querySelectorAll("[data-mnto-key]").forEach(g => {
+          const nombreZona = g.getAttribute("data-mnto-key");
+          const ids = (g.getAttribute("data-bay-ids") || "").split(",").map(s => s.trim()).filter(Boolean);
+          const ubicados = obtenerEquiposEnZona(nombreZona, ids);
+          const programados = obtenerEquiposProgramadosEnZona(nombreZona, ids);
+          const rect = g.querySelector("[data-mnto-rect]");
+          const lbl = g.querySelector("[data-mnto-label]");
+
+          if (!rect) return;
+          if (!rect.dataset.origFill) rect.dataset.origFill = rect.getAttribute("fill") || "#bbf7d0";
+
+          if (ubicados.length > 0) {
+            rect.setAttribute("fill", "#f59e0b");
+            rect.setAttribute("stroke-width", "2.5");
+            if (lbl) lbl.textContent = ubicados[0].id_equipo;
+          } else if (programados.length > 0) {
+            rect.setAttribute("fill", "#fde047");
+            rect.setAttribute("stroke-width", "2");
+            if (lbl) lbl.textContent = `Prog: ${programados[0].id_equipo}`;
+          } else {
+            rect.setAttribute("fill", rect.dataset.origFill);
+            rect.setAttribute("stroke-width", "1.5");
+            if (lbl) lbl.textContent = "";
+          }
+        });
+      };
+
+      window.mostrarDetalleZonaMapa = function (nombreZona, idsCandidatos) {
+        const box = document.getElementById("mapa-bahia-info-box");
+        if (!box) return;
+        const ubicados = obtenerEquiposEnZona(nombreZona, idsCandidatos);
+        const programados = obtenerEquiposProgramadosEnZona(nombreZona, idsCandidatos);
+
+        const txtUb = ubicados.length > 0
+          ? `En zona: <b>${ubicados.map(u => u.id_equipo).join(", ")}</b>`
+          : `En zona: <span class="text-emerald-700 font-bold">Libre</span>`;
+        const txtPr = programados.length > 0
+          ? `Programados: <b>${programados.map(p => p.id_equipo).join(", ")}</b>`
+          : `Programados: <span class="text-slate-500">Ninguno</span>`;
+
+        box.innerHTML = `<b>${nombreZona}</b> • ${txtUb} • ${txtPr}`;
+      };
+
+      window.abrirDetalleZonaMapa = function (nombreZona, idsCandidatos) {
+        window.mostrarDetalleZonaMapa(nombreZona, idsCandidatos);
+        const modal = document.getElementById("modal-zona-mapa");
+        const titulo = document.getElementById("zona-modal-titulo");
+        const cont = document.getElementById("zona-modal-contenido");
+        if (!modal || !titulo || !cont) return;
+
+        const ubicados = obtenerEquiposEnZona(nombreZona, idsCandidatos);
+        const programados = obtenerEquiposProgramadosEnZona(nombreZona, idsCandidatos);
+
+        titulo.textContent = `${nombreZona} — Equipos en Zona y Programados`;
+
+        const htmlUbicados = `
+          <div class="p-3 rounded-xl border border-amber-300 bg-amber-50/60 space-y-1.5">
+            <p class="font-extrabold text-amber-950 uppercase text-[11px]">Equipos ya en esta zona (${ubicados.length})</p>
+            ${ubicados.length === 0
+              ? `<p class="text-slate-500 italic">No hay equipos ubicados actualmente en esta zona.</p>`
+              : ubicados.map(u => `<div class="p-2 bg-white rounded-lg border border-amber-200 flex justify-between items-center">
+                  <span><b class="font-mono text-blue-900">${u.id_equipo}</b> (${u.coloquial || u.placa || "-"}) — ${u.detalle || "En atención"}</span>
+                  <button type="button" onclick="liberarEquipoZona('${u.id_equipo}')" class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-bold cursor-pointer">Liberar</button>
+                </div>`).join("")}
+          </div>
+        `;
+
+        const htmlProgramados = `
+          <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/50 space-y-1.5">
+            <p class="font-extrabold text-blue-950 uppercase text-[11px]">Equipos programados para esta zona (${programados.length})</p>
+            ${programados.length === 0
+              ? `<p class="text-slate-500 italic">No hay equipos programados para esta zona.</p>`
+              : programados.map(p => `<div class="p-2 bg-white rounded-lg border border-blue-200 flex justify-between items-center">
+                  <span><b class="font-mono text-blue-900">${p.id_equipo}</b> (${p.dia || ""}) — ${p.detalle || "PROGRAMADO"}</span>
+                  <button type="button" onclick="ubicarProgramadoEnZona('${p.id_equipo}', '${nombreZona}')" class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-bold cursor-pointer">Ubicar en Zona</button>
+                </div>`).join("")}
+          </div>
+        `;
+
+        cont.innerHTML = htmlUbicados + htmlProgramados;
+        modal.classList.remove("hidden");
+      };
+
+      window.ubicarProgramadoEnZona = function (idEq, nombreZona) {
+        const def = ZONAS_MNTO.find(z => z.nombre === nombreZona);
+        const keyZona = def ? def.id : nombreZona;
+        const eq = resolverEquipoLocal(idEq);
+        asignacionesBahia[keyZona] = {
+          id_equipo: idEq,
+          placa: eq ? eq.placa : idEq,
+          coloquial: eq ? eq.codigo_coloquial : idEq,
+          zona: nombreZona,
+          detalle: eq ? eq.descripcion_equipo : "Asignado desde programa"
+        };
+        guardarEstadoBloque2();
+        window.refrescarMapaZonasBloque2();
+        window.abrirDetalleZonaMapa(nombreZona, def ? def.aliases : [keyZona]);
+      };
+
+      window.liberarEquipoZona = function (idEq) {
+        Object.keys(asignacionesBahia).forEach(k => {
+          if (asignacionesBahia[k] && asignacionesBahia[k].id_equipo === idEq) {
+            delete asignacionesBahia[k];
+          }
+        });
+        guardarEstadoBloque2();
+        window.refrescarMapaZonasBloque2();
+        document.getElementById("modal-zona-mapa").classList.add("hidden");
+      };
+
+      window.abrirModalProgSemanal = function () {
+        const semActual = typeof sincronizarSemanaSpccReloj === "function" ? sincronizarSemanaSpccReloj() : 3333;
+        document.getElementById("mod-prog-sem-txt").textContent = String(semActual);
+        document.getElementById("prog-id-equipo").value = (typeof unidadSeleccionada !== "undefined" && unidadSeleccionada) ? unidadSeleccionada.id_equipo : "";
+        document.getElementById("prog-fecha").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("prog-zona").innerHTML = `<option value="">-- Sin zona específica --</option>` + ZONAS_MNTO.map(z => `<option value="${z.id}">${z.nombre}</option>`).join("");
+        document.getElementById("prog-detalle").value = "MANTENIMIENTO PREVENTIVO";
+        document.getElementById("modal-prog-semanal").classList.remove("hidden");
+      };
+
+      window.guardarProgSemanalBloque2 = function () {
+        const rawEq = document.getElementById("prog-id-equipo").value.trim().toUpperCase();
+        const fecha = document.getElementById("prog-fecha").value;
+        const zonaId = document.getElementById("prog-zona").value;
+        const detalle = document.getElementById("prog-detalle").value.trim() || "PROGRAMADO";
+        if (!rawEq || !fecha) return alert("Ingresa el equipo y la fecha.");
+
+        const eq = resolverEquipoLocal(rawEq);
+        const zonaDef = ZONAS_MNTO.find(z => z.id === zonaId);
+
+        progSemanalItems.push({
+          id_equipo: eq ? eq.id_equipo : rawEq,
+          placa: eq ? eq.placa : rawEq,
+          coloquial: eq ? eq.codigo_coloquial : rawEq,
+          fecha,
+          dia: nombreDiaDesdeFecha(fecha),
+          zona: zonaId,
+          zonaNombre: zonaDef ? zonaDef.nombre : "",
+          detalle
+        });
+        guardarEstadoBloque2();
+        document.getElementById("modal-prog-semanal").classList.add("hidden");
+        window.renderProgramaSemanalBloque2();
+        window.refrescarMapaZonasBloque2();
+      };
+
+      window.descargarPlantillaSemanal = function () {
+        if (typeof window.XLSX === "undefined") return alert("Cargando librería Excel...");
+        const ws = XLSX.utils.json_to_sheet([{
+          FECHA: new Date().toISOString().slice(0, 10),
+          ID_EQUIPO: "Z3L760",
+          ZONA: "MNTO-01",
+          DETALLE: "MANTENIMIENTO PREVENTIVO"
+        }]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Programa_Semanal");
+        XLSX.writeFile(wb, "Plantilla_Programa_Semanal_SPCC.xlsx");
+      };
+
+      window.importarProgramaSemanalBloque2 = function (ev) {
+        const file = ev.target.files[0];
+        if (!file || typeof window.XLSX === "undefined") return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+          let agregados = 0;
+          rows.forEach(r => {
+            const rawEq = String(r.ID_EQUIPO || r.EQUIPO || r.CODIGO || r.PLACA || "").trim().toUpperCase();
+            if (!rawEq) return;
+            const fechaRaw = r.FECHA || r.FECHA_PROGRAMADA || new Date().toISOString().slice(0, 10);
+            const fechaIso = String(fechaRaw).slice(0, 10);
+            const eq = resolverEquipoLocal(rawEq);
+            const zonaRaw = String(r.ZONA || r.BAHIA || "").trim().toUpperCase();
+            const zonaDef = ZONAS_MNTO.find(z => z.id === zonaRaw || z.aliases.includes(zonaRaw));
+            progSemanalItems.push({
+              id_equipo: eq ? eq.id_equipo : rawEq,
+              placa: eq ? eq.placa : rawEq,
+              coloquial: eq ? eq.codigo_coloquial : rawEq,
+              fecha: fechaIso,
+              dia: nombreDiaDesdeFecha(fechaIso),
+              zona: zonaDef ? zonaDef.id : zonaRaw,
+              zonaNombre: zonaDef ? zonaDef.nombre : zonaRaw,
+              detalle: String(r.DETALLE || r.TIPO_TRABAJO || r.OBSERVACION || "PROGRAMADO").trim()
+            });
+            agregados++;
+          });
+          guardarEstadoBloque2();
+          window.renderProgramaSemanalBloque2();
+          window.refrescarMapaZonasBloque2();
+          alert(`Se cargaron ${agregados} registros en el Programa Semanal.`);
+        };
+        reader.readAsArrayBuffer(file);
+      };
+
+      cargarEstadoBloque2();
+      window.renderProgramaSemanalBloque2();
+      window.refrescarMapaZonasBloque2();
+    })();
+  </script>
+
 </body>
 </html>
-index.html
-Mostrando index.html.
