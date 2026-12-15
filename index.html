@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=qpUoB0uKMbxuR1ir8WXrSL9kKQWcQjn_9KbRr14jVm2sSgAQZ76Y6g45-8N4CEyM4qZuPX5VVV8YhwK1UYHWUbc7xx1iMXfbSKAtYlT2wVjqwPUzemofTPIfg2_nDRQv4sHX-edWum6njhXOn6rl-tEEmfT4tvp1GCWD_Jv1tmweAg32oxiKdW9wl2BliZi5cBDhKsTfnupVmfyQIbyY2f_N5dI6h38RVMzRT-KnpLChcL12W1_c353FRpnE4M-YnzbM_B_LKr0hnoB1rfK87hwA0bNce9z5Iof08nxkEHpLRRjVcSEu0eDURt7BK75Q" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=H1kzEj51Aqsm28hauhBD6AjnOL974FXLOTnlISsfOxYwF5igqIyvfGt5-JCQHMz7m1UbzMh2W5h0PU_-6v21VPSJ1FJYCPfy_fh17VHttOEX7RGV3cTo0X-f3nquPc9BFBQHiB6UE-jWuv9GVSq9wCgY5Sb0hNVGvNPYvI3cS9M9LE9D7Fq4xkbBZBWbHZkBCBQY-KQo5eikzqcpAEopYwBMJK52M2EK8NHzCwgUT1hRhEvgoCFY8GyaSecp5Ey-XgWUxjJlgXyBMenQwAwtOAhDOHqyX-GxcAst2gbqU6IgrlM3y4UQsdRpjhvQt8ia" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -94,6 +94,7 @@
           <button type="button" data-nav="bahias" onclick="abrirModulo('bahias')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>🏭</span> <span>Control de Bahías & Mapa</span>
           </button>
+
           <button type="button" data-nav="taller" onclick="abrirModulo('taller')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>🔧</span> <span>Formatos Taller</span>
           </button>
@@ -196,6 +197,10 @@
                 </div>
                 <button type="button" onclick="abrirModulo('bahias')" class="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold text-xs cursor-pointer">
                   Ir a Control de Bahías
+                </button>
+                <button type="button" id="btn-asignar-personal-consulta" onclick="abrirVentanaAsignarPersonal()"
+                  class="hidden w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-700 font-extrabold text-xs cursor-pointer transition">
+                  👷 Asignar Personal
                 </button>
               </div>
             </div>
@@ -449,6 +454,64 @@
             </svg>
           </div>
         </section>
+
+        <!-- ==================== VENTANA PEQUEÑA: ASIGNAR PERSONAL ==================== -->
+        <div id="modal-asignar-personal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900">Asignar Personal</h3>
+                <p id="ap-permiso-sub" class="text-[11px] text-slate-500">Filtra técnico, revisa especialidad y asigna equipo.</p>
+              </div>
+              <button type="button" onclick="cerrarVentanaAsignarPersonal()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Buscar Técnico (Nombre o Apellido)</label>
+                <input type="text" id="ap-buscar-tec" oninput="apFiltrarTecnicos()" placeholder="Escribe nombre o apellido..."
+                  class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-bold text-slate-900" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Técnico</label>
+                  <select id="ap-select-tec" onchange="apMostrarEspecialidad()"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold text-slate-900"></select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Especialidad</label>
+                  <div id="ap-esp-box" class="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 font-extrabold text-slate-700">--</div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase mb-1">Código de Equipo</label>
+                <input type="text" id="ap-codigo-eq" oninput="apEvaluarEstadoProgramaSemanal()" placeholder="Ej: Z3L760 o 07-412"
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-extrabold uppercase" />
+              </div>
+
+              <div id="ap-estado-prog-eq" class="text-[11px] font-extrabold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+                Escribe un código de equipo para validar Programa Semanal
+              </div>
+
+              <div id="ap-acciones-edicion" class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="cerrarVentanaAsignarPersonal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                  Cerrar
+                </button>
+                <button type="button" id="btn-guardar-asignacion-ap" onclick="apGuardarAsignacion()"
+                  class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                  Asignar Equipo
+                </button>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-2.5 space-y-1.5 max-h-36 overflow-y-auto">
+              <p class="text-[10px] font-extrabold text-slate-500 uppercase">Asignaciones Registradas</p>
+              <div id="ap-lista-mini" class="space-y-1 text-[11px]"></div>
+            </div>
+          </div>
+        </div>
 
         <!-- ==================== MÓDULO: FORMATOS TALLER ==================== -->
         <section id="mod-taller" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
@@ -773,7 +836,8 @@
       ordenes: [],
       almacen: [],
       aceite: [],
-      recepciones: []
+      recepciones: [],
+      asignacionesPersonal: []
     };
 
     let usuarioLogueado = null;
@@ -856,6 +920,7 @@
             if (Array.isArray(remote.almacen)) state.almacen = remote.almacen;
             if (Array.isArray(remote.aceite)) state.aceite = remote.aceite;
             if (Array.isArray(remote.recepciones)) state.recepciones = remote.recepciones;
+            if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
           }
           asegurarCuentaMaestra();
           guardarLocal();
@@ -1146,6 +1211,7 @@
       document.getElementById("con-card-pm").textContent = prox.toLocaleString();
       document.getElementById("con-card-proy").textContent = `Faltan ${(prox - lect).toLocaleString()} ${eq.medidor}`;
       document.getElementById("con-ficha").classList.remove("hidden");
+      actualizarVisibilidadBotonAsignarConsulta();
 
       // Consulta en línea a endpoints Vercel si están configurados
       try {
@@ -1480,6 +1546,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
     function renderizarTodo() {
       renderTablaUsuarios();
+      renderAsignarPersonal();
       renderTablaKpis();
 
       // Capataz historial
@@ -1573,6 +1640,205 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
           </div>
         `).join("") || `<p class="text-slate-400 italic">Sin reportes publicados para cliente.</p>`;
       }
+    }
+
+    // ==================== ASIGNAR PERSONAL (VENTANA PEQUEÑA BAJO BOTÓN BAHÍAS EN CONSULTA RÁPIDA) ====================
+    const ROLES_CON_BOTON_AP = ["ROL MAESTRO", "SUPERVISION", "ADMINISTRADOR", "CAPATAZ", "PLANNER"];
+    const ROLES_EDICION_AP = ["ROL MAESTRO", "SUPERVISION"];
+
+    function actualizarVisibilidadBotonAsignarConsulta() {
+      const btn = document.getElementById("btn-asignar-personal-consulta");
+      if (!btn) return;
+      const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      btn.classList.toggle("hidden", !ROLES_CON_BOTON_AP.includes(rol));
+    }
+
+    function abrirVentanaAsignarPersonal() {
+      const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      if (!ROLES_CON_BOTON_AP.includes(rol)) return;
+
+      const puedeEditar = ROLES_EDICION_AP.includes(rol);
+      const sub = document.getElementById("ap-permiso-sub");
+      const btnGuardar = document.getElementById("btn-guardar-asignacion-ap");
+      const inpBuscar = document.getElementById("ap-buscar-tec");
+      const selTec = document.getElementById("ap-select-tec");
+      const inpEq = document.getElementById("ap-codigo-eq");
+
+      if (sub) {
+        sub.textContent = puedeEditar
+          ? `Rol ${rol}: Edición y visualización habilitadas.`
+          : `Rol ${rol}: Solo visualización.`;
+      }
+      if (btnGuardar) btnGuardar.classList.toggle("hidden", !puedeEditar);
+      if (inpBuscar) inpBuscar.disabled = !puedeEditar;
+      if (selTec) selTec.disabled = !puedeEditar;
+      if (inpEq) {
+        inpEq.disabled = !puedeEditar;
+        if (!inpEq.value && equipoConsultaActual && puedeEditar) {
+          inpEq.value = equipoConsultaActual.id_equipo;
+        }
+      }
+
+      renderAsignarPersonal();
+      document.getElementById("modal-asignar-personal")?.classList.remove("hidden");
+    }
+
+    function cerrarVentanaAsignarPersonal() {
+      document.getElementById("modal-asignar-personal")?.classList.add("hidden");
+    }
+
+    function apObtenerTecnicosDisponibles() {
+      const baseTecnicos = [
+        { usuario: "tmecanico1", nombre: "Carlos Quispe Mamani", especialidad: "MECANICO", activo: true },
+        { usuario: "telectrico1", nombre: "Luis Alberto Condori", especialidad: "ELECTRICO", activo: true },
+        { usuario: "tmecanico2", nombre: "Jorge Huamaní Torres", especialidad: "MECANICO", activo: true },
+        { usuario: "telectrico2", nombre: "Miguel Ángel Flores", especialidad: "ELECTRICO", activo: true }
+      ];
+
+      const desdeEstado = (Array.isArray(state.usuarios) ? state.usuarios : [])
+        .filter(u => u && u.activo !== false && u.usuario !== "gmanrique")
+        .map(u => {
+          const rolUp = String(u.rol || "").toUpperCase();
+          const esp = rolUp.includes("ELEC") ? "ELECTRICO" : "MECANICO";
+          return { usuario: u.usuario, nombre: u.nombre || u.usuario, especialidad: esp, activo: true };
+        });
+
+      const mapa = new Map();
+      [...baseTecnicos, ...desdeEstado].forEach(t => mapa.set(String(t.usuario).toLowerCase(), t));
+      return Array.from(mapa.values());
+    }
+
+    function apFiltrarTecnicos() {
+      const sel = document.getElementById("ap-select-tec");
+      if (!sel) return;
+      const q = String(document.getElementById("ap-buscar-tec")?.value || "").trim().toLowerCase();
+      const todos = apObtenerTecnicosDisponibles();
+      const filtrados = q
+        ? todos.filter(t =>
+            String(t.nombre || "").toLowerCase().includes(q) ||
+            String(t.usuario || "").toLowerCase().includes(q) ||
+            String(t.especialidad || "").toLowerCase().includes(q)
+          )
+        : todos;
+
+      const prev = sel.value;
+      sel.innerHTML = filtrados.length === 0
+        ? `<option value="">-- Sin coincidencias --</option>`
+        : `<option value="">-- Seleccionar técnico (${filtrados.length}) --</option>` +
+          filtrados.map(t => `<option value="${t.usuario}">${t.nombre} (${t.especialidad})</option>`).join("");
+
+      if (prev && filtrados.some(t => t.usuario === prev)) sel.value = prev;
+      else if (filtrados.length === 1) sel.value = filtrados[0].usuario;
+      apMostrarEspecialidad();
+    }
+
+    function apMostrarEspecialidad() {
+      const sel = document.getElementById("ap-select-tec");
+      const box = document.getElementById("ap-esp-box");
+      if (!sel || !box) return;
+      const tec = apObtenerTecnicosDisponibles().find(t => t.usuario === sel.value);
+      if (!tec) {
+        box.textContent = "--";
+        box.className = "w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 font-extrabold text-slate-600";
+        return;
+      }
+      const esElec = String(tec.especialidad || "").toUpperCase() === "ELECTRICO";
+      box.textContent = esElec ? "ELÉCTRICO" : "MECÁNICO";
+      box.className = esElec
+        ? "w-full bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 font-extrabold text-amber-900"
+        : "w-full bg-blue-50 border border-blue-300 rounded-lg px-3 py-2 font-extrabold text-blue-900";
+    }
+
+    function apEstaEnProgramaSemanal(codRaw) {
+      const q = norm(codRaw);
+      if (!q) return null;
+      const prog = Array.isArray(state.programa) ? state.programa : [];
+      if (prog.some(p => norm(p.equipo || p.id_equipo || p.placa) === q)) return true;
+      const eqFlota = (Array.isArray(flota) ? flota : []).find(e =>
+        norm(e.id_equipo) === q || norm(e.placa) === q || norm(e.coloquial) === q
+      );
+      if (eqFlota) {
+        return prog.some(p => {
+          const pn = norm(p.equipo || p.id_equipo || p.placa);
+          return pn === norm(eqFlota.id_equipo) || pn === norm(eqFlota.placa) || pn === norm(eqFlota.coloquial);
+        });
+      }
+      return false;
+    }
+
+    function apEvaluarEstadoProgramaSemanal() {
+      const cod = String(document.getElementById("ap-codigo-eq")?.value || "").trim().toUpperCase();
+      const badge = document.getElementById("ap-estado-prog-eq");
+      if (!badge) return;
+      if (!norm(cod)) {
+        badge.textContent = "Escribe un código de equipo para validar Programa Semanal";
+        badge.className = "text-[11px] font-extrabold px-3 py-2 rounded-lg bg-slate-100 text-slate-700 border border-slate-200";
+        return;
+      }
+      const enProg = apEstaEnProgramaSemanal(cod);
+      if (enProg) {
+        badge.textContent = `EN PROGRAMA SEMANAL (${cod})`;
+        badge.className = "text-[11px] font-extrabold px-3 py-2 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-400";
+      } else {
+        badge.textContent = `FUERA DEL PROGRAMA SEMANAL (${cod})`;
+        badge.className = "text-[11px] font-extrabold px-3 py-2 rounded-lg bg-rose-100 text-rose-800 border border-rose-400";
+      }
+    }
+
+    async function apGuardarAsignacion() {
+      const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      if (!ROLES_EDICION_AP.includes(rol)) return alert("Tu rol solo tiene permiso de visualización.");
+
+      const tecId = document.getElementById("ap-select-tec")?.value || "";
+      const codEq = String(document.getElementById("ap-codigo-eq")?.value || "").trim().toUpperCase();
+      const tec = apObtenerTecnicosDisponibles().find(t => t.usuario === tecId);
+      if (!tec) return alert("Selecciona un técnico.");
+      if (!codEq) return alert("Ingresa el código del equipo.");
+
+      if (!Array.isArray(state.asignacionesPersonal)) state.asignacionesPersonal = [];
+      state.asignacionesPersonal.unshift({
+        id: "ASIG-" + Date.now(),
+        fechaHora: new Date().toLocaleString("es-PE"),
+        tecnicoNombre: tec.nombre,
+        especialidad: tec.especialidad,
+        equipo: codEq,
+        enPrograma: Boolean(apEstaEnProgramaSemanal(codEq))
+      });
+
+      document.getElementById("ap-codigo-eq").value = "";
+      apEvaluarEstadoProgramaSemanal();
+      await sincronizarTodoConNube(true);
+    }
+
+    async function apEliminarAsignacion(id) {
+      const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      if (!ROLES_EDICION_AP.includes(rol)) return;
+      state.asignacionesPersonal = (state.asignacionesPersonal || []).filter(x => x.id !== id);
+      await sincronizarTodoConNube(true);
+    }
+
+    function renderAsignarPersonal() {
+      actualizarVisibilidadBotonAsignarConsulta();
+      apFiltrarTecnicos();
+      apEvaluarEstadoProgramaSemanal();
+
+      const mini = document.getElementById("ap-lista-mini");
+      if (!mini) return;
+      const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      const puedeEditar = ROLES_EDICION_AP.includes(rol);
+      const lista = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+
+      mini.innerHTML = lista.length === 0
+        ? `<p class="text-slate-400 italic">Sin asignaciones registradas.</p>`
+        : lista.map(a => `
+            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+              <span>
+                <b>${a.tecnicoNombre}</b> (${a.especialidad === "ELECTRICO" ? "Eléctrico" : "Mecánico"}) → <b class="font-mono">${a.equipo}</b>
+                <span class="ml-1 font-bold ${a.enPrograma ? "text-emerald-700" : "text-rose-700"}">[${a.enPrograma ? "En Programa" : "Fuera de Programa"}]</span>
+              </span>
+              ${puedeEditar ? `<button type="button" onclick="apEliminarAsignacion('${a.id}')" class="text-rose-700 font-bold hover:underline cursor-pointer">✕</button>` : ""}
+            </div>
+          `).join("");
     }
 
     // Inicialización
