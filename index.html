@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=K10-6EGxq044f17NAQ8ZIZZ4i7PlbzMsRfB11SVuoS7FHKOD0JqqC9RYLIhaZBE4pyPhRr_YuoOtSm8etwpIpA9aVChJfJ23GxieUGNzWSE124yZYrnwbNA2ld1OSSQ33RW-E9Vwvd3WsrdwluNSCu1soS-AArGqbPHHGHwmoPVsdZ2HYfgf0g_vf_T05659k2EHY6kgRC9Jph_Fb6k7qWY0VvITpns50bQ0LaPDEzJsja1Uu4isAMP6_8MC0RMkc3eCEwrUrCgYRWa2wOFmS-7LaVcqX1wZ546dqHDlbT-OxRoaK6XhMvZIYiKpc6Vp" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=CFh96q9FALGszlvFRlyfR9VaxduVlEG7Qs_3KouQ0VqygnEf0mYeA_jA8mRSxGXUItwKMQsdCIVM5FWwapkBEOEFiKosDGxteLb2LUp9q5hj-DjK-Bs2MwND5PmMPxF4s0Qa1rxx8l0jqyakSzOMmSYBieMJGRA5e3ioBROJHCw-spmyKy9v5r5y9YgmyyA5ZvZC8N9ihzXHUeR7qaZnzOKBfT6ggHnyJrE8oe-exa7AniDfIv9KJiFeViQSzPHSAaeQ6gcgNI3IZOPv_KCYVgrDJzc-Kv4EquDIsx_K9N7m81trOFyLGdCG-S08grKZ" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -265,10 +265,8 @@
             Selecciona una unidad para habilitar su medidor único (HR, KM o NA).
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input type="text" id="cap-operador" placeholder="Operador / Conductor" class="bg-white border border-slate-300 rounded-lg px-3 py-2" />
-            <input type="text" id="cap-obs" placeholder="Observación de ingreso..." class="bg-white border border-slate-300 rounded-lg px-3 py-2" />
-            <button type="button" onclick="capRegistrarIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2.5 rounded-xl cursor-pointer">
+          <div class="flex justify-end">
+            <button type="button" onclick="capRegistrarIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">
               Registrar Recepción al Ingreso
             </button>
           </div>
@@ -1366,10 +1364,9 @@
         fecha: new Date().toLocaleString("es-PE"),
         equipo: `${eq.id_equipo} (${eq.placa})`,
         medidor: medTxt,
-        operador: document.getElementById("cap-operador").value.trim() || eq.operador,
-        obs: document.getElementById("cap-obs").value.trim() || "Ingreso conforme"
+        operador: eq.operador || "--",
+        obs: "Ingreso conforme"
       });
-      document.getElementById("cap-obs").value = "";
       await sincronizarTodoConNube(true);
     }
 
