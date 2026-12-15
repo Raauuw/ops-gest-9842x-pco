@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=CFh96q9FALGszlvFRlyfR9VaxduVlEG7Qs_3KouQ0VqygnEf0mYeA_jA8mRSxGXUItwKMQsdCIVM5FWwapkBEOEFiKosDGxteLb2LUp9q5hj-DjK-Bs2MwND5PmMPxF4s0Qa1rxx8l0jqyakSzOMmSYBieMJGRA5e3ioBROJHCw-spmyKy9v5r5y9YgmyyA5ZvZC8N9ihzXHUeR7qaZnzOKBfT6ggHnyJrE8oe-exa7AniDfIv9KJiFeViQSzPHSAaeQ6gcgNI3IZOPv_KCYVgrDJzc-Kv4EquDIsx_K9N7m81trOFyLGdCG-S08grKZ" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=0IuM470UUOg0QYIJo_xnDt5aT-74A_vkLQYJXCNdmAGrrhA6tyK5SXUJcGRVe1J0U2m-iGefTJY2Lv3dDgJV4Yeafty_wzP31Ngw0oDR53U6MqgGPN2Spyi_Rerzrm4oHLz4ay5bPFlINop6phXyh6al5rRHwCnyb3hcTXH6KvXsBXGnrYamLAK9DhTCS1vTyD5K3isKuATPUukCfgMRvpKaa9UewH64ePbsByA8cdflDKyNjf4EyAbRtV2a9KbdPHFS9PdGO5MjuGgLZJlTzrSYtuV__u4xzyVJQebpFXdRdpmU-eojoN7XurFNOE9h" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -45,6 +45,11 @@
             placeholder="Ingresa tu contraseña..."
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700 font-mono text-sm" />
         </div>
+
+        <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700 font-semibold pt-0.5">
+          <input type="checkbox" id="login-recordar-sesion" checked class="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 cursor-pointer" />
+          <span>Mantener sesión iniciada al recargar</span>
+        </label>
 
         <div id="login-err" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold"></div>
 
@@ -1007,19 +1012,59 @@
       }
 
       errEl.classList.add("hidden");
-      usuarioLogueado = encontrado;
+      const recordar = Boolean(document.getElementById("login-recordar-sesion")?.checked);
+      activarSesionUsuario(encontrado, recordar);
+    }
+
+    function activarSesionUsuario(usrObj, recordar = true) {
+      if (!usrObj || !usrObj.usuario) return;
+      usuarioLogueado = usrObj;
+      try {
+        sessionStorage.setItem("cmms_v5_sesion_activa", JSON.stringify(usrObj));
+        if (recordar) {
+          localStorage.setItem("cmms_v5_sesion_guardada", JSON.stringify(usrObj));
+        } else {
+          localStorage.removeItem("cmms_v5_sesion_guardada");
+        }
+      } catch (e) {}
 
       document.getElementById("login-screen").classList.add("hidden");
       document.getElementById("app-shell").classList.remove("hidden");
-      document.getElementById("sidebar-rol-badge").textContent = encontrado.rol;
-      document.getElementById("sidebar-user-name").textContent = `${encontrado.nombre || encontrado.usuario} (${encontrado.usuario})`;
+      document.getElementById("sidebar-rol-badge").textContent = usrObj.rol;
+      document.getElementById("sidebar-user-name").textContent = `${usrObj.nombre || usrObj.usuario} (${usrObj.usuario})`;
 
-      aplicarPermisosMenuIzquierdo(encontrado.rol);
+      aplicarPermisosMenuIzquierdo(usrObj.rol);
       aplicarRestriccionesRolesTecnicos();
+    }
+
+    async function intentarRestaurarSesionGuardada() {
+      let guardada = null;
+      try {
+        const rawLocal = localStorage.getItem("cmms_v5_sesion_guardada");
+        const rawSess = sessionStorage.getItem("cmms_v5_sesion_activa");
+        guardada = rawLocal ? JSON.parse(rawLocal) : (rawSess ? JSON.parse(rawSess) : null);
+      } catch (e) {}
+
+      if (!guardada || !guardada.usuario) return;
+
+      await sincronizarTodoConNube(false);
+      const vigente = state.usuarios.find(u =>
+        u.activo !== false &&
+        String(u.usuario || "").toLowerCase() === String(guardada.usuario || "").toLowerCase()
+      );
+      if (vigente) {
+        activarSesionUsuario(vigente, true);
+      } else {
+        activarSesionUsuario(guardada, true);
+      }
     }
 
     function cerrarSesionApp() {
       usuarioLogueado = null;
+      try {
+        localStorage.removeItem("cmms_v5_sesion_guardada");
+        sessionStorage.removeItem("cmms_v5_sesion_activa");
+      } catch (e) {}
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
       document.getElementById("login-pwd").value = "";
@@ -2212,11 +2257,51 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       alert("Información recopilada copiada para el reporte diario.");
     }
 
+    let __cmmsUltimoTagCodigo = null;
+
+    async function comprobarActualizacionCodigoSinRecargar(forzarAplicar = false) {
+      try {
+        const resp = await fetch(`./index.html?_live=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) return;
+        const tag = resp.headers.get("etag") || resp.headers.get("last-modified") || "";
+        const htmlNuevo = await resp.text();
+        const firma = tag ? `${tag}:${htmlNuevo.length}` : String(htmlNuevo.length);
+
+        if (__cmmsUltimoTagCodigo === null) {
+          __cmmsUltimoTagCodigo = firma;
+          return;
+        }
+        if (!forzarAplicar && firma === __cmmsUltimoTagCodigo) return;
+        __cmmsUltimoTagCodigo = firma;
+
+        const matchScript = /<script>([\s\S]*?)<\/script>\s*<\/body>/i.exec(htmlNuevo);
+        if (matchScript && matchScript[1]) {
+          const moduloActivoBtn = document.querySelector(".nav-btn.nav-active");
+          const modActual = moduloActivoBtn ? moduloActivoBtn.getAttribute("data-nav") : null;
+          const fnRemota = new Function(matchScript[1]);
+          fnRemota();
+          actualizarRelojSemana();
+          if (usuarioLogueado) {
+            aplicarPermisosMenuIzquierdo(usuarioLogueado.rol);
+            aplicarRestriccionesRolesTecnicos();
+            if (modActual) abrirModulo(modActual);
+          }
+          renderizarTodo();
+          const badgeSide = document.getElementById("sidebar-sync-status");
+          if (badgeSide) badgeSide.textContent = "Código actualizado en vivo";
+        }
+      } catch (e) {}
+    }
+
     // Inicialización
     actualizarRelojSemana();
     cargarLocal();
     cargarFlotaExcel();
-    sincronizarTodoConNube(false);
+    sincronizarTodoConNube(false).then(() => {
+      intentarRestaurarSesionGuardada();
+      comprobarActualizacionCodigoSinRecargar(false);
+    });
+    setInterval(() => comprobarActualizacionCodigoSinRecargar(false), 30000);
   </script>
 </body>
 </html>
