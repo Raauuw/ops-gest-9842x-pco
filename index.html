@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=rsmycOwLKj10SS5f4baAuJd8N1eB5aTj7jjJoKfxyBn_0j7eg95YZw22Uzau67nN7X1yi_KUbf5APnRjxjx2AoQMWGfjgkkUt_M1w8dHVjop2II17LYQcsPEUP5kvfCElIYMMzVCH1VbYNjTrnJP6yzgMnzKO-GVk_edHvt8koFjBHfFqv_UbfElhEqNlwH6HY2rz9jkzDx5DSJ2xyHchSqvDT712UsbXtsWxOafPYm9I68y1Tw3VXhQYD3yutejO9eza6lpYcM8wZ9P971H9DoY_8Nfbgdo-BUob91UmWAlilRARJBTKePNDWfuebXG" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=6c0r6ICHqV07O2z1Yc6sO_oEDdscesJn2xN3mfHWUPoDciwWzIQBdh8sJBO1Wb205w5SWntdDBUR_Q4rNLrp5kAkVUUa0Fg2ANw7cSfC_ihq2TA58WMciLkOlWBE9_rBCUh0THDHC92Ybasbg8YOA0Pbd79XaMN4oLd2WYvFDXZh6KLiqQxBt1HNUu7lyhQ8Kqk-_4mX3kN4L9iy-4OSc3Oz-0nSSKVUiAZ909fBMlEa7FUlTZqZqZgMdjNiHsYhaALHCpP890x8eYXt_ZYstXCPjsO1Qzq9OOU3Qwn54DCtbngAhHZTKOP8d3OsFJHw" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1042,16 +1042,44 @@
       }
     }
 
+    function esRolTecnicoSinProgramaNiBahias() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "";
+      return r === "MECANICO" || r === "ELECTRICO";
+    }
+
+    function forzarOcultamientoTecnico() {
+      if (!esRolTecnicoSinProgramaNiBahias()) return;
+      document.querySelectorAll('.nav-btn[data-nav="programa"], .nav-btn[data-nav="bahias"]').forEach(btn => {
+        btn.classList.add("hidden");
+        btn.style.display = "none";
+      });
+      const modProg = document.getElementById("mod-programa");
+      const modBah = document.getElementById("mod-bahias");
+      if (modProg && !modProg.classList.contains("hidden")) {
+        modProg.classList.add("hidden");
+        document.getElementById("mod-taller")?.classList.remove("hidden");
+      }
+      if (modBah && !modBah.classList.contains("hidden")) {
+        modBah.classList.add("hidden");
+        document.getElementById("mod-taller")?.classList.remove("hidden");
+      }
+    }
+
     function abrirModulo(nombreMod) {
+      let destino = nombreMod;
+      if (esRolTecnicoSinProgramaNiBahias() && (destino === "programa" || destino === "bahias")) {
+        destino = "taller";
+      }
       document.querySelectorAll(".mod-panel").forEach(p => p.classList.add("hidden"));
-      const target = document.getElementById("mod-" + nombreMod);
+      const target = document.getElementById("mod-" + destino);
       if (target) target.classList.remove("hidden");
 
       document.querySelectorAll(".nav-btn").forEach(b => {
         b.classList.remove("nav-active");
-        if (b.getAttribute("data-nav") === nombreMod) b.classList.add("nav-active");
+        if (b.getAttribute("data-nav") === destino) b.classList.add("nav-active");
       });
       renderizarTodo();
+      forzarOcultamientoTecnico();
     }
 
     // ==================== GESTIÓN DE USUARIOS (gmanrique) ====================
@@ -1595,21 +1623,25 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         `).join("") || `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones</td></tr>`;
       }
 
-      // Programa semanal
+      // Programa semanal sin límites de alto ni recortes
       const gridDias = document.getElementById("prog-grid-dias");
       if (gridDias) {
+        gridDias.className = "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3 items-start";
         const dias = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
         gridDias.innerHTML = dias.map(d => {
           const items = state.programa.filter(x => x.dia === d);
           return `
-            <div class="border border-slate-300 rounded-xl flex flex-col">
-              <div class="bg-slate-800 text-white px-2.5 py-2 text-center font-bold rounded-t-xl">${d} (${items.length})</div>
-              <div class="p-2 space-y-2 flex-1">
+            <div class="border border-slate-300 rounded-xl bg-white flex flex-col">
+              <div class="bg-slate-800 text-white px-3 py-2 text-center font-bold rounded-t-xl">${d} (${items.length})</div>
+              <div class="p-2.5 space-y-2">
                 ${items.length === 0 ? `<p class="text-slate-400 italic text-center py-3">Sin unidades</p>` : items.map(it => `
-                  <div class="p-2 rounded-lg border border-slate-200 bg-slate-50 space-y-1">
-                    <div class="flex justify-between font-bold gap-1"><span class="text-blue-800 font-mono">${it.equipo}</span><span>${it.zona}</span></div>
-                    <p class="text-[10px] text-slate-700 break-words">${it.detalle}</p>
-                    <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1 py-0.5 text-[10px] font-bold bg-white">
+                  <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                    <div class="flex justify-between items-start font-bold gap-1.5">
+                      <span class="text-blue-800 font-mono">${it.equipo}</span>
+                      <span class="text-slate-700 text-right">${it.zona}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-800 leading-snug">${it.detalle}</p>
+                    <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white">
                       <option value="PROGRAMADO" ${it.estado==="PROGRAMADO"?"selected":""}>Programado</option>
                       <option value="INGRESO" ${it.estado==="INGRESO"?"selected":""}>Ingresó</option>
                       <option value="NO_INGRESO" ${it.estado==="NO_INGRESO"?"selected":""}>No ingresó</option>
@@ -1678,6 +1710,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
           </div>
         `).join("") || `<p class="text-slate-400 italic">Sin reportes publicados para cliente.</p>`;
       }
+      forzarOcultamientoTecnico();
     }
 
     // ==================== ASIGNAR PERSONAL (VENTANA PEQUEÑA BAJO BOTÓN BAHÍAS EN CONSULTA RÁPIDA) ====================
