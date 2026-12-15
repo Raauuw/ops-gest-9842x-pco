@@ -365,6 +365,221 @@
       </div>
     </div>
 
+
+    <hr class="border-0 h-1.5 rounded-full bg-gradient-to-r from-orange-600 via-amber-500 to-rose-600" />
+
+    <!-- ==================== BLOQUE 3: FORMATOS TALLER, SUPERVISIÓN Y PLANEAMIENTO ==================== -->
+    <section id="sec-bloque-3" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Bloque 3 — Taller, Supervisión y Planeamiento</h2>
+          <p class="text-xs text-slate-500">Formatos UI-F-RES-01/02/03/11/13, Supervisión y Reporte Diario, más cargas SAP (IH08, IK18, IP18, IW29, IW38), IK11, Backlog con foto e inventario.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+          <button type="button" onclick="switchB3Tab('taller')" id="b3-tab-taller" class="bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl cursor-pointer">
+            1. Formatos Taller
+          </button>
+          <button type="button" onclick="switchB3Tab('supervision')" id="b3-tab-supervision" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
+            2. Supervisión & Reporte Diario
+          </button>
+          <button type="button" onclick="switchB3Tab('planeamiento')" id="b3-tab-planeamiento" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer">
+            3. Planeamiento, SAP & Almacén
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-MÓDULO 3.1: FORMATOS DE TALLER -->
+      <div id="b3-view-taller" class="space-y-4">
+        <div class="flex flex-wrap gap-2 text-xs font-extrabold">
+          <button type="button" onclick="irPasoB3(0)" id="b3-step-0" class="bg-slate-900 text-amber-400 px-3 py-1.5 rounded-lg cursor-pointer">0. Ingreso / Equipo</button>
+          <button type="button" onclick="irPasoB3(1)" id="b3-step-1" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">1. Recepción / Salida (F01/F02)</button>
+          <button type="button" onclick="irPasoB3(2)" id="b3-step-2" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">2. OT (F13) & Backlog (F03)</button>
+          <button type="button" onclick="irPasoB3(3)" id="b3-step-3" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">3. Control Calidad (F11)</button>
+        </div>
+
+        <div id="b3-panel-0" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Equipo (SAP / Placa / Coloquial) *</label>
+              <input type="text" id="b3-eq-buscar" oninput="b3AutocompletarEquipo()" placeholder="Ej: Z3L760 o 07-429" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold uppercase" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">N° OT SAP Principal *</label>
+              <input type="text" id="b3-ot-1" placeholder="Ej: 40018940" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Condición</label>
+              <select id="b3-tipo-at" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                <option value="PROGRAMADO">Programado (P)</option>
+                <option value="NO PROGRAMADO">No Programado (NP)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Técnico Responsable *</label>
+              <input type="text" id="b3-tecnico" placeholder="Nombre del técnico" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+            </div>
+          </div>
+          <div id="b3-ficha-eq" class="bg-white border border-blue-200 rounded-lg p-2.5 text-slate-700">
+            Selecciona o escribe un código/placa de la flota para cargar su ficha (define automáticamente UI-F-RES-01 para Montacargas o UI-F-RES-02 para Vehículos).
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="b3ConfirmarInicio()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+              Confirmar y Pasar a Recepción (Paso 1) →
+            </button>
+          </div>
+        </div>
+
+        <div id="b3-panel-1" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="b3-f1-titulo" class="font-extrabold text-slate-900">Recepción y Salida (UI-F-RES-02)</h3>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="b3-seg-ok" class="w-4 h-4 rounded" />
+                <span>Seguridad IPERC / LOTO OK</span>
+              </label>
+              <input type="number" step="0.1" id="b3-lectura" placeholder="Lectura HR/KM" class="w-32 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
+              <button type="button" onclick="b3MarcarTodoF1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Marcar Todo OK</button>
+            </div>
+          </div>
+          <div id="b3-f1-lista" class="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-72 overflow-y-auto"></div>
+          <div class="flex justify-between pt-2">
+            <button type="button" onclick="irPasoB3(0)" class="bg-slate-200 text-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-pointer">← Atrás</button>
+            <button type="button" onclick="b3ValidarPaso1()" class="bg-slate-900 text-amber-400 font-extrabold px-4 py-2 rounded-lg cursor-pointer">Validar Paso 1 y Siguiente →</button>
+          </div>
+        </div>
+
+        <div id="b3-panel-2" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+          <h3 class="font-extrabold text-slate-900">Orden de Trabajo (UI-F-RES-13) y Backlog con Foto (UI-F-RES-03)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="b3-tarea-desc" placeholder="Descripción de tarea realizada..." class="sm:col-span-7 bg-white border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="number" step="0.5" min="0.5" id="b3-tarea-hh" value="2" placeholder="H-H" class="sm:col-span-2 bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono font-bold text-center" />
+            <select id="b3-tarea-esp" class="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold">
+              <option value="MEC">Mecánica</option>
+              <option value="ELEC">Eléctrica</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="b3-est-final" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+              <option value="OPERATIVO">Estado Final: OPERATIVO</option>
+              <option value="INOPERATIVO">Estado Final: INOPERATIVO</option>
+            </select>
+            <input type="text" id="b3-bkl-parte" placeholder="Repuesto Backlog (UI-F-RES-03) si aplica..." class="bg-white border border-rose-300 rounded-lg px-3 py-2" />
+            <input type="file" accept="image/*" capture="environment" onchange="b3AdjuntarFotoBacklog(event)" class="bg-white border border-rose-300 rounded-lg px-2 py-1.5 text-[11px]" />
+          </div>
+          <p id="b3-bkl-foto-txt" class="text-[11px] text-emerald-700 font-bold hidden">✓ Foto adjunta para Backlog</p>
+          <div class="flex justify-between pt-2">
+            <button type="button" onclick="irPasoB3(1)" class="bg-slate-200 text-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-pointer">← Atrás</button>
+            <button type="button" onclick="irPasoB3(3)" class="bg-slate-900 text-amber-400 font-extrabold px-4 py-2 rounded-lg cursor-pointer">Siguiente (Control Calidad) →</button>
+          </div>
+        </div>
+
+        <div id="b3-panel-3" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h3 class="font-extrabold text-slate-900">Control de Calidad (UI-F-RES-11)</h3>
+            <button type="button" onclick="b3MarcarTodoF11()" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Marcar Todo Conforme</button>
+          </div>
+          <div id="b3-f11-lista" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <div class="flex justify-between pt-2">
+            <button type="button" onclick="irPasoB3(2)" class="bg-slate-200 text-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-pointer">← Atrás</button>
+            <button type="button" onclick="b3GuardarExpediente()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-lg cursor-pointer">
+              Guardar Expediente y Enviar a Supervisión
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-MÓDULO 3.2: SUPERVISIÓN & REPORTE DIARIO -->
+      <div id="b3-view-supervision" class="hidden space-y-4 text-xs">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h3 class="font-extrabold text-sm text-slate-900">Bandeja de Supervisión QC y Reporte Diario</h3>
+          <div class="flex gap-2">
+            <button type="button" onclick="b3CopiarReporteDiario()" class="bg-slate-900 text-amber-400 font-bold px-3 py-1.5 rounded-lg cursor-pointer">Copiar Reporte</button>
+            <button type="button" onclick="b3ExportarReporteExcel()" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Exportar Excel</button>
+          </div>
+        </div>
+        <div id="b3-sup-bandeja" class="space-y-2"></div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                <th class="py-2 px-2">Equipo / Placa</th>
+                <th class="py-2 px-2">OT SAP</th>
+                <th class="py-2 px-2">Fecha</th>
+                <th class="py-2 px-2">P/NP</th>
+                <th class="py-2 px-2">Trabajo</th>
+                <th class="py-2 px-2">Estado</th>
+                <th class="py-2 px-2">Técnico</th>
+              </tr>
+            </thead>
+            <tbody id="b3-reporte-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-MÓDULO 3.3: PLANEAMIENTO, CARGAS SAP (IH08, IK18, IP18, IW29, IW38), IK11, BACKLOG E INVENTARIO -->
+      <div id="b3-view-planeamiento" class="hidden space-y-4 text-xs">
+        <div id="b3-sap-msg" class="hidden p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 font-bold"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <label class="bg-slate-50 border border-slate-300 rounded-xl p-3 cursor-pointer hover:bg-blue-50/50 space-y-1">
+            <span class="font-extrabold text-slate-900 block">1. IH08 (Equipos)</span>
+            <span class="text-[10px] text-slate-500 block">Actualiza maestra de flota</span>
+            <input type="file" accept=".xlsx,.xls,.xlsb" onchange="b3ImportarSap(event, 'IH08')" class="text-[10px] w-full" />
+          </label>
+          <label class="bg-slate-50 border border-slate-300 rounded-xl p-3 cursor-pointer hover:bg-blue-50/50 space-y-1">
+            <span class="font-extrabold text-slate-900 block">2. IK18 (Medidas)</span>
+            <span class="text-[10px] text-slate-500 block">Actualiza lecturas HR/KM</span>
+            <input type="file" accept=".xlsx,.xls,.xlsb" onchange="b3ImportarSap(event, 'IK18')" class="text-[10px] w-full" />
+          </label>
+          <label class="bg-slate-50 border border-slate-300 rounded-xl p-3 cursor-pointer hover:bg-blue-50/50 space-y-1">
+            <span class="font-extrabold text-slate-900 block">3. IP18 (Planes)</span>
+            <span class="text-[10px] text-slate-500 block">Planes preventivos SAP</span>
+            <input type="file" accept=".xlsx,.xls,.xlsb" onchange="b3ImportarSap(event, 'IP18')" class="text-[10px] w-full" />
+          </label>
+          <label class="bg-slate-50 border border-slate-300 rounded-xl p-3 cursor-pointer hover:bg-blue-50/50 space-y-1">
+            <span class="font-extrabold text-slate-900 block">4. IW29 (Avisos)</span>
+            <span class="text-[10px] text-slate-500 block">Avisos abiertos/cerrados</span>
+            <input type="file" accept=".xlsx,.xls,.xlsb" onchange="b3ImportarSap(event, 'IW29')" class="text-[10px] w-full" />
+          </label>
+          <label class="bg-slate-50 border border-slate-300 rounded-xl p-3 cursor-pointer hover:bg-blue-50/50 space-y-1">
+            <span class="font-extrabold text-slate-900 block">5. IW38 (Órdenes)</span>
+            <span class="text-[10px] text-slate-500 block">Historial de órdenes SAP</span>
+            <input type="file" accept=".xlsx,.xls,.xlsb" onchange="b3ImportarSap(event, 'IW38')" class="text-[10px] w-full" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border border-rose-200 bg-rose-50/30 rounded-xl p-3.5 space-y-2">
+            <h4 class="font-extrabold text-rose-950 uppercase text-[11px]">Backlog con Sustento y Foto (UI-F-RES-03)</h4>
+            <div id="b3-backlog-lista" class="space-y-2 max-h-60 overflow-y-auto"></div>
+          </div>
+
+          <div class="border border-slate-200 bg-slate-50/60 rounded-xl p-3.5 space-y-2">
+            <div class="flex justify-between items-center">
+              <h4 class="font-extrabold text-slate-900 uppercase text-[11px]">Inventario de Repuestos y Puntos</h4>
+              <div class="flex gap-1.5">
+                <input type="text" id="b3-inv-desc" placeholder="Repuesto..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs" />
+                <select id="b3-inv-punto" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+                  <option value="Punto 1">Punto 1</option>
+                  <option value="Punto 2">Punto 2</option>
+                  <option value="Taller Pacocha">Taller Pacocha</option>
+                </select>
+                <button type="button" onclick="b3AgregarInventario()" class="bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">+</button>
+              </div>
+            </div>
+            <div id="b3-inv-lista" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex justify-between items-center">
+            <h4 class="font-extrabold text-slate-900 uppercase text-[11px]">Lote de Lecturas para Carga Masiva SAP (IK11)</h4>
+            <button type="button" onclick="b3CopiarIK11()" class="bg-blue-700 text-white font-bold px-3 py-1 rounded-lg text-[11px] cursor-pointer">Copiar Lote IK11</button>
+          </div>
+          <div id="b3-ik11-lista" class="font-mono text-[11px] bg-slate-900 text-emerald-300 rounded-lg p-2.5 max-h-36 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -1169,6 +1384,372 @@
       window.renderProgramaSemanalBloque2();
       window.refrescarMapaZonasBloque2();
       intentarCargarProgramaDesdeRepo();
+    })();
+  </script>
+
+
+  <script>
+    (function () {
+      if (window.__cmmsBloque3Inicializado) return;
+      window.__cmmsBloque3Inicializado = true;
+
+      const ITEMS_F02 = [
+        "TARJETA DE PROPIEDAD", "SOAT", "REVISIÓN TÉCNICA", "LLAVE DE CONTACTO",
+        "CLAXON", "CINTURÓN DE SEGURIDAD", "BOTIQUÍN", "EXTINTOR",
+        "FAROS DELANTEROS", "FAROS DIRECCIONALES", "LLANTA(S)", "CONO DE SEGURIDAD", "TACOS", "PÉRTIGA", "CIRCULINA"
+      ];
+      const ITEMS_F01 = [
+        "Cabina", "Asiento", "Controles", "Neumáticos", "Espejos y parabrisas",
+        "Extintor", "Circulina", "Luces y faros", "Bocina y alarma de retroceso",
+        "Frenos", "Dirección", "Operatividad de Motor", "Pruebas de elevación de uñas"
+      ];
+      const ITEMS_F11 = [
+        "Freno de mano / servicio", "Luces y alarmas", "Niveles de fluidos",
+        "Sin fugas visibles", "Ajuste de ruedas / tuercas", "Limpieza y orden post-trabajo"
+      ];
+
+      let b3Expedientes = [];
+      let b3Inventario = [];
+      let b3EqSel = null;
+      let b3Paso1Ok = false;
+      let b3FotoB64 = "";
+      let b3ChecksF1 = {};
+      let b3ChecksF11 = {};
+
+      function cargarB3() {
+        try {
+          const exp = JSON.parse(localStorage.getItem("cmms_b3_expedientes_v1") || "[]");
+          if (Array.isArray(exp)) b3Expedientes = exp;
+        } catch (e) {}
+        try {
+          const inv = JSON.parse(localStorage.getItem("cmms_b3_inventario_v1") || "[]");
+          if (Array.isArray(inv)) b3Inventario = inv;
+        } catch (e) {}
+      }
+
+      function guardarB3() {
+        try {
+          localStorage.setItem("cmms_b3_expedientes_v1", JSON.stringify(b3Expedientes));
+          localStorage.setItem("cmms_b3_inventario_v1", JSON.stringify(b3Inventario));
+        } catch (e) {}
+      }
+
+      window.switchB3Tab = function (tab) {
+        ["taller", "supervision", "planeamiento"].forEach(t => {
+          const v = document.getElementById("b3-view-" + t);
+          const b = document.getElementById("b3-tab-" + t);
+          if (v) v.classList.toggle("hidden", t !== tab);
+          if (b) {
+            b.className = t === tab
+              ? "bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl cursor-pointer"
+              : "bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl cursor-pointer";
+          }
+        });
+        renderB3Supervision();
+        renderB3Planeamiento();
+      };
+
+      window.irPasoB3 = function (p) {
+        if (p > 1 && !b3Paso1Ok) {
+          return alert("Primero valida el Paso 1 (Recepción y Salida).");
+        }
+        [0, 1, 2, 3].forEach(idx => {
+          const pan = document.getElementById("b3-panel-" + idx);
+          const btn = document.getElementById("b3-step-" + idx);
+          if (pan) pan.classList.toggle("hidden", idx !== p);
+          if (btn) {
+            btn.className = idx === p
+              ? "bg-slate-900 text-amber-400 px-3 py-1.5 rounded-lg cursor-pointer"
+              : "bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg cursor-pointer";
+          }
+        });
+      };
+
+      window.b3AutocompletarEquipo = function () {
+        const q = normCod(document.getElementById("b3-eq-buscar")?.value || "");
+        const ficha = document.getElementById("b3-ficha-eq");
+        if (!q || typeof flota === "undefined") {
+          b3EqSel = null;
+          if (ficha) ficha.textContent = "Selecciona o escribe un código/placa de la flota para cargar su ficha.";
+          return;
+        }
+        const eq = flota.find(e =>
+          normCod(e.id_equipo) === q ||
+          normCod(e.placa) === q ||
+          normCod(e.codigo_coloquial) === q
+        );
+        if (eq) {
+          b3EqSel = eq;
+          const esMonta = String(eq.clase_sap || "").toUpperCase().includes("MONTACARGAS");
+          const fmt = esMonta ? "UI-F-RES-01" : "UI-F-RES-02";
+          if (ficha) {
+            ficha.innerHTML = `<b>${eq.id_equipo}</b> (${eq.codigo_coloquial}) • Placa: <b>${eq.placa}</b> • ${eq.descripcion_equipo} • Formato: <b>${fmt}</b> • Medidor: <b>${eq.tipo_contador}</b>`;
+          }
+          const lecInp = document.getElementById("b3-lectura");
+          if (lecInp && !lecInp.value) lecInp.value = eq.lectura_actual || 0;
+        }
+      };
+
+      function renderB3F1() {
+        const esMonta = b3EqSel && String(b3EqSel.clase_sap || "").toUpperCase().includes("MONTACARGAS");
+        const items = esMonta ? ITEMS_F01 : ITEMS_F02;
+        const tit = document.getElementById("b3-f1-titulo");
+        if (tit) tit.textContent = esMonta ? "Recepción y Salida Montacargas (UI-F-RES-01)" : "Recepción y Salida Vehículo (UI-F-RES-02)";
+        const cont = document.getElementById("b3-f1-lista");
+        if (!cont) return;
+        cont.innerHTML = items.map((nom, i) => {
+          const checked = !!b3ChecksF1[i];
+          return `
+            <label class="p-2.5 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+              <span>${i + 1}. <b>${nom}</b></span>
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="b3ToggleF1(${i}, this.checked)" class="w-4 h-4 rounded" />
+            </label>
+          `;
+        }).join("");
+      }
+
+      function renderB3F11() {
+        const cont = document.getElementById("b3-f11-lista");
+        if (!cont) return;
+        cont.innerHTML = ITEMS_F11.map((nom, i) => {
+          const checked = !!b3ChecksF11[i];
+          return `
+            <label class="p-2.5 bg-white border border-slate-200 rounded-lg flex items-center justify-between cursor-pointer">
+              <span>${nom}</span>
+              <input type="checkbox" ${checked ? "checked" : ""} onchange="b3ToggleF11(${i}, this.checked)" class="w-4 h-4 rounded" />
+            </label>
+          `;
+        }).join("");
+      }
+
+      window.b3ToggleF1 = function (i, val) { b3ChecksF1[i] = !!val; };
+      window.b3ToggleF11 = function (i, val) { b3ChecksF11[i] = !!val; };
+
+      window.b3MarcarTodoF1 = function () {
+        const esMonta = b3EqSel && String(b3EqSel.clase_sap || "").toUpperCase().includes("MONTACARGAS");
+        const items = esMonta ? ITEMS_F01 : ITEMS_F02;
+        items.forEach((_, i) => { b3ChecksF1[i] = true; });
+        renderB3F1();
+      };
+
+      window.b3MarcarTodoF11 = function () {
+        ITEMS_F11.forEach((_, i) => { b3ChecksF11[i] = true; });
+        renderB3F11();
+      };
+
+      window.b3ConfirmarInicio = function () {
+        if (!b3EqSel) return alert("Escribe o selecciona un equipo válido de la flota.");
+        const ot = (document.getElementById("b3-ot-1")?.value || "").trim();
+        const tec = (document.getElementById("b3-tecnico")?.value || "").trim();
+        if (!ot || !tec) return alert("Completa el N° de OT SAP y el Técnico Responsable.");
+        renderB3F1();
+        renderB3F11();
+        irPasoB3(1);
+      };
+
+      window.b3ValidarPaso1 = function () {
+        if (!document.getElementById("b3-seg-ok")?.checked) {
+          return alert("Confirma Seguridad IPERC / LOTO antes de avanzar.");
+        }
+        b3Paso1Ok = true;
+        irPasoB3(2);
+      };
+
+      window.b3AdjuntarFotoBacklog = function (ev) {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          b3FotoB64 = String(e.target.result || "");
+          const txt = document.getElementById("b3-bkl-foto-txt");
+          if (txt) txt.classList.remove("hidden");
+        };
+        reader.readAsDataURL(f);
+      };
+
+      window.b3GuardarExpediente = function () {
+        if (!b3EqSel) return alert("Selecciona un equipo primero.");
+        const ot = (document.getElementById("b3-ot-1")?.value || "").trim() || "SIN-OT";
+        const tec = (document.getElementById("b3-tecnico")?.value || "").trim() || "Técnico";
+        const tipo = document.getElementById("b3-tipo-at")?.value || "PROGRAMADO";
+        const tarea = (document.getElementById("b3-tarea-desc")?.value || "").trim() || "Atención de mantenimiento";
+        const hh = parseFloat(document.getElementById("b3-tarea-hh")?.value || "1") || 1;
+        const esp = document.getElementById("b3-tarea-esp")?.value || "MEC";
+        const estFinal = document.getElementById("b3-est-final")?.value || "OPERATIVO";
+        const bklParte = (document.getElementById("b3-bkl-parte")?.value || "").trim();
+        const lectura = parseFloat(document.getElementById("b3-lectura")?.value || "0") || 0;
+
+        if (bklParte && !b3FotoB64) {
+          return alert("Adjunta una foto para el Backlog (UI-F-RES-03).");
+        }
+
+        const esMonta = String(b3EqSel.clase_sap || "").toUpperCase().includes("MONTACARGAS");
+        b3Expedientes.unshift({
+          id: "EXP-" + Date.now(),
+          fecha: new Date().toISOString().slice(0, 10),
+          equipoCodigo: b3EqSel.id_equipo,
+          equipoPlaca: b3EqSel.placa,
+          coloquial: b3EqSel.codigo_coloquial,
+          unidad: b3EqSel.tipo_contador === "KM" ? "KM" : "HR",
+          lectura,
+          ot,
+          tipo,
+          tecnico: tec,
+          especialidad: esp,
+          tarea: `[${esp}] ${tarea}`,
+          hh,
+          estado: estFinal,
+          aprobado: false,
+          backlog: bklParte ? { parte: bklParte, foto: b3FotoB64 } : null,
+          formato: esMonta ? "UI-F-RES-01" : "UI-F-RES-02"
+        });
+
+        guardarB3();
+        b3FotoB64 = "";
+        if (document.getElementById("b3-bkl-parte")) document.getElementById("b3-bkl-parte").value = "";
+        if (document.getElementById("b3-tarea-desc")) document.getElementById("b3-tarea-desc").value = "";
+        const fTxt = document.getElementById("b3-bkl-foto-txt");
+        if (fTxt) fTxt.classList.add("hidden");
+        b3Paso1Ok = false;
+        irPasoB3(0);
+        renderB3Supervision();
+        renderB3Planeamiento();
+        alert("Expediente guardado y enviado a Supervisión.");
+      };
+
+      window.b3AprobarExpediente = function (id) {
+        const idx = b3Expedientes.findIndex(x => x.id === id);
+        if (idx === -1) return;
+        b3Expedientes[idx].aprobado = true;
+        guardarB3();
+        renderB3Supervision();
+      };
+
+      function renderB3Supervision() {
+        const ban = document.getElementById("b3-sup-bandeja");
+        const rep = document.getElementById("b3-reporte-tbody");
+        if (ban) {
+          const pend = b3Expedientes.filter(x => !x.aprobado);
+          ban.innerHTML = pend.length === 0
+            ? `<p class="text-slate-400 italic">Sin expedientes pendientes de firma de supervisión.</p>`
+            : pend.map(x => `
+                <div class="p-3 rounded-xl border border-amber-300 bg-amber-50/50 flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <b>${x.equipoCodigo} (${x.coloquial})</b> • OT: <span class="font-mono">${x.ot}</span> • ${x.tarea} (${x.hh} HH)
+                  </div>
+                  <button type="button" onclick="b3AprobarExpediente('${x.id}')" class="bg-emerald-600 text-white font-bold px-3 py-1 rounded-lg cursor-pointer">
+                    Firmar / Aprobar
+                  </button>
+                </div>
+              `).join("");
+        }
+        if (rep) {
+          rep.innerHTML = b3Expedientes.length === 0
+            ? `<tr><td colspan="7" class="py-3 px-2 text-center text-slate-400 italic">Sin registros en el reporte diario.</td></tr>`
+            : b3Expedientes.map(x => `
+                <tr>
+                  <td class="py-1.5 px-2 font-bold">${x.equipoCodigo} (${x.equipoPlaca})</td>
+                  <td class="py-1.5 px-2 font-mono">${x.ot}</td>
+                  <td class="py-1.5 px-2 font-mono">${x.fecha}</td>
+                  <td class="py-1.5 px-2 font-bold">${x.tipo === "PROGRAMADO" ? "P" : "NP"}</td>
+                  <td class="py-1.5 px-2">${x.tarea}</td>
+                  <td class="py-1.5 px-2 font-bold">${x.aprobado ? x.estado : "PENDIENTE SUP."}</td>
+                  <td class="py-1.5 px-2">${x.tecnico}</td>
+                </tr>
+              `).join("");
+        }
+      }
+
+      window.b3CopiarReporteDiario = function () {
+        const lines = b3Expedientes.map(x => `${x.fecha} | ${x.equipoCodigo} | OT:${x.ot} | ${x.tarea} | ${x.estado} | ${x.tecnico}`);
+        if (!lines.length) return alert("No hay datos para copiar.");
+        navigator.clipboard.writeText(lines.join("\n"));
+        alert("Reporte diario copiado.");
+      };
+
+      window.b3ExportarReporteExcel = function () {
+        if (typeof window.XLSX === "undefined") return alert("Librería Excel no cargada.");
+        const ws = XLSX.utils.json_to_sheet(b3Expedientes.map(x => ({
+          FECHA: x.fecha, EQUIPO: x.equipoCodigo, PLACA: x.equipoPlaca, OT: x.ot,
+          TIPO: x.tipo, TRABAJO: x.tarea, HH: x.hh, ESTADO: x.estado, TECNICO: x.tecnico
+        })));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Reporte_Diario");
+        XLSX.writeFile(wb, "Reporte_Diario_Bloque3.xlsx");
+      };
+
+      window.b3ImportarSap = function (ev, tipoSap) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file || typeof window.XLSX === "undefined") return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: true });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+          const msg = document.getElementById("b3-sap-msg");
+          if (msg) {
+            msg.textContent = `Carga ${tipoSap} procesada: ${rows.length} fila(s) leídas desde ${file.name}.`;
+            msg.classList.remove("hidden");
+          }
+          ev.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+      };
+
+      window.b3AgregarInventario = function () {
+        const desc = (document.getElementById("b3-inv-desc")?.value || "").trim();
+        const punto = document.getElementById("b3-inv-punto")?.value || "Punto 1";
+        if (!desc) return alert("Ingresa la descripción del repuesto.");
+        b3Inventario.unshift({ id: "INV-" + Date.now(), desc, punto, estado: "DISPONIBLE" });
+        if (document.getElementById("b3-inv-desc")) document.getElementById("b3-inv-desc").value = "";
+        guardarB3();
+        renderB3Planeamiento();
+      };
+
+      window.b3CopiarIK11 = function () {
+        const lines = b3Expedientes.filter(x => x.lectura > 0).map(x => `${x.equipoCodigo}\t${x.fecha}\t${x.lectura}\t${x.unidad}\t${x.ot}`);
+        if (!lines.length) return alert("No hay lecturas para IK11.");
+        navigator.clipboard.writeText(lines.join("\n"));
+        alert("Lote IK11 copiado.");
+      };
+
+      function renderB3Planeamiento() {
+        const bklBox = document.getElementById("b3-backlog-lista");
+        if (bklBox) {
+          const bkls = b3Expedientes.filter(x => x.backlog);
+          bklBox.innerHTML = bkls.length === 0
+            ? `<p class="text-slate-400 italic">Sin backlogs registrados.</p>`
+            : bkls.map(x => `
+                <div class="p-2.5 bg-white border border-rose-200 rounded-lg space-y-1">
+                  <div class="font-bold text-slate-900">${x.equipoCodigo} • OT: ${x.ot} — ${x.backlog.parte}</div>
+                  ${x.backlog.foto ? `<img src="${x.backlog.foto}" class="h-20 rounded border border-slate-300 object-cover" />` : ""}
+                </div>
+              `).join("");
+        }
+
+        const invBox = document.getElementById("b3-inv-lista");
+        if (invBox) {
+          invBox.innerHTML = b3Inventario.length === 0
+            ? `<p class="text-slate-400 italic">Sin repuestos cargados.</p>`
+            : b3Inventario.map(it => `
+                <div class="p-2 bg-white border border-slate-200 rounded-lg flex justify-between items-center">
+                  <span><b>${it.desc}</b> • <span class="text-blue-800 font-bold">${it.punto}</span></span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${it.estado}</span>
+                </div>
+              `).join("");
+        }
+
+        const ikBox = document.getElementById("b3-ik11-lista");
+        if (ikBox) {
+          const lines = b3Expedientes.filter(x => x.lectura > 0).map(x => `${x.equipoCodigo}\t${x.fecha}\t${x.lectura}\t${x.unidad}\t${x.ot}`);
+          ikBox.textContent = lines.length ? lines.join("\n") : "Sin lecturas registradas para lote IK11.";
+        }
+      }
+
+      cargarB3();
+      renderB3F1();
+      renderB3F11();
+      renderB3Supervision();
+      renderB3Planeamiento();
     })();
   </script>
 
