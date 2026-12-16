@@ -686,6 +686,49 @@
           </div>
         </div>
 
+        <!-- ==================== MODAL CIERRE DE TRABAJO (ESTADO FINAL: OPERATIVO / INOPERATIVO) ==================== -->
+        <div id="modal-cierre-trabajo" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900">Finalizar y Guardar Registro</h3>
+                <p id="mc-trab-sub" class="text-[11px] text-slate-500">Define el estado final del equipo para el Reporte Diario.</p>
+              </div>
+              <button type="button" onclick="cerrarModalCierreTrabajo()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Estado Final del Equipo *</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="mc-btn-operativo" onclick="seleccionarEstadoModalCierre('OPERATIVO')"
+                  class="py-3 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-extrabold text-xs cursor-pointer transition">
+                  ✔ OPERATIVO
+                </button>
+                <button type="button" id="mc-btn-inoperativo" onclick="seleccionarEstadoModalCierre('INOPERATIVO')"
+                  class="py-3 px-3 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold text-xs cursor-pointer transition">
+                  ⚠ INOPERATIVO
+                </button>
+              </div>
+            </div>
+
+            <div id="mc-motivo-box" class="hidden space-y-1.5 bg-rose-50 border border-rose-300 rounded-xl p-3">
+              <label class="block text-[11px] font-extrabold text-rose-950 uppercase">Motivo de Inoperatividad *</label>
+              <textarea id="mc-motivo-txt" rows="3" placeholder="Describe detalladamente por qué el equipo queda inoperativo..."
+                class="w-full bg-white border border-rose-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-rose-600"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-1 border-t border-slate-200">
+              <button type="button" onclick="cerrarModalCierreTrabajo()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="confirmarCierreRegistroEquipoTrabajo()"
+                class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+                Confirmar y Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MÓDULO: TRABAJO ==================== -->
         <section id="mod-taller" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
           <div class="border-b border-slate-200 pb-3 flex flex-wrap justify-between items-center gap-2">
@@ -833,7 +876,7 @@
                     <th class="py-2 px-3">KM / HR</th>
                     <th class="py-2 px-3">Criticidad</th>
                     <th class="py-2 px-3">Lugar Intervención</th>
-                    <th class="py-2 px-3">Descripción del Trabajo ([mec] / [elec])</th>
+                    <th class="py-2 px-3">Descripción del Trabajo ([MEC] / [ELEC])</th>
                     <th class="py-2 px-3">Estado Final</th>
                     <th class="py-2 px-3">Detalle Inoperatividad</th>
                     <th class="py-2 px-3">Técnicos</th>
@@ -3087,8 +3130,15 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     }
 
     function obtenerAsignacionEquipoTrabajo(codEq) {
-      return (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
-        .find(a => norm(a.equipo) === norm(codEq)) || null;
+      const lista = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
+        .filter(a => norm(a.equipo) === norm(codEq));
+      if (lista.length === 0) return null;
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "";
+      if (rolAct === "MECANICO" || rolAct === "ELECTRICO") {
+        const porRol = lista.find(a => String(a.especialidad || "").toUpperCase() === rolAct);
+        if (porRol) return porRol;
+      }
+      return lista[0];
     }
 
     function formatearDuracionMs(ms) {
@@ -3264,12 +3314,58 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       await sincronizarTodoConNube(true);
     }
 
-    async function cerrarRegistroEquipoTrabajo() {
+    let __mcEstadoSeleccionado = "OPERATIVO";
+
+    function seleccionarEstadoModalCierre(estado) {
+      __mcEstadoSeleccionado = estado === "INOPERATIVO" ? "INOPERATIVO" : "OPERATIVO";
+      const btnOp = document.getElementById("mc-btn-operativo");
+      const btnIn = document.getElementById("mc-btn-inoperativo");
+      const boxMot = document.getElementById("mc-motivo-box");
+
+      if (btnOp && btnIn) {
+        if (__mcEstadoSeleccionado === "OPERATIVO") {
+          btnOp.className = "py-3 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-100 text-emerald-950 font-extrabold text-xs cursor-pointer transition";
+          btnIn.className = "py-3 px-3 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold text-xs cursor-pointer transition";
+        } else {
+          btnOp.className = "py-3 px-3 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold text-xs cursor-pointer transition";
+          btnIn.className = "py-3 px-3 rounded-xl border-2 border-rose-600 bg-rose-100 text-rose-950 font-extrabold text-xs cursor-pointer transition";
+        }
+      }
+      if (boxMot) {
+        boxMot.classList.toggle("hidden", __mcEstadoSeleccionado !== "INOPERATIVO");
+      }
+    }
+
+    function cerrarModalCierreTrabajo() {
+      document.getElementById("modal-cierre-trabajo")?.classList.add("hidden");
+    }
+
+    function cerrarRegistroEquipoTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona un equipo primero.");
       const asig = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
       if (!asig) return;
       if (!asig.inicioTrabajoTs) {
         return alert("Aún no has iniciado trabajo en este equipo.");
+      }
+
+      const sub = document.getElementById("mc-trab-sub");
+      if (sub) sub.textContent = `Equipo: ${trabEquipoSeleccionado} • Selecciona el estado final antes de guardar.`;
+      const motInp = document.getElementById("mc-motivo-txt");
+      if (motInp) motInp.value = "";
+      seleccionarEstadoModalCierre("OPERATIVO");
+      document.getElementById("modal-cierre-trabajo")?.classList.remove("hidden");
+    }
+
+    async function confirmarCierreRegistroEquipoTrabajo() {
+      if (!trabEquipoSeleccionado) return;
+      const asig = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
+      if (!asig) return;
+
+      const estadoElegido = __mcEstadoSeleccionado === "INOPERATIVO" ? "INOPERATIVO" : "OPERATIVO";
+      const motivoTxt = String(document.getElementById("mc-motivo-txt")?.value || "").trim();
+
+      if (estadoElegido === "INOPERATIVO" && !motivoTxt) {
+        return alert("Debes ingresar el motivo de inoperatividad antes de guardar.");
       }
 
       const ahora = Date.now();
@@ -3278,15 +3374,43 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       asig.cerradoEn = new Date(ahora).toLocaleString("es-PE");
       const fmtTotal = formatearDuracionMs(ahora - asig.inicioTrabajoTs);
       asig.tiempoTotalAuto = `${fmtTotal.minutos} min (${fmtTotal.horas} h)`;
+      asig.estadoFinalReportado = estadoElegido;
+      asig.motivoInoperatividad = estadoElegido === "INOPERATIVO" ? motivoTxt : "N/A";
+
+      const eqNorm = norm(trabEquipoSeleccionado);
+      if (!state.estadosFinalesEquipos || typeof state.estadosFinalesEquipos !== "object") {
+        state.estadosFinalesEquipos = {};
+      }
+      const previoEq = state.estadosFinalesEquipos[eqNorm] || { estado: "OPERATIVO", detalle: "" };
+      // Basta que uno (MEC o ELEC) declare INOPERATIVO para que quede INOPERATIVO
+      if (estadoElegido === "INOPERATIVO") {
+        const rolTag = obtenerEspecialidadUsuarioActual() === "ELECTRICO" ? "[ELEC]" : "[MEC]";
+        const nuevoMot = `${rolTag} ${motivoTxt}`;
+        const detalleCombinado = (previoEq.estado === "INOPERATIVO" && previoEq.detalle && previoEq.detalle !== "N/A")
+          ? `${previoEq.detalle} | ${nuevoMot}`
+          : nuevoMot;
+        state.estadosFinalesEquipos[eqNorm] = {
+          estado: "INOPERATIVO",
+          detalle: detalleCombinado
+        };
+      } else if (previoEq.estado !== "INOPERATIVO") {
+        state.estadosFinalesEquipos[eqNorm] = {
+          estado: "OPERATIVO",
+          detalle: "N/A"
+        };
+      }
 
       (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
-        .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado))
+        .filter(t => norm(t.equipo) === eqNorm)
         .forEach(t => {
           t.cerrado = true;
+          t.estadoFinalReportado = estadoElegido;
+          t.motivoInoperatividad = estadoElegido === "INOPERATIVO" ? motivoTxt : "N/A";
         });
 
+      cerrarModalCierreTrabajo();
       await sincronizarTodoConNube(true);
-      alert(`Registro del equipo ${trabEquipoSeleccionado} cerrado. Total H-H: ${asig.tiempoTotalAuto}.`);
+      alert(`Registro del equipo ${trabEquipoSeleccionado} guardado (${estadoElegido}). Total H-H: ${asig.tiempoTotalAuto}.`);
     }
 
     function renderModuloTrabajo() {
@@ -3751,17 +3875,18 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
                   <td class="py-2 px-2.5 whitespace-nowrap">${f.Lugar_Intervencion}</td>
                   <td class="py-2 px-2.5 min-w-[240px]">${f.Descripcion_Trabajo}</td>
                   <td class="py-2 px-2.5 font-extrabold whitespace-nowrap">
-                    <select onchange="cambiarEstadoFinalEquipoReporte('${f.Equipo_Norm}', this.value)"
-                      class="border rounded px-1.5 py-1 text-[10px] font-extrabold cursor-pointer ${esInop ? "bg-rose-100 text-rose-900 border-rose-300" : "bg-emerald-100 text-emerald-900 border-emerald-300"}">
-                      <option value="OPERATIVO" ${!esInop ? "selected" : ""}>OPERATIVO</option>
-                      <option value="INOPERATIVO" ${esInop ? "selected" : ""}>INOPERATIVO</option>
-                    </select>
+                    <span class="px-2 py-1 rounded text-[10px] font-extrabold inline-block ${esInop ? "bg-rose-100 text-rose-900 border border-rose-300" : "bg-emerald-100 text-emerald-900 border border-emerald-300"}">
+                      ${esInop ? "INOPERATIVO" : "OPERATIVO"}
+                    </span>
                   </td>
                   <td class="py-2 px-2.5 min-w-[160px]">
-                    <input type="text" value="${String(f.Detalle_Inoperatividad || "").replace(/"/g, "&quot;")}"
-                      onchange="cambiarDetalleInoperatividadEquipo('${f.Equipo_Norm}', this.value)"
-                      placeholder="${esInop ? "Motivo de inoperatividad..." : "N/A si operativo"}"
-                      class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[10px]" />
+                    ${esInop
+                      ? `<input type="text" value="${String(f.Detalle_Inoperatividad || "").replace(/"/g, "&quot;")}"
+                           onchange="cambiarDetalleInoperatividadEquipo('${f.Equipo_Norm}', this.value)"
+                           placeholder="Motivo de inoperatividad..."
+                           class="w-full bg-white border border-rose-300 rounded px-2 py-1 text-[10px] font-semibold text-rose-950" />`
+                      : `<span class="inline-block px-2 py-1 rounded bg-slate-100 text-slate-600 font-mono font-bold text-[10px] select-none">N/A</span>`
+                    }
                   </td>
                   <td class="py-2 px-2.5 font-mono whitespace-nowrap">${f.Tecnicos}</td>
                   <td class="py-2 px-2.5">${f.Tecnicos_Responsables}</td>
@@ -3813,7 +3938,6 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         ? state.estadosFinalesEquipos
         : {};
 
-      // Agrupar todos los eventos del día por equipo
       const equiposMap = new Map();
 
       const asegurarEntradaEquipo = (codRaw) => {
@@ -3824,18 +3948,15 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
           const progMatch = programa.find(p => norm(p.equipo || p.id_equipo || p.placa) === eqNorm) || null;
           const asigMatch = asignaciones.find(a => norm(a.equipo) === eqNorm) || null;
 
-          // Lugar de intervención: bahía asignada en mapa, zona del programa o área del equipo
           let lugar = "Taller Pacocha";
           const zonaMapa = Object.entries(bahias).find(([, val]) => norm(val) === eqNorm);
           if (zonaMapa) lugar = zonaMapa[0];
           else if (progMatch && progMatch.zona) lugar = progMatch.zona;
           else if (eqFlota && eqFlota.area) lugar = eqFlota.area;
 
-          // Tipo de trabajo: Programado o No Programado
           const esProg = Boolean(progMatch) || Boolean(asigMatch && asigMatch.enPrograma);
           const tipoTrabajo = esProg ? "Programado" : "No Programado";
 
-          // KM o HR (si tiene KM se coloca; si no tiene se coloca N/A o HR según el equipo)
           let kmHrTxt = "N/A";
           if (eqFlota) {
             if (eqFlota.medidor === "KM") {
@@ -3847,7 +3968,6 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
             }
           }
 
-          // Criticidad
           let crit = eqFlota && eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
           if (!crit) {
             const cl = String((eqFlota && (eqFlota.clase || eqFlota.desc)) || "").toUpperCase();
@@ -3855,12 +3975,6 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
             else if (/CAMION|CAMIÓN|VOLQUETE|CISTERNA|OMNIBUS|ÓMNIBUS|BUS/.test(cl)) crit = "MEDIA";
             else crit = "BAJA";
           }
-
-          const estGuardado = estadosFinales[eqNorm] || null;
-          const estadoFinal = estGuardado && estGuardado.estado ? estGuardado.estado : "OPERATIVO";
-          const detalleInop = estadoFinal === "INOPERATIVO"
-            ? ((estGuardado && estGuardado.detalle) ? estGuardado.detalle : "Unidad quedó inoperativa")
-            : "N/A";
 
           equiposMap.set(eqNorm, {
             Equipo_Norm: eqNorm,
@@ -3875,38 +3989,59 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
             tareasMec: [],
             tareasElec: [],
             tecnicosSet: new Map(),
-            Estado_Final: estadoFinal,
-            Detalle_Inoperatividad: detalleInop
+            algunoInoperativo: false,
+            motivosInop: []
           });
         }
         return equiposMap.get(eqNorm);
       };
 
-      // Incluir asignaciones y tareas del día
+      // Revisar asignaciones (técnicos asignados y estado final reportado al cerrar)
       asignaciones.forEach(a => {
         if (!a || !a.equipo) return;
         const entry = asegurarEntradaEquipo(a.equipo);
         if (!entry) return;
+        const rolUp = String(a.especialidad || "").toUpperCase().includes("ELEC") ? "ELECTRICO" : "MECANICO";
         if (a.tecnicoNombre) {
-          const rolUp = String(a.especialidad || "").toUpperCase().includes("ELEC") ? "ELECTRICO" : "MECANICO";
           entry.tecnicosSet.set(String(a.tecnicoNombre).trim(), rolUp);
+        }
+        if (String(a.estadoFinalReportado || "").toUpperCase() === "INOPERATIVO") {
+          entry.algunoInoperativo = true;
+          const tag = rolUp === "ELECTRICO" ? "[ELEC]" : "[MEC]";
+          const mot = String(a.motivoInoperatividad || "").trim();
+          if (mot && mot !== "N/A") {
+            const fullMot = mot.startsWith("[") ? mot : `${tag} ${mot}`;
+            if (!entry.motivosInop.includes(fullMot)) entry.motivosInop.push(fullMot);
+          }
         }
       });
 
+      // Revisar tareas registradas (únicamente las actividades, sin horas ni tiempo trabajado)
       tareas.forEach(t => {
         if (!t || !t.equipo) return;
         const entry = asegurarEntradaEquipo(t.equipo);
         if (!entry) return;
         const rolUp = String(t.rol || "").toUpperCase();
         const esElec = rolUp.includes("ELEC");
-        const descTarea = `${t.tarea || "Tarea realizada"}${t.duracionAuto ? ` (${t.duracionAuto})` : ""}`;
-        if (esElec) {
-          entry.tareasElec.push(descTarea);
-        } else {
-          entry.tareasMec.push(descTarea);
+        const soloActividad = String(t.tarea || "").trim();
+        if (soloActividad) {
+          if (esElec) {
+            entry.tareasElec.push(soloActividad);
+          } else {
+            entry.tareasMec.push(soloActividad);
+          }
         }
         if (t.quien) {
           entry.tecnicosSet.set(String(t.quien).trim(), esElec ? "ELECTRICO" : "MECANICO");
+        }
+        if (String(t.estadoFinalReportado || "").toUpperCase() === "INOPERATIVO") {
+          entry.algunoInoperativo = true;
+          const tag = esElec ? "[ELEC]" : "[MEC]";
+          const mot = String(t.motivoInoperatividad || "").trim();
+          if (mot && mot !== "N/A") {
+            const fullMot = mot.startsWith("[") ? mot : `${tag} ${mot}`;
+            if (!entry.motivosInop.includes(fullMot)) entry.motivosInop.push(fullMot);
+          }
         }
       });
 
@@ -3915,9 +4050,31 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         const cantElec = Array.from(item.tecnicosSet.values()).filter(r => r === "ELECTRICO").length;
         const totalTec = cantMec + cantElec;
 
-        const parteMec = item.tareasMec.length > 0 ? `[mec] ${item.tareasMec.join("; ")}` : "[mec] Sin registro";
-        const parteElec = item.tareasElec.length > 0 ? `[elec] ${item.tareasElec.join("; ")}` : "[elec] Sin registro";
-        const narracionTrabajo = `${parteMec} | ${parteElec}`;
+        // Solo incluir [MEC] si hay actividades mecánicas, y [ELEC] si hay actividades eléctricas
+        const bloques = [];
+        if (item.tareasMec.length > 0) {
+          bloques.push(`[MEC] ${item.tareasMec.join("; ")}`);
+        }
+        if (item.tareasElec.length > 0) {
+          bloques.push(`[ELEC] ${item.tareasElec.join("; ")}`);
+        }
+        const narracionTrabajo = bloques.join(" | ");
+
+        // Estado final: si MEC o ELEC declaró INOPERATIVO (o quedó registrado en estadosFinales), figura INOPERATIVO
+        const estGuardado = estadosFinales[item.Equipo_Norm] || null;
+        const esInoperativo = item.algunoInoperativo || (estGuardado && String(estGuardado.estado || "").toUpperCase() === "INOPERATIVO");
+        const estadoFinal = esInoperativo ? "INOPERATIVO" : "OPERATIVO";
+
+        let detalleInop = "N/A";
+        if (esInoperativo) {
+          if (estGuardado && estGuardado.detalle && estGuardado.detalle !== "N/A") {
+            detalleInop = estGuardado.detalle;
+          } else if (item.motivosInop.length > 0) {
+            detalleInop = item.motivosInop.join(" | ");
+          } else {
+            detalleInop = "";
+          }
+        }
 
         const responsables = Array.from(item.tecnicosSet.entries())
           .map(([nom, rl]) => `${nom} (${rl === "ELECTRICO" ? "Eléctrico" : "Mecánico"})`)
@@ -3934,8 +4091,8 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
           Criticidad: item.Criticidad,
           Lugar_Intervencion: item.Lugar_Intervencion,
           Descripcion_Trabajo: narracionTrabajo,
-          Estado_Final: item.Estado_Final,
-          Detalle_Inoperatividad: item.Detalle_Inoperatividad,
+          Estado_Final: estadoFinal,
+          Detalle_Inoperatividad: detalleInop,
           Tecnicos: `${totalTec} (${cantMec} Mec / ${cantElec} Elec)`,
           Tecnicos_Responsables: responsables || "--"
         };
