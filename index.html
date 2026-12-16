@@ -35,13 +35,15 @@
       <form onsubmit="iniciarSesionApp(event)" class="space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Usuario *</label>
-          <input type="text" id="login-usr" value="gmanrique" required autocomplete="username"
+          <input type="text" id="login-usr" value="" required autocomplete="username"
+            autocapitalize="none" autocorrect="off" spellcheck="false"
             placeholder="Ej: gmanrique"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700 font-bold text-sm" />
         </div>
         <div>
           <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Contraseña *</label>
           <input type="password" id="login-pwd" required autocomplete="current-password"
+            autocapitalize="none" autocorrect="off" spellcheck="false"
             placeholder="Ingresa tu contraseña..."
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700 font-mono text-sm" />
         </div>
@@ -1073,7 +1075,14 @@
         if (resp.ok) {
           const remote = await resp.json();
           if (remote && typeof remote === "object") {
-            if (Array.isArray(remote.usuarios) && remote.usuarios.length > 0) state.usuarios = remote.usuarios;
+            if (remote.usuarios) {
+              const arrUsr = Array.isArray(remote.usuarios)
+                ? remote.usuarios
+                : (typeof remote.usuarios === "object" ? Object.values(remote.usuarios) : []);
+              if (arrUsr.length > 0) {
+                state.usuarios = arrUsr.filter(Boolean);
+              }
+            }
             if (Array.isArray(remote.programa)) state.programa = remote.programa;
             if (remote.bahias && typeof remote.bahias === "object") state.bahias = remote.bahias;
             if (Array.isArray(remote.ordenes)) state.ordenes = remote.ordenes;
@@ -1120,20 +1129,51 @@
     // ==================== INICIO DE SESIÓN Y MENÚ IZQUIERDO POR ROL ====================
     async function iniciarSesionApp(ev) {
       if (ev) ev.preventDefault();
-      const usr = String(document.getElementById("login-usr").value || "").trim();
+      const usr = String(document.getElementById("login-usr").value || "").trim().toLowerCase();
       const pwd = String(document.getElementById("login-pwd").value || "").trim();
       const errEl = document.getElementById("login-err");
 
-      await sincronizarTodoConNube(false);
+      try {
+        await sincronizarTodoConNube(false);
+      } catch (e) {}
 
-      const encontrado = state.usuarios.find(u =>
-        u.activo !== false &&
-        String(u.usuario || "").toLowerCase() === usr.toLowerCase() &&
-        String(u.clave || "") === pwd
-      );
+      try {
+        const rUsr = await fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, { cache: "no-store" });
+        if (rUsr.ok) {
+          const dataUsr = await rUsr.json();
+          if (dataUsr) {
+            const arrU = Array.isArray(dataUsr) ? dataUsr : (typeof dataUsr === "object" ? Object.values(dataUsr) : []);
+            if (arrU.length > 0) state.usuarios = arrU.filter(Boolean);
+          }
+        }
+      } catch (e) {}
+
+      asegurarCuentaMaestra();
+
+      const listaUsr = Array.isArray(state.usuarios) ? state.usuarios : [];
+      let encontrado = listaUsr.find(u => {
+        if (!u || u.activo === false) return false;
+        const uLogin = String(u.usuario || "").trim().toLowerCase();
+        const uClave = String(u.clave ?? u.password ?? u.pass ?? "").trim();
+        return uLogin === usr && uClave === pwd;
+      });
+
+      // Respaldo de acceso para cuenta maestra gmanrique si el teléfono tenía caché desactualizada
+      if (!encontrado && usr === "gmanrique" && pwd === CUENTA_MAESTRA_DEFAULT.clave) {
+        encontrado = { ...CUENTA_MAESTRA_DEFAULT };
+        const idxG = listaUsr.findIndex(u => String(u.usuario || "").trim().toLowerCase() === "gmanrique");
+        if (idxG >= 0) state.usuarios[idxG] = { ...state.usuarios[idxG], clave: pwd, activo: true, rol: "ROL MAESTRO" };
+        else state.usuarios.unshift(encontrado);
+        await sincronizarTodoConNube(true);
+      }
 
       if (!encontrado) {
-        errEl.textContent = "Usuario o contraseña incorrectos, o cuenta desactivada.";
+        const existeConEseUsuario = listaUsr.find(u => u && String(u.usuario || "").trim().toLowerCase() === usr);
+        if (existeConEseUsuario && existeConEseUsuario.activo === false) {
+          errEl.textContent = "Esta cuenta está dada de baja o desactivada.";
+        } else {
+          errEl.textContent = "Usuario o contraseña incorrectos, o cuenta desactivada.";
+        }
         errEl.classList.remove("hidden");
         return;
       }
