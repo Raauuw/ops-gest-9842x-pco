@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=bittNnjqzGiXL_rsJ1DL2crD1SfOAId-5VmYBtszmwp72NEIEHmictAr_AXG01kcBQdA1QZH8-k1wfBMJuPY8nhlC1_UvAd_AbXmVWEU4kAuL9jNnEeVbdVdhj-0SArLjzN-8kTwQ_k9L5CANZUIBZrAl9sK_KNj8S5q2i5pNDekI1KObh4iyenpXXj8DrK1EEw4WbC8nagK9GsZOW_vsUt-1Ie2dfxYpmxeSX8HVs5SA5LFBPQSzKIKJiZsKlOxbMY6x-yIZCnsiXS3SCN6VxuC4cqVfxmDX77I3hkhGmvhb0_QNQpjZOB2xYrVb2MB" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_pRqJz_S5HrOVdKKVwQm6QaxXwvEHo_gyB-H8TK4-RElwGT91bFPxAmnOBgOUjD46AOHIaGQg1Y_xVAZtguCDkzvTwmUCasnkrrHBFaKiPTucp5w1fuTxsAWuhKrka7-kiAtTFfK3mFNYwO1V_6esqMhq2uYzE_drEXtYQtxY9AgBZC40lH7iBo2fvLp0Vmv29gTQLzNy_JL36wC-rzUajGUCBV-3Yj5P9ljKJTxG2fpmMcdACTVoxoAeoNd-9huocu3Ytm9hpLy3dC_sMTaGmDCPiZzFWZpcsd8Sj1Icct4KBy_qOQnng6r2epxoivJ" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -176,7 +176,10 @@
           <div id="con-ficha" class="hidden space-y-4">
             <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm flex flex-col lg:flex-row justify-between gap-4">
               <div class="space-y-2">
-                <h3 id="con-titulo-eq" class="text-xl font-extrabold text-slate-950">SAP: --</h3>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 id="con-titulo-eq" class="text-xl font-extrabold text-slate-950">SAP: --</h3>
+                  <span id="con-criticidad-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300">CRITICIDAD: --</span>
+                </div>
                 <p id="con-sub-eq" class="text-xs text-slate-600">--</p>
                 <p id="con-op-eq" class="text-xs font-bold text-slate-800">OPERADOR: --</p>
                 <div id="con-sem-banner" class="inline-block px-3 py-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium">
@@ -1228,15 +1231,39 @@
             const lista = [];
             wb.SheetNames.forEach(s => {
               const rows = XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: "" });
+              let idxCrit = -1;
               rows.forEach((r, idx) => {
                 const c0 = String(r[0] || "").trim().toUpperCase();
-                if (!c0 || c0 === "CODIGO" || c0 === "CÓDIGO" || c0 === "ID_EQUIPO") return;
+                if (!c0) return;
+                if (c0 === "CODIGO" || c0 === "CÓDIGO" || c0 === "ID_EQUIPO") {
+                  const found = r.findIndex(h => String(h || "").toUpperCase().includes("CRITIC"));
+                  if (found !== -1) idxCrit = found;
+                  return;
+                }
                 const med = String(r[6] || "HR").trim().toUpperCase();
+                let critVal = "";
+                if (idxCrit !== -1 && r[idxCrit]) {
+                  critVal = String(r[idxCrit]).trim().toUpperCase();
+                } else {
+                  const cand = r.find(cell => /^(ALTA|MEDIA|BAJA|CRITICIDAD\s*(ALTA|MEDIA|BAJA))$/i.test(String(cell || "").trim()));
+                  critVal = cand ? String(cand).trim().toUpperCase() : String(r[4] || "").trim().toUpperCase();
+                }
+                if (critVal.includes("ALTA")) critVal = "ALTA";
+                else if (critVal.includes("MEDIA")) critVal = "MEDIA";
+                else if (critVal.includes("BAJA")) critVal = "BAJA";
+                else if (!critVal) {
+                  const cl = String(r[3] || "").toUpperCase();
+                  if (/MONTACARGAS|GRUA|GRÚA|AUXILIAR|CARGADOR|RETRO/.test(cl)) critVal = "ALTA";
+                  else if (/CAMION|CAMIÓN|VOLQUETE|CISTERNA|OMNIBUS|ÓMNIBUS|BUS/.test(cl)) critVal = "MEDIA";
+                  else critVal = "BAJA";
+                }
+
                 lista.push({
                   id_equipo: c0,
                   placa: String(r[1] || c0).trim().toUpperCase(),
                   coloquial: String(r[15] || r[1] || c0).trim().toUpperCase(),
                   clase: String(r[3] || "VEHICULO").trim().toUpperCase(),
+                  criticidad: critVal,
                   desc: String(r[10] || r[8] || "UNIDAD").trim(),
                   area: String(r[15] || r[14] || "PATIO PUERTO").trim(),
                   operador: String(r[13] || "SIN ASIGNAR").trim(),
@@ -1265,7 +1292,7 @@
       if (flota.length === 0) {
         flota = [{
           id_equipo: "Z3L760", placa: "Z3L760", coloquial: "07-429",
-          clase: "CAMION", desc: "CAMION GOLONDRINA", area: "PATIO PUERTO",
+          clase: "CAMION", criticidad: "MEDIA", desc: "CAMION GOLONDRINA", area: "PATIO PUERTO",
           operador: "JOSE CASANOVA", medidor: "HR", lectura: 5117, soat: "", citv: "", ccub: ""
         }];
       }
@@ -1346,6 +1373,22 @@
 
       const sem = actualizarRelojSemana();
       document.getElementById("con-titulo-eq").innerHTML = `SAP: ${eq.id_equipo} (${eq.coloquial}) - <span class="text-emerald-700">OPERATIVO</span>`;
+      const critBadge = document.getElementById("con-criticidad-badge");
+      if (critBadge) {
+        let crit = String(eq.criticidad || "").toUpperCase().trim();
+        if (!crit) {
+          const cl = String(eq.clase || eq.desc || "").toUpperCase();
+          if (/MONTACARGAS|GRUA|GRÚA|AUXILIAR|CARGADOR|RETRO/.test(cl)) crit = "ALTA";
+          else if (/CAMION|CAMIÓN|VOLQUETE|CISTERNA|OMNIBUS|ÓMNIBUS|BUS/.test(cl)) crit = "MEDIA";
+          else crit = "BAJA";
+        }
+        critBadge.textContent = `CRITICIDAD: ${crit}`;
+        critBadge.className = crit === "ALTA"
+          ? "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300"
+          : (crit === "MEDIA"
+            ? "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300"
+            : "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300");
+      }
       document.getElementById("con-sub-eq").textContent = `${eq.desc} • Área: ${eq.area}`;
       document.getElementById("con-op-eq").textContent = `OPERADOR: ${eq.operador}`;
       actualizarBannerProgramaSemanalConsulta(eq, sem);
