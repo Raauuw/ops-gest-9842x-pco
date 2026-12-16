@@ -816,7 +816,7 @@
                 </h3>
               </div>
               <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
-                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Tareas: <b id="sup-rd-cnt-tareas">0</b></span>
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Equipos: <b id="sup-rd-cnt-tareas">0</b></span>
                 <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Recepciones: <b id="sup-rd-cnt-rec">0</b></span>
                 <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Sin OT: <b id="sup-rd-cnt-sinot">0</b></span>
               </div>
@@ -825,12 +825,19 @@
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
                   <tr class="bg-slate-800 text-white uppercase text-[10px]">
-                    <th class="py-2 px-3">Fecha / Hora</th>
-                    <th class="py-2 px-3">Equipo</th>
-                    <th class="py-2 px-3">OT</th>
-                    <th class="py-2 px-3">Técnico / Rol</th>
-                    <th class="py-2 px-3">Tarea Realizada</th>
-                    <th class="py-2 px-3">Demora / H-H</th>
+                    <th class="py-2 px-3">Equipo - Código</th>
+                    <th class="py-2 px-3">Flota</th>
+                    <th class="py-2 px-3">Descripción</th>
+                    <th class="py-2 px-3">Fecha Atención</th>
+                    <th class="py-2 px-3">Tipo Trabajo</th>
+                    <th class="py-2 px-3">KM / HR</th>
+                    <th class="py-2 px-3">Criticidad</th>
+                    <th class="py-2 px-3">Lugar Intervención</th>
+                    <th class="py-2 px-3">Descripción del Trabajo ([mec] / [elec])</th>
+                    <th class="py-2 px-3">Estado Final</th>
+                    <th class="py-2 px-3">Detalle Inoperatividad</th>
+                    <th class="py-2 px-3">Técnicos</th>
+                    <th class="py-2 px-3">Técnicos Responsables</th>
                   </tr>
                 </thead>
                 <tbody id="sup-tbody-reporte-diario" class="divide-y divide-slate-200"></tbody>
@@ -1136,7 +1143,8 @@
       recepciones: [],
       asignacionesPersonal: [],
       tareasTrabajo: [],
-      alertasSinOt: []
+      alertasSinOt: [],
+      estadosFinalesEquipos: {}
     };
 
     let usuarioLogueado = null;
@@ -1302,6 +1310,7 @@
           if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
+          if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
         }
 
         asegurarCuentaMaestra();
@@ -3727,54 +3736,210 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       if (tbRd) {
         const filasRd = construirFilasReporteDiario();
         tbRd.innerHTML = filasRd.length === 0
-          ? `<tr><td colspan="6" class="py-3 px-3 text-center text-slate-400 italic">Aún no hay registros para el Reporte Diario de hoy.</td></tr>`
-          : filasRd.map(f => `
-              <tr class="hover:bg-slate-50">
-                <td class="py-2 px-3 font-mono">${f.Fecha_Hora}</td>
-                <td class="py-2 px-3 font-mono font-extrabold text-blue-900">${f.Equipo}</td>
-                <td class="py-2 px-3 font-mono">${f.OT}</td>
-                <td class="py-2 px-3 font-semibold">${f.Tecnico} <span class="text-[10px] font-mono text-slate-500">(${f.Rol})</span></td>
-                <td class="py-2 px-3">${f.Tarea_Realizada}</td>
-                <td class="py-2 px-3 font-mono font-bold text-slate-800">${f.Demora_HH}</td>
-              </tr>
-            `).join("");
+          ? `<tr><td colspan="13" class="py-3 px-3 text-center text-slate-400 italic">Aún no hay registros para el Reporte Diario de hoy.</td></tr>`
+          : filasRd.map(f => {
+              const esInop = String(f.Estado_Final || "").toUpperCase() === "INOPERATIVO";
+              return `
+                <tr class="hover:bg-slate-50 align-top">
+                  <td class="py-2 px-2.5 font-mono font-extrabold text-blue-900 whitespace-nowrap">${f.Equipo_Codigo}</td>
+                  <td class="py-2 px-2.5 font-semibold whitespace-nowrap">${f.Flota}</td>
+                  <td class="py-2 px-2.5">${f.Descripcion}</td>
+                  <td class="py-2 px-2.5 font-mono whitespace-nowrap">${f.Fecha_Atencion}</td>
+                  <td class="py-2 px-2.5 font-bold whitespace-nowrap">${f.Tipo_Trabajo}</td>
+                  <td class="py-2 px-2.5 font-mono whitespace-nowrap">${f.KM_HR}</td>
+                  <td class="py-2 px-2.5 font-extrabold whitespace-nowrap">${f.Criticidad}</td>
+                  <td class="py-2 px-2.5 whitespace-nowrap">${f.Lugar_Intervencion}</td>
+                  <td class="py-2 px-2.5 min-w-[240px]">${f.Descripcion_Trabajo}</td>
+                  <td class="py-2 px-2.5 font-extrabold whitespace-nowrap">
+                    <select onchange="cambiarEstadoFinalEquipoReporte('${f.Equipo_Norm}', this.value)"
+                      class="border rounded px-1.5 py-1 text-[10px] font-extrabold cursor-pointer ${esInop ? "bg-rose-100 text-rose-900 border-rose-300" : "bg-emerald-100 text-emerald-900 border-emerald-300"}">
+                      <option value="OPERATIVO" ${!esInop ? "selected" : ""}>OPERATIVO</option>
+                      <option value="INOPERATIVO" ${esInop ? "selected" : ""}>INOPERATIVO</option>
+                    </select>
+                  </td>
+                  <td class="py-2 px-2.5 min-w-[160px]">
+                    <input type="text" value="${String(f.Detalle_Inoperatividad || "").replace(/"/g, "&quot;")}"
+                      onchange="cambiarDetalleInoperatividadEquipo('${f.Equipo_Norm}', this.value)"
+                      placeholder="${esInop ? "Motivo de inoperatividad..." : "N/A si operativo"}"
+                      class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[10px]" />
+                  </td>
+                  <td class="py-2 px-2.5 font-mono whitespace-nowrap">${f.Tecnicos}</td>
+                  <td class="py-2 px-2.5">${f.Tecnicos_Responsables}</td>
+                </tr>
+              `;
+            }).join("");
       }
     }
 
+    function buscarEquipoEnFlotaPorCodigo(codRaw) {
+      const q = norm(codRaw);
+      if (!q || !Array.isArray(flota)) return null;
+      return flota.find(e =>
+        norm(e.id_equipo) === q || norm(e.placa) === q || norm(e.coloquial) === q
+      ) || null;
+    }
+
+    async function cambiarEstadoFinalEquipoReporte(eqNorm, nuevoEstado) {
+      if (!state.estadosFinalesEquipos || typeof state.estadosFinalesEquipos !== "object") {
+        state.estadosFinalesEquipos = {};
+      }
+      const prev = state.estadosFinalesEquipos[eqNorm] || { estado: "OPERATIVO", detalle: "" };
+      state.estadosFinalesEquipos[eqNorm] = {
+        estado: nuevoEstado === "INOPERATIVO" ? "INOPERATIVO" : "OPERATIVO",
+        detalle: nuevoEstado === "INOPERATIVO" ? (prev.detalle || "") : ""
+      };
+      await sincronizarTodoConNube(true);
+    }
+
+    async function cambiarDetalleInoperatividadEquipo(eqNorm, detalleTxt) {
+      if (!state.estadosFinalesEquipos || typeof state.estadosFinalesEquipos !== "object") {
+        state.estadosFinalesEquipos = {};
+      }
+      const prev = state.estadosFinalesEquipos[eqNorm] || { estado: "INOPERATIVO", detalle: "" };
+      state.estadosFinalesEquipos[eqNorm] = {
+        estado: prev.estado || "INOPERATIVO",
+        detalle: String(detalleTxt || "").trim()
+      };
+      await sincronizarTodoConNube(true);
+    }
+
     function construirFilasReporteDiario() {
+      const fechaHoy = new Date().toLocaleDateString("es-PE");
       const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
-      const ordenes = Array.isArray(state.ordenes) ? state.ordenes : [];
-      const filas = [];
+      const asignaciones = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+      const programa = Array.isArray(state.programa) ? state.programa : [];
+      const bahias = (state.bahias && typeof state.bahias === "object") ? state.bahias : {};
+      const estadosFinales = (state.estadosFinalesEquipos && typeof state.estadosFinalesEquipos === "object")
+        ? state.estadosFinalesEquipos
+        : {};
+
+      // Agrupar todos los eventos del día por equipo
+      const equiposMap = new Map();
+
+      const asegurarEntradaEquipo = (codRaw) => {
+        const eqNorm = norm(codRaw);
+        if (!eqNorm) return null;
+        if (!equiposMap.has(eqNorm)) {
+          const eqFlota = buscarEquipoEnFlotaPorCodigo(codRaw);
+          const progMatch = programa.find(p => norm(p.equipo || p.id_equipo || p.placa) === eqNorm) || null;
+          const asigMatch = asignaciones.find(a => norm(a.equipo) === eqNorm) || null;
+
+          // Lugar de intervención: bahía asignada en mapa, zona del programa o área del equipo
+          let lugar = "Taller Pacocha";
+          const zonaMapa = Object.entries(bahias).find(([, val]) => norm(val) === eqNorm);
+          if (zonaMapa) lugar = zonaMapa[0];
+          else if (progMatch && progMatch.zona) lugar = progMatch.zona;
+          else if (eqFlota && eqFlota.area) lugar = eqFlota.area;
+
+          // Tipo de trabajo: Programado o No Programado
+          const esProg = Boolean(progMatch) || Boolean(asigMatch && asigMatch.enPrograma);
+          const tipoTrabajo = esProg ? "Programado" : "No Programado";
+
+          // KM o HR (si tiene KM se coloca; si no tiene se coloca N/A o HR según el equipo)
+          let kmHrTxt = "N/A";
+          if (eqFlota) {
+            if (eqFlota.medidor === "KM") {
+              kmHrTxt = eqFlota.lectura !== undefined && eqFlota.lectura !== "" ? `${eqFlota.lectura} KM` : "N/A";
+            } else if (eqFlota.medidor === "HR") {
+              kmHrTxt = eqFlota.lectura !== undefined && eqFlota.lectura !== "" ? `${eqFlota.lectura} HR` : "N/A";
+            } else {
+              kmHrTxt = "N/A";
+            }
+          }
+
+          // Criticidad
+          let crit = eqFlota && eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
+          if (!crit) {
+            const cl = String((eqFlota && (eqFlota.clase || eqFlota.desc)) || "").toUpperCase();
+            if (/MONTACARGAS|GRUA|GRÚA|AUXILIAR|CARGADOR|RETRO/.test(cl)) crit = "ALTA";
+            else if (/CAMION|CAMIÓN|VOLQUETE|CISTERNA|OMNIBUS|ÓMNIBUS|BUS/.test(cl)) crit = "MEDIA";
+            else crit = "BAJA";
+          }
+
+          const estGuardado = estadosFinales[eqNorm] || null;
+          const estadoFinal = estGuardado && estGuardado.estado ? estGuardado.estado : "OPERATIVO";
+          const detalleInop = estadoFinal === "INOPERATIVO"
+            ? ((estGuardado && estGuardado.detalle) ? estGuardado.detalle : "Unidad quedó inoperativa")
+            : "N/A";
+
+          equiposMap.set(eqNorm, {
+            Equipo_Norm: eqNorm,
+            Equipo_Codigo: eqFlota ? `${eqFlota.id_equipo} - ${eqFlota.placa}` : String(codRaw).trim().toUpperCase(),
+            Flota: eqFlota ? (eqFlota.clase || "FLOTA") : "FLOTA",
+            Descripcion: eqFlota ? (eqFlota.desc || "UNIDAD") : (progMatch && progMatch.detalle ? progMatch.detalle : "UNIDAD"),
+            Fecha_Atencion: fechaHoy,
+            Tipo_Trabajo: tipoTrabajo,
+            KM_HR: kmHrTxt,
+            Criticidad: crit,
+            Lugar_Intervencion: lugar,
+            tareasMec: [],
+            tareasElec: [],
+            tecnicosSet: new Map(),
+            Estado_Final: estadoFinal,
+            Detalle_Inoperatividad: detalleInop
+          });
+        }
+        return equiposMap.get(eqNorm);
+      };
+
+      // Incluir asignaciones y tareas del día
+      asignaciones.forEach(a => {
+        if (!a || !a.equipo) return;
+        const entry = asegurarEntradaEquipo(a.equipo);
+        if (!entry) return;
+        if (a.tecnicoNombre) {
+          const rolUp = String(a.especialidad || "").toUpperCase().includes("ELEC") ? "ELECTRICO" : "MECANICO";
+          entry.tecnicosSet.set(String(a.tecnicoNombre).trim(), rolUp);
+        }
+      });
 
       tareas.forEach(t => {
-        filas.push({
-          Fecha_Hora: t.fechaHora || new Date().toLocaleString("es-PE"),
-          Semana_SPCC: calcularSemanaSpcc(),
-          Equipo: t.equipo || "--",
-          OT: t.ot || "Sin OT en sistema",
-          Tecnico: t.quien || "--",
-          Rol: t.rol || "--",
-          Tarea_Realizada: t.tarea || "--",
-          Demora_HH: t.duracionAuto || "Auto",
-          Estado: t.cerrado ? "CERRADO" : "EN CURSO"
-        });
+        if (!t || !t.equipo) return;
+        const entry = asegurarEntradaEquipo(t.equipo);
+        if (!entry) return;
+        const rolUp = String(t.rol || "").toUpperCase();
+        const esElec = rolUp.includes("ELEC");
+        const descTarea = `${t.tarea || "Tarea realizada"}${t.duracionAuto ? ` (${t.duracionAuto})` : ""}`;
+        if (esElec) {
+          entry.tareasElec.push(descTarea);
+        } else {
+          entry.tareasMec.push(descTarea);
+        }
+        if (t.quien) {
+          entry.tecnicosSet.set(String(t.quien).trim(), esElec ? "ELECTRICO" : "MECANICO");
+        }
       });
 
-      ordenes.forEach(o => {
-        filas.push({
-          Fecha_Hora: o.fecha || new Date().toISOString().slice(0, 10),
-          Semana_SPCC: calcularSemanaSpcc(),
-          Equipo: o.equipo || "--",
-          OT: o.ot || "--",
-          Tecnico: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION",
-          Rol: "SUPERVISION",
-          Tarea_Realizada: o.tarea || "Orden registrada",
-          Demora_HH: o.hh ? `${o.hh} h` : "--",
-          Estado: o.aprobado ? "APROBADO" : "PENDIENTE"
-        });
-      });
+      return Array.from(equiposMap.values()).map(item => {
+        const cantMec = Array.from(item.tecnicosSet.values()).filter(r => r === "MECANICO").length;
+        const cantElec = Array.from(item.tecnicosSet.values()).filter(r => r === "ELECTRICO").length;
+        const totalTec = cantMec + cantElec;
 
-      return filas;
+        const parteMec = item.tareasMec.length > 0 ? `[mec] ${item.tareasMec.join("; ")}` : "[mec] Sin registro";
+        const parteElec = item.tareasElec.length > 0 ? `[elec] ${item.tareasElec.join("; ")}` : "[elec] Sin registro";
+        const narracionTrabajo = `${parteMec} | ${parteElec}`;
+
+        const responsables = Array.from(item.tecnicosSet.entries())
+          .map(([nom, rl]) => `${nom} (${rl === "ELECTRICO" ? "Eléctrico" : "Mecánico"})`)
+          .join(", ");
+
+        return {
+          Equipo_Norm: item.Equipo_Norm,
+          Equipo_Codigo: item.Equipo_Codigo,
+          Flota: item.Flota,
+          Descripcion: item.Descripcion,
+          Fecha_Atencion: item.Fecha_Atencion,
+          Tipo_Trabajo: item.Tipo_Trabajo,
+          KM_HR: item.KM_HR,
+          Criticidad: item.Criticidad,
+          Lugar_Intervencion: item.Lugar_Intervencion,
+          Descripcion_Trabajo: narracionTrabajo,
+          Estado_Final: item.Estado_Final,
+          Detalle_Inoperatividad: item.Detalle_Inoperatividad,
+          Tecnicos: `${totalTec} (${cantMec} Mec / ${cantElec} Elec)`,
+          Tecnicos_Responsables: responsables || "--"
+        };
+      });
     }
 
     function exportarFilasAExcel(hojasObj, nombreBase) {
@@ -3783,17 +3948,21 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         const wb = XLSX.utils.book_new();
         Object.entries(hojasObj).forEach(([nombreHoja, datos]) => {
           const arr = Array.isArray(datos) && datos.length > 0 ? datos : [{ Estado: "Sin registros" }];
-          const ws = XLSX.utils.json_to_sheet(arr);
+          const limpio = arr.map(row => {
+            const copy = { ...row };
+            delete copy.Equipo_Norm;
+            return copy;
+          });
+          const ws = XLSX.utils.json_to_sheet(limpio);
           XLSX.utils.book_append_sheet(wb, ws, String(nombreHoja).slice(0, 31));
         });
         XLSX.writeFile(wb, `${nombreBase}_${fechaHoy}.xlsx`);
         return;
       }
 
-      // Respaldo CSV si la librería XLSX aún no cargó
       const primeraHoja = Object.values(hojasObj)[0] || [];
       if (primeraHoja.length === 0) return alert("No hay datos para exportar.");
-      const cols = Object.keys(primeraHoja[0]);
+      const cols = Object.keys(primeraHoja[0]).filter(k => k !== "Equipo_Norm");
       const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const csv = [cols.map(esc).join(","), ...primeraHoja.map(r => cols.map(c => esc(r[c])).join(","))].join("\n");
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
@@ -3835,9 +4004,11 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
     function copiarReporteDiarioSupervision() {
       const filas = construirFilasReporteDiario();
       if (filas.length === 0) return alert("No hay información recopilada para copiar.");
-      const txt = filas.map(f => `${f.Fecha_Hora} | Equipo: ${f.Equipo} | OT: ${f.OT} | Técnico: ${f.Tecnico} (${f.Rol}) | Tarea: ${f.Tarea_Realizada} | ${f.Demora_HH}`).join("\n");
+      const txt = filas.map(f =>
+        `Equipo: ${f.Equipo_Codigo} | Flota: ${f.Flota} | Desc: ${f.Descripcion} | Fecha: ${f.Fecha_Atencion} | Tipo: ${f.Tipo_Trabajo} | KM/HR: ${f.KM_HR} | Criticidad: ${f.Criticidad} | Lugar: ${f.Lugar_Intervencion} | Trabajo: ${f.Descripcion_Trabajo} | Estado: ${f.Estado_Final} | Detalle Inop: ${f.Detalle_Inoperatividad} | Técnicos: ${f.Tecnicos} | Responsables: ${f.Tecnicos_Responsables}`
+      ).join("\n");
       navigator.clipboard?.writeText(txt);
-      alert("Reporte diario copiado al portapapeles.");
+      alert("Reporte diario con estructura completa copiado al portapapeles.");
     }
 
     let __cmmsUltimoTagCodigo = null;
