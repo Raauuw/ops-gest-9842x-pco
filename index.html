@@ -1040,6 +1040,7 @@
                 <option value="TODOS">Todos los estados</option>
                 <option value="PENDIENTE">Pendientes</option>
                 <option value="ATENDIDO">Atendidos</option>
+                <option value="RESUELTO">Resueltos</option>
               </select>
               <button type="button" onclick="limpiarFiltrosBacklogPlaneamiento()"
                 class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg px-2.5 py-1.5 text-xs cursor-pointer">
@@ -1515,7 +1516,32 @@
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
-          if (Array.isArray(remote.backlogs)) state.backlogs = remote.backlogs;
+          if (Array.isArray(remote.backlogs)) {
+            const avanzadosLoc = new Map(
+              (Array.isArray(state.backlogs) ? state.backlogs : [])
+                .filter(x => x && x.id && (x.estado === "ATENDIDO" || x.estado === "RESUELTO"))
+                .map(x => [String(x.id), x])
+            );
+            state.backlogs = remote.backlogs.map(rb => {
+              if (rb && rb.id && avanzadosLoc.has(String(rb.id))) {
+                const locA = avanzadosLoc.get(String(rb.id));
+                const estRem = String(rb.estado || "PENDIENTE").toUpperCase();
+                if (locA.estado === "RESUELTO" || (locA.estado === "ATENDIDO" && estRem === "PENDIENTE")) {
+                  return {
+                    ...rb,
+                    estado: locA.estado,
+                    notaPlaneamiento: locA.notaPlaneamiento || rb.notaPlaneamiento || "Atendido por Planeamiento",
+                    atendidoPor: locA.atendidoPor || rb.atendidoPor || "PLANNER",
+                    atendidoEn: locA.atendidoEn || rb.atendidoEn || "",
+                    notaResuelto: locA.notaResuelto || rb.notaResuelto || "",
+                    resueltoPor: locA.resueltoPor || rb.resueltoPor || "",
+                    resueltoEn: locA.resueltoEn || rb.resueltoEn || ""
+                  };
+                }
+              }
+              return rb;
+            });
+          }
         }
 
         asegurarCuentaMaestra();
@@ -1771,11 +1797,11 @@
             ctx.drawImage(img, 0, 0, w, h);
             let out = canvas.toDataURL("image/jpeg", calidad);
             // Si aún pesa más de 28 KB en base64, reducir un poco más para caber holgado en Appwrite
-            if (out.length > 28000) {
-              canvas.width = Math.round(w * 0.7);
-              canvas.height = Math.round(h * 0.7);
+            if (out.length > 12000) {
+              canvas.width = Math.min(w, 320);
+              canvas.height = Math.min(h, Math.round((320 * h) / Math.max(1, w)));
               ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              out = canvas.toDataURL("image/jpeg", 0.5);
+              out = canvas.toDataURL("image/jpeg", 0.42);
             }
             resolve(out);
           };
@@ -1893,16 +1919,51 @@
     }
 
     async function atenderBacklogPlaneamiento(bklId) {
-      if (!Array.isArray(state.backlogs)) return;
-      const bkl = state.backlogs.find(x => x.id === bklId);
+      if (!Array.isArray(state.backlogs) || state.backlogs.length === 0) return;
+      const bkl = state.backlogs.find(x => String(x.id) === String(bklId));
       if (!bkl) return;
-      const notaInp = document.getElementById(`plan-bkl-nota-${bklId}`);
+
+      const notaInp = document.getElementById(`plan-bkl-nota-${bkl.id}`);
       const notaTxt = notaInp ? String(notaInp.value || "").trim() : "";
+
       bkl.estado = "ATENDIDO";
       bkl.notaPlaneamiento = notaTxt || "Atendido por Planeamiento";
       bkl.atendidoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "PLANNER";
       bkl.atendidoEn = new Date().toLocaleString("es-PE");
-      await sincronizarTodoConNube(true);
+
+      if (Array.isArray(bkl.repuestos)) {
+        bkl.repuestos.forEach(r => { if (r) r.foto = ""; });
+      }
+
+      guardarLocal();
+      renderBacklogsPlaneamiento();
+
+      try {
+        await sincronizarTodoConNube(true);
+      } catch (e) {}
+      alert(`Backlog de ${bkl.equipo} pasado a estado ATENDIDO.`);
+    }
+
+    async function resolverBacklogPlaneamiento(bklId) {
+      if (!Array.isArray(state.backlogs) || state.backlogs.length === 0) return;
+      const bkl = state.backlogs.find(x => String(x.id) === String(bklId));
+      if (!bkl || bkl.estado !== "ATENDIDO") return;
+
+      const resInp = document.getElementById(`plan-bkl-res-nota-${bkl.id}`);
+      const resTxt = resInp ? String(resInp.value || "").trim() : "";
+
+      bkl.estado = "RESUELTO";
+      bkl.notaResuelto = resTxt || "Resuelto y cerrado";
+      bkl.resueltoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "PLANNER";
+      bkl.resueltoEn = new Date().toLocaleString("es-PE");
+
+      guardarLocal();
+      renderBacklogsPlaneamiento();
+
+      try {
+        await sincronizarTodoConNube(true);
+      } catch (e) {}
+      alert(`Backlog de ${bkl.equipo} marcado como RESUELTO.`);
     }
 
     function limpiarFiltrosBacklogPlaneamiento() {
@@ -1929,8 +1990,9 @@
       const cont = document.getElementById("plan-lista-backlogs");
       const cnt = document.getElementById("plan-bkl-count");
       const todos = Array.isArray(state.backlogs) ? state.backlogs : [];
-      const pendientesCount = todos.filter(x => x.estado !== "ATENDIDO").length;
-      if (cnt) cnt.textContent = `${pendientesCount} pendiente${pendientesCount === 1 ? "" : "s"}`;
+      const pendientesCount = todos.filter(x => x.estado !== "ATENDIDO" && x.estado !== "RESUELTO").length;
+      const atendidosCount = todos.filter(x => x.estado === "ATENDIDO").length;
+      if (cnt) cnt.textContent = `${pendientesCount} pendiente${pendientesCount === 1 ? "" : "s"} • ${atendidosCount} atendido${atendidosCount === 1 ? "" : "s"}`;
       if (!cont) return;
 
       const fEq = norm(document.getElementById("plan-bkl-filtro-eq")?.value || "");
@@ -1938,17 +2000,30 @@
       const fEst = String(document.getElementById("plan-bkl-filtro-estado")?.value || "TODOS").toUpperCase();
 
       const lista = todos.filter(b => {
+        const estItem = String(b.estado || "PENDIENTE").toUpperCase();
         if (fEq && !norm(b.equipo).includes(fEq)) return false;
         if (fFec && obtenerFechaIsoDeBacklog(b) !== fFec) return false;
-        if (fEst === "PENDIENTE" && b.estado === "ATENDIDO") return false;
-        if (fEst === "ATENDIDO" && b.estado !== "ATENDIDO") return false;
+        if (fEst === "PENDIENTE" && estItem !== "PENDIENTE") return false;
+        if (fEst === "ATENDIDO" && estItem !== "ATENDIDO") return false;
+        if (fEst === "RESUELTO" && estItem !== "RESUELTO") return false;
         return true;
       });
 
       cont.innerHTML = lista.length === 0
         ? `<p class="text-slate-400 italic py-2">No hay solicitudes de backlog que coincidan con el filtro.</p>`
         : lista.map(b => {
-            const atendido = b.estado === "ATENDIDO";
+            const estItem = String(b.estado || "PENDIENTE").toUpperCase();
+            const esAtendido = estItem === "ATENDIDO";
+            const esResuelto = estItem === "RESUELTO";
+
+            const cardCls = esResuelto
+              ? "border-emerald-400 bg-emerald-50/50"
+              : (esAtendido ? "border-sky-300 bg-sky-50/40" : "border-amber-300 bg-white");
+
+            const badgeCls = esResuelto
+              ? "bg-emerald-100 text-emerald-900"
+              : (esAtendido ? "bg-sky-100 text-sky-900" : "bg-amber-100 text-amber-950");
+
             const repsHtml = (Array.isArray(b.repuestos) && b.repuestos.length > 0)
               ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                   ${b.repuestos.map(r => `
@@ -1963,12 +2038,47 @@
                 </div>`
               : `<p class="text-[11px] text-slate-400 italic mt-1">Sin repuestos adjuntos.</p>`;
 
+            let accionHtml = "";
+            if (esResuelto) {
+              accionHtml = `
+                <div class="pt-1 space-y-0.5 text-[11px]">
+                  <p class="font-semibold text-sky-900">Atención Planeamiento: ${b.notaPlaneamiento || "Atendido"} (${b.atendidoEn || ""})</p>
+                  <p class="font-bold text-emerald-900">Resolución Final: ${b.notaResuelto || "Resuelto"} (${b.resueltoEn || ""})</p>
+                </div>
+              `;
+            } else if (esAtendido) {
+              accionHtml = `
+                <div class="pt-1 space-y-2 border-t border-sky-200">
+                  <p class="text-[11px] font-semibold text-sky-900">Atención Planeamiento: ${b.notaPlaneamiento || "Atendido"} (${b.atendidoEn || ""})</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="plan-bkl-res-nota-${b.id}" placeholder="Detalle de cierre / ejecución resuelta..."
+                      class="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                    <button type="button" onclick="resolverBacklogPlaneamiento('${b.id}')"
+                      class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer shadow">
+                      ✅ Resuelto
+                    </button>
+                  </div>
+                </div>
+              `;
+            } else {
+              accionHtml = `
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                  <input type="text" id="plan-bkl-nota-${b.id}" placeholder="Comentario / Reserva SAP / N° Aviso..."
+                    class="flex-1 min-w-[200px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                  <button type="button" onclick="atenderBacklogPlaneamiento('${b.id}')"
+                    class="bg-sky-700 hover:bg-sky-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer shadow">
+                    ✔ Atender Backlog
+                  </button>
+                </div>
+              `;
+            }
+
             return `
-              <div class="p-3.5 rounded-xl border ${atendido ? "border-emerald-300 bg-emerald-50/40" : "border-amber-300 bg-white"} space-y-2">
+              <div class="p-3.5 rounded-xl border ${cardCls} space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span class="px-2 py-0.5 rounded font-extrabold text-[10px] uppercase ${atendido ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-950"}">
-                      ${atendido ? "ATENDIDO" : "PENDIENTE"}
+                    <span class="px-2 py-0.5 rounded font-extrabold text-[10px] uppercase ${badgeCls}">
+                      ${estItem}
                     </span>
                     <b class="font-mono text-sm text-blue-900 ml-1.5">${b.equipo}</b>
                     <span class="text-[11px] text-slate-600 ml-2">• OT: <b>${b.ot || "--"}</b> • Por: <b>${b.tecnico}</b> (${b.rol}) • ${b.fechaHora}</span>
@@ -1976,17 +2086,7 @@
                 </div>
                 <p class="text-xs font-bold text-slate-900">Motivo: <span class="font-normal text-slate-700">${b.motivo}</span></p>
                 ${repsHtml}
-                ${atendido
-                  ? `<p class="text-[11px] font-semibold text-emerald-900 pt-1">Resolución Planeamiento: ${b.notaPlaneamiento || "Atendido"} (${b.atendidoEn || ""})</p>`
-                  : `<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                      <input type="text" id="plan-bkl-nota-${b.id}" placeholder="Comentario / Reserva SAP / N° Aviso..."
-                        class="flex-1 min-w-[200px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-                      <button type="button" onclick="atenderBacklogPlaneamiento('${b.id}')"
-                        class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">
-                        ✔ Atender Backlog
-                      </button>
-                    </div>`
-                }
+                ${accionHtml}
               </div>
             `;
           }).join("");
