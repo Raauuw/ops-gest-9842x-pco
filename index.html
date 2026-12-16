@@ -731,6 +731,20 @@
                 Registro cerrado para este equipo.
               </div>
 
+              <!-- Barra de control de Inicio de Trabajo (H-H) -->
+              <div id="trab-inicio-bar" class="bg-white border border-slate-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Control de Tiempo (H-H)</span>
+                  <span id="trab-inicio-estado-lbl" class="text-xs font-extrabold text-slate-800">
+                    Presiona "Iniciar Trabajo" para arrancar el contador de H-H.
+                  </span>
+                </div>
+                <button type="button" id="btn-iniciar-trabajo-trab" onclick="iniciarTrabajoEquipo()"
+                  class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow cursor-pointer transition">
+                  ▶ Iniciar Trabajo
+                </button>
+              </div>
+
               <!-- Pestaña adicional visible solo cuando el equipo viene por mantenimiento preventivo -->
               <div id="trab-box-cartilla-pm" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-3 space-y-2">
                 <div class="flex items-center justify-between">
@@ -748,7 +762,7 @@
                   class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span id="trab-tiempo-auto-lbl" class="font-mono text-[11px] font-bold text-slate-600">
-                    Tiempo automático (1er a último registro): 0 min
+                    Tiempo H-H (desde Iniciar Trabajo): 0 min (0.00 h)
                   </span>
                   <div class="flex gap-2">
                     <button type="button" id="btn-agregar-tarea-trab" onclick="agregarTareaRealizadaTrabajo()"
@@ -777,11 +791,51 @@
           <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Supervisión QC & Reporte Diario</h2>
-              <p class="text-slate-500">Información recopilada de técnicos, rol (MECÁNICO / ELÉCTRICO), equipos, OTs y tareas realizadas para el reporte diario.</p>
+              <p class="text-slate-500">Consolidado diario de tareas de técnicos, H-H, recepciones, alertas sin OT y exportación a Excel.</p>
             </div>
-            <button type="button" onclick="copiarReporteDiarioSupervision()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
-              Copiar Resumen Reporte Diario
-            </button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="descargarReporteDiarioExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+                📥 Descargar Reporte Diario (Excel)
+              </button>
+              <button type="button" onclick="descargarTodoSupervisorExcel()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+                📊 Exportar Todo a Excel (.xlsx)
+              </button>
+              <button type="button" onclick="copiarReporteDiarioSupervision()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
+                Copiar Resumen
+              </button>
+            </div>
+          </div>
+
+          <!-- CONSOLIDADO DEL REPORTE DIARIO PARA SUPERVISIÓN -->
+          <div class="bg-slate-50 border border-slate-300 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-blue-100 text-blue-900">Reporte Diario Generado</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">
+                  Fecha: <span id="sup-rd-fecha" class="font-mono">--</span> • Semana SPCC: <span id="sup-rd-sem" class="font-mono text-blue-800">--</span>
+                </h3>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Tareas: <b id="sup-rd-cnt-tareas">0</b></span>
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Recepciones: <b id="sup-rd-cnt-rec">0</b></span>
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Sin OT: <b id="sup-rd-cnt-sinot">0</b></span>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-800 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Fecha / Hora</th>
+                    <th class="py-2 px-3">Equipo</th>
+                    <th class="py-2 px-3">OT</th>
+                    <th class="py-2 px-3">Técnico / Rol</th>
+                    <th class="py-2 px-3">Tarea Realizada</th>
+                    <th class="py-2 px-3">Demora / H-H</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-tbody-reporte-diario" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
 
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -3023,17 +3077,71 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       return base;
     }
 
+    function obtenerAsignacionEquipoTrabajo(codEq) {
+      return (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
+        .find(a => norm(a.equipo) === norm(codEq)) || null;
+    }
+
+    function formatearDuracionMs(ms) {
+      const safeMs = Math.max(0, Number(ms) || 0);
+      const segs = Math.floor(safeMs / 1000);
+      const mins = Math.round(safeMs / 60000);
+      const hrs = (safeMs / 3600000).toFixed(2);
+      const hh = String(Math.floor(segs / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((segs % 3600) / 60)).padStart(2, "0");
+      const ss = String(segs % 60).padStart(2, "0");
+      return { minutos: mins, horas: hrs, reloj: `${hh}:${mm}:${ss}`, texto: `${mins} min (${hrs} h)` };
+    }
+
     function calcularDuracionAutoEquipo(codEq) {
+      const asig = obtenerAsignacionEquipoTrabajo(codEq);
       const tareas = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
         .filter(t => norm(t.equipo) === norm(codEq) && typeof t.ts === "number" && !isNaN(t.ts))
         .sort((a, b) => a.ts - b.ts);
-      if (tareas.length < 2) {
-        return { minutos: 0, texto: "0 min (se calcula del 1er al último registro)" };
+
+      const inicioTs = (asig && typeof asig.inicioTrabajoTs === "number" && !isNaN(asig.inicioTrabajoTs))
+        ? asig.inicioTrabajoTs
+        : (tareas.length > 0 ? tareas[0].ts : null);
+
+      if (!inicioTs) {
+        return { iniciado: false, minutos: 0, horas: "0.00", reloj: "00:00:00", texto: "0 min (0.00 h) — Pendiente Iniciar Trabajo" };
       }
-      const diffMs = Math.max(0, tareas[tareas.length - 1].ts - tareas[0].ts);
-      const mins = Math.round(diffMs / 60000);
-      const hrs = (mins / 60).toFixed(2);
-      return { minutos: mins, texto: `${mins} min (${hrs} h) del 1er al último registro` };
+
+      const finTs = (asig && asig.cerrado && typeof asig.cierreTrabajoTs === "number")
+        ? asig.cierreTrabajoTs
+        : Date.now();
+
+      const fmt = formatearDuracionMs(finTs - inicioTs);
+      return {
+        iniciado: true,
+        inicioTs,
+        minutos: fmt.minutos,
+        horas: fmt.horas,
+        reloj: fmt.reloj,
+        texto: `${fmt.reloj} • ${fmt.minutos} min (${fmt.horas} h)`
+      };
+    }
+
+    async function iniciarTrabajoEquipo() {
+      if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
+      const asig = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
+      if (!asig) return alert("No se encontró la asignación de este equipo.");
+      if (asig.cerrado) return alert("El registro de este equipo ya está cerrado.");
+      if (asig.inicioTrabajoTs) return;
+
+      const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
+      const otManual = asig.otManual ? String(asig.otManual).trim() : "";
+      const otPlan = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "";
+      if (!otManual && !otPlan) {
+        return alert("El equipo no tiene OT asignada en sistema. Comunica primero al Supervisor para que asigne la OT.");
+      }
+
+      const ahora = Date.now();
+      asig.inicioTrabajoTs = ahora;
+      asig.inicioTrabajoHora = new Date(ahora).toLocaleString("es-PE");
+      asig.iniciadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+
+      await sincronizarTodoConNube(true);
     }
 
     function estaEquipoCerradoTrabajo(codEq) {
@@ -3102,18 +3210,31 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
     async function agregarTareaRealizadaTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
-      if (estaEquipoCerradoTrabajo(trabEquipoSeleccionado)) {
+      const asigOt = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
+      if (asigOt && asigOt.cerrado) {
         return alert("El registro de este equipo ya fue cerrado.");
+      }
+      if (!asigOt || !asigOt.inicioTrabajoTs) {
+        return alert("Presiona primero el botón 'Iniciar Trabajo' para arrancar el contador de H-H.");
       }
       const desc = String(document.getElementById("trab-tarea-input")?.value || "").trim();
       if (!desc) return alert("Escribe la tarea realizada.");
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
-      const asigOt = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : []).find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
       const otAsig = (asigOt && asigOt.otManual) ? String(asigOt.otManual).trim() : (prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT en sistema");
       const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
       const rolTec = obtenerEspecialidadUsuarioActual();
       const ahora = Date.now();
+
+      // Tiempo transcurrido desde "Iniciar Trabajo" hasta esta tarea, y tiempo parcial desde la tarea anterior
+      const tareasPrevias = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
+        .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado) && typeof t.ts === "number")
+        .sort((a, b) => a.ts - b.ts);
+      const refAnteriorTs = tareasPrevias.length > 0 ? tareasPrevias[tareasPrevias.length - 1].ts : asigOt.inicioTrabajoTs;
+
+      const fmtAcum = formatearDuracionMs(ahora - asigOt.inicioTrabajoTs);
+      const fmtTramo = formatearDuracionMs(ahora - refAnteriorTs);
+      const textoDemora = `Demoró ${fmtTramo.minutos} min (${fmtTramo.horas} h) • Acum. H-H: ${fmtAcum.minutos} min (${fmtAcum.horas} h)`;
 
       if (!Array.isArray(state.tareasTrabajo)) state.tareasTrabajo = [];
       state.tareasTrabajo.unshift({
@@ -3125,13 +3246,10 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         equipo: trabEquipoSeleccionado,
         ot: otAsig,
         tarea: desc,
-        duracionAuto: "Calculando..."
+        duracionTramo: `${fmtTramo.minutos} min (${fmtTramo.horas} h)`,
+        duracionAcumulada: `${fmtAcum.minutos} min (${fmtAcum.horas} h)`,
+        duracionAuto: textoDemora
       });
-
-      const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
-      state.tareasTrabajo
-        .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado))
-        .forEach(t => { t.duracionAuto = dur.texto; });
 
       if (document.getElementById("trab-tarea-input")) document.getElementById("trab-tarea-input").value = "";
       await sincronizarTodoConNube(true);
@@ -3139,24 +3257,27 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
     async function cerrarRegistroEquipoTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona un equipo primero.");
-      const asig = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
-        .find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
+      const asig = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
       if (!asig) return;
+      if (!asig.inicioTrabajoTs) {
+        return alert("Aún no has iniciado trabajo en este equipo.");
+      }
 
-      const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
+      const ahora = Date.now();
       asig.cerrado = true;
-      asig.cerradoEn = new Date().toLocaleString("es-PE");
-      asig.tiempoTotalAuto = dur.texto;
+      asig.cierreTrabajoTs = ahora;
+      asig.cerradoEn = new Date(ahora).toLocaleString("es-PE");
+      const fmtTotal = formatearDuracionMs(ahora - asig.inicioTrabajoTs);
+      asig.tiempoTotalAuto = `${fmtTotal.minutos} min (${fmtTotal.horas} h)`;
 
       (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
         .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado))
         .forEach(t => {
-          t.duracionAuto = dur.texto;
           t.cerrado = true;
         });
 
       await sincronizarTodoConNube(true);
-      alert(`Registro del equipo ${trabEquipoSeleccionado} cerrado. Tiempo automático: ${dur.texto}.`);
+      alert(`Registro del equipo ${trabEquipoSeleccionado} cerrado. Total H-H: ${asig.tiempoTotalAuto}.`);
     }
 
     function renderModuloTrabajo() {
@@ -3339,7 +3460,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         if (otLbl) otLbl.textContent = "--";
         if (sinOtBox) sinOtBox.classList.add("hidden");
         if (pmBox) pmBox.classList.add("hidden");
-        if (durLbl) durLbl.textContent = "Tiempo automático (1er a último registro): 0 min";
+        if (durLbl) durLbl.textContent = "Tiempo H-H (desde Iniciar Trabajo): 0 min (0.00 h)";
         if (cierreBanner) cierreBanner.classList.add("hidden");
       } else {
         if (eqLbl) eqLbl.textContent = trabEquipoSeleccionado;
@@ -3376,13 +3497,54 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         }
 
         const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
-        if (durLbl) durLbl.textContent = `Tiempo automático: ${dur.texto}`;
+        if (durLbl) durLbl.textContent = `Tiempo H-H: ${dur.texto}`;
 
-        const cerrado = estaEquipoCerradoTrabajo(trabEquipoSeleccionado);
+        const cerrado = Boolean(asigAct && asigAct.cerrado);
+        const iniciado = Boolean(asigAct && asigAct.inicioTrabajoTs);
+        const tieneOt = Boolean(otFinal);
+        const btnIni = document.getElementById("btn-iniciar-trabajo-trab");
+        const iniLbl = document.getElementById("trab-inicio-estado-lbl");
+
+        if (btnIni && iniLbl) {
+          if (cerrado) {
+            btnIni.textContent = "✔ Trabajo Finalizado";
+            btnIni.disabled = true;
+            btnIni.className = "bg-emerald-200 text-emerald-950 font-extrabold px-4 py-2 rounded-xl text-xs cursor-default";
+            iniLbl.textContent = `Iniciado: ${asigAct.inicioTrabajoHora || "--"} • Cerrado: ${asigAct.cerradoEn || "--"}`;
+          } else if (iniciado) {
+            btnIni.textContent = "⏱ Trabajo en Curso";
+            btnIni.disabled = true;
+            btnIni.className = "bg-emerald-600 text-white font-extrabold px-4 py-2 rounded-xl text-xs cursor-default";
+            iniLbl.textContent = `Iniciado a las ${asigAct.inicioTrabajoHora} • Contador H-H activo`;
+          } else if (!tieneOt) {
+            btnIni.textContent = "▶ Iniciar Trabajo";
+            btnIni.disabled = true;
+            btnIni.className = "bg-slate-300 text-slate-500 font-extrabold px-4 py-2 rounded-xl text-xs cursor-not-allowed";
+            iniLbl.textContent = "Esperando asignación de OT para poder iniciar trabajo.";
+          } else {
+            btnIni.textContent = "▶ Iniciar Trabajo";
+            btnIni.disabled = false;
+            btnIni.className = "bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow cursor-pointer transition";
+            iniLbl.textContent = "OT lista. Presiona 'Iniciar Trabajo' para arrancar el contador de H-H.";
+          }
+        }
+
+        const bloquearTareas = cerrado || !iniciado;
         if (cierreBanner) cierreBanner.classList.toggle("hidden", !cerrado);
-        if (btnAdd) btnAdd.disabled = cerrado;
-        if (btnCerrar) btnCerrar.disabled = cerrado;
-        if (inpTarea) inpTarea.disabled = cerrado;
+        if (btnAdd) {
+          btnAdd.disabled = bloquearTareas;
+          btnAdd.classList.toggle("opacity-50", bloquearTareas);
+        }
+        if (btnCerrar) {
+          btnCerrar.disabled = bloquearTareas;
+          btnCerrar.classList.toggle("opacity-50", bloquearTareas);
+        }
+        if (inpTarea) {
+          inpTarea.disabled = bloquearTareas;
+          inpTarea.placeholder = cerrado
+            ? "Registro cerrado."
+            : (!iniciado ? "Presiona 'Iniciar Trabajo' primero para habilitar tareas..." : "Describe la tarea realizada...");
+        }
 
         const intervaloPm = detectarIntervaloPreventivo(prog);
         if (pmBox && pmInt && pmItems) {
@@ -3548,14 +3710,134 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
               <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.duracionAuto || "Auto"})</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
             </tr>
           `).join("");
+
+      const elFec = document.getElementById("sup-rd-fecha");
+      const elSem = document.getElementById("sup-rd-sem");
+      const elCntT = document.getElementById("sup-rd-cnt-tareas");
+      const elCntR = document.getElementById("sup-rd-cnt-rec");
+      const elCntS = document.getElementById("sup-rd-cnt-sinot");
+      const tbRd = document.getElementById("sup-tbody-reporte-diario");
+
+      if (elFec) elFec.textContent = new Date().toLocaleDateString("es-PE");
+      if (elSem) elSem.textContent = String(calcularSemanaSpcc());
+      if (elCntT) elCntT.textContent = String(tareas.length);
+      if (elCntR) elCntR.textContent = String(recs.length);
+      if (elCntS) elCntS.textContent = String((Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => a.estado !== "ASIGNADA").length);
+
+      if (tbRd) {
+        const filasRd = construirFilasReporteDiario();
+        tbRd.innerHTML = filasRd.length === 0
+          ? `<tr><td colspan="6" class="py-3 px-3 text-center text-slate-400 italic">Aún no hay registros para el Reporte Diario de hoy.</td></tr>`
+          : filasRd.map(f => `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono">${f.Fecha_Hora}</td>
+                <td class="py-2 px-3 font-mono font-extrabold text-blue-900">${f.Equipo}</td>
+                <td class="py-2 px-3 font-mono">${f.OT}</td>
+                <td class="py-2 px-3 font-semibold">${f.Tecnico} <span class="text-[10px] font-mono text-slate-500">(${f.Rol})</span></td>
+                <td class="py-2 px-3">${f.Tarea_Realizada}</td>
+                <td class="py-2 px-3 font-mono font-bold text-slate-800">${f.Demora_HH}</td>
+              </tr>
+            `).join("");
+      }
+    }
+
+    function construirFilasReporteDiario() {
+      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
+      const ordenes = Array.isArray(state.ordenes) ? state.ordenes : [];
+      const filas = [];
+
+      tareas.forEach(t => {
+        filas.push({
+          Fecha_Hora: t.fechaHora || new Date().toLocaleString("es-PE"),
+          Semana_SPCC: calcularSemanaSpcc(),
+          Equipo: t.equipo || "--",
+          OT: t.ot || "Sin OT en sistema",
+          Tecnico: t.quien || "--",
+          Rol: t.rol || "--",
+          Tarea_Realizada: t.tarea || "--",
+          Demora_HH: t.duracionAuto || "Auto",
+          Estado: t.cerrado ? "CERRADO" : "EN CURSO"
+        });
+      });
+
+      ordenes.forEach(o => {
+        filas.push({
+          Fecha_Hora: o.fecha || new Date().toISOString().slice(0, 10),
+          Semana_SPCC: calcularSemanaSpcc(),
+          Equipo: o.equipo || "--",
+          OT: o.ot || "--",
+          Tecnico: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION",
+          Rol: "SUPERVISION",
+          Tarea_Realizada: o.tarea || "Orden registrada",
+          Demora_HH: o.hh ? `${o.hh} h` : "--",
+          Estado: o.aprobado ? "APROBADO" : "PENDIENTE"
+        });
+      });
+
+      return filas;
+    }
+
+    function exportarFilasAExcel(hojasObj, nombreBase) {
+      const fechaHoy = new Date().toISOString().slice(0, 10);
+      if (typeof window.XLSX !== "undefined") {
+        const wb = XLSX.utils.book_new();
+        Object.entries(hojasObj).forEach(([nombreHoja, datos]) => {
+          const arr = Array.isArray(datos) && datos.length > 0 ? datos : [{ Estado: "Sin registros" }];
+          const ws = XLSX.utils.json_to_sheet(arr);
+          XLSX.utils.book_append_sheet(wb, ws, String(nombreHoja).slice(0, 31));
+        });
+        XLSX.writeFile(wb, `${nombreBase}_${fechaHoy}.xlsx`);
+        return;
+      }
+
+      // Respaldo CSV si la librería XLSX aún no cargó
+      const primeraHoja = Object.values(hojasObj)[0] || [];
+      if (primeraHoja.length === 0) return alert("No hay datos para exportar.");
+      const cols = Object.keys(primeraHoja[0]);
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [cols.map(esc).join(","), ...primeraHoja.map(r => cols.map(c => esc(r[c])).join(","))].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${nombreBase}_${fechaHoy}.csv`;
+      a.click();
+    }
+
+    function descargarReporteDiarioExcel() {
+      const filas = construirFilasReporteDiario();
+      exportarFilasAExcel({ Reporte_Diario: filas }, "Reporte_Diario_Supervision");
+    }
+
+    function descargarTodoSupervisorExcel() {
+      const filasRd = construirFilasReporteDiario();
+      const recs = (Array.isArray(state.recepciones) ? state.recepciones : []).map(r => ({
+        Fecha_Hora: r.fecha || "",
+        Equipo: r.equipo || "",
+        Medidor: r.medidor || "",
+        Checklist: r.resumenChecklist || "",
+        Novedades: r.obs || ""
+      }));
+      const sinOt = (Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).map(a => ({
+        Fecha_Hora: a.fechaHora || "",
+        Equipo: a.equipo || "",
+        Tecnico: a.tecnico || "",
+        Rol: a.rol || "",
+        Estado: a.estado || "",
+        OT_Asignada: a.otAsignada || ""
+      }));
+      exportarFilasAExcel({
+        Reporte_Diario: filasRd,
+        Recepciones_Capataz: recs,
+        Alertas_Sin_OT: sinOt
+      }, "Consolidado_Supervision_CMMS");
     }
 
     function copiarReporteDiarioSupervision() {
-      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
-      if (tareas.length === 0) return alert("No hay información recopilada para copiar.");
-      const txt = tareas.map(t => `${t.fechaHora} | Técnico: ${t.quien} | Rol: ${t.rol} | Equipo: ${t.equipo} | OT: ${t.ot} | Tarea: ${t.tarea} (${t.duracionAuto || "Auto"})`).join("\n");
+      const filas = construirFilasReporteDiario();
+      if (filas.length === 0) return alert("No hay información recopilada para copiar.");
+      const txt = filas.map(f => `${f.Fecha_Hora} | Equipo: ${f.Equipo} | OT: ${f.OT} | Técnico: ${f.Tecnico} (${f.Rol}) | Tarea: ${f.Tarea_Realizada} | ${f.Demora_HH}`).join("\n");
       navigator.clipboard?.writeText(txt);
-      alert("Información recopilada copiada para el reporte diario.");
+      alert("Reporte diario copiado al portapapeles.");
     }
 
     let __cmmsUltimoTagCodigo = null;
@@ -3602,6 +3884,15 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       intentarRestaurarSesionGuardada();
       comprobarActualizacionCodigoSinRecargar(false);
     });
+    setInterval(() => {
+      if (trabEquipoSeleccionado) {
+        const durLbl = document.getElementById("trab-tiempo-auto-lbl");
+        if (durLbl) {
+          const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
+          durLbl.textContent = `Tiempo H-H: ${dur.texto}`;
+        }
+      }
+    }, 1000);
     setInterval(() => {
       const activo = document.activeElement;
       const escribiendo = activo && (activo.tagName === "INPUT" || activo.tagName === "TEXTAREA" || activo.tagName === "SELECT");
