@@ -198,7 +198,7 @@
                 <div id="con-box-actualizar-lectura" class="bg-slate-50 p-3 rounded-xl border border-slate-300 space-y-1.5 text-xs">
                   <label class="block font-bold text-slate-700">Actualizar Lectura Tablero (Km/Hr):</label>
                   <div class="flex gap-1.5">
-                    <input type="number" step="0.1" id="con-lectura-inp" onkeydown="if(event.key==='Enter') guardarLecturaConsulta()"
+                    <input type="number" step="0.1" id="con-lectura-inp" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" onkeydown="if(event.key==='Enter') guardarLecturaConsulta()"
                       class="w-full px-2.5 py-1.5 border border-slate-400 rounded-lg bg-white font-bold" />
                     <button type="button" onclick="guardarLecturaConsulta()" class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg font-bold cursor-pointer">
                       Actualizar
@@ -298,13 +298,13 @@
 
               <div id="cap-box-hr" class="hidden space-y-1.5">
                 <label class="block text-xs sm:text-sm font-extrabold text-slate-800 uppercase">Registrar Horómetro Actual (HR) *</label>
-                <input type="number" step="0.1" id="cap-hr" placeholder="Ingresa horómetro..."
+                <input type="number" step="0.1" id="cap-hr" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="Ingresa horómetro..."
                   class="w-full bg-white border-2 border-blue-600 rounded-xl px-4 py-3 font-mono font-extrabold text-lg sm:text-xl" />
               </div>
 
               <div id="cap-box-km" class="hidden space-y-1.5">
                 <label class="block text-xs sm:text-sm font-extrabold text-slate-800 uppercase">Registrar Kilometraje Actual (KM) *</label>
-                <input type="number" step="1" id="cap-km" placeholder="Ingresa kilometraje..."
+                <input type="number" step="1" id="cap-km" inputmode="numeric" pattern="[0-9]*" placeholder="Ingresa kilometraje..."
                   class="w-full bg-white border-2 border-blue-600 rounded-xl px-4 py-3 font-mono font-extrabold text-lg sm:text-xl" />
               </div>
 
@@ -715,9 +715,15 @@
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase">Equipo Seleccionado</span>
                   <h3 id="trab-eq-activo-lbl" class="font-extrabold text-sm text-slate-900">Ninguno</h3>
                 </div>
-                <div class="text-right">
-                  <span class="text-[10px] font-extrabold text-slate-500 uppercase block">OT Asignada (Plan Semanal)</span>
+                <div class="text-right space-y-1">
+                  <span class="text-[10px] font-extrabold text-slate-500 uppercase block">OT Asignada</span>
                   <span id="trab-ot-asignada-lbl" class="font-mono font-extrabold text-xs text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg inline-block">--</span>
+                  <div id="trab-sin-ot-acciones" class="hidden pt-1">
+                    <button type="button" id="btn-comunicar-sup-sin-ot" onclick="comunicarSupervisorSinOt()"
+                      class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] shadow cursor-pointer">
+                      📢 Comunicar Supervisor (Sin OT)
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -791,6 +797,31 @@
               </thead>
               <tbody id="sup-tbody-recopilado" class="divide-y divide-slate-200"></tbody>
             </table>
+          </div>
+
+          <!-- ALERTAS OPERACIÓN SIN OT (ENVIADAS POR MECÁNICO / ELÉCTRICO) -->
+          <div id="sup-box-sin-ot" class="space-y-2"></div>
+
+          <!-- RECEPCIONES EN TIEMPO REAL DEL CAPATAZ -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-800 text-white px-3 py-2 font-extrabold text-[11px] uppercase flex justify-between items-center">
+              <span>Recepciones en Campo (Capataz — Tiempo Real)</span>
+              <span id="sup-count-recepciones" class="font-mono bg-amber-500 text-slate-950 px-2 py-0.5 rounded">0</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 uppercase text-[10px]">
+                    <th class="py-2 px-3">Fecha / Hora</th>
+                    <th class="py-2 px-3">Equipo</th>
+                    <th class="py-2 px-3">Medidor</th>
+                    <th class="py-2 px-3">Checklist (✔ / A / X)</th>
+                    <th class="py-2 px-3">Novedades</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-tbody-recepciones" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
 
           <div id="sup-lista-pendientes" class="space-y-2"></div>
@@ -1050,7 +1081,8 @@
       aceite: [],
       recepciones: [],
       asignacionesPersonal: [],
-      tareasTrabajo: []
+      tareasTrabajo: [],
+      alertasSinOt: []
     };
 
     let usuarioLogueado = null;
@@ -1176,7 +1208,12 @@
       return await createResp.json();
     }
 
-    async function sincronizarTodoConNube(subirPrimero = false) {
+    let __cmmsUltimaFirmaNube = "";
+    let __cmmsSyncEnCurso = false;
+
+    async function sincronizarTodoConNube(subirPrimero = false, soloSiCambio = false) {
+      if (__cmmsSyncEnCurso && !subirPrimero) return;
+      __cmmsSyncEnCurso = true;
       const badgeLogin = document.getElementById("login-cloud-status");
       const badgeSide = document.getElementById("sidebar-sync-status");
       try {
@@ -1187,6 +1224,13 @@
 
         const remote = await leerDocumentoAppwrite();
         if (remote && typeof remote === "object") {
+          const firmaNueva = JSON.stringify(remote);
+          if (soloSiCambio && firmaNueva === __cmmsUltimaFirmaNube) {
+            __cmmsSyncEnCurso = false;
+            return;
+          }
+          __cmmsUltimaFirmaNube = firmaNueva;
+
           if (remote.usuarios) {
             const arrUsr = Array.isArray(remote.usuarios)
               ? remote.usuarios
@@ -1203,6 +1247,7 @@
           if (Array.isArray(remote.recepciones)) state.recepciones = remote.recepciones;
           if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
+          if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
         }
 
         asegurarCuentaMaestra();
@@ -1211,13 +1256,15 @@
           badgeLogin.textContent = "Appwrite OK";
           badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold";
         }
-        if (badgeSide) badgeSide.textContent = "Appwrite sincronizado";
+        if (badgeSide) badgeSide.textContent = `En vivo • ${new Date().toLocaleTimeString("es-PE")}`;
       } catch (e) {
         if (badgeLogin) {
           badgeLogin.textContent = "Modo local";
           badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
         }
         if (badgeSide) badgeSide.textContent = "Respaldo local activo";
+      } finally {
+        __cmmsSyncEnCurso = false;
       }
       renderizarTodo();
     }
@@ -2314,18 +2361,33 @@
         ? "Sin novedades (Todo conforme)"
         : novedades.map(n => `[${n.estado}] ${n.nombre}${n.obs ? ` (${n.obs})` : ""}`).join(", ");
 
-      state.recepciones.unshift({
+      const nuevoRegCap = {
+        id: "REC-" + Date.now(),
         fecha: new Date().toLocaleString("es-PE"),
         equipo: `${eq.id_equipo} (${eq.placa})`,
         medidor: capMedidorConfirmadoTxt,
         resumenChecklist: resumenTexto,
         obs: detalleNov,
-        novedades
-      });
+        novedades,
+        registradoPor: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "CAPATAZ"
+      };
 
+      // Traer lo último de Appwrite antes de escribir para no pisar otros cambios
+      try {
+        const remPrev = await leerDocumentoAppwrite();
+        if (remPrev && Array.isArray(remPrev.recepciones)) {
+          const idsLoc = new Set(state.recepciones.map(x => x.id).filter(Boolean));
+          remPrev.recepciones.forEach(r => {
+            if (!r.id || !idsLoc.has(r.id)) state.recepciones.push(r);
+          });
+        }
+      } catch (e) {}
+
+      state.recepciones.unshift(nuevoRegCap);
+      guardarLocal();
       capReiniciarFlujoCompleto();
       await sincronizarTodoConNube(true);
-      alert(`Recepción del equipo ${eq.id_equipo} guardada correctamente.`);
+      alert(`Recepción del equipo ${eq.id_equipo} guardada y sincronizada en tiempo real.`);
     }
 
     // ==================== PROGRAMA SEMANAL & BAHÍAS ====================
@@ -3047,7 +3109,8 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       if (!desc) return alert("Escribe la tarea realizada.");
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
-      const otAsig = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "SIN OT EN PLAN";
+      const asigOt = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : []).find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
+      const otAsig = (asigOt && asigOt.otManual) ? String(asigOt.otManual).trim() : (prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT en sistema");
       const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
       const rolTec = obtenerEspecialidadUsuarioActual();
       const ahora = Date.now();
@@ -3131,6 +3194,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
             <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">VISTA: SUPERVISION</span>
           </div>
 
+          ${renderHtmlAlertasSinOt()}
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <!-- 1. Equipos asignados -->
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
@@ -3259,6 +3323,8 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
       const eqLbl = document.getElementById("trab-eq-activo-lbl");
       const otLbl = document.getElementById("trab-ot-asignada-lbl");
+      const sinOtBox = document.getElementById("trab-sin-ot-acciones");
+      const btnComSup = document.getElementById("btn-comunicar-sup-sin-ot");
       const pmBox = document.getElementById("trab-box-cartilla-pm");
       const pmInt = document.getElementById("trab-pm-intervalo");
       const pmItems = document.getElementById("trab-cartilla-items");
@@ -3271,14 +3337,43 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       if (!trabEquipoSeleccionado) {
         if (eqLbl) eqLbl.textContent = "Ninguno";
         if (otLbl) otLbl.textContent = "--";
+        if (sinOtBox) sinOtBox.classList.add("hidden");
         if (pmBox) pmBox.classList.add("hidden");
         if (durLbl) durLbl.textContent = "Tiempo automático (1er a último registro): 0 min";
         if (cierreBanner) cierreBanner.classList.add("hidden");
       } else {
         if (eqLbl) eqLbl.textContent = trabEquipoSeleccionado;
         const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
-        const otNum = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT en plan semanal";
-        if (otLbl) otLbl.textContent = otNum;
+        const asigAct = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
+          .find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
+        const otManual = asigAct && asigAct.otManual ? String(asigAct.otManual).trim() : "";
+        const otPlan = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "";
+        const otFinal = otManual || otPlan;
+
+        if (otFinal) {
+          if (otLbl) {
+            otLbl.textContent = otFinal;
+            otLbl.className = "font-mono font-extrabold text-xs text-blue-900 bg-blue-100 px-2.5 py-1 rounded-lg inline-block";
+          }
+          if (sinOtBox) sinOtBox.classList.add("hidden");
+        } else {
+          if (otLbl) {
+            otLbl.textContent = "Sin OT en sistema";
+            otLbl.className = "font-mono font-extrabold text-xs text-rose-800 bg-rose-100 border border-rose-300 px-2.5 py-1 rounded-lg inline-block";
+          }
+          if (sinOtBox) sinOtBox.classList.remove("hidden");
+          const yaReportado = (Array.isArray(state.alertasSinOt) ? state.alertasSinOt : [])
+            .some(al => norm(al.equipo) === norm(trabEquipoSeleccionado) && al.estado !== "ASIGNADA");
+          if (btnComSup) {
+            btnComSup.textContent = yaReportado
+              ? "⏳ Comunicado a Supervisor (Operación sin OT)"
+              : "📢 Comunicar Supervisor";
+            btnComSup.disabled = yaReportado;
+            btnComSup.className = yaReportado
+              ? "bg-amber-200 text-amber-950 font-extrabold px-3 py-1.5 rounded-lg text-[11px] cursor-default"
+              : "bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] shadow cursor-pointer";
+          }
+        }
 
         const dur = calcularDuracionAutoEquipo(trabEquipoSeleccionado);
         if (durLbl) durLbl.textContent = `Tiempo automático: ${dur.texto}`;
@@ -3324,7 +3419,121 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       }
     }
 
+    async function comunicarSupervisorSinOt() {
+      if (!trabEquipoSeleccionado) return alert("Selecciona un equipo asignado.");
+      if (!Array.isArray(state.alertasSinOt)) state.alertasSinOt = [];
+
+      const yaExiste = state.alertasSinOt.some(a => norm(a.equipo) === norm(trabEquipoSeleccionado) && a.estado !== "ASIGNADA");
+      if (yaExiste) return;
+
+      const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+      const rolTec = obtenerEspecialidadUsuarioActual();
+
+      state.alertasSinOt.unshift({
+        id: "SINOT-" + Date.now(),
+        fechaHora: new Date().toLocaleString("es-PE"),
+        equipo: trabEquipoSeleccionado,
+        tecnico: quien,
+        rol: rolTec,
+        mensaje: "Operación sin OT",
+        estado: "PENDIENTE",
+        otAsignada: ""
+      });
+
+      await sincronizarTodoConNube(true);
+      alert(`Se notificó al Supervisor: "Operación sin OT" para el equipo ${trabEquipoSeleccionado}.`);
+    }
+
+    async function asignarOtManualSupervisor(alertaId, codEquipo) {
+      const inp = document.getElementById(`ot-manual-inp-${alertaId}`);
+      const otVal = inp ? String(inp.value || "").trim().toUpperCase() : "";
+      if (!otVal) return alert("Ingresa el número de OT manual.");
+
+      if (Array.isArray(state.alertasSinOt)) {
+        const al = state.alertasSinOt.find(x => x.id === alertaId);
+        if (al) {
+          al.otAsignada = otVal;
+          al.estado = "ASIGNADA";
+          al.asignadaPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION";
+          al.fechaAsignacion = new Date().toLocaleString("es-PE");
+        }
+      }
+
+      if (Array.isArray(state.asignacionesPersonal)) {
+        state.asignacionesPersonal
+          .filter(a => norm(a.equipo) === norm(codEquipo))
+          .forEach(a => { a.otManual = otVal; });
+      }
+
+      if (Array.isArray(state.programa)) {
+        const pr = state.programa.find(p => norm(p.equipo || p.id_equipo || p.placa) === norm(codEquipo));
+        if (pr) pr.orden_sap = otVal;
+      }
+
+      if (Array.isArray(state.tareasTrabajo)) {
+        state.tareasTrabajo
+          .filter(t => norm(t.equipo) === norm(codEquipo) && (!t.ot || t.ot === "Sin OT en sistema" || t.ot === "SIN OT EN PLAN"))
+          .forEach(t => { t.ot = otVal; });
+      }
+
+      await sincronizarTodoConNube(true);
+      alert(`OT ${otVal} asignada manualmente al equipo ${codEquipo}.`);
+    }
+
+    function renderHtmlAlertasSinOt() {
+      const pendientes = (Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => a.estado !== "ASIGNADA");
+      if (pendientes.length === 0) return "";
+      return `
+        <div class="bg-rose-50 border-2 border-rose-400 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-rose-950 uppercase text-xs">🚨 Alertas: Operación sin OT (${pendientes.length})</span>
+            <span class="text-[10px] font-bold bg-rose-200 text-rose-950 px-2 py-0.5 rounded">ACCIÓN SUPERVISOR</span>
+          </div>
+          <div class="space-y-2">
+            ${pendientes.map(a => `
+              <div class="bg-white border border-rose-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase">${a.mensaje || "Operación sin OT"}</span>
+                  <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
+                  <p class="text-[11px] text-slate-600 mt-0.5">Reportado por: <b>${a.tecnico}</b> (${a.rol}) • ${a.fechaHora}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="ot-manual-inp-${a.id}" placeholder="Ingresar OT SAP..."
+                    class="bg-slate-50 border border-slate-400 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs uppercase w-36" />
+                  <button type="button" onclick="asignarOtManualSupervisor('${a.id}', '${a.equipo}')"
+                    class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+                    Asignar OT
+                  </button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
     function renderSupervisionRecopilada() {
+      const boxSinOt = document.getElementById("sup-box-sin-ot");
+      if (boxSinOt) boxSinOt.innerHTML = renderHtmlAlertasSinOt();
+
+      const tbRec = document.getElementById("sup-tbody-recepciones");
+      const cntRec = document.getElementById("sup-count-recepciones");
+      const recs = Array.isArray(state.recepciones) ? state.recepciones : [];
+      if (cntRec) cntRec.textContent = String(recs.length);
+      if (tbRec) {
+        tbRec.innerHTML = recs.length === 0
+          ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones registradas por Capataz todavía.</td></tr>`
+          : recs.map(r => `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono">${r.fecha}</td>
+                <td class="py-2 px-3 font-bold text-blue-900">${r.equipo}</td>
+                <td class="py-2 px-3 font-mono">${r.medidor}</td>
+                <td class="py-2 px-3 font-mono font-bold">${r.resumenChecklist || "--"}</td>
+                <td class="py-2 px-3 text-slate-700">${r.obs || "--"}</td>
+              </tr>
+            `).join("");
+      }
+
       const tbody = document.getElementById("sup-tbody-recopilado");
       if (!tbody) return;
       const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
@@ -3393,6 +3602,13 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       intentarRestaurarSesionGuardada();
       comprobarActualizacionCodigoSinRecargar(false);
     });
+    setInterval(() => {
+      const activo = document.activeElement;
+      const escribiendo = activo && (activo.tagName === "INPUT" || activo.tagName === "TEXTAREA" || activo.tagName === "SELECT");
+      if (!escribiendo) {
+        sincronizarTodoConNube(false, true);
+      }
+    }, 4000);
     setInterval(() => comprobarActualizacionCodigoSinRecargar(false), 30000);
   </script>
 </body>
