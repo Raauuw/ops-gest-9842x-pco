@@ -1019,14 +1019,34 @@
           </div>
 
           <!-- SOLICITUDES DE BACKLOG ENVIADAS POR MECÁNICOS / ELÉCTRICOS -->
-          <div class="border-t border-slate-200 pt-4 space-y-2.5">
-            <div class="flex items-center justify-between">
+          <div class="border-t border-slate-200 pt-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900 uppercase">Solicitudes de Backlog (Atención Planeamiento)</h3>
                 <p class="text-[11px] text-slate-500">Revisa el motivo, los repuestos solicitados, la foto de justificación SPCC y atiende cada backlog.</p>
               </div>
-              <span id="plan-bkl-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded-lg">0</span>
+              <span id="plan-bkl-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded-lg">0 pendientes</span>
             </div>
+
+            <!-- Filtros de Backlog en Planeamiento -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input type="text" id="plan-bkl-filtro-eq" oninput="renderBacklogsPlaneamiento()"
+                placeholder="Filtrar por equipo..."
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase text-xs" />
+              <input type="date" id="plan-bkl-filtro-fecha" onchange="renderBacklogsPlaneamiento()"
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+              <select id="plan-bkl-filtro-estado" onchange="renderBacklogsPlaneamiento()"
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los estados</option>
+                <option value="PENDIENTE">Pendientes</option>
+                <option value="ATENDIDO">Atendidos</option>
+              </select>
+              <button type="button" onclick="limpiarFiltrosBacklogPlaneamiento()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg px-2.5 py-1.5 text-xs cursor-pointer">
+                Limpiar filtros
+              </button>
+            </div>
+
             <div id="plan-lista-backlogs" class="space-y-2.5"></div>
           </div>
         </section>
@@ -1629,6 +1649,13 @@
 
     function abrirModalBacklogTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
+      const asigBkl = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
+      if (asigBkl && asigBkl.cerrado) {
+        return alert("El registro de este equipo ya fue cerrado.");
+      }
+      if (!asigBkl || !asigBkl.inicioTrabajoTs) {
+        return alert("Presiona primero el botón 'Iniciar Trabajo' para habilitar el registro de Backlog.");
+      }
       __mbFotoTemp = "";
       __mbRepuestosTemp = [];
       const sub = document.getElementById("mb-eq-sub");
@@ -1718,8 +1745,10 @@
       const rolTec = obtenerEspecialidadUsuarioActual();
 
       if (!Array.isArray(state.backlogs)) state.backlogs = [];
+      const hoyIso = new Date().toISOString().slice(0, 10);
       state.backlogs.unshift({
         id: "BKL-" + Date.now(),
+        fechaIso: hoyIso,
         fechaHora: new Date().toLocaleString("es-PE"),
         equipo: trabEquipoSeleccionado,
         ot: otRef,
@@ -1749,15 +1778,48 @@
       await sincronizarTodoConNube(true);
     }
 
+    function limpiarFiltrosBacklogPlaneamiento() {
+      const fEq = document.getElementById("plan-bkl-filtro-eq");
+      const fFec = document.getElementById("plan-bkl-filtro-fecha");
+      const fEst = document.getElementById("plan-bkl-filtro-estado");
+      if (fEq) fEq.value = "";
+      if (fFec) fFec.value = "";
+      if (fEst) fEst.value = "TODOS";
+      renderBacklogsPlaneamiento();
+    }
+
+    function obtenerFechaIsoDeBacklog(b) {
+      if (b && b.fechaIso) return String(b.fechaIso).slice(0, 10);
+      const s = String((b && b.fechaHora) || "");
+      const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+      if (m) {
+        return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      }
+      return "";
+    }
+
     function renderBacklogsPlaneamiento() {
       const cont = document.getElementById("plan-lista-backlogs");
       const cnt = document.getElementById("plan-bkl-count");
-      const lista = Array.isArray(state.backlogs) ? state.backlogs : [];
-      if (cnt) cnt.textContent = String(lista.filter(x => x.estado !== "ATENDIDO").length);
+      const todos = Array.isArray(state.backlogs) ? state.backlogs : [];
+      const pendientesCount = todos.filter(x => x.estado !== "ATENDIDO").length;
+      if (cnt) cnt.textContent = `${pendientesCount} pendiente${pendientesCount === 1 ? "" : "s"}`;
       if (!cont) return;
 
+      const fEq = norm(document.getElementById("plan-bkl-filtro-eq")?.value || "");
+      const fFec = String(document.getElementById("plan-bkl-filtro-fecha")?.value || "").trim();
+      const fEst = String(document.getElementById("plan-bkl-filtro-estado")?.value || "TODOS").toUpperCase();
+
+      const lista = todos.filter(b => {
+        if (fEq && !norm(b.equipo).includes(fEq)) return false;
+        if (fFec && obtenerFechaIsoDeBacklog(b) !== fFec) return false;
+        if (fEst === "PENDIENTE" && b.estado === "ATENDIDO") return false;
+        if (fEst === "ATENDIDO" && b.estado !== "ATENDIDO") return false;
+        return true;
+      });
+
       cont.innerHTML = lista.length === 0
-        ? `<p class="text-slate-400 italic py-2">No hay solicitudes de backlog registradas.</p>`
+        ? `<p class="text-slate-400 italic py-2">No hay solicitudes de backlog que coincidan con el filtro.</p>`
         : lista.map(b => {
             const atendido = b.estado === "ATENDIDO";
             const repsHtml = (Array.isArray(b.repuestos) && b.repuestos.length > 0)
@@ -3905,9 +3967,15 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
         const bloquearTareas = cerrado || !iniciado;
         if (cierreBanner) cierreBanner.classList.toggle("hidden", !cerrado);
+        const btnBkl = document.getElementById("btn-agregar-backlog-trab");
         if (btnAdd) {
           btnAdd.disabled = bloquearTareas;
           btnAdd.classList.toggle("opacity-50", bloquearTareas);
+        }
+        if (btnBkl) {
+          btnBkl.disabled = bloquearTareas;
+          btnBkl.classList.toggle("opacity-50", bloquearTareas);
+          btnBkl.classList.toggle("cursor-not-allowed", bloquearTareas);
         }
         if (btnCerrar) {
           btnCerrar.disabled = bloquearTareas;
