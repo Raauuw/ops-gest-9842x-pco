@@ -686,6 +686,59 @@
           </div>
         </div>
 
+        <!-- ==================== MODAL AGREGAR BACKLOG (TÉCNICOS -> PLANEAMIENTO) ==================== -->
+        <div id="modal-agregar-backlog" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-300 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 class="font-extrabold text-sm text-slate-900">Registrar Backlog para Planeamiento</h3>
+                <p id="mb-eq-sub" class="text-[11px] text-slate-500">Equipo: --</p>
+              </div>
+              <button type="button" onclick="cerrarModalBacklogTrabajo()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Motivo del Backlog *</label>
+              <textarea id="mb-motivo" rows="2" placeholder="Describe el motivo de la solicitud de backlog..."
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-blue-700"></textarea>
+            </div>
+
+            <!-- Sub-sección inferior para agregar repuestos y su foto de justificación SPCC -->
+            <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 space-y-2.5">
+              <p class="text-[11px] font-extrabold text-slate-800 uppercase">Repuestos y Foto de Justificación SPCC</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input type="text" id="mb-rep-nombre" placeholder="Repuesto / material *"
+                  class="sm:col-span-2 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
+                <input type="number" min="1" step="1" id="mb-rep-cant" value="1" placeholder="Cant."
+                  class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold px-3 py-1.5 rounded-lg cursor-pointer text-[11px]">
+                  📷 Foto Justificación SPCC
+                  <input type="file" accept="image/*" capture="environment" onchange="mbLeerFotoRepuesto(event)" class="hidden" />
+                </label>
+                <span id="mb-foto-estado" class="text-[10px] font-mono text-slate-500">Sin foto seleccionada</span>
+                <button type="button" onclick="mbAgregarRepuestoALista()"
+                  class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">
+                  + Agregar Repuesto
+                </button>
+              </div>
+
+              <div id="mb-lista-repuestos" class="space-y-1.5 pt-1"></div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <button type="button" onclick="cerrarModalBacklogTrabajo()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="guardarBacklogDesdeTrabajo()"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+                Enviar a Planeamiento
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL CIERRE DE TRABAJO (ESTADO FINAL: OPERATIVO / INOPERATIVO) ==================== -->
         <div id="modal-cierre-trabajo" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-4">
@@ -812,6 +865,10 @@
                       class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
                       + Agregar Tarea Realizada
                     </button>
+                    <button type="button" id="btn-agregar-backlog-trab" onclick="abrirModalBacklogTrabajo()"
+                      class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer">
+                      + Agregar Backlog
+                    </button>
                     <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
                       class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl cursor-pointer">
                       Guardar y Cerrar Registro
@@ -868,7 +925,7 @@
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
                   <tr class="bg-slate-800 text-white uppercase text-[10px]">
-                    <th class="py-2 px-3">Equipo - Código</th>
+                    <th class="py-2 px-3">Equipo</th>
                     <th class="py-2 px-3">Flota</th>
                     <th class="py-2 px-3">Descripción</th>
                     <th class="py-2 px-3">Fecha Atención</th>
@@ -928,7 +985,7 @@
             </div>
           </div>
 
-          <div id="sup-lista-pendientes" class="space-y-2"></div>
+          
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead>
@@ -959,6 +1016,18 @@
             <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>3. IP18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IP18')" class="block mt-1 text-[10px]" /></label>
             <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>4. IW29</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW29')" class="block mt-1 text-[10px]" /></label>
             <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>5. IW38</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW38')" class="block mt-1 text-[10px]" /></label>
+          </div>
+
+          <!-- SOLICITUDES DE BACKLOG ENVIADAS POR MECÁNICOS / ELÉCTRICOS -->
+          <div class="border-t border-slate-200 pt-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 uppercase">Solicitudes de Backlog (Atención Planeamiento)</h3>
+                <p class="text-[11px] text-slate-500">Revisa el motivo, los repuestos solicitados, la foto de justificación SPCC y atiende cada backlog.</p>
+              </div>
+              <span id="plan-bkl-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded-lg">0</span>
+            </div>
+            <div id="plan-lista-backlogs" class="space-y-2.5"></div>
           </div>
         </section>
 
@@ -1187,7 +1256,8 @@
       asignacionesPersonal: [],
       tareasTrabajo: [],
       alertasSinOt: [],
-      estadosFinalesEquipos: {}
+      estadosFinalesEquipos: {},
+      backlogs: []
     };
 
     let usuarioLogueado = null;
@@ -1354,6 +1424,7 @@
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
+          if (Array.isArray(remote.backlogs)) state.backlogs = remote.backlogs;
         }
 
         asegurarCuentaMaestra();
@@ -1549,7 +1620,187 @@
       if (equipoConsultaActual) {
         actualizarBannerProgramaSemanalConsulta(equipoConsultaActual, calcularSemanaSpcc());
       }
+      renderBacklogsPlaneamiento();
       forzarOcultamientoTecnico();
+    }
+
+    let __mbFotoTemp = "";
+    let __mbRepuestosTemp = [];
+
+    function abrirModalBacklogTrabajo() {
+      if (!trabEquipoSeleccionado) return alert("Selecciona primero un equipo asignado.");
+      __mbFotoTemp = "";
+      __mbRepuestosTemp = [];
+      const sub = document.getElementById("mb-eq-sub");
+      if (sub) sub.textContent = `Equipo: ${trabEquipoSeleccionado}`;
+      const mot = document.getElementById("mb-motivo");
+      if (mot) mot.value = "";
+      const rn = document.getElementById("mb-rep-nombre");
+      if (rn) rn.value = "";
+      const rc = document.getElementById("mb-rep-cant");
+      if (rc) rc.value = "1";
+      const fe = document.getElementById("mb-foto-estado");
+      if (fe) fe.textContent = "Sin foto seleccionada";
+      renderListaRepuestosModalBacklog();
+      document.getElementById("modal-agregar-backlog")?.classList.remove("hidden");
+    }
+
+    function cerrarModalBacklogTrabajo() {
+      document.getElementById("modal-agregar-backlog")?.classList.add("hidden");
+    }
+
+    function mbLeerFotoRepuesto(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        __mbFotoTemp = String(e.target.result || "");
+        const fe = document.getElementById("mb-foto-estado");
+        if (fe) fe.textContent = `Foto lista (${f.name})`;
+      };
+      reader.readAsDataURL(f);
+      ev.target.value = "";
+    }
+
+    function mbAgregarRepuestoALista() {
+      const nomRep = String(document.getElementById("mb-rep-nombre")?.value || "").trim();
+      const cantVal = Math.max(1, parseInt(document.getElementById("mb-rep-cant")?.value || "1", 10) || 1);
+      if (!nomRep) return alert("Escribe el nombre o código del repuesto.");
+      __mbRepuestosTemp.push({
+        id: "REP-" + Date.now() + "-" + __mbRepuestosTemp.length,
+        repuesto: nomRep,
+        cantidad: cantVal,
+        foto: __mbFotoTemp || ""
+      });
+      __mbFotoTemp = "";
+      const rn = document.getElementById("mb-rep-nombre");
+      if (rn) rn.value = "";
+      const rc = document.getElementById("mb-rep-cant");
+      if (rc) rc.value = "1";
+      const fe = document.getElementById("mb-foto-estado");
+      if (fe) fe.textContent = "Sin foto seleccionada";
+      renderListaRepuestosModalBacklog();
+    }
+
+    function mbQuitarRepuestoTemp(idx) {
+      __mbRepuestosTemp.splice(idx, 1);
+      renderListaRepuestosModalBacklog();
+    }
+
+    function renderListaRepuestosModalBacklog() {
+      const cont = document.getElementById("mb-lista-repuestos");
+      if (!cont) return;
+      cont.innerHTML = __mbRepuestosTemp.length === 0
+        ? `<p class="text-slate-400 italic text-[11px]">Aún no has agregado repuestos a este backlog.</p>`
+        : __mbRepuestosTemp.map((r, i) => `
+            <div class="bg-white border border-slate-200 rounded-lg p-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${r.foto ? `<img src="${r.foto}" alt="SPCC" class="w-10 h-10 object-cover rounded border border-slate-300 shrink-0" />` : `<span class="text-[10px] font-mono bg-slate-100 px-2 py-1 rounded text-slate-500 shrink-0">Sin foto</span>`}
+                <div class="truncate">
+                  <b class="text-slate-900">${r.repuesto}</b>
+                  <span class="font-mono text-[10px] text-blue-800 font-bold ml-1">x${r.cantidad}</span>
+                </div>
+              </div>
+              <button type="button" onclick="mbQuitarRepuestoTemp(${i})" class="text-rose-700 font-bold hover:underline cursor-pointer shrink-0">Quitar</button>
+            </div>
+          `).join("");
+    }
+
+    async function guardarBacklogDesdeTrabajo() {
+      if (!trabEquipoSeleccionado) return alert("Selecciona un equipo.");
+      const motivo = String(document.getElementById("mb-motivo")?.value || "").trim();
+      if (!motivo) return alert("Ingresa el motivo del backlog.");
+
+      const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
+      const asigOt = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
+      const otRef = (asigOt && asigOt.otManual) ? String(asigOt.otManual).trim() : (prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT");
+      const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+      const rolTec = obtenerEspecialidadUsuarioActual();
+
+      if (!Array.isArray(state.backlogs)) state.backlogs = [];
+      state.backlogs.unshift({
+        id: "BKL-" + Date.now(),
+        fechaHora: new Date().toLocaleString("es-PE"),
+        equipo: trabEquipoSeleccionado,
+        ot: otRef,
+        tecnico: quien,
+        rol: rolTec,
+        motivo,
+        repuestos: [...__mbRepuestosTemp],
+        estado: "PENDIENTE",
+        notaPlaneamiento: ""
+      });
+
+      cerrarModalBacklogTrabajo();
+      await sincronizarTodoConNube(true);
+      alert(`Backlog registrado para el equipo ${trabEquipoSeleccionado} y enviado a Planeamiento.`);
+    }
+
+    async function atenderBacklogPlaneamiento(bklId) {
+      if (!Array.isArray(state.backlogs)) return;
+      const bkl = state.backlogs.find(x => x.id === bklId);
+      if (!bkl) return;
+      const notaInp = document.getElementById(`plan-bkl-nota-${bklId}`);
+      const notaTxt = notaInp ? String(notaInp.value || "").trim() : "";
+      bkl.estado = "ATENDIDO";
+      bkl.notaPlaneamiento = notaTxt || "Atendido por Planeamiento";
+      bkl.atendidoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "PLANNER";
+      bkl.atendidoEn = new Date().toLocaleString("es-PE");
+      await sincronizarTodoConNube(true);
+    }
+
+    function renderBacklogsPlaneamiento() {
+      const cont = document.getElementById("plan-lista-backlogs");
+      const cnt = document.getElementById("plan-bkl-count");
+      const lista = Array.isArray(state.backlogs) ? state.backlogs : [];
+      if (cnt) cnt.textContent = String(lista.filter(x => x.estado !== "ATENDIDO").length);
+      if (!cont) return;
+
+      cont.innerHTML = lista.length === 0
+        ? `<p class="text-slate-400 italic py-2">No hay solicitudes de backlog registradas.</p>`
+        : lista.map(b => {
+            const atendido = b.estado === "ATENDIDO";
+            const repsHtml = (Array.isArray(b.repuestos) && b.repuestos.length > 0)
+              ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                  ${b.repuestos.map(r => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center gap-2.5">
+                      ${r.foto ? `<img src="${r.foto}" alt="Justificación SPCC" class="w-14 h-14 object-cover rounded border border-slate-300 shrink-0" />` : `<span class="text-[10px] font-mono bg-slate-200 px-2 py-1 rounded text-slate-600 shrink-0">Sin foto</span>`}
+                      <div class="text-[11px]">
+                        <p class="font-bold text-slate-900">${r.repuesto} <span class="font-mono text-blue-800">(Cant: ${r.cantidad})</span></p>
+                        <p class="text-[10px] text-slate-500">Justificación SPCC</p>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>`
+              : `<p class="text-[11px] text-slate-400 italic mt-1">Sin repuestos adjuntos.</p>`;
+
+            return `
+              <div class="p-3.5 rounded-xl border ${atendido ? "border-emerald-300 bg-emerald-50/40" : "border-amber-300 bg-white"} space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded font-extrabold text-[10px] uppercase ${atendido ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-950"}">
+                      ${atendido ? "ATENDIDO" : "PENDIENTE"}
+                    </span>
+                    <b class="font-mono text-sm text-blue-900 ml-1.5">${b.equipo}</b>
+                    <span class="text-[11px] text-slate-600 ml-2">• OT: <b>${b.ot || "--"}</b> • Por: <b>${b.tecnico}</b> (${b.rol}) • ${b.fechaHora}</span>
+                  </div>
+                </div>
+                <p class="text-xs font-bold text-slate-900">Motivo: <span class="font-normal text-slate-700">${b.motivo}</span></p>
+                ${repsHtml}
+                ${atendido
+                  ? `<p class="text-[11px] font-semibold text-emerald-900 pt-1">Resolución Planeamiento: ${b.notaPlaneamiento || "Atendido"} (${b.atendidoEn || ""})</p>`
+                  : `<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                      <input type="text" id="plan-bkl-nota-${b.id}" placeholder="Comentario / Reserva SAP / N° Aviso..."
+                        class="flex-1 min-w-[200px] bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                      <button type="button" onclick="atenderBacklogPlaneamiento('${b.id}')"
+                        class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">
+                        ✔ Atender Backlog
+                      </button>
+                    </div>`
+                }
+              </div>
+            `;
+          }).join("");
     }
 
     // ==================== GESTIÓN DE USUARIOS (gmanrique) ====================
@@ -2812,17 +3063,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         r.setAttribute("fill", state.bahias[z] ? "#f59e0b" : r.dataset.orig);
       });
 
-      // Supervisión
-      const supList = document.getElementById("sup-lista-pendientes");
-      if (supList) {
-        const pend = state.ordenes.filter(x => !x.aprobado);
-        supList.innerHTML = pend.map(o => `
-          <div class="p-3 rounded-xl border border-amber-300 bg-amber-50 flex justify-between items-center">
-            <span><b>${o.equipo}</b> • OT ${o.ot} — ${o.tarea} (${o.condRep})</span>
-            <button type="button" onclick="aprobarOrdenSup('${o.id}')" class="bg-emerald-600 text-white font-bold px-3 py-1 rounded-lg cursor-pointer">Aprobar</button>
-          </div>
-        `).join("") || `<p class="text-slate-400 italic">Sin pendientes de aprobación.</p>`;
-      }
+
 
       const supTb = document.getElementById("sup-tbody-reporte");
       if (supTb) {
@@ -3948,11 +4189,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
           const progMatch = programa.find(p => norm(p.equipo || p.id_equipo || p.placa) === eqNorm) || null;
           const asigMatch = asignaciones.find(a => norm(a.equipo) === eqNorm) || null;
 
-          let lugar = "Taller Pacocha";
-          const zonaMapa = Object.entries(bahias).find(([, val]) => norm(val) === eqNorm);
-          if (zonaMapa) lugar = zonaMapa[0];
-          else if (progMatch && progMatch.zona) lugar = progMatch.zona;
-          else if (eqFlota && eqFlota.area) lugar = eqFlota.area;
+          const lugar = "EN TALLER";
 
           const esProg = Boolean(progMatch) || Boolean(asigMatch && asigMatch.enPrograma);
           const tipoTrabajo = esProg ? "Programado" : "No Programado";
@@ -3978,7 +4215,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
           equiposMap.set(eqNorm, {
             Equipo_Norm: eqNorm,
-            Equipo_Codigo: eqFlota ? `${eqFlota.id_equipo} - ${eqFlota.placa}` : String(codRaw).trim().toUpperCase(),
+            Equipo_Codigo: eqFlota ? String(eqFlota.id_equipo || codRaw).trim().toUpperCase() : String(codRaw).trim().toUpperCase(),
             Flota: eqFlota ? (eqFlota.clase || "FLOTA") : "FLOTA",
             Descripcion: eqFlota ? (eqFlota.desc || "UNIDAD") : (progMatch && progMatch.detalle ? progMatch.detalle : "UNIDAD"),
             Fecha_Atencion: fechaHoy,
