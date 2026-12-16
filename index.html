@@ -1368,8 +1368,39 @@
       return null;
     }
 
+    function prepararPayloadSeguroAppwrite(dataObj) {
+      let str = JSON.stringify(dataObj);
+      // Columna tipo `text` en Appwrite/MariaDB soporta hasta 65,535 bytes (~64 KB)
+      if (str.length <= 62000) return str;
+
+      const clon = JSON.parse(str);
+      // 1) Quitar fotos de backlogs ya atendidos primero
+      if (Array.isArray(clon.backlogs)) {
+        clon.backlogs.forEach(b => {
+          if (b && b.estado === "ATENDIDO" && Array.isArray(b.repuestos)) {
+            b.repuestos.forEach(r => { if (r && r.foto) r.foto = ""; });
+          }
+        });
+      }
+      str = JSON.stringify(clon);
+      if (str.length <= 62000) return str;
+
+      // 2) Quitar fotos de backlogs más antiguos conservando los más recientes
+      if (Array.isArray(clon.backlogs)) {
+        for (let i = clon.backlogs.length - 1; i >= 1; i--) {
+          const b = clon.backlogs[i];
+          if (b && Array.isArray(b.repuestos)) {
+            b.repuestos.forEach(r => { if (r && r.foto) r.foto = ""; });
+          }
+          str = JSON.stringify(clon);
+          if (str.length <= 62000) return str;
+        }
+      }
+      return str;
+    }
+
     async function escribirDocumentoAppwrite(dataObj) {
-      const payloadStr = JSON.stringify(dataObj);
+      const payloadStr = prepararPayloadSeguroAppwrite(dataObj);
       const baseColUrl = `${APPWRITE_ENDPOINT}/databases/${encodeURIComponent(APPWRITE_DATABASE_ID)}/collections/${encodeURIComponent(APPWRITE_COLLECTION_ID)}/documents`;
       const docUrl = `${baseColUrl}/${encodeURIComponent(APPWRITE_DOC_ID)}`;
 
@@ -1406,19 +1437,59 @@
     let __cmmsUltimaFirmaNube = "";
     let __cmmsSyncEnCurso = false;
 
+    let __cmmsHayCambiosPendientesSubir = false;
+
+    function fusionarArregloPorId(localArr, remoteArr) {
+      const res = [];
+      const vistos = new Set();
+      (Array.isArray(localArr) ? localArr : []).forEach(it => {
+        if (!it) return;
+        const k = it.id || it.uid || JSON.stringify(it);
+        if (!vistos.has(k)) {
+          vistos.add(k);
+          res.push(it);
+        }
+      });
+      (Array.isArray(remoteArr) ? remoteArr : []).forEach(it => {
+        if (!it) return;
+        const k = it.id || it.uid || JSON.stringify(it);
+        if (!vistos.has(k)) {
+          vistos.add(k);
+          res.push(it);
+        }
+      });
+      return res;
+    }
+
     async function sincronizarTodoConNube(subirPrimero = false, soloSiCambio = false) {
       if (__cmmsSyncEnCurso && !subirPrimero) return;
       __cmmsSyncEnCurso = true;
       const badgeLogin = document.getElementById("login-cloud-status");
       const badgeSide = document.getElementById("sidebar-sync-status");
+      const debeSubir = subirPrimero || __cmmsHayCambiosPendientesSubir;
       try {
-        if (subirPrimero) {
+        if (debeSubir) {
+          __cmmsHayCambiosPendientesSubir = true;
           guardarLocal();
+          // Leer nube antes para no perder registros de otros usuarios
+          try {
+            const remPre = await leerDocumentoAppwrite();
+            if (remPre && typeof remPre === "object") {
+              state.backlogs = fusionarArregloPorId(state.backlogs, remPre.backlogs);
+              state.recepciones = fusionarArregloPorId(state.recepciones, remPre.recepciones);
+              state.tareasTrabajo = fusionarArregloPorId(state.tareasTrabajo, remPre.tareasTrabajo);
+              state.alertasSinOt = fusionarArregloPorId(state.alertasSinOt, remPre.alertasSinOt);
+              if (remPre.estadosFinalesEquipos && typeof remPre.estadosFinalesEquipos === "object") {
+                state.estadosFinalesEquipos = { ...remPre.estadosFinalesEquipos, ...(state.estadosFinalesEquipos || {}) };
+              }
+            }
+          } catch (ePre) {}
           await escribirDocumentoAppwrite(state);
+          __cmmsHayCambiosPendientesSubir = false;
         }
 
         const remote = await leerDocumentoAppwrite();
-        if (remote && typeof remote === "object") {
+        if (remote && typeof remote === "object" && !__cmmsHayCambiosPendientesSubir) {
           const firmaNueva = JSON.stringify(remote);
           if (soloSiCambio && firmaNueva === __cmmsUltimaFirmaNube) {
             __cmmsSyncEnCurso = false;
@@ -1459,7 +1530,7 @@
           badgeLogin.textContent = "Modo local";
           badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
         }
-        if (badgeSide) badgeSide.textContent = "Respaldo local activo";
+        if (badgeSide) badgeSide.textContent = "Pendiente sync nube";
       } finally {
         __cmmsSyncEnCurso = false;
       }
@@ -1676,16 +1747,59 @@
       document.getElementById("modal-agregar-backlog")?.classList.add("hidden");
     }
 
-    function mbLeerFotoRepuesto(ev) {
+    function comprimirImagenDataUrl(file, maxLado = 560, calidad = 0.62) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width || maxLado;
+            let h = img.height || maxLado;
+            if (w > maxLado || h > maxLado) {
+              if (w >= h) {
+                h = Math.round((h * maxLado) / w);
+                w = maxLado;
+              } else {
+                w = Math.round((w * maxLado) / h);
+                h = maxLado;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            let out = canvas.toDataURL("image/jpeg", calidad);
+            // Si aún pesa más de 28 KB en base64, reducir un poco más para caber holgado en Appwrite
+            if (out.length > 28000) {
+              canvas.width = Math.round(w * 0.7);
+              canvas.height = Math.round(h * 0.7);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              out = canvas.toDataURL("image/jpeg", 0.5);
+            }
+            resolve(out);
+          };
+          img.onerror = () => resolve("");
+          img.src = String(e.target.result || "");
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function mbLeerFotoRepuesto(ev) {
       const f = ev.target.files && ev.target.files[0];
       if (!f) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        __mbFotoTemp = String(e.target.result || "");
-        const fe = document.getElementById("mb-foto-estado");
-        if (fe) fe.textContent = `Foto lista (${f.name})`;
-      };
-      reader.readAsDataURL(f);
+      const fe = document.getElementById("mb-foto-estado");
+      if (fe) fe.textContent = "Optimizando foto...";
+      const comprimida = await comprimirImagenDataUrl(f, 560, 0.62);
+      if (!comprimida) {
+        if (fe) fe.textContent = "Error al leer foto";
+        return;
+      }
+      __mbFotoTemp = comprimida;
+      const kb = Math.round((comprimida.length * 3) / 4 / 1024);
+      if (fe) fe.textContent = `Foto optimizada (${kb} KB)`;
       ev.target.value = "";
     }
 
@@ -1737,6 +1851,19 @@
       if (!trabEquipoSeleccionado) return alert("Selecciona un equipo.");
       const motivo = String(document.getElementById("mb-motivo")?.value || "").trim();
       if (!motivo) return alert("Ingresa el motivo del backlog.");
+
+      // Si el técnico escribió un repuesto o adjuntó foto en la caja y no pulsó "+ Agregar Repuesto", lo agregamos automáticamente
+      const repPendiente = String(document.getElementById("mb-rep-nombre")?.value || "").trim();
+      if (repPendiente || __mbFotoTemp) {
+        const cantPend = Math.max(1, parseInt(document.getElementById("mb-rep-cant")?.value || "1", 10) || 1);
+        __mbRepuestosTemp.push({
+          id: "REP-" + Date.now() + "-" + __mbRepuestosTemp.length,
+          repuesto: repPendiente || "Repuesto adjunto con foto SPCC",
+          cantidad: cantPend,
+          foto: __mbFotoTemp || ""
+        });
+        __mbFotoTemp = "";
+      }
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
       const asigOt = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
@@ -3672,15 +3799,32 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       }
 
       const ahora = Date.now();
-      asig.cerrado = true;
-      asig.cierreTrabajoTs = ahora;
-      asig.cerradoEn = new Date(ahora).toLocaleString("es-PE");
-      const fmtTotal = formatearDuracionMs(ahora - asig.inicioTrabajoTs);
-      asig.tiempoTotalAuto = `${fmtTotal.minutos} min (${fmtTotal.horas} h)`;
-      asig.estadoFinalReportado = estadoElegido;
-      asig.motivoInoperatividad = estadoElegido === "INOPERATIVO" ? motivoTxt : "N/A";
-
       const eqNorm = norm(trabEquipoSeleccionado);
+      const rolActCierre = obtenerEspecialidadUsuarioActual();
+      const fmtTotal = formatearDuracionMs(ahora - asig.inicioTrabajoTs);
+      const totalAutoTxt = `${fmtTotal.minutos} min (${fmtTotal.horas} h)`;
+
+      // Cerrar la asignación actual y cualquier duplicada del mismo equipo y especialidad
+      (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
+        .filter(a => norm(a.equipo) === eqNorm && (!a.especialidad || String(a.especialidad).toUpperCase() === rolActCierre || a.id === asig.id))
+        .forEach(a => {
+          a.cerrado = true;
+          a.cierreTrabajoTs = ahora;
+          a.cerradoEn = new Date(ahora).toLocaleString("es-PE");
+          a.tiempoTotalAuto = totalAutoTxt;
+          a.estadoFinalReportado = estadoElegido;
+          a.motivoInoperatividad = estadoElegido === "INOPERATIVO" ? motivoTxt : "N/A";
+        });
+
+      // Actualizar también el estado en el Programa Semanal para que no siga figurando como pendiente
+      if (Array.isArray(state.programa)) {
+        state.programa.forEach(p => {
+          if (norm(p.equipo || p.id_equipo || p.placa) === eqNorm) {
+            p.estado = estadoElegido === "INOPERATIVO" ? "EN_MANTENIMIENTO" : "ATENDIDO";
+          }
+        });
+      }
+
       if (!state.estadosFinalesEquipos || typeof state.estadosFinalesEquipos !== "object") {
         state.estadosFinalesEquipos = {};
       }
