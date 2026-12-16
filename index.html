@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_pRqJz_S5HrOVdKKVwQm6QaxXwvEHo_gyB-H8TK4-RElwGT91bFPxAmnOBgOUjD46AOHIaGQg1Y_xVAZtguCDkzvTwmUCasnkrrHBFaKiPTucp5w1fuTxsAWuhKrka7-kiAtTFfK3mFNYwO1V_6esqMhq2uYzE_drEXtYQtxY9AgBZC40lH7iBo2fvLp0Vmv29gTQLzNy_JL36wC-rzUajGUCBV-3Yj5P9ljKJTxG2fpmMcdACTVoxoAeoNd-9huocu3Ytm9hpLy3dC_sMTaGmDCPiZzFWZpcsd8Sj1Icct4KBy_qOQnng6r2epxoivJ" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -242,12 +242,15 @@
         </section>
 
         <!-- ==================== MÓDULO: RECEPCIÓN AL INGRESO (CAPATAZ) ==================== -->
-        <section id="mod-recepcion_capataz" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
-          <div class="border-b border-slate-200 pb-3 flex justify-between items-center">
+        <section id="mod-recepcion_capataz" class="mod-panel hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="border-b border-slate-200 pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Recepción de Unidades al Ingreso</h2>
-              <p class="text-slate-500">Selecciona la unidad de la flota, registra su único medidor (HR o KM) y guarda la recepción.</p>
+              <p class="text-slate-500">Selecciona la unidad, ingresa su medidor único y completa el checklist deslizando cada tarjeta.</p>
             </div>
+            <button type="button" onclick="capReiniciarChecklist()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+              Reiniciar Checklist
+            </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -273,8 +276,123 @@
             Selecciona una unidad para habilitar su medidor único (HR, KM o NA).
           </div>
 
+          <!-- ==================== CHECKLIST INICIAL INTERACTIVO (TIPO TINDER) ==================== -->
+          <div class="bg-slate-50 border border-slate-300 rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full">Checklist Inicial Rápido</span>
+                <p class="text-[11px] text-slate-600 mt-1">
+                  Desliza a la <b class="text-emerald-700">derecha (→)</b> si está <b>✔ Conforme</b>, o a la <b class="text-rose-700">izquierda (←)</b> para elegir <b>A Averiado</b> o <b>X No tiene</b>.
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="capChecklistDeshacer()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">
+                  ↩ Deshacer
+                </button>
+                <button type="button" onclick="capToggleResumenLista()" id="btn-cap-ver-lista" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">
+                  Ver Lista (86)
+                </button>
+              </div>
+            </div>
+
+            <!-- Resumen en vivo: Conforme, Averiado, No tiene, Pendiente -->
+            <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2">
+                <span class="block text-[10px] font-extrabold text-emerald-800 uppercase">✔ Conforme</span>
+                <b id="cap-cnt-ok" class="text-base sm:text-lg font-extrabold text-emerald-900 font-mono">0</b>
+              </div>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2">
+                <span class="block text-[10px] font-extrabold text-amber-800 uppercase">A Averiado</span>
+                <b id="cap-cnt-av" class="text-base sm:text-lg font-extrabold text-amber-900 font-mono">0</b>
+              </div>
+              <div class="bg-rose-50 border border-rose-300 rounded-xl p-2">
+                <span class="block text-[10px] font-extrabold text-rose-800 uppercase">X No tiene</span>
+                <b id="cap-cnt-nt" class="text-base sm:text-lg font-extrabold text-rose-900 font-mono">0</b>
+              </div>
+              <div class="bg-white border border-slate-300 rounded-xl p-2">
+                <span class="block text-[10px] font-extrabold text-slate-600 uppercase">Pendiente</span>
+                <b id="cap-cnt-pd" class="text-base sm:text-lg font-extrabold text-slate-900 font-mono">86</b>
+              </div>
+            </div>
+
+            <!-- Barra de progreso y selector rápido de ítem -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="cap-card-progreso-lbl" class="font-extrabold text-slate-800">Ítem 1 de 86</span>
+                <select id="cap-salto-item" onchange="capIrAItemChecklist(Number(this.value))"
+                  class="max-w-[210px] bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800"></select>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div id="cap-progress-bar" class="h-full bg-blue-700 transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Área de tarjeta deslizable tipo Tinder -->
+            <div class="relative max-w-md mx-auto select-none">
+              <div id="cap-swipe-card"
+                class="relative bg-white border-2 border-slate-300 rounded-2xl p-5 shadow-md transition-transform duration-150 touch-pan-y cursor-grab active:cursor-grabbing space-y-4">
+                <div class="flex items-center justify-between">
+                  <span id="cap-card-cat" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">DOCUMENTACIÓN</span>
+                  <span id="cap-card-estado-actual" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">PENDIENTE</span>
+                </div>
+
+                <!-- Indicador visual dinámico al arrastrar -->
+                <div id="cap-swipe-hint" class="hidden text-center py-1 rounded-lg font-extrabold text-xs uppercase tracking-wide"></div>
+
+                <div class="py-4 text-center space-y-1">
+                  <p class="text-[11px] text-slate-400 font-mono" id="cap-card-num">#01 / 86</p>
+                  <h3 id="cap-card-titulo" class="text-lg sm:text-xl font-extrabold text-slate-950 tracking-tight leading-snug">
+                    TARJETA DE PROPIEDAD
+                  </h3>
+                </div>
+
+                <!-- Sub-panel que aparece al deslizar a la izquierda (o tocar No Conforme) -->
+                <div id="cap-no-conforme-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 space-y-2.5">
+                  <p class="text-[11px] font-extrabold text-rose-900 text-center">Selecciona la novedad encontrada:</p>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="capMarcarItemActual('A')"
+                      class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow cursor-pointer">
+                      A • AVERIADO
+                    </button>
+                    <button type="button" onclick="capMarcarItemActual('X')"
+                      class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow cursor-pointer">
+                      X • NO TIENE
+                    </button>
+                  </div>
+                  <input type="text" id="cap-item-obs" placeholder="Detalle breve (opcional)..."
+                    class="w-full bg-white border border-rose-300 rounded-lg px-3 py-1.5 text-xs" />
+                </div>
+
+                <!-- Botones táctiles grandes de apoyo para marcar con un toque -->
+                <div id="cap-botones-rapidos" class="grid grid-cols-2 gap-2.5 pt-1">
+                  <button type="button" onclick="capMostrarOpcionesNoConforme()"
+                    class="py-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-extrabold text-xs cursor-pointer">
+                    ← No Conforme (A / X)
+                  </button>
+                  <button type="button" onclick="capMarcarItemActual('OK')"
+                    class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow cursor-pointer">
+                    ✔ Conforme →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Vista compacta desplegable de todos los ítems o novedades -->
+            <div id="cap-lista-completa-box" class="hidden border-t border-slate-200 pt-3 space-y-2">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <span class="font-extrabold text-slate-800 uppercase text-[11px]">Detalle de Ítems (toca uno para editar)</span>
+                <div class="flex gap-1 text-[10px] font-bold">
+                  <button type="button" onclick="capFiltrarResumenLista('TODOS')" class="px-2 py-1 rounded bg-slate-200 cursor-pointer">Todos</button>
+                  <button type="button" onclick="capFiltrarResumenLista('NOVEDADES')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 cursor-pointer">Solo A / X</button>
+                  <button type="button" onclick="capFiltrarResumenLista('PENDIENTES')" class="px-2 py-1 rounded bg-amber-100 text-amber-900 cursor-pointer">Pendientes</button>
+                </div>
+              </div>
+              <div id="cap-lista-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto"></div>
+            </div>
+          </div>
+
           <div class="flex justify-end">
-            <button type="button" onclick="capRegistrarIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-5 py-2.5 rounded-xl cursor-pointer">
+            <button type="button" onclick="capRegistrarIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-5 py-3 rounded-xl shadow cursor-pointer">
               Registrar Recepción al Ingreso
             </button>
           </div>
@@ -286,8 +404,8 @@
                   <th class="py-2 px-3">Fecha / Hora</th>
                   <th class="py-2 px-3">Equipo</th>
                   <th class="py-2 px-3">Medidor Único</th>
-                  <th class="py-2 px-3">Operador</th>
-                  <th class="py-2 px-3">Observación</th>
+                  <th class="py-2 px-3">Checklist (✔ / A / X)</th>
+                  <th class="py-2 px-3">Detalle Novedades</th>
                 </tr>
               </thead>
               <tbody id="cap-tbody" class="divide-y divide-slate-200"></tbody>
@@ -1438,7 +1556,338 @@
       abrirEquipoConsulta(equipoConsultaActual.id_equipo);
     }
 
-    // ==================== CAPATAZ (MEDIDOR ÚNICO) ====================
+    // ==================== CAPATAZ (MEDIDOR ÚNICO + CHECKLIST INTERACTIVO TIPO TINDER) ====================
+    const CHECKLIST_CAPATAZ_ITEMS = [
+      { cat: "DOCUMENTACIÓN", nombre: "TARJETA DE PROPIEDAD" },
+      { cat: "DOCUMENTACIÓN", nombre: "SOAT" },
+      { cat: "DOCUMENTACIÓN", nombre: "REVISION TECNICA" },
+      { cat: "DOCUMENTACIÓN", nombre: "LLAVE DE CONTACTO" },
+      { cat: "DOCUMENTACIÓN", nombre: "CONTROL DE ALARMA" },
+      { cat: "CABINA E INTERIOR", nombre: "PARLANTES" },
+      { cat: "CABINA E INTERIOR", nombre: "AUTORRADIO" },
+      { cat: "CABINA E INTERIOR", nombre: "CONSOLA CENTRAL" },
+      { cat: "CABINA E INTERIOR", nombre: "TABLERO DE INSTRUMENTOS" },
+      { cat: "CABINA E INTERIOR", nombre: "TAPIZ DE PUERTA" },
+      { cat: "CABINA E INTERIOR", nombre: "RELOJ" },
+      { cat: "CABINA E INTERIOR", nombre: "CENICERO" },
+      { cat: "CABINA E INTERIOR", nombre: "ENCENDEDOR" },
+      { cat: "CABINA E INTERIOR", nombre: "CLAXON" },
+      { cat: "CABINA E INTERIOR", nombre: "PARASOL" },
+      { cat: "CABINA E INTERIOR", nombre: "LUZ DE SALON" },
+      { cat: "CABINA E INTERIOR", nombre: "CINTURON DE SEGURIDAD" },
+      { cat: "CABINA E INTERIOR", nombre: "MANIJA DE ALZADIDRIOS" },
+      { cat: "CABINA E INTERIOR", nombre: "MANIJA INTERIOR DE PUERTA" },
+      { cat: "CABINA E INTERIOR", nombre: "ASIENTO(S)" },
+      { cat: "CABINA E INTERIOR", nombre: "CABECERA DE ASIENTO" },
+      { cat: "CABINA E INTERIOR", nombre: "CORREDERAS" },
+      { cat: "CABINA E INTERIOR", nombre: "PISOS DE JEBE" },
+      { cat: "CABINA E INTERIOR", nombre: "SWITCH DE LUCES" },
+      { cat: "CABINA E INTERIOR", nombre: "SWIT DE LIMPIAPARABRISAS" },
+      { cat: "CABINA E INTERIOR", nombre: "SWITCH DE LUZ DE EMERGENCIA" },
+      { cat: "CABINA E INTERIOR", nombre: "ESPEJO(S) INTERIOR(ES)" },
+      { cat: "CABINA E INTERIOR", nombre: "BOTIQUIN" },
+      { cat: "CABINA E INTERIOR", nombre: "RADIO MOTOROLLA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "PLUMILLAS" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "BRAZOS DE PLUMILLA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "ROCIADOR DE AGUA LIMPIAPARABRISAS" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "ESPEJO EXTERIOR" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "MANIJAS EXTERIORES" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "CHAPA DE PUERTA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "PARABRISAS DELANTERO" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "PARABRISAS POSTERIOR" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "LUNAS DE PUERTA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "LUNA LATERAL DE CABINA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "TAPA DE COMBUSTIBLE" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "EMBLEMA DELANTERO" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "EMBLEMA POSTERIOR" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "CROMOS" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "MOLDURAS" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "PUERTA / COMPUERTA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "GOMAS DE PUERTA O COMPUERTA" },
+      { cat: "EXTERIOR Y CARROCERÍA", nombre: "ANTENA" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "FAROS DELANTEROS" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "FAROS DE STOP" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "FAROS DIRECCIONALES" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "FAROS DE RUTA LATERAL" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "FAROS DE RUTA TECHO" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "FAROS NEBLINEROS" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "ALTERNADOR" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "ARRANCADOR" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "LUZ DE EMERGENCIA" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "LUZ ESTACIONAMIENTO" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "LUZ DE CARRETERA BAJA" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "LUZ DE CARRETERA ALTA" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "BATERIA" },
+      { cat: "ELÉCTRICO Y LUCES", nombre: "MOTOR TRICO" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPAS DE RUEDA" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "SEGURO DE TUERCAS" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "LLANTA(S)" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA LLENADO DE ACEITE" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "VARILLA NIVEL DE ACEITE" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "VARILLA DE NIVEL DE ACEITE DE CAJA AT" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA DE RADIADOR" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA DE PURIFICADOR" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA DE DEPOSITO DE HIDROLINA" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA DE TANQUE AGUA LIMPIAPARABRISAS" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA DE BOMBA DE FRENO" },
+      { cat: "MOTOR, NIVELES Y NEUMÁTICOS", nombre: "TAPA DE BOMBA DE EMBRAGUE" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "GATA" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "PALANCA" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "LLAVE DE RUEDAS" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "HERRAMIENTAS" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "TRIANGULOS" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "EXTINTOR" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "LLANTA DE REPUESTO" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "CONO DE SEGURIDAD" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "TACOS" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "PERTIGA" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "CIRCULINA" },
+      { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "DISPOSITIVO DE REMOLQUE (TIRO)" }
+    ];
+
+    let capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+    let capChecklistIdx = 0;
+    let capHistorialAcciones = [];
+    let capFiltroListaActual = "TODOS";
+    let capSwipeIniciado = false;
+
+    function capReiniciarChecklist() {
+      capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+      capChecklistIdx = 0;
+      capHistorialAcciones = [];
+      capRenderChecklistTinder();
+    }
+
+    function capIrAItemChecklist(idx) {
+      if (idx < 0 || idx >= CHECKLIST_CAPATAZ_ITEMS.length) return;
+      capChecklistIdx = idx;
+      capRenderChecklistTinder();
+    }
+
+    function capMostrarOpcionesNoConforme() {
+      const box = document.getElementById("cap-no-conforme-box");
+      if (box) box.classList.remove("hidden");
+    }
+
+    function capMarcarItemActual(estado) {
+      const obsInp = document.getElementById("cap-item-obs");
+      const obsTxt = obsInp ? String(obsInp.value || "").trim() : "";
+      const prev = { ...capChecklistEstados[capChecklistIdx] };
+      capHistorialAcciones.push({ idx: capChecklistIdx, prev });
+
+      capChecklistEstados[capChecklistIdx] = {
+        estado,
+        obs: estado === "OK" ? "" : obsTxt
+      };
+
+      if (obsInp) obsInp.value = "";
+      document.getElementById("cap-no-conforme-box")?.classList.add("hidden");
+
+      // Avanzar automáticamente al siguiente ítem pendiente (o al siguiente en orden)
+      let siguiente = -1;
+      for (let i = capChecklistIdx + 1; i < CHECKLIST_CAPATAZ_ITEMS.length; i++) {
+        if (!capChecklistEstados[i].estado) { siguiente = i; break; }
+      }
+      if (siguiente === -1) {
+        for (let i = 0; i < capChecklistIdx; i++) {
+          if (!capChecklistEstados[i].estado) { siguiente = i; break; }
+        }
+      }
+      if (siguiente !== -1) {
+        capChecklistIdx = siguiente;
+      } else if (capChecklistIdx < CHECKLIST_CAPATAZ_ITEMS.length - 1) {
+        capChecklistIdx++;
+      }
+
+      capRenderChecklistTinder();
+    }
+
+    function capChecklistDeshacer() {
+      if (capHistorialAcciones.length === 0) return;
+      const ult = capHistorialAcciones.pop();
+      capChecklistEstados[ult.idx] = ult.prev;
+      capChecklistIdx = ult.idx;
+      capRenderChecklistTinder();
+    }
+
+    function capToggleResumenLista() {
+      const box = document.getElementById("cap-lista-completa-box");
+      if (!box) return;
+      box.classList.toggle("hidden");
+      capRenderListaItemsCompacta();
+    }
+
+    function capFiltrarResumenLista(tipo) {
+      capFiltroListaActual = tipo;
+      capRenderListaItemsCompacta();
+    }
+
+    function capRenderListaItemsCompacta() {
+      const grid = document.getElementById("cap-lista-items-grid");
+      if (!grid) return;
+      const items = CHECKLIST_CAPATAZ_ITEMS.map((it, idx) => ({
+        idx,
+        nombre: it.nombre,
+        cat: it.cat,
+        estado: capChecklistEstados[idx]?.estado || null,
+        obs: capChecklistEstados[idx]?.obs || ""
+      })).filter(x => {
+        if (capFiltroListaActual === "NOVEDADES") return x.estado === "A" || x.estado === "X";
+        if (capFiltroListaActual === "PENDIENTES") return !x.estado;
+        return true;
+      });
+
+      grid.innerHTML = items.length === 0
+        ? `<p class="text-slate-400 italic p-2">Sin ítems en este filtro.</p>`
+        : items.map(x => {
+            const badge = x.estado === "OK"
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">✔</span>`
+              : (x.estado === "A"
+                ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">A</span>`
+                : (x.estado === "X"
+                  ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold">X</span>`
+                  : `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-bold">--</span>`));
+            return `
+              <button type="button" onclick="capIrAItemChecklist(${x.idx})"
+                class="text-left p-2 rounded-lg bg-white border ${x.idx === capChecklistIdx ? "border-blue-600 ring-1 ring-blue-500" : "border-slate-200"} hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer">
+                <span class="truncate text-[11px] font-semibold text-slate-800">${x.idx + 1}. ${x.nombre}</span>
+                ${badge}
+              </button>
+            `;
+          }).join("");
+    }
+
+    function capInicializarGestosTinder() {
+      if (capSwipeIniciado) return;
+      const card = document.getElementById("cap-swipe-card");
+      const hint = document.getElementById("cap-swipe-hint");
+      if (!card) return;
+      capSwipeIniciado = true;
+
+      let startX = 0;
+      let currentX = 0;
+      let dragging = false;
+
+      const onStart = (x, target) => {
+        if (target && (target.tagName === "BUTTON" || target.tagName === "INPUT" || target.tagName === "SELECT")) return;
+        startX = x;
+        currentX = 0;
+        dragging = true;
+        card.style.transition = "none";
+      };
+
+      const onMove = (x) => {
+        if (!dragging) return;
+        currentX = x - startX;
+        const rot = Math.max(-12, Math.min(12, currentX / 15));
+        card.style.transform = `translateX(${currentX}px) rotate(${rot}deg)`;
+
+        if (hint) {
+          if (currentX > 35) {
+            hint.textContent = "✔ CONFORME (Suelta para marcar)";
+            hint.className = "text-center py-1 rounded-lg font-extrabold text-xs uppercase bg-emerald-100 text-emerald-800 border border-emerald-300";
+          } else if (currentX < -35) {
+            hint.textContent = "← NO CONFORME (Elige A o X)";
+            hint.className = "text-center py-1 rounded-lg font-extrabold text-xs uppercase bg-rose-100 text-rose-800 border border-rose-300";
+          } else {
+            hint.className = "hidden";
+          }
+        }
+      };
+
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        card.style.transition = "transform 0.18s ease";
+        card.style.transform = "translateX(0px) rotate(0deg)";
+        if (hint) hint.className = "hidden";
+
+        if (currentX > 75) {
+          capMarcarItemActual("OK");
+        } else if (currentX < -75) {
+          capMostrarOpcionesNoConforme();
+        }
+      };
+
+      card.addEventListener("touchstart", e => onStart(e.touches[0].clientX, e.target), { passive: true });
+      card.addEventListener("touchmove", e => onMove(e.touches[0].clientX), { passive: true });
+      card.addEventListener("touchend", onEnd);
+
+      card.addEventListener("mousedown", e => onStart(e.clientX, e.target));
+      window.addEventListener("mousemove", e => onMove(e.clientX));
+      window.addEventListener("mouseup", onEnd);
+    }
+
+    function capRenderChecklistTinder() {
+      capInicializarGestosTinder();
+
+      const total = CHECKLIST_CAPATAZ_ITEMS.length;
+      const cntOk = capChecklistEstados.filter(x => x.estado === "OK").length;
+      const cntAv = capChecklistEstados.filter(x => x.estado === "A").length;
+      const cntNt = capChecklistEstados.filter(x => x.estado === "X").length;
+      const cntPd = total - (cntOk + cntAv + cntNt);
+
+      const elOk = document.getElementById("cap-cnt-ok");
+      const elAv = document.getElementById("cap-cnt-av");
+      const elNt = document.getElementById("cap-cnt-nt");
+      const elPd = document.getElementById("cap-cnt-pd");
+      if (elOk) elOk.textContent = String(cntOk);
+      if (elAv) elAv.textContent = String(cntAv);
+      if (elNt) elNt.textContent = String(cntNt);
+      if (elPd) elPd.textContent = String(cntPd);
+
+      const item = CHECKLIST_CAPATAZ_ITEMS[capChecklistIdx] || CHECKLIST_CAPATAZ_ITEMS[0];
+      const estActual = capChecklistEstados[capChecklistIdx] || { estado: null, obs: "" };
+
+      const lblProg = document.getElementById("cap-card-progreso-lbl");
+      const barProg = document.getElementById("cap-progress-bar");
+      const selSalto = document.getElementById("cap-salto-item");
+      const catEl = document.getElementById("cap-card-cat");
+      const numEl = document.getElementById("cap-card-num");
+      const titEl = document.getElementById("cap-card-titulo");
+      const estBadge = document.getElementById("cap-card-estado-actual");
+      const ncBox = document.getElementById("cap-no-conforme-box");
+      const obsInp = document.getElementById("cap-item-obs");
+
+      if (lblProg) lblProg.textContent = `Completados: ${total - cntPd} de ${total}`;
+      if (barProg) barProg.style.width = `${Math.round(((total - cntPd) / total) * 100)}%`;
+
+      if (selSalto) {
+        selSalto.innerHTML = CHECKLIST_CAPATAZ_ITEMS.map((it, i) => {
+          const st = capChecklistEstados[i]?.estado;
+          const pref = st === "OK" ? "✔ " : (st === "A" ? "[A] " : (st === "X" ? "[X] " : "• "));
+          return `<option value="${i}" ${i === capChecklistIdx ? "selected" : ""}>${pref}${i + 1}. ${it.nombre}</option>`;
+        }).join("");
+      }
+
+      if (catEl) catEl.textContent = item.cat;
+      if (numEl) numEl.textContent = `#${String(capChecklistIdx + 1).padStart(2, "0")} / ${total}`;
+      if (titEl) titEl.textContent = item.nombre;
+
+      if (estBadge) {
+        if (estActual.estado === "OK") {
+          estBadge.textContent = "✔ CONFORME";
+          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        } else if (estActual.estado === "A") {
+          estBadge.textContent = "A • AVERIADO";
+          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900";
+        } else if (estActual.estado === "X") {
+          estBadge.textContent = "X • NO TIENE";
+          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+        } else {
+          estBadge.textContent = "PENDIENTE";
+          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700";
+        }
+      }
+
+      if (ncBox) {
+        ncBox.classList.toggle("hidden", estActual.estado !== "A" && estActual.estado !== "X");
+      }
+      if (obsInp && estActual.obs) obsInp.value = estActual.obs;
+
+      capRenderListaItemsCompacta();
+    }
+
     function capFiltrarSelect() {
       const sel = document.getElementById("cap-select");
       if (!sel) return;
@@ -1491,13 +1940,36 @@
         if (isNaN(v)) return alert("Ingresa el Kilometraje.");
         medTxt = `${v} KM`;
       }
+
+      const cntOk = capChecklistEstados.filter(x => x.estado === "OK").length;
+      const cntAv = capChecklistEstados.filter(x => x.estado === "A").length;
+      const cntNt = capChecklistEstados.filter(x => x.estado === "X").length;
+      const cntPd = CHECKLIST_CAPATAZ_ITEMS.length - (cntOk + cntAv + cntNt);
+
+      if (cntPd > 0) {
+        const seguir = confirm(`Aún quedan ${cntPd} ítems pendientes en el checklist. ¿Deseas registrar el ingreso de todas formas?`);
+        if (!seguir) return;
+      }
+
+      const novedades = CHECKLIST_CAPATAZ_ITEMS
+        .map((it, idx) => ({ nombre: it.nombre, ...capChecklistEstados[idx] }))
+        .filter(x => x.estado === "A" || x.estado === "X");
+
+      const resumenTexto = `✔ ${cntOk} | A ${cntAv} | X ${cntNt}${cntPd > 0 ? ` | Pend ${cntPd}` : ""}`;
+      const detalleNov = novedades.length === 0
+        ? "Sin novedades (Todo conforme)"
+        : novedades.map(n => `[${n.estado}] ${n.nombre}${n.obs ? ` (${n.obs})` : ""}`).join(", ");
+
       state.recepciones.unshift({
         fecha: new Date().toLocaleString("es-PE"),
         equipo: `${eq.id_equipo} (${eq.placa})`,
         medidor: medTxt,
-        operador: eq.operador || "--",
-        obs: "Ingreso conforme"
+        resumenChecklist: resumenTexto,
+        obs: detalleNov,
+        novedades
       });
+
+      capReiniciarChecklist();
       await sincronizarTodoConNube(true);
     }
 
@@ -1744,11 +2216,18 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       renderAsignarPersonal();
       renderTablaKpis();
 
-      // Capataz historial
+      // Capataz checklist y tabla de recepciones
+      capRenderChecklistTinder();
       const capTb = document.getElementById("cap-tbody");
       if (capTb) {
         capTb.innerHTML = state.recepciones.map(r => `
-          <tr><td class="py-2 px-3 font-mono">${r.fecha}</td><td class="py-2 px-3 font-bold">${r.equipo}</td><td class="py-2 px-3 font-mono">${r.medidor}</td><td class="py-2 px-3">${r.operador}</td><td class="py-2 px-3">${r.obs}</td></tr>
+          <tr>
+            <td class="py-2 px-3 font-mono">${r.fecha}</td>
+            <td class="py-2 px-3 font-bold">${r.equipo}</td>
+            <td class="py-2 px-3 font-mono">${r.medidor}</td>
+            <td class="py-2 px-3 font-mono font-bold text-blue-900">${r.resumenChecklist || "--"}</td>
+            <td class="py-2 px-3 text-slate-700">${r.obs || "--"}</td>
+          </tr>
         `).join("") || `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones</td></tr>`;
       }
 
