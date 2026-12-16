@@ -25,7 +25,7 @@
         <div>
           <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Resersur • Grupo Roberts</span>
           <h1 class="text-xl font-extrabold text-slate-900 mt-1">CMMS Taller Ilo</h1>
-          <p class="text-xs text-slate-500">Acceso por Usuario y Rol • Firebase RTDB</p>
+          <p class="text-xs text-slate-500">Acceso por Usuario y Rol • Appwrite Databases</p>
         </div>
         <span id="login-cloud-status" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold">
           Conectando...
@@ -132,7 +132,7 @@
       <div class="p-4 border-t border-slate-800 bg-slate-950/60 text-xs space-y-2.5">
         <div>
           <p id="sidebar-user-name" class="font-bold text-white truncate">gmanrique</p>
-          <p id="sidebar-sync-status" class="text-[10px] text-emerald-400 font-mono">Firebase RTDB conectado</p>
+          <p id="sidebar-sync-status" class="text-[10px] text-emerald-400 font-mono">Appwrite conectado</p>
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="sincronizarTodoConNube()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-lg font-bold cursor-pointer">
@@ -1012,7 +1012,11 @@
   </div>
 
   <script>
-    const RTDB_BASE = "https://base-de-datos-resersurilo-default-rtdb.firebaseio.com";
+    const APPWRITE_ENDPOINT = "https://nyc.cloud.appwrite.io/v1";
+    const APPWRITE_PROJECT_ID = "6b22b639002c5a68b2df";
+    const APPWRITE_DATABASE_ID = "cmms_db";
+    const APPWRITE_COLLECTION_ID = "cmms_state";
+    const APPWRITE_DOC_ID = "estado_principal";
 
     // Cuenta maestra garantizada para acceso inicial y gestión
     const CUENTA_MAESTRA_DEFAULT = {
@@ -1106,67 +1110,128 @@
       }
     }
 
+    function appwriteHeaders(includeJson = false) {
+      const h = {
+        "X-Appwrite-Project": APPWRITE_PROJECT_ID
+      };
+      if (includeJson) {
+        h["Content-Type"] = "application/json";
+      }
+      return h;
+    }
+
+    async function leerDocumentoAppwrite() {
+      const url = `${APPWRITE_ENDPOINT}/databases/${encodeURIComponent(APPWRITE_DATABASE_ID)}/collections/${encodeURIComponent(APPWRITE_COLLECTION_ID)}/documents/${encodeURIComponent(APPWRITE_DOC_ID)}?_t=${Date.now()}`;
+      const resp = await fetch(url, {
+        method: "GET",
+        headers: appwriteHeaders(false),
+        cache: "no-store"
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const doc = await resp.json();
+      if (!doc) return null;
+      if (typeof doc.payload === "string" && doc.payload.trim()) {
+        return JSON.parse(doc.payload);
+      }
+      if (doc.payload && typeof doc.payload === "object") {
+        return doc.payload;
+      }
+      return null;
+    }
+
+    async function escribirDocumentoAppwrite(dataObj) {
+      const payloadStr = JSON.stringify(dataObj);
+      const baseColUrl = `${APPWRITE_ENDPOINT}/databases/${encodeURIComponent(APPWRITE_DATABASE_ID)}/collections/${encodeURIComponent(APPWRITE_COLLECTION_ID)}/documents`;
+      const docUrl = `${baseColUrl}/${encodeURIComponent(APPWRITE_DOC_ID)}`;
+
+      // Intentar actualizar documento existente con PATCH
+      const patchResp = await fetch(docUrl, {
+        method: "PATCH",
+        headers: appwriteHeaders(true),
+        body: JSON.stringify({
+          data: { payload: payloadStr }
+        })
+      });
+
+      if (patchResp.ok) {
+        return await patchResp.json();
+      }
+
+      // Si no existe (404), crearlo con POST
+      const createResp = await fetch(baseColUrl, {
+        method: "POST",
+        headers: appwriteHeaders(true),
+        body: JSON.stringify({
+          documentId: APPWRITE_DOC_ID,
+          data: { payload: payloadStr }
+        })
+      });
+
+      if (!createResp.ok) {
+        const errTxt = await createResp.text().catch(() => "");
+        throw new Error(`Appwrite error ${createResp.status} (db=${APPWRITE_DATABASE_ID}, col=${APPWRITE_COLLECTION_ID}): ${errTxt || "verifica Database ID, permisos o atributo payload"}`);
+      }
+      return await createResp.json();
+    }
+
     async function sincronizarTodoConNube(subirPrimero = false) {
       const badgeLogin = document.getElementById("login-cloud-status");
       const badgeSide = document.getElementById("sidebar-sync-status");
       try {
         if (subirPrimero) {
           guardarLocal();
-          await fetch(`${RTDB_BASE}/cmms_v5.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(state)
-          });
+          await escribirDocumentoAppwrite(state);
         }
-        const resp = await fetch(`${RTDB_BASE}/cmms_v5.json`);
-        if (resp.ok) {
-          const remote = await resp.json();
-          if (remote && typeof remote === "object") {
-            if (remote.usuarios) {
-              const arrUsr = Array.isArray(remote.usuarios)
-                ? remote.usuarios
-                : (typeof remote.usuarios === "object" ? Object.values(remote.usuarios) : []);
-              if (arrUsr.length > 0) {
-                state.usuarios = arrUsr.filter(u => u && u.usuario);
-              }
+
+        const remote = await leerDocumentoAppwrite();
+        if (remote && typeof remote === "object") {
+          if (remote.usuarios) {
+            const arrUsr = Array.isArray(remote.usuarios)
+              ? remote.usuarios
+              : (typeof remote.usuarios === "object" ? Object.values(remote.usuarios) : []);
+            if (arrUsr.length > 0) {
+              state.usuarios = arrUsr.filter(u => u && u.usuario);
             }
-            if (Array.isArray(remote.programa)) state.programa = remote.programa;
-            if (remote.bahias && typeof remote.bahias === "object") state.bahias = remote.bahias;
-            if (Array.isArray(remote.ordenes)) state.ordenes = remote.ordenes;
-            if (Array.isArray(remote.almacen)) state.almacen = remote.almacen;
-            if (Array.isArray(remote.aceite)) state.aceite = remote.aceite;
-            if (Array.isArray(remote.recepciones)) state.recepciones = remote.recepciones;
-            if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
-            if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           }
-          asegurarCuentaMaestra();
-          guardarLocal();
-          if (badgeLogin) {
-            badgeLogin.textContent = "Firebase RTDB OK";
-            badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold";
-          }
-          if (badgeSide) badgeSide.textContent = "Firebase RTDB sincronizado";
+          if (Array.isArray(remote.programa)) state.programa = remote.programa;
+          if (remote.bahias && typeof remote.bahias === "object") state.bahias = remote.bahias;
+          if (Array.isArray(remote.ordenes)) state.ordenes = remote.ordenes;
+          if (Array.isArray(remote.almacen)) state.almacen = remote.almacen;
+          if (Array.isArray(remote.aceite)) state.aceite = remote.aceite;
+          if (Array.isArray(remote.recepciones)) state.recepciones = remote.recepciones;
+          if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
+          if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
         }
+
+        asegurarCuentaMaestra();
+        guardarLocal();
+        if (badgeLogin) {
+          badgeLogin.textContent = "Appwrite OK";
+          badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold";
+        }
+        if (badgeSide) badgeSide.textContent = "Appwrite sincronizado";
       } catch (e) {
-        if (badgeLogin) badgeLogin.textContent = "Modo local";
+        if (badgeLogin) {
+          badgeLogin.textContent = "Modo local";
+          badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
+        }
         if (badgeSide) badgeSide.textContent = "Respaldo local activo";
       }
       renderizarTodo();
     }
 
-    // ==================== LIMPIEZA DE USUARIOS ANTIGUOS EN FIREBASE ====================
+    // ==================== LIMPIEZA DE USUARIOS ANTIGUOS EN APPWRITE ====================
     async function limpiarUsuariosAntiguosFirebase() {
-      if (!confirm("¿Confirmas limpiar los usuarios antiguos en Firebase RTDB y dejar únicamente a gmanrique (ROL MAESTRO)?")) return;
+      if (!confirm("¿Confirmas limpiar los usuarios antiguos y dejar únicamente a gmanrique (ROL MAESTRO)?")) return;
       state.usuarios = [ { ...CUENTA_MAESTRA_DEFAULT } ];
       guardarLocal();
       try {
-        await fetch(`${RTDB_BASE}/usuarios.json`, { method: "DELETE" });
-        await fetch(`${RTDB_BASE}/perfiles_usuario.json`, { method: "DELETE" });
-        await fetch(`${RTDB_BASE}/cmms_unificado_v1/personalLista.json`, { method: "DELETE" });
         await guardarListaUsuariosEnFirebase();
       } catch (e) {}
       renderTablaUsuarios();
-      alert("Base de datos de usuarios limpiada. Solo queda activa la cuenta maestra gmanrique.");
+      alert("Base de usuarios limpiada. Solo queda activa la cuenta maestra gmanrique.");
     }
 
     // ==================== INICIO DE SESIÓN Y MENÚ IZQUIERDO POR ROL ====================
@@ -1196,13 +1261,12 @@
         return uLogin === usr && uClave === pwd;
       });
 
-      // Respaldo de acceso para cuenta maestra gmanrique si el teléfono tenía caché desactualizada
       if (!encontrado && usr === "gmanrique" && pwd === CUENTA_MAESTRA_DEFAULT.clave) {
         encontrado = { ...CUENTA_MAESTRA_DEFAULT };
         const idxG = listaUsr.findIndex(u => String(u.usuario || "").trim().toLowerCase() === "gmanrique");
         if (idxG >= 0) state.usuarios[idxG] = { ...state.usuarios[idxG], clave: pwd, activo: true, rol: "ROL MAESTRO" };
         else state.usuarios.unshift(encontrado);
-        await sincronizarTodoConNube(true);
+        try { await sincronizarTodoConNube(true); } catch (e) {}
       }
 
       if (!encontrado) {
@@ -1342,18 +1406,12 @@
         if (u && u.usuario) mapa.set(String(u.usuario).trim().toLowerCase(), u);
       });
 
-      const endpoints = [
-        `${RTDB_BASE}/cmms_v5_usuarios.json`,
-        `${RTDB_BASE}/cmms_v5/usuarios.json`
-      ];
-
-      for (const ep of endpoints) {
-        try {
-          const r = await fetch(`${ep}?_t=${Date.now()}`, { cache: "no-store" });
-          if (!r.ok) continue;
-          const data = await r.json();
-          if (!data) continue;
-          const arr = Array.isArray(data) ? data : (typeof data === "object" ? Object.values(data) : []);
+      try {
+        const remote = await leerDocumentoAppwrite();
+        if (remote && remote.usuarios) {
+          const arr = Array.isArray(remote.usuarios)
+            ? remote.usuarios
+            : (typeof remote.usuarios === "object" ? Object.values(remote.usuarios) : []);
           arr.forEach(u => {
             if (u && u.usuario) {
               const key = String(u.usuario).trim().toLowerCase();
@@ -1366,8 +1424,8 @@
               });
             }
           });
-        } catch (e) {}
-      }
+        }
+      } catch (e) {}
 
       if (mapa.size > 0) {
         state.usuarios = Array.from(mapa.values());
@@ -1378,13 +1436,12 @@
 
     async function guardarListaUsuariosEnFirebase() {
       asegurarCuentaMaestra();
-      guardarLocal();
       const objMapa = {};
       state.usuarios.forEach(u => {
         if (u && u.usuario) {
-          const k = String(u.usuario).trim().toLowerCase().replace(/[.#$\[\]/]/g, "_");
+          const k = String(u.usuario).trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
           objMapa[k] = {
-            usuario: k,
+            usuario: String(u.usuario).trim().toLowerCase(),
             nombre: String(u.nombre || k).trim(),
             clave: String(u.clave ?? u.password ?? u.pass ?? "").trim(),
             rol: String(u.rol || "MECANICO").trim().toUpperCase(),
@@ -1394,22 +1451,7 @@
       });
       state.usuarios = Object.values(objMapa);
       guardarLocal();
-
-      const [r1, r2] = await Promise.all([
-        fetch(`${RTDB_BASE}/cmms_v5_usuarios.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(objMapa)
-        }),
-        fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(objMapa)
-        })
-      ]);
-      if (!r1.ok || !r2.ok) {
-        throw new Error(`Error RTDB (${r1.status}/${r2.status})`);
-      }
+      await escribirDocumentoAppwrite(state);
     }
 
     async function crearUsuarioEnFirebase() {
@@ -1432,10 +1474,10 @@
         await guardarListaUsuariosEnFirebase();
         await cargarUsuariosDesdeFirebase();
         renderTablaUsuarios();
-        alert(`Usuario "${login}" guardado correctamente en Firebase.`);
+        alert(`Usuario "${login}" guardado correctamente en Appwrite.`);
       } catch (err) {
         renderTablaUsuarios();
-        alert(`Se guardó localmente, pero hubo un problema al escribir en Firebase: ${err.message}`);
+        alert(`Se guardó localmente, pero hubo un problema al escribir en Appwrite: ${err.message}`);
       }
     }
 
