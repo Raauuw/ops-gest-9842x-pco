@@ -1209,8 +1209,10 @@
         const existeConEseUsuario = listaUsr.find(u => u && String(u.usuario || "").trim().toLowerCase() === usr);
         if (existeConEseUsuario && existeConEseUsuario.activo === false) {
           errEl.textContent = "Esta cuenta está dada de baja o desactivada.";
+        } else if (existeConEseUsuario) {
+          errEl.textContent = "Contraseña incorrecta para este usuario.";
         } else {
-          errEl.textContent = "Usuario o contraseña incorrectos, o cuenta desactivada.";
+          errEl.textContent = `Usuario o contraseña incorrectos, o cuenta desactivada. (Usuarios cargados: ${listaUsr.length})`;
         }
         errEl.classList.remove("hidden");
         return;
@@ -1381,23 +1383,33 @@
       state.usuarios.forEach(u => {
         if (u && u.usuario) {
           const k = String(u.usuario).trim().toLowerCase().replace(/[.#$\[\]/]/g, "_");
-          objMapa[k] = u;
+          objMapa[k] = {
+            usuario: k,
+            nombre: String(u.nombre || k).trim(),
+            clave: String(u.clave ?? u.password ?? u.pass ?? "").trim(),
+            rol: String(u.rol || "MECANICO").trim().toUpperCase(),
+            activo: u.activo !== false
+          };
         }
       });
-      try {
-        await Promise.all([
-          fetch(`${RTDB_BASE}/cmms_v5_usuarios.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(objMapa)
-          }),
-          fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(state.usuarios)
-          })
-        ]);
-      } catch (e) {}
+      state.usuarios = Object.values(objMapa);
+      guardarLocal();
+
+      const [r1, r2] = await Promise.all([
+        fetch(`${RTDB_BASE}/cmms_v5_usuarios.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(objMapa)
+        }),
+        fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(objMapa)
+        })
+      ]);
+      if (!r1.ok || !r2.ok) {
+        throw new Error(`Error RTDB (${r1.status}/${r2.status})`);
+      }
     }
 
     async function crearUsuarioEnFirebase() {
@@ -1416,9 +1428,15 @@
       document.getElementById("usr-nuevo-login").value = "";
       document.getElementById("usr-nuevo-nombre").value = "";
       document.getElementById("usr-nuevo-pass").value = "";
-      await guardarListaUsuariosEnFirebase();
-      await sincronizarTodoConNube(true);
-      alert(`Usuario "${login}" guardado correctamente en Firebase.`);
+      try {
+        await guardarListaUsuariosEnFirebase();
+        await cargarUsuariosDesdeFirebase();
+        renderTablaUsuarios();
+        alert(`Usuario "${login}" guardado correctamente en Firebase.`);
+      } catch (err) {
+        renderTablaUsuarios();
+        alert(`Se guardó localmente, pero hubo un problema al escribir en Firebase: ${err.message}`);
+      }
     }
 
     async function cambiarRolDeUsuario(login, nuevoRol) {
