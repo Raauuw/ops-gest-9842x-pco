@@ -243,171 +243,218 @@
           </div>
         </section>
 
-        <!-- ==================== MÓDULO: RECEPCIÓN AL INGRESO (CAPATAZ) ==================== -->
-        <section id="mod-recepcion_capataz" class="mod-panel hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+        <!-- ==================== MÓDULO: RECEPCIÓN AL INGRESO (CAPATAZ - FLUJO 3 PASOS EN TELÉFONO) ==================== -->
+        <section id="mod-recepcion_capataz" class="mod-panel hidden bg-white p-4 sm:p-6 rounded-2xl border border-slate-300 shadow-sm space-y-5">
           <div class="border-b border-slate-200 pb-3 flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Recepción de Unidades al Ingreso</h2>
-              <p class="text-slate-500">Selecciona la unidad, ingresa su medidor único y completa el checklist deslizando cada tarjeta.</p>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Recepción de Unidades al Ingreso</h2>
+              <p class="text-xs sm:text-sm text-slate-600">1. Busca la unidad → 2. Revisa ficha y registra medidor → 3. Completa el checklist grande.</p>
             </div>
-            <button type="button" onclick="capReiniciarChecklist()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
-              Reiniciar Checklist
+            <button type="button" onclick="capReiniciarFlujoCompleto()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">
+              Nueva Recepción
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Buscar Código o Placa *</label>
-              <input type="text" id="cap-buscar" oninput="capFiltrarSelect()" placeholder="Ej: Z3L760 o 07-429" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold uppercase" />
+          <!-- PASO 1: PEDIR CÓDIGO O PLACA -->
+          <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-300 space-y-3">
+            <label class="block text-xs sm:text-sm font-extrabold text-slate-800 uppercase">
+              Paso 1: Ingresa Código SAP, Placa o Coloquial *
+            </label>
+            <div class="relative">
+              <input type="text" id="cap-buscar" oninput="capBuscarUnidadPaso1(event)" onkeyup="capBuscarUnidadPaso1(event)"
+                placeholder="Ej: 07-299, Z3L760 o Placa..."
+                class="w-full bg-white border-2 border-slate-400 focus:border-blue-700 rounded-xl px-4 py-3.5 font-extrabold text-base sm:text-lg uppercase focus:outline-none" />
+              <div id="cap-sugerencias" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-2xl border-2 border-slate-300 max-h-64 overflow-y-auto z-30 divide-y divide-slate-200"></div>
             </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Unidad *</label>
-              <select id="cap-select" onchange="capActualizarMedidor()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold"></select>
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Horómetro (HR)</label>
-              <input type="number" step="0.1" id="cap-hr" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Kilometraje (KM)</label>
-              <input type="number" step="1" id="cap-km" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+            <div class="flex items-center gap-2">
+              <select id="cap-select" onchange="capSeleccionarUnidadDesdeSelect()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-sm"></select>
             </div>
           </div>
 
-          <div id="cap-info-medidor" class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 font-semibold">
-            Selecciona una unidad para habilitar su medidor único (HR, KM o NA).
+          <!-- PASO 2: VENTANA TIPO CONSULTA RÁPIDA + REGISTRO DE HORÓMETRO / KILOMETRAJE -->
+          <div id="cap-paso2-ficha" class="hidden bg-white p-4 sm:p-5 rounded-2xl border-2 border-blue-300 shadow-sm space-y-4">
+            <div class="space-y-2 border-b border-slate-200 pb-3.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 id="cap-ficha-titulo" class="text-xl sm:text-2xl font-extrabold text-slate-950">SAP: --</h3>
+                <span id="cap-ficha-crit" class="text-xs font-extrabold px-3 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300">CRITICIDAD: --</span>
+              </div>
+              <p id="cap-ficha-sub" class="text-sm text-slate-700 font-medium">--</p>
+              <p id="cap-ficha-op" class="text-sm font-extrabold text-slate-900">OPERADOR: --</p>
+              <div id="cap-ficha-sem" class="inline-block px-3 py-1 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold">
+                Semana SPCC: --
+              </div>
+              <div class="pt-1 text-xs sm:text-sm font-mono space-y-0.5 text-slate-700">
+                <p id="cap-ficha-soat">SOAT: <span class="text-slate-400">NO REGISTRADO</span></p>
+                <p id="cap-ficha-citv">CITV: <span class="text-slate-400">NO REGISTRADO</span></p>
+                <p id="cap-ficha-ccub">CCUB: <span class="text-slate-400">NO REGISTRADO</span></p>
+              </div>
+            </div>
+
+            <!-- Registro de medidor único (HR o KM) según la unidad -->
+            <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 space-y-3">
+              <p id="cap-info-medidor" class="text-sm sm:text-base font-extrabold text-blue-950">
+                Medidor de la unidad: --
+              </p>
+
+              <div id="cap-box-hr" class="hidden space-y-1.5">
+                <label class="block text-xs sm:text-sm font-extrabold text-slate-800 uppercase">Registrar Horómetro Actual (HR) *</label>
+                <input type="number" step="0.1" id="cap-hr" placeholder="Ingresa horómetro..."
+                  class="w-full bg-white border-2 border-blue-600 rounded-xl px-4 py-3 font-mono font-extrabold text-lg sm:text-xl" />
+              </div>
+
+              <div id="cap-box-km" class="hidden space-y-1.5">
+                <label class="block text-xs sm:text-sm font-extrabold text-slate-800 uppercase">Registrar Kilometraje Actual (KM) *</label>
+                <input type="number" step="1" id="cap-km" placeholder="Ingresa kilometraje..."
+                  class="w-full bg-white border-2 border-blue-600 rounded-xl px-4 py-3 font-mono font-extrabold text-lg sm:text-xl" />
+              </div>
+
+              <button type="button" onclick="capConfirmarMedidorYActivarChecklist()"
+                class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-3.5 px-4 rounded-xl shadow text-sm sm:text-base uppercase tracking-wide cursor-pointer">
+                Registrar Medidor y Pasar al Checklist →
+              </button>
+            </div>
           </div>
 
-          <!-- ==================== CHECKLIST INICIAL INTERACTIVO (TIPO TINDER) ==================== -->
-          <div class="bg-slate-50 border border-slate-300 rounded-2xl p-3.5 sm:p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- PASO 3: CHECKLIST INICIAL GRANDE (SOLO SE ACTIVA TRAS SELECCIONAR UNIDAD Y REGISTRAR MEDIDOR) -->
+          <div id="cap-paso3-checklist" class="hidden bg-slate-50 border-2 border-slate-400 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
               <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full">Checklist Inicial Rápido</span>
-                <p class="text-[11px] text-slate-600 mt-1">
-                  Desliza a la <b class="text-emerald-700">derecha (→)</b> si está <b>✔ Conforme</b>, o a la <b class="text-rose-700">izquierda (←)</b> para elegir <b>A Averiado</b> o <b>X No tiene</b>.
+                <span class="text-xs font-extrabold uppercase tracking-wider text-white bg-blue-800 px-3 py-1 rounded-full">
+                  Paso 3: Checklist de Recepción
+                </span>
+                <p id="cap-chk-unidad-banner" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5">
+                  Unidad: -- | Medidor: --
                 </p>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="capChecklistDeshacer()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="capChecklistDeshacer()" class="px-3.5 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100 font-extrabold text-xs sm:text-sm text-slate-800 cursor-pointer">
                   ↩ Deshacer
                 </button>
-                <button type="button" onclick="capToggleResumenLista()" id="btn-cap-ver-lista" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">
-                  Ver Lista (86)
+                <button type="button" onclick="capToggleResumenLista()" class="px-3.5 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100 font-extrabold text-xs sm:text-sm text-slate-800 cursor-pointer">
+                  Ver Lista
                 </button>
               </div>
             </div>
 
-            <!-- Resumen en vivo: Conforme, Averiado, No tiene, Pendiente -->
-            <div class="grid grid-cols-4 gap-2 text-center">
-              <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2">
-                <span class="block text-[10px] font-extrabold text-emerald-800 uppercase">✔ Conforme</span>
-                <b id="cap-cnt-ok" class="text-base sm:text-lg font-extrabold text-emerald-900 font-mono">0</b>
+            <!-- Resumen grande en vivo: Conforme, Averiado, No tiene, Pendiente -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div class="bg-emerald-50 border-2 border-emerald-400 rounded-xl p-2.5">
+                <span class="block text-xs font-extrabold text-emerald-900 uppercase">✔ Conforme</span>
+                <b id="cap-cnt-ok" class="text-2xl font-extrabold text-emerald-950 font-mono">0</b>
               </div>
-              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2">
-                <span class="block text-[10px] font-extrabold text-amber-800 uppercase">A Averiado</span>
-                <b id="cap-cnt-av" class="text-base sm:text-lg font-extrabold text-amber-900 font-mono">0</b>
+              <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-2.5">
+                <span class="block text-xs font-extrabold text-amber-900 uppercase">A Averiado</span>
+                <b id="cap-cnt-av" class="text-2xl font-extrabold text-amber-950 font-mono">0</b>
               </div>
-              <div class="bg-rose-50 border border-rose-300 rounded-xl p-2">
-                <span class="block text-[10px] font-extrabold text-rose-800 uppercase">X No tiene</span>
-                <b id="cap-cnt-nt" class="text-base sm:text-lg font-extrabold text-rose-900 font-mono">0</b>
+              <div class="bg-rose-50 border-2 border-rose-400 rounded-xl p-2.5">
+                <span class="block text-xs font-extrabold text-rose-900 uppercase">X No tiene</span>
+                <b id="cap-cnt-nt" class="text-2xl font-extrabold text-rose-950 font-mono">0</b>
               </div>
-              <div class="bg-white border border-slate-300 rounded-xl p-2">
-                <span class="block text-[10px] font-extrabold text-slate-600 uppercase">Pendiente</span>
-                <b id="cap-cnt-pd" class="text-base sm:text-lg font-extrabold text-slate-900 font-mono">86</b>
+              <div class="bg-white border-2 border-slate-300 rounded-xl p-2.5">
+                <span class="block text-xs font-extrabold text-slate-700 uppercase">Pendiente</span>
+                <b id="cap-cnt-pd" class="text-2xl font-extrabold text-slate-950 font-mono">85</b>
               </div>
             </div>
 
-            <!-- Barra de progreso y selector rápido de ítem -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span id="cap-card-progreso-lbl" class="font-extrabold text-slate-800">Ítem 1 de 86</span>
+            <!-- Progreso y salto rápido -->
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <span id="cap-card-progreso-lbl" class="font-extrabold text-slate-900">Completados: 0 de 85</span>
                 <select id="cap-salto-item" onchange="capIrAItemChecklist(Number(this.value))"
-                  class="max-w-[210px] bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800"></select>
+                  class="w-full sm:w-auto max-w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900"></select>
               </div>
-              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
                 <div id="cap-progress-bar" class="h-full bg-blue-700 transition-all duration-200" style="width: 0%"></div>
               </div>
             </div>
 
-            <!-- Área de tarjeta deslizable tipo Tinder -->
-            <div class="relative max-w-md mx-auto select-none">
+            <!-- Instrucción clara -->
+            <p class="text-center text-xs sm:text-sm font-bold text-slate-700">
+              Desliza a la <span class="text-emerald-700 font-extrabold">DERECHA (→)</span> = ✔ Conforme &nbsp;|&nbsp; Desliza a la <span class="text-rose-700 font-extrabold">IZQUIERDA (←)</span> = Averiado / No tiene
+            </p>
+
+            <!-- TARJETA GRANDE DESLIZABLE (SIN SCROLL VERTICAL DE PANTALLA AL DESLIZAR) -->
+            <div id="cap-swipe-stage" class="relative w-full max-w-lg mx-auto overflow-hidden py-1" style="touch-action: none; overscroll-behavior: contain;">
               <div id="cap-swipe-card"
-                class="relative bg-white border-2 border-slate-300 rounded-2xl p-5 shadow-md transition-transform duration-150 touch-pan-y cursor-grab active:cursor-grabbing space-y-4">
-                <div class="flex items-center justify-between">
-                  <span id="cap-card-cat" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">DOCUMENTACIÓN</span>
-                  <span id="cap-card-estado-actual" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">PENDIENTE</span>
+                style="touch-action: none;"
+                class="relative bg-white border-4 border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xl transition-transform duration-150 select-none cursor-grab active:cursor-grabbing space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="cap-card-cat" class="text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-slate-200 text-slate-900">DOCUMENTACIÓN</span>
+                  <span id="cap-card-estado-actual" class="text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-slate-200 text-slate-800">PENDIENTE</span>
                 </div>
 
-                <!-- Indicador visual dinámico al arrastrar -->
-                <div id="cap-swipe-hint" class="hidden text-center py-1 rounded-lg font-extrabold text-xs uppercase tracking-wide"></div>
+                <!-- Indicador visual al deslizar -->
+                <div id="cap-swipe-hint" class="hidden text-center py-2 rounded-xl font-extrabold text-sm uppercase tracking-wide"></div>
 
-                <div class="py-4 text-center space-y-1">
-                  <p class="text-[11px] text-slate-400 font-mono" id="cap-card-num">#01 / 86</p>
-                  <h3 id="cap-card-titulo" class="text-lg sm:text-xl font-extrabold text-slate-950 tracking-tight leading-snug">
+                <div class="py-6 sm:py-8 text-center space-y-2">
+                  <p class="text-sm sm:text-base text-slate-500 font-mono font-extrabold" id="cap-card-num">#01 / 85</p>
+                  <h3 id="cap-card-titulo" class="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-tight uppercase">
                     TARJETA DE PROPIEDAD
                   </h3>
                 </div>
 
-                <!-- Sub-panel que aparece al deslizar a la izquierda (o tocar No Conforme) -->
-                <div id="cap-no-conforme-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 space-y-2.5">
-                  <p class="text-[11px] font-extrabold text-rose-900 text-center">Selecciona la novedad encontrada:</p>
-                  <div class="grid grid-cols-2 gap-2">
+                <!-- Opciones al deslizar a la izquierda: AVERIADO (A) o NO TIENE (X) -->
+                <div id="cap-no-conforme-box" class="hidden p-4 rounded-2xl bg-rose-50 border-2 border-rose-400 space-y-3">
+                  <p class="text-sm font-extrabold text-rose-950 text-center uppercase">¿Cuál es el estado del ítem?</p>
+                  <div class="grid grid-cols-2 gap-3">
                     <button type="button" onclick="capMarcarItemActual('A')"
-                      class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow cursor-pointer">
+                      class="py-4 px-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-base shadow cursor-pointer">
                       A • AVERIADO
                     </button>
                     <button type="button" onclick="capMarcarItemActual('X')"
-                      class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow cursor-pointer">
+                      class="py-4 px-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-base shadow cursor-pointer">
                       X • NO TIENE
                     </button>
                   </div>
                   <input type="text" id="cap-item-obs" placeholder="Detalle breve (opcional)..."
-                    class="w-full bg-white border border-rose-300 rounded-lg px-3 py-1.5 text-xs" />
+                    class="w-full bg-white border-2 border-rose-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
                 </div>
 
-                <!-- Botones táctiles grandes de apoyo para marcar con un toque -->
-                <div id="cap-botones-rapidos" class="grid grid-cols-2 gap-2.5 pt-1">
+                <!-- Botones grandes de un solo toque -->
+                <div id="cap-botones-rapidos" class="grid grid-cols-2 gap-3 pt-1">
                   <button type="button" onclick="capMostrarOpcionesNoConforme()"
-                    class="py-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-extrabold text-xs cursor-pointer">
-                    ← No Conforme (A / X)
+                    class="py-4 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-950 border-2 border-rose-400 font-black text-sm sm:text-base cursor-pointer">
+                    ← Averiado / No tiene
                   </button>
                   <button type="button" onclick="capMarcarItemActual('OK')"
-                    class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow cursor-pointer">
+                    class="py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm sm:text-base shadow cursor-pointer">
                     ✔ Conforme →
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- Vista compacta desplegable de todos los ítems o novedades -->
-            <div id="cap-lista-completa-box" class="hidden border-t border-slate-200 pt-3 space-y-2">
+            <!-- Lista desplegable de ítems -->
+            <div id="cap-lista-completa-box" class="hidden border-t-2 border-slate-200 pt-3 space-y-2.5">
               <div class="flex flex-wrap justify-between items-center gap-2">
-                <span class="font-extrabold text-slate-800 uppercase text-[11px]">Detalle de Ítems (toca uno para editar)</span>
-                <div class="flex gap-1 text-[10px] font-bold">
-                  <button type="button" onclick="capFiltrarResumenLista('TODOS')" class="px-2 py-1 rounded bg-slate-200 cursor-pointer">Todos</button>
-                  <button type="button" onclick="capFiltrarResumenLista('NOVEDADES')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 cursor-pointer">Solo A / X</button>
-                  <button type="button" onclick="capFiltrarResumenLista('PENDIENTES')" class="px-2 py-1 rounded bg-amber-100 text-amber-900 cursor-pointer">Pendientes</button>
+                <span class="font-extrabold text-slate-900 uppercase text-xs">Detalle de Ítems (toca uno para ir directo)</span>
+                <div class="flex gap-1.5 text-xs font-extrabold">
+                  <button type="button" onclick="capFiltrarResumenLista('TODOS')" class="px-2.5 py-1 rounded-lg bg-slate-200 cursor-pointer">Todos</button>
+                  <button type="button" onclick="capFiltrarResumenLista('NOVEDADES')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 cursor-pointer">Solo A / X</button>
+                  <button type="button" onclick="capFiltrarResumenLista('PENDIENTES')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 cursor-pointer">Pendientes</button>
                 </div>
               </div>
-              <div id="cap-lista-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto"></div>
+              <div id="cap-lista-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
+            </div>
+
+            <div class="pt-2">
+              <button type="button" onclick="capRegistrarIngreso()"
+                class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-4 px-5 rounded-2xl shadow-lg text-base uppercase tracking-wide cursor-pointer">
+                Guardar y Finalizar Recepción
+              </button>
             </div>
           </div>
 
-          <div class="flex justify-end">
-            <button type="button" onclick="capRegistrarIngreso()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-5 py-3 rounded-xl shadow cursor-pointer">
-              Registrar Recepción al Ingreso
-            </button>
-          </div>
-
+          <!-- Historial de recepciones registradas -->
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse text-[11px]">
+            <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-slate-900 text-white uppercase text-[10px]">
-                  <th class="py-2 px-3">Fecha / Hora</th>
-                  <th class="py-2 px-3">Equipo</th>
-                  <th class="py-2 px-3">Medidor Único</th>
-                  <th class="py-2 px-3">Checklist (✔ / A / X)</th>
-                  <th class="py-2 px-3">Detalle Novedades</th>
+                <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Fecha / Hora</th>
+                  <th class="py-2.5 px-3">Equipo</th>
+                  <th class="py-2.5 px-3">Medidor Único</th>
+                  <th class="py-2.5 px-3">Checklist (✔ / A / X)</th>
+                  <th class="py-2.5 px-3">Detalle Novedades</th>
                 </tr>
               </thead>
               <tbody id="cap-tbody" class="divide-y divide-slate-200"></tbody>
@@ -1080,7 +1127,7 @@
                 ? remote.usuarios
                 : (typeof remote.usuarios === "object" ? Object.values(remote.usuarios) : []);
               if (arrUsr.length > 0) {
-                state.usuarios = arrUsr.filter(Boolean);
+                state.usuarios = arrUsr.filter(u => u && u.usuario);
               }
             }
             if (Array.isArray(remote.programa)) state.programa = remote.programa;
@@ -1116,11 +1163,7 @@
         await fetch(`${RTDB_BASE}/usuarios.json`, { method: "DELETE" });
         await fetch(`${RTDB_BASE}/perfiles_usuario.json`, { method: "DELETE" });
         await fetch(`${RTDB_BASE}/cmms_unificado_v1/personalLista.json`, { method: "DELETE" });
-        await fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(state.usuarios)
-        });
+        await guardarListaUsuariosEnFirebase();
       } catch (e) {}
       renderTablaUsuarios();
       alert("Base de datos de usuarios limpiada. Solo queda activa la cuenta maestra gmanrique.");
@@ -1134,18 +1177,13 @@
       const errEl = document.getElementById("login-err");
 
       try {
+        await cargarUsuariosDesdeFirebase();
+      } catch (e) {}
+      try {
         await sincronizarTodoConNube(false);
       } catch (e) {}
-
       try {
-        const rUsr = await fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, { cache: "no-store" });
-        if (rUsr.ok) {
-          const dataUsr = await rUsr.json();
-          if (dataUsr) {
-            const arrU = Array.isArray(dataUsr) ? dataUsr : (typeof dataUsr === "object" ? Object.values(dataUsr) : []);
-            if (arrU.length > 0) state.usuarios = arrU.filter(Boolean);
-          }
-        }
+        await cargarUsuariosDesdeFirebase();
       } catch (e) {}
 
       asegurarCuentaMaestra();
@@ -1296,6 +1334,72 @@
     }
 
     // ==================== GESTIÓN DE USUARIOS (gmanrique) ====================
+    async function cargarUsuariosDesdeFirebase() {
+      const mapa = new Map();
+      (Array.isArray(state.usuarios) ? state.usuarios : []).forEach(u => {
+        if (u && u.usuario) mapa.set(String(u.usuario).trim().toLowerCase(), u);
+      });
+
+      const endpoints = [
+        `${RTDB_BASE}/cmms_v5_usuarios.json`,
+        `${RTDB_BASE}/cmms_v5/usuarios.json`
+      ];
+
+      for (const ep of endpoints) {
+        try {
+          const r = await fetch(`${ep}?_t=${Date.now()}`, { cache: "no-store" });
+          if (!r.ok) continue;
+          const data = await r.json();
+          if (!data) continue;
+          const arr = Array.isArray(data) ? data : (typeof data === "object" ? Object.values(data) : []);
+          arr.forEach(u => {
+            if (u && u.usuario) {
+              const key = String(u.usuario).trim().toLowerCase();
+              mapa.set(key, {
+                usuario: key,
+                nombre: String(u.nombre || key).trim(),
+                clave: String(u.clave ?? u.password ?? u.pass ?? "").trim(),
+                rol: String(u.rol || "MECANICO").trim().toUpperCase(),
+                activo: u.activo !== false
+              });
+            }
+          });
+        } catch (e) {}
+      }
+
+      if (mapa.size > 0) {
+        state.usuarios = Array.from(mapa.values());
+      }
+      asegurarCuentaMaestra();
+      guardarLocal();
+    }
+
+    async function guardarListaUsuariosEnFirebase() {
+      asegurarCuentaMaestra();
+      guardarLocal();
+      const objMapa = {};
+      state.usuarios.forEach(u => {
+        if (u && u.usuario) {
+          const k = String(u.usuario).trim().toLowerCase().replace(/[.#$\[\]/]/g, "_");
+          objMapa[k] = u;
+        }
+      });
+      try {
+        await Promise.all([
+          fetch(`${RTDB_BASE}/cmms_v5_usuarios.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(objMapa)
+          }),
+          fetch(`${RTDB_BASE}/cmms_v5/usuarios.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(state.usuarios)
+          })
+        ]);
+      } catch (e) {}
+    }
+
     async function crearUsuarioEnFirebase() {
       const login = String(document.getElementById("usr-nuevo-login").value || "").trim().toLowerCase();
       const nombre = String(document.getElementById("usr-nuevo-nombre").value || "").trim();
@@ -1312,7 +1416,9 @@
       document.getElementById("usr-nuevo-login").value = "";
       document.getElementById("usr-nuevo-nombre").value = "";
       document.getElementById("usr-nuevo-pass").value = "";
+      await guardarListaUsuariosEnFirebase();
       await sincronizarTodoConNube(true);
+      alert(`Usuario "${login}" guardado correctamente en Firebase.`);
     }
 
     async function cambiarRolDeUsuario(login, nuevoRol) {
@@ -1322,6 +1428,7 @@
         return alert("La cuenta maestra gmanrique debe conservar el ROL MAESTRO.");
       }
       u.rol = nuevoRol;
+      await guardarListaUsuariosEnFirebase();
       await sincronizarTodoConNube(true);
     }
 
@@ -1330,6 +1437,7 @@
       const u = state.usuarios.find(x => x.usuario === login);
       if (!u) return;
       u.activo = !(u.activo !== false);
+      await guardarListaUsuariosEnFirebase();
       await sincronizarTodoConNube(true);
     }
 
@@ -1337,6 +1445,7 @@
       if (login === "gmanrique") return alert("No se puede eliminar la cuenta maestra gmanrique.");
       if (!confirm(`¿Eliminar usuario "${login}"?`)) return;
       state.usuarios = state.usuarios.filter(x => x.usuario !== login);
+      await guardarListaUsuariosEnFirebase();
       await sincronizarTodoConNube(true);
     }
 
@@ -1596,7 +1705,7 @@
       abrirEquipoConsulta(equipoConsultaActual.id_equipo);
     }
 
-    // ==================== CAPATAZ (MEDIDOR ÚNICO + CHECKLIST INTERACTIVO TIPO TINDER) ====================
+    // ==================== CAPATAZ (FLUJO 3 PASOS + CHECKLIST GRANDE SIN SCROLL VERTICAL) ====================
     const CHECKLIST_CAPATAZ_ITEMS = [
       { cat: "DOCUMENTACIÓN", nombre: "TARJETA DE PROPIEDAD" },
       { cat: "DOCUMENTACIÓN", nombre: "SOAT" },
@@ -1685,17 +1794,195 @@
       { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "DISPOSITIVO DE REMOLQUE (TIRO)" }
     ];
 
+    let capEquipoSeleccionado = null;
+    let capMedidorConfirmadoTxt = "";
     let capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
     let capChecklistIdx = 0;
     let capHistorialAcciones = [];
     let capFiltroListaActual = "TODOS";
     let capSwipeIniciado = false;
 
+    function capReiniciarFlujoCompleto() {
+      capEquipoSeleccionado = null;
+      capMedidorConfirmadoTxt = "";
+      capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+      capChecklistIdx = 0;
+      capHistorialAcciones = [];
+
+      const inpBuscar = document.getElementById("cap-buscar");
+      if (inpBuscar) inpBuscar.value = "";
+      document.getElementById("cap-sugerencias")?.classList.add("hidden");
+      document.getElementById("cap-paso2-ficha")?.classList.add("hidden");
+      document.getElementById("cap-paso3-checklist")?.classList.add("hidden");
+      capFiltrarSelect();
+    }
+
     function capReiniciarChecklist() {
       capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
       capChecklistIdx = 0;
       capHistorialAcciones = [];
       capRenderChecklistTinder();
+    }
+
+    function capFiltrarSelect() {
+      const sel = document.getElementById("cap-select");
+      if (!sel) return;
+      sel.innerHTML = `<option value="">-- O elige de la flota (${flota.length} unidades) --</option>` +
+        flota.map(e => `<option value="${e.id_equipo}">${e.id_equipo} (${e.coloquial}) • Placa: ${e.placa}</option>`).join("");
+      if (capEquipoSeleccionado) {
+        sel.value = capEquipoSeleccionado.id_equipo;
+      }
+    }
+
+    function capBuscarUnidadPaso1(ev) {
+      const q = norm(document.getElementById("cap-buscar")?.value || "");
+      const box = document.getElementById("cap-sugerencias");
+      if (!box) return;
+      if (!q) {
+        box.classList.add("hidden");
+        return;
+      }
+      const matches = flota.filter(e =>
+        norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q)
+      ).slice(0, 12);
+
+      if (ev && ev.key === "Enter" && matches.length > 0) {
+        capSeleccionarUnidad(matches[0].id_equipo);
+        return;
+      }
+
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-3.5 text-sm text-slate-500 font-semibold">Sin coincidencias</div>`
+        : matches.map(e => `
+            <div onclick="capSeleccionarUnidad('${e.id_equipo}')"
+              class="p-3.5 hover:bg-blue-50 cursor-pointer flex justify-between items-center text-sm">
+              <span><b class="text-blue-900">SAP: ${e.id_equipo}</b> (${e.coloquial}) • Placa: <b>${e.placa}</b></span>
+              <span class="bg-slate-200 px-2.5 py-0.5 rounded-lg font-extrabold text-xs">${e.clase}</span>
+            </div>
+          `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function capSeleccionarUnidadDesdeSelect() {
+      const id = document.getElementById("cap-select")?.value;
+      if (id) capSeleccionarUnidad(id);
+    }
+
+    function capSeleccionarUnidad(idEq) {
+      document.getElementById("cap-sugerencias")?.classList.add("hidden");
+      const eq = flota.find(x => x.id_equipo === idEq);
+      if (!eq) return;
+
+      capEquipoSeleccionado = eq;
+      capMedidorConfirmadoTxt = "";
+      capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+      capChecklistIdx = 0;
+      capHistorialAcciones = [];
+
+      const inpBuscar = document.getElementById("cap-buscar");
+      if (inpBuscar) inpBuscar.value = `${eq.id_equipo} (${eq.placa})`;
+      const sel = document.getElementById("cap-select");
+      if (sel) sel.value = eq.id_equipo;
+
+      // Ocultar checklist hasta registrar el medidor en el Paso 2
+      document.getElementById("cap-paso3-checklist")?.classList.add("hidden");
+
+      // Rellenar ficha tipo Consulta Rápida
+      const sem = calcularSemanaSpcc();
+      document.getElementById("cap-ficha-titulo").innerHTML = `SAP: ${eq.id_equipo} (${eq.coloquial}) - <span class="text-emerald-700">OPERATIVO</span>`;
+
+      let crit = String(eq.criticidad || "").toUpperCase().trim();
+      if (!crit) {
+        const cl = String(eq.clase || eq.desc || "").toUpperCase();
+        if (/MONTACARGAS|GRUA|GRÚA|AUXILIAR|CARGADOR|RETRO/.test(cl)) crit = "ALTA";
+        else if (/CAMION|CAMIÓN|VOLQUETE|CISTERNA|OMNIBUS|ÓMNIBUS|BUS/.test(cl)) crit = "MEDIA";
+        else crit = "BAJA";
+      }
+      const critEl = document.getElementById("cap-ficha-crit");
+      if (critEl) {
+        critEl.textContent = `CRITICIDAD: ${crit}`;
+        critEl.className = crit === "ALTA"
+          ? "text-xs font-extrabold px-3 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300"
+          : (crit === "MEDIA"
+            ? "text-xs font-extrabold px-3 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300"
+            : "text-xs font-extrabold px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300");
+      }
+
+      document.getElementById("cap-ficha-sub").textContent = `${eq.desc} • Área: ${eq.area}`;
+      document.getElementById("cap-ficha-op").textContent = `OPERADOR: ${eq.operador}`;
+
+      const prog = Array.isArray(state.programa) ? state.programa : [];
+      const coinc = prog.find(p => {
+        const pn = norm(p.equipo || p.id_equipo || p.placa);
+        return pn && (pn === norm(eq.id_equipo) || pn === norm(eq.placa) || pn === norm(eq.coloquial));
+      });
+      const semEl = document.getElementById("cap-ficha-sem");
+      if (semEl) {
+        semEl.textContent = coinc
+          ? `Programado en Semana SPCC ${sem} (${coinc.dia || ""})`
+          : `No programado en Semana SPCC ${sem}`;
+      }
+
+      document.getElementById("cap-ficha-soat").innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
+      document.getElementById("cap-ficha-citv").innerHTML = formatoDocSoatCitv("CITV", eq.citv);
+      document.getElementById("cap-ficha-ccub").innerHTML = formatoDocSoatCitv("CCUB", eq.ccub);
+
+      // Configurar medidor único (HR, KM o NA)
+      const boxHr = document.getElementById("cap-box-hr");
+      const boxKm = document.getElementById("cap-box-km");
+      const inpHr = document.getElementById("cap-hr");
+      const inpKm = document.getElementById("cap-km");
+      const infoMed = document.getElementById("cap-info-medidor");
+
+      boxHr?.classList.add("hidden");
+      boxKm?.classList.add("hidden");
+      if (inpHr) inpHr.value = "";
+      if (inpKm) inpKm.value = "";
+
+      if (eq.medidor === "HR") {
+        boxHr?.classList.remove("hidden");
+        if (inpHr) inpHr.value = eq.lectura || "";
+        if (infoMed) infoMed.textContent = `Unidad con HORÓMETRO (HR) • Última lectura: ${eq.lectura || 0} HR`;
+      } else if (eq.medidor === "KM") {
+        boxKm?.classList.remove("hidden");
+        if (inpKm) inpKm.value = eq.lectura || "";
+        if (infoMed) infoMed.textContent = `Unidad con KILOMETRAJE (KM) • Última lectura: ${eq.lectura || 0} KM`;
+      } else {
+        if (infoMed) infoMed.textContent = `Unidad sin medidor (NA) • Pulsa el botón para pasar al Checklist`;
+      }
+
+      const paso2 = document.getElementById("cap-paso2-ficha");
+      paso2?.classList.remove("hidden");
+      paso2?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function capConfirmarMedidorYActivarChecklist() {
+      if (!capEquipoSeleccionado) return alert("Primero selecciona una unidad en el Paso 1.");
+      const eq = capEquipoSeleccionado;
+
+      if (eq.medidor === "HR") {
+        const v = parseFloat(document.getElementById("cap-hr")?.value || "");
+        if (isNaN(v)) return alert("Ingresa el Horómetro (HR) actual de la unidad.");
+        capMedidorConfirmadoTxt = `${v} HR`;
+        eq.lectura = v;
+      } else if (eq.medidor === "KM") {
+        const v = parseFloat(document.getElementById("cap-km")?.value || "");
+        if (isNaN(v)) return alert("Ingresa el Kilometraje (KM) actual de la unidad.");
+        capMedidorConfirmadoTxt = `${v} KM`;
+        eq.lectura = v;
+      } else {
+        capMedidorConfirmadoTxt = "NA";
+      }
+
+      const banner = document.getElementById("cap-chk-unidad-banner");
+      if (banner) {
+        banner.textContent = `Unidad: ${eq.id_equipo} (${eq.placa}) • Medidor: ${capMedidorConfirmadoTxt}`;
+      }
+
+      const paso3 = document.getElementById("cap-paso3-checklist");
+      paso3?.classList.remove("hidden");
+      capRenderChecklistTinder();
+      paso3?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function capIrAItemChecklist(idx) {
@@ -1710,6 +1997,9 @@
     }
 
     function capMarcarItemActual(estado) {
+      if (!capEquipoSeleccionado || !capMedidorConfirmadoTxt) {
+        return alert("Primero selecciona la unidad y registra su horómetro o kilometraje.");
+      }
       const obsInp = document.getElementById("cap-item-obs");
       const obsTxt = obsInp ? String(obsInp.value || "").trim() : "";
       const prev = { ...capChecklistEstados[capChecklistIdx] };
@@ -1723,7 +2013,6 @@
       if (obsInp) obsInp.value = "";
       document.getElementById("cap-no-conforme-box")?.classList.add("hidden");
 
-      // Avanzar automáticamente al siguiente ítem pendiente (o al siguiente en orden)
       let siguiente = -1;
       for (let i = capChecklistIdx + 1; i < CHECKLIST_CAPATAZ_ITEMS.length; i++) {
         if (!capChecklistEstados[i].estado) { siguiente = i; break; }
@@ -1778,19 +2067,19 @@
       });
 
       grid.innerHTML = items.length === 0
-        ? `<p class="text-slate-400 italic p-2">Sin ítems en este filtro.</p>`
+        ? `<p class="text-slate-400 italic p-2 text-sm">Sin ítems en este filtro.</p>`
         : items.map(x => {
             const badge = x.estado === "OK"
-              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">✔</span>`
+              ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black text-xs">✔</span>`
               : (x.estado === "A"
-                ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">A</span>`
+                ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-black text-xs">A</span>`
                 : (x.estado === "X"
-                  ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold">X</span>`
-                  : `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-bold">--</span>`));
+                  ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-black text-xs">X</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-bold text-xs">--</span>`));
             return `
               <button type="button" onclick="capIrAItemChecklist(${x.idx})"
-                class="text-left p-2 rounded-lg bg-white border ${x.idx === capChecklistIdx ? "border-blue-600 ring-1 ring-blue-500" : "border-slate-200"} hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer">
-                <span class="truncate text-[11px] font-semibold text-slate-800">${x.idx + 1}. ${x.nombre}</span>
+                class="text-left p-2.5 rounded-xl bg-white border ${x.idx === capChecklistIdx ? "border-blue-600 ring-2 ring-blue-400" : "border-slate-300"} hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer">
+                <span class="truncate text-xs sm:text-sm font-bold text-slate-900">${x.idx + 1}. ${x.nombre}</span>
                 ${badge}
               </button>
             `;
@@ -1800,35 +2089,39 @@
     function capInicializarGestosTinder() {
       if (capSwipeIniciado) return;
       const card = document.getElementById("cap-swipe-card");
+      const stage = document.getElementById("cap-swipe-stage");
       const hint = document.getElementById("cap-swipe-hint");
-      if (!card) return;
+      if (!card || !stage) return;
       capSwipeIniciado = true;
 
       let startX = 0;
+      let startY = 0;
       let currentX = 0;
       let dragging = false;
 
-      const onStart = (x, target) => {
+      const onStart = (x, y, target) => {
         if (target && (target.tagName === "BUTTON" || target.tagName === "INPUT" || target.tagName === "SELECT")) return;
         startX = x;
+        startY = y;
         currentX = 0;
         dragging = true;
         card.style.transition = "none";
       };
 
-      const onMove = (x) => {
+      const onMove = (x, y, ev) => {
         if (!dragging) return;
+        if (ev && ev.cancelable) ev.preventDefault();
         currentX = x - startX;
-        const rot = Math.max(-12, Math.min(12, currentX / 15));
-        card.style.transform = `translateX(${currentX}px) rotate(${rot}deg)`;
+        const rot = Math.max(-10, Math.min(10, currentX / 18));
+        card.style.transform = `translate3d(${currentX}px, 0, 0) rotate(${rot}deg)`;
 
         if (hint) {
-          if (currentX > 35) {
+          if (currentX > 30) {
             hint.textContent = "✔ CONFORME (Suelta para marcar)";
-            hint.className = "text-center py-1 rounded-lg font-extrabold text-xs uppercase bg-emerald-100 text-emerald-800 border border-emerald-300";
-          } else if (currentX < -35) {
+            hint.className = "text-center py-2 rounded-xl font-extrabold text-sm uppercase bg-emerald-100 text-emerald-900 border-2 border-emerald-400";
+          } else if (currentX < -30) {
             hint.textContent = "← NO CONFORME (Elige A o X)";
-            hint.className = "text-center py-1 rounded-lg font-extrabold text-xs uppercase bg-rose-100 text-rose-800 border border-rose-300";
+            hint.className = "text-center py-2 rounded-xl font-extrabold text-sm uppercase bg-rose-100 text-rose-900 border-2 border-rose-400";
           } else {
             hint.className = "hidden";
           }
@@ -1838,23 +2131,32 @@
       const onEnd = () => {
         if (!dragging) return;
         dragging = false;
-        card.style.transition = "transform 0.18s ease";
-        card.style.transform = "translateX(0px) rotate(0deg)";
+        card.style.transition = "transform 0.16s ease";
+        card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
         if (hint) hint.className = "hidden";
 
-        if (currentX > 75) {
+        if (currentX > 65) {
           capMarcarItemActual("OK");
-        } else if (currentX < -75) {
+        } else if (currentX < -65) {
           capMostrarOpcionesNoConforme();
         }
       };
 
-      card.addEventListener("touchstart", e => onStart(e.touches[0].clientX, e.target), { passive: true });
-      card.addEventListener("touchmove", e => onMove(e.touches[0].clientX), { passive: true });
-      card.addEventListener("touchend", onEnd);
+      stage.addEventListener("touchstart", e => {
+        if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: false });
 
-      card.addEventListener("mousedown", e => onStart(e.clientX, e.target));
-      window.addEventListener("mousemove", e => onMove(e.clientX));
+      stage.addEventListener("touchmove", e => {
+        if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }, { passive: false });
+
+      stage.addEventListener("touchend", e => {
+        if (dragging && e.cancelable) e.preventDefault();
+        onEnd();
+      }, { passive: false });
+
+      card.addEventListener("mousedown", e => onStart(e.clientX, e.clientY, e.target));
+      window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY, null));
       window.addEventListener("mouseup", onEnd);
     }
 
@@ -1907,16 +2209,16 @@
       if (estBadge) {
         if (estActual.estado === "OK") {
           estBadge.textContent = "✔ CONFORME";
-          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+          estBadge.className = "text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-emerald-100 text-emerald-900";
         } else if (estActual.estado === "A") {
           estBadge.textContent = "A • AVERIADO";
-          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900";
+          estBadge.className = "text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-amber-100 text-amber-950";
         } else if (estActual.estado === "X") {
           estBadge.textContent = "X • NO TIENE";
-          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+          estBadge.className = "text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-rose-100 text-rose-900";
         } else {
           estBadge.textContent = "PENDIENTE";
-          estBadge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700";
+          estBadge.className = "text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-slate-200 text-slate-800";
         }
       }
 
@@ -1928,66 +2230,18 @@
       capRenderListaItemsCompacta();
     }
 
-    function capFiltrarSelect() {
-      const sel = document.getElementById("cap-select");
-      if (!sel) return;
-      const q = norm(document.getElementById("cap-buscar")?.value || "");
-      const list = q ? flota.filter(e => norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q)) : flota;
-      sel.innerHTML = `<option value="">-- Seleccionar Unidad (${list.length}) --</option>` +
-        list.map(e => `<option value="${e.id_equipo}">${e.id_equipo} | ${e.placa} (${e.medidor})</option>`).join("");
-      if (list.length === 1) {
-        sel.value = list[0].id_equipo;
-        capActualizarMedidor();
-      }
-    }
-
-    function capActualizarMedidor() {
-      const id = document.getElementById("cap-select")?.value;
-      const eq = flota.find(x => x.id_equipo === id);
-      const hr = document.getElementById("cap-hr");
-      const km = document.getElementById("cap-km");
-      const info = document.getElementById("cap-info-medidor");
-      hr.value = ""; km.value = "";
-      hr.disabled = false; km.disabled = false;
-      hr.classList.remove("opacity-40"); km.classList.remove("opacity-40");
-      if (!eq) return;
-      if (eq.medidor === "HR") {
-        hr.value = eq.lectura;
-        km.disabled = true; km.classList.add("opacity-40");
-        info.textContent = `${eq.id_equipo} (${eq.placa}) — Medidor único: HORÓMETRO (HR)`;
-      } else if (eq.medidor === "KM") {
-        km.value = eq.lectura;
-        hr.disabled = true; hr.classList.add("opacity-40");
-        info.textContent = `${eq.id_equipo} (${eq.placa}) — Medidor único: KILOMETRAJE (KM)`;
-      } else {
-        hr.disabled = true; km.disabled = true;
-        hr.classList.add("opacity-40"); km.classList.add("opacity-40");
-        info.textContent = `${eq.id_equipo} (${eq.placa}) — Unidad sin medidor (NA)`;
-      }
-    }
-
     async function capRegistrarIngreso() {
-      const id = document.getElementById("cap-select")?.value;
-      const eq = flota.find(x => x.id_equipo === id);
-      if (!eq) return alert("Selecciona una unidad.");
-      let medTxt = "NA";
-      if (eq.medidor === "HR") {
-        const v = parseFloat(document.getElementById("cap-hr").value);
-        if (isNaN(v)) return alert("Ingresa el Horómetro.");
-        medTxt = `${v} HR`;
-      } else if (eq.medidor === "KM") {
-        const v = parseFloat(document.getElementById("cap-km").value);
-        if (isNaN(v)) return alert("Ingresa el Kilometraje.");
-        medTxt = `${v} KM`;
-      }
+      if (!capEquipoSeleccionado) return alert("Primero selecciona la unidad en el Paso 1.");
+      if (!capMedidorConfirmadoTxt) return alert("Primero registra el medidor (HR/KM) en el Paso 2.");
 
+      const eq = capEquipoSeleccionado;
       const cntOk = capChecklistEstados.filter(x => x.estado === "OK").length;
       const cntAv = capChecklistEstados.filter(x => x.estado === "A").length;
       const cntNt = capChecklistEstados.filter(x => x.estado === "X").length;
       const cntPd = CHECKLIST_CAPATAZ_ITEMS.length - (cntOk + cntAv + cntNt);
 
       if (cntPd > 0) {
-        const seguir = confirm(`Aún quedan ${cntPd} ítems pendientes en el checklist. ¿Deseas registrar el ingreso de todas formas?`);
+        const seguir = confirm(`Aún quedan ${cntPd} ítems pendientes en el checklist. ¿Deseas guardar la recepción de todas formas?`);
         if (!seguir) return;
       }
 
@@ -2003,14 +2257,15 @@
       state.recepciones.unshift({
         fecha: new Date().toLocaleString("es-PE"),
         equipo: `${eq.id_equipo} (${eq.placa})`,
-        medidor: medTxt,
+        medidor: capMedidorConfirmadoTxt,
         resumenChecklist: resumenTexto,
         obs: detalleNov,
         novedades
       });
 
-      capReiniciarChecklist();
+      capReiniciarFlujoCompleto();
       await sincronizarTodoConNube(true);
+      alert(`Recepción del equipo ${eq.id_equipo} guardada correctamente.`);
     }
 
     // ==================== PROGRAMA SEMANAL & BAHÍAS ====================
