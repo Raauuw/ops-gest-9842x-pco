@@ -2607,6 +2607,8 @@
       }
       document.getElementById("con-flota-count").textContent = String(flota.length);
       capFiltrarSelect();
+      await cargarBaseSoatCitvExcel();
+      flota.forEach(aplicarBaseSoatCitvAEquipo);
     }
 
     function buscarEquipoConsulta(ev) {
@@ -2720,6 +2722,105 @@
       consultarSoatYCitvEnTiempoReal(eq);
     }
 
+    let __baseSoatCitvPorClave = new Map();
+
+    function normalizarFechaDocBase(val) {
+      if (!val) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return `${val.getUTCFullYear()}-${String(val.getUTCMonth() + 1).padStart(2, "0")}-${String(val.getUTCDate()).padStart(2, "0")}`;
+      }
+      if (typeof val === "number" && val > 20000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+      }
+      const s = String(val).trim();
+      if (!s) return "";
+      // Soporta DD/MM/YYYY o DD-MM-YYYY
+      const mPe = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(s);
+      if (mPe) {
+        return `${mPe[3]}-${mPe[2].padStart(2, "0")}-${mPe[1].padStart(2, "0")}`;
+      }
+      return s;
+    }
+
+    async function cargarBaseSoatCitvExcel() {
+      const rutas = [
+        "./Archivos/Base_Soat_Citv.xlsx",
+        "./archivos/Base_Soat_Citv.xlsx",
+        "./Base_Soat_Citv.xlsx"
+      ];
+      if (typeof window.XLSX === "undefined") {
+        for (let i = 0; i < 30 && typeof window.XLSX === "undefined"; i++) {
+          await new Promise(r => setTimeout(r, 100));
+        }
+      }
+      if (typeof window.XLSX === "undefined") return;
+
+      for (const ruta of rutas) {
+        try {
+          const resp = await fetch(`${ruta}?v=${Date.now()}`, { cache: "no-store" });
+          if (!resp.ok) continue;
+          const buf = await resp.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array", cellDates: true });
+          const mapa = new Map();
+
+          wb.SheetNames.forEach(shName => {
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[shName], { defval: "", raw: true });
+            rows.forEach(row => {
+              const entries = Object.entries(row || {});
+              const getByCols = (keys) => {
+                for (const k of keys) {
+                  const kNorm = String(k).toUpperCase().replace(/[^A-Z0-9]/g, "");
+                  const hit = entries.find(([colK, val]) =>
+                    String(colK || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === kNorm && String(val ?? "").trim() !== ""
+                  );
+                  if (hit) return hit[1];
+                }
+                return "";
+              };
+
+              const placaVal = getByCols(["PLACA", "NRO_PLACA", "NUM_PLACA", "ID_EQUIPO", "EQUIPO", "CODIGO", "CÓDIGO", "COLOQUIAL"]);
+              const codVal = getByCols(["ID_EQUIPO", "EQUIPO", "CODIGO", "CÓDIGO", "PLACA", "COLOQUIAL"]);
+              const soatRaw = getByCols(["SOAT", "VENCIMIENTO_SOAT", "VENCE_SOAT", "SOAT_VENCE", "FECHA_SOAT", "FEC_VENC_SOAT"]);
+              const citvRaw = getByCols(["CITV", "REVISION_TECNICA", "REVISIÓN_TÉCNICA", "REV_TECNICA", "VENCIMIENTO_CITV", "VENCE_CITV", "CITV_VENCE", "FECHA_CITV", "FEC_VENC_CITV"]);
+
+              const soatFec = normalizarFechaDocBase(soatRaw);
+              const citvFec = normalizarFechaDocBase(citvRaw);
+
+              [placaVal, codVal].forEach(rawKey => {
+                const kn = norm(rawKey);
+                if (!kn) return;
+                const prev = mapa.get(kn) || { soat: "", citv: "" };
+                mapa.set(kn, {
+                  soat: soatFec || prev.soat,
+                  citv: citvFec || prev.citv
+                });
+              });
+            });
+          });
+
+          if (mapa.size > 0) {
+            __baseSoatCitvPorClave = mapa;
+            break;
+          }
+        } catch (e) {}
+      }
+    }
+
+    function aplicarBaseSoatCitvAEquipo(eq) {
+      if (!eq) return eq;
+      const claves = [eq.placa, eq.id_equipo, eq.coloquial].map(norm).filter(Boolean);
+      for (const k of claves) {
+        const hit = __baseSoatCitvPorClave.get(k);
+        if (hit) {
+          if (hit.soat) eq.soat = hit.soat;
+          if (hit.citv) eq.citv = hit.citv;
+          break;
+        }
+      }
+      return eq;
+    }
+
     function extraerFechaDocRespuesta(dataObj, candidatos) {
       if (!dataObj || typeof dataObj !== "object") return "";
       for (const k of candidatos) {
@@ -2734,52 +2835,22 @@
     }
 
     async function consultarSoatYCitvEnTiempoReal(eq) {
-      if (!eq || !eq.placa) return;
-      const placaLimpia = norm(eq.placa);
-      if (!placaLimpia) return;
+      if (!eq) return;
+      if (__baseSoatCitvPorClave.size === 0) {
+        await cargarBaseSoatCitvExcel();
+      }
+      aplicarBaseSoatCitvAEquipo(eq);
 
       const elSoat = document.getElementById("con-soat");
       const elCitv = document.getElementById("con-citv");
+      const elCapSoat = document.getElementById("cap-ficha-soat");
+      const elCapCitv = document.getElementById("cap-ficha-citv");
 
-      if (elSoat && !eq.soat) {
-        elSoat.innerHTML = `SOAT: <span class="text-blue-700 font-bold animate-pulse">Consultando en línea...</span>`;
-      }
-      if (elCitv && !eq.citv) {
-        elCitv.innerHTML = `CITV: <span class="text-blue-700 font-bold animate-pulse">Consultando en línea...</span>`;
-      }
-
-      try {
-        const [rS, rC] = await Promise.all([
-          fetch(`/api/soat?placa=${encodeURIComponent(placaLimpia)}&_t=${Date.now()}`, { cache: "no-store" }),
-          fetch(`/api/citv?placa=${encodeURIComponent(placaLimpia)}&_t=${Date.now()}`, { cache: "no-store" })
-        ]);
-
-        if (rS.ok) {
-          const dS = await rS.json().catch(() => null);
-          const fecSoat = extraerFechaDocRespuesta(dS, [
-            "vencimiento_soat", "fecha_vencimiento", "soat_vencimiento", "vencimiento", "fechaFin", "fecha_fin"
-          ]);
-          if (fecSoat) {
-            eq.soat = fecSoat;
-          }
-        }
-
-        if (rC.ok) {
-          const dC = await rC.json().catch(() => null);
-          const fecCitv = extraerFechaDocRespuesta(dC, [
-            "vencimiento_citv", "vencimiento_revision", "fecha_vencimiento", "citv_vencimiento", "vencimiento", "fechaFin", "fecha_fin"
-          ]);
-          if (fecCitv) {
-            eq.citv = fecCitv;
-          }
-        }
-      } catch (e) {
-        // Si el endpoint aún no está desplegado en Vercel o no responde, conservar el dato de flota/caché
-      }
-
-      if (equipoConsultaActual && norm(equipoConsultaActual.placa) === placaLimpia) {
-        if (elSoat) elSoat.innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
-        if (elCitv) elCitv.innerHTML = formatoDocSoatCitv("CITV", eq.citv);
+      if (elSoat) elSoat.innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
+      if (elCitv) elCitv.innerHTML = formatoDocSoatCitv("CITV", eq.citv);
+      if (capEquipoSeleccionado && norm(capEquipoSeleccionado.id_equipo) === norm(eq.id_equipo)) {
+        if (elCapSoat) elCapSoat.innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
+        if (elCapCitv) elCapCitv.innerHTML = formatoDocSoatCitv("CITV", eq.citv);
       }
     }
 
@@ -3179,6 +3250,8 @@
           : `No programado en Semana SPCC ${sem}`;
       }
 
+      aplicarBaseSoatCitvAEquipo(eq);
+      if (__baseSoatCitvPorClave.size === 0) { cargarBaseSoatCitvExcel().then(() => { aplicarBaseSoatCitvAEquipo(eq); const sEl = document.getElementById("cap-ficha-soat"); const cEl = document.getElementById("cap-ficha-citv"); if (sEl) sEl.innerHTML = formatoDocSoatCitv("SOAT", eq.soat); if (cEl) cEl.innerHTML = formatoDocSoatCitv("CITV", eq.citv); }); }
       document.getElementById("cap-ficha-soat").innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
       document.getElementById("cap-ficha-citv").innerHTML = formatoDocSoatCitv("CITV", eq.citv);
       document.getElementById("cap-ficha-ccub").innerHTML = formatoDocSoatCitv("CCUB", eq.ccub);
