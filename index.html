@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=ASiYapm694apA232DS5i00V1mCFq9EKKZkne91Fr-_qZ_EiW-hM3IwcUf9e1SfRRc6zYcjUb1ilcXHcdTG9FPsycnANBTkfTvIB5C6PV-VntQ6yAlReJWt2bLqnPnyGkNRvw1FWEj4mfOY5GE1dYrBn7dyiid52nEATLKuUytap5HzvYUl33dlRzYQrk17IQpHSqixUt1WvWrDyu6BpSGJQjpEC6mB5pTDyh8cj-sp-UlsT4lku4Ffl-f_G4rIGxjMMVwQ_mc0JWEKLRoypwPclNUI0C4MTZvJQFkKCBNxZV1LoyrVlLe8eat4Rr5lZK" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -3289,9 +3289,11 @@
         ? "Sin novedades (Todo conforme)"
         : novedades.map(n => `[${n.estado}] ${n.nombre}${n.obs ? ` (${n.obs})` : ""}`).join(", ");
 
+      const tsRec = Date.now();
       const nuevoRegCap = {
-        id: "REC-" + Date.now(),
-        fecha: new Date().toLocaleString("es-PE"),
+        id: "REC-" + tsRec,
+        ts: tsRec,
+        fecha: new Date(tsRec).toLocaleString("es-PE"),
         equipo: `${eq.id_equipo} (${eq.placa})`,
         medidor: capMedidorConfirmadoTxt,
         resumenChecklist: resumenTexto,
@@ -3958,9 +3960,11 @@
       if (!codEq) return alert("Ingresa el código del equipo.");
 
       if (!Array.isArray(state.asignacionesPersonal)) state.asignacionesPersonal = [];
+      const tsAsig = Date.now();
       state.asignacionesPersonal.unshift({
-        id: "ASIG-" + Date.now(),
-        fechaHora: new Date().toLocaleString("es-PE"),
+        id: "ASIG-" + tsAsig,
+        ts: tsAsig,
+        fechaHora: new Date(tsAsig).toLocaleString("es-PE"),
         tecnicoNombre: tec.nombre,
         especialidad: tec.especialidad,
         equipo: codEq,
@@ -5105,11 +5109,11 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
       const tbRec = document.getElementById("sup-tbody-recepciones");
       const cntRec = document.getElementById("sup-count-recepciones");
-      const recs = Array.isArray(state.recepciones) ? state.recepciones : [];
+      const recs = (Array.isArray(state.recepciones) ? state.recepciones : []).filter(r => esRegistroDeHoy(r));
       if (cntRec) cntRec.textContent = String(recs.length);
       if (tbRec) {
         tbRec.innerHTML = recs.length === 0
-          ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones registradas por Capataz todavía.</td></tr>`
+          ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones registradas por Capataz hoy.</td></tr>`
           : recs.map(r => `
               <tr class="hover:bg-slate-50">
                 <td class="py-2 px-3 font-mono">${r.fecha}</td>
@@ -5123,7 +5127,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
       const tbody = document.getElementById("sup-tbody-recopilado");
       if (!tbody) return;
-      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
+      const tareas = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : []).filter(t => esRegistroDeHoy(t));
       tbody.innerHTML = tareas.length === 0
         ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin información recopilada de trabajos de técnicos todavía.</td></tr>`
         : tareas.map(t => `
@@ -5147,7 +5151,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (elSem) elSem.textContent = String(calcularSemanaSpcc());
       if (elCntT) elCntT.textContent = String(tareas.length);
       if (elCntR) elCntR.textContent = String(recs.length);
-      if (elCntS) elCntS.textContent = String((Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => a.estado !== "ASIGNADA").length);
+      if (elCntS) elCntS.textContent = String((Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => esRegistroDeHoy(a) && a.estado !== "ASIGNADA").length);
 
       if (tbRd) {
         const filasRd = construirFilasReporteDiario();
@@ -5220,10 +5224,40 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       await sincronizarTodoConNube(true);
     }
 
+    function obtenerFechaLegibleRegistro(reg, fallbackHoy = false) {
+      if (reg && typeof reg.ts === "number" && !isNaN(reg.ts)) {
+        return new Date(reg.ts).toLocaleDateString("es-PE");
+      }
+      const raw = String((reg && (reg.fechaHora || reg.fecha || reg.fechaIso)) || "").trim();
+      if (raw) {
+        // Formato DD/MM/YYYY o DD/MM/YYYY, HH:MM:SS
+        const mPe = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(raw);
+        if (mPe) {
+          const d = new Date(Number(mPe[3]), Number(mPe[2]) - 1, Number(mPe[1]));
+          if (!isNaN(d.getTime())) return d.toLocaleDateString("es-PE");
+        }
+        // Formato YYYY-MM-DD
+        const mIso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(raw);
+        if (mIso) {
+          const d = new Date(Number(mIso[1]), Number(mIso[2]) - 1, Number(mIso[3]));
+          if (!isNaN(d.getTime())) return d.toLocaleDateString("es-PE");
+        }
+        const parsed = new Date(raw);
+        if (!isNaN(parsed.getTime())) return parsed.toLocaleDateString("es-PE");
+      }
+      return fallbackHoy ? new Date().toLocaleDateString("es-PE") : "";
+    }
+
+    function esRegistroDeHoy(reg) {
+      const hoyStr = new Date().toLocaleDateString("es-PE");
+      const fecReg = obtenerFechaLegibleRegistro(reg, false);
+      return Boolean(fecReg) && fecReg === hoyStr;
+    }
+
     function construirFilasReporteDiario() {
       const fechaHoy = new Date().toLocaleDateString("es-PE");
-      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
-      const asignaciones = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+      const tareas = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : []).filter(t => t && t.equipo && esRegistroDeHoy(t));
+      const asignaciones = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : []).filter(a => a && a.equipo && esRegistroDeHoy(a));
       const programa = Array.isArray(state.programa) ? state.programa : [];
       const bahias = (state.bahias && typeof state.bahias === "object") ? state.bahias : {};
       const estadosFinales = (state.estadosFinalesEquipos && typeof state.estadosFinalesEquipos === "object")
@@ -5232,7 +5266,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
       const equiposMap = new Map();
 
-      const asegurarEntradaEquipo = (codRaw) => {
+      const asegurarEntradaEquipo = (codRaw, fechaRegReal = fechaHoy) => {
         const eqNorm = norm(codRaw);
         if (!eqNorm) return null;
         if (!equiposMap.has(eqNorm)) {
@@ -5269,7 +5303,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             Equipo_Codigo: eqFlota ? String(eqFlota.id_equipo || codRaw).trim().toUpperCase() : String(codRaw).trim().toUpperCase(),
             Flota: eqFlota ? (eqFlota.clase || "FLOTA") : "FLOTA",
             Descripcion: eqFlota ? (eqFlota.desc || "UNIDAD") : (progMatch && progMatch.detalle ? progMatch.detalle : "UNIDAD"),
-            Fecha_Atencion: fechaHoy,
+            Fecha_Atencion: fechaRegReal || fechaHoy,
             Tipo_Trabajo: tipoTrabajo,
             KM_HR: kmHrTxt,
             Criticidad: crit,
@@ -5280,14 +5314,17 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             algunoInoperativo: false,
             motivosInop: []
           });
+        } else if (fechaRegReal) {
+          equiposMap.get(eqNorm).Fecha_Atencion = fechaRegReal;
         }
         return equiposMap.get(eqNorm);
       };
 
-      // Revisar asignaciones (técnicos asignados y estado final reportado al cerrar)
+      // Revisar asignaciones de HOY (técnicos asignados y estado final reportado al cerrar)
       asignaciones.forEach(a => {
         if (!a || !a.equipo) return;
-        const entry = asegurarEntradaEquipo(a.equipo);
+        const fecAsig = obtenerFechaLegibleRegistro(a, false) || fechaHoy;
+        const entry = asegurarEntradaEquipo(a.equipo, fecAsig);
         if (!entry) return;
         const rolUp = String(a.especialidad || "").toUpperCase().includes("ELEC") ? "ELECTRICO" : "MECANICO";
         if (a.tecnicoNombre) {
@@ -5304,10 +5341,11 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         }
       });
 
-      // Revisar tareas registradas (únicamente las actividades, sin horas ni tiempo trabajado)
+      // Revisar tareas registradas HOY (únicamente las actividades, sin horas ni tiempo trabajado)
       tareas.forEach(t => {
         if (!t || !t.equipo) return;
-        const entry = asegurarEntradaEquipo(t.equipo);
+        const fecTar = obtenerFechaLegibleRegistro(t, false) || fechaHoy;
+        const entry = asegurarEntradaEquipo(t.equipo, fecTar);
         if (!entry) return;
         const rolUp = String(t.rol || "").toUpperCase();
         const esElec = rolUp.includes("ELEC");
