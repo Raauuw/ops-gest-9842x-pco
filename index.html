@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=j82_YmjwYln5mCoThYoU_DTIR0vn1fjhY_VodkbY6A78SK1Ecg8vld9Iu2C2D-qQpKILVcYF2omHzMtJiddytnHf9tkT0CcbSlW5yE24bngNHcbjINaL_QGZVrVeH85q3WPC3GDVk2t1uX6V32V2EP-rm2F38Nbs56cIxtpdAHGmJ-_V8AoMZaduOPH0YkyrVdiseG8Mj7gr3dDdmrJ-oeXGfqTfT8HXPhRfsAi2gBpv7kgWG-YzdwgWQqaXhhS2-pOFH2U1N1nfzZBjCNH4wjr9c2gN5Hbwad6KZNb2w1ka8hsGLUt8zFnbL59h-pDJ" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=U8U-SEqRclckCSI6jFaA43mc0OIf3RqPDv5n4UT7jz5OnfvwCy5K_mUCoGo96MpsRa8rDj5Eu7Jy0pGE8uRCOPd7SrqdobSOtyfmwH-C9lvOiKcG9aOxg5-LCw-t-52MXcr4bHn-fjNaNg5l4F1r8EA9xBMK_iHcKWysUDLPpnNIY407kwzuGCQuOTVnmkdtaEPWwkmvCdVP9bA4fRjljy4rgTnKNl5gg7oPg5-cdo1mQWdLAh3Gd4nL2xvX4hAInIjE-woRerCmk9_KTMofRDpFRAxeFhCBNsJsEGNtgVEQgxByCsBvEAS4crpCCa5n" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1915,7 +1915,7 @@
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
       const asigOt = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
-      const otRef = (asigOt && asigOt.otManual) ? String(asigOt.otManual).trim() : (prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "Sin OT");
+      const otRef = (asigOt && asigOt.otManual) ? String(asigOt.otManual).trim() : (prog && (prog.ordenSap || prog.orden_sap || prog.ot) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "Sin OT");
       const quien = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
       const rolTec = obtenerEspecialidadUsuarioActual();
 
@@ -3182,11 +3182,16 @@
         const tipoTrab = String(r.TIPO_TRABAJO || r.TIPO || r.DETALLE || "").trim();
         const obsProg = String(r.OBSERVACION || r.OBSERVACIONES || r.OBS || r.ACTIVIDAD || "").trim();
         const detalleComb = [tipoTrab, obsProg].filter(Boolean).join(" — ") || "PROGRAMADO";
+        const ordenSapVal = String(
+          r.ORDEN_SAP || r["ORDEN SAP"] || r.ORDEN || r.OT_SAP || r.OT || ""
+        ).trim();
         nuevos.push({
           uid: "P-" + Date.now() + "-" + i,
           equipo: eq,
           fecha,
           dia: diaDesdeIso(fecha),
+          ordenSap: ordenSapVal,
+          orden_sap: ordenSapVal,
           tipoTrabajo: tipoTrab,
           observacion: obsProg,
           detalle: detalleComb,
@@ -3835,7 +3840,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
       const otManual = asig.otManual ? String(asig.otManual).trim() : "";
-      const otPlan = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "";
+      const otPlan = prog && (prog.ordenSap || prog.orden_sap || prog.ot) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "";
       if (!otManual && !otPlan) {
         return alert("El equipo no tiene OT asignada en sistema. Comunica primero al Supervisor para que asigne la OT.");
       }
@@ -4290,7 +4295,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         const asigAct = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
           .find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
         const otManual = asigAct && asigAct.otManual ? String(asigAct.otManual).trim() : "";
-        const otPlan = prog && (prog.orden_sap || prog.ot) ? String(prog.orden_sap || prog.ot).trim() : "";
+        const otPlan = prog && (prog.ordenSap || prog.orden_sap || prog.ot) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "";
         const otFinal = otManual || otPlan;
 
         if (otFinal) {
@@ -4457,7 +4462,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
 
       if (Array.isArray(state.programa)) {
         const pr = state.programa.find(p => norm(p.equipo || p.id_equipo || p.placa) === norm(codEquipo));
-        if (pr) pr.orden_sap = otVal;
+        if (pr) { pr.ordenSap = otVal; pr.orden_sap = otVal; }
       }
 
       if (Array.isArray(state.tareasTrabajo)) {
