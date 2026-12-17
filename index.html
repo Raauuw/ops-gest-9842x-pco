@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=ASiYapm694apA232DS5i00V1mCFq9EKKZkne91Fr-_qZ_EiW-hM3IwcUf9e1SfRRc6zYcjUb1ilcXHcdTG9FPsycnANBTkfTvIB5C6PV-VntQ6yAlReJWt2bLqnPnyGkNRvw1FWEj4mfOY5GE1dYrBn7dyiid52nEATLKuUytap5HzvYUl33dlRzYQrk17IQpHSqixUt1WvWrDyu6BpSGJQjpEC6mB5pTDyh8cj-sp-UlsT4lku4Ffl-f_G4rIGxjMMVwQ_mc0JWEKLRoypwPclNUI0C4MTZvJQFkKCBNxZV1LoyrVlLe8eat4Rr5lZK" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -494,10 +494,6 @@
                 <h3 id="mbah-titulo" class="text-base font-extrabold text-slate-900 mt-1">Zona: --</h3>
               </div>
               <button type="button" onclick="cerrarModalControlBahia()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
-            </div>
-
-            <div id="mbah-info-prog" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700">
-              Programados en zona: --
             </div>
 
             <!-- Estado cuando la bahía o zona está OCUPADA -->
@@ -3464,11 +3460,10 @@
       const progZona = state.programa.filter(p => norm(p.zona) === norm(zona));
       const bar = document.getElementById("mapa-info-bar");
       if (bar) {
-        bar.innerHTML = `<b>${zona}</b> • En zona: <b>${eqActual || "Libre"}</b> • Programados: <b>${progZona.length ? progZona.map(x => x.equipo).join(", ") : "Ninguno"}</b>`;
+        bar.innerHTML = `<b>${zona}</b> • Estado: <b>${eqActual ? "Ocupada (" + eqActual + ")" : "Libre"}</b>`;
       }
 
       const tit = document.getElementById("mbah-titulo");
-      const infoProg = document.getElementById("mbah-info-prog");
       const boxOcup = document.getElementById("mbah-box-ocupada");
       const boxLibre = document.getElementById("mbah-box-libre");
       const eqActLbl = document.getElementById("mbah-eq-actual");
@@ -3478,9 +3473,6 @@
       const dl = document.getElementById("mbah-flota-datalist");
 
       if (tit) tit.textContent = `Zona / Bahía: ${zona}`;
-      if (infoProg) {
-        infoProg.innerHTML = `Programados en zona: <b>${progZona.length ? progZona.map(x => x.equipo).join(", ") : "Ninguno"}</b>`;
-      }
       if (dl && Array.isArray(flota)) {
         dl.innerHTML = flota.slice(0, 80).map(e => `<option value="${e.id_equipo}">${e.coloquial || ""} - ${e.placa || ""}</option>`).join("");
       }
