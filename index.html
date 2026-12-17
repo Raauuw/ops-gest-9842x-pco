@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=GivkqLupIWx_f2EbXIQmPRhtJuRML1unnfiqfKAionKiHGMpJELDaXgFCy5LUcj0VwowmIRxhEsXl-G_xcOXj_nImgF6FQm0Sam99YZ5Vm4cBb9YxFpEUTMcDI0xp2iaE88mHFXtIqe57IfFD1GelTXwXnbx3o_TrdQ-vbi_Qsxtxz_b9p1l-T73mqMIdVS01HvMbT4KdDuYj1ixHjcC6-78RCxDORA_MPVQnH_qduL_2SNoXfCmQygx3I_inbP26S9rNYaCm1SBYAjXrR32Fg9nfjoGYDrZs3_t4kihh7rqnE7m9kMNuETKRII6kAWh" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1261,8 +1261,8 @@
       "PLANNER": ["consulta", "programa", "bahias", "planeamiento", "kpis", "aceite", "cliente"],
       "LOGISTICA": ["consulta", "almacen"],
       "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
-      "MECANICO": ["consulta", "taller"],
-      "ELECTRICO": ["consulta", "taller"],
+      "MECANICO": ["taller"],
+      "ELECTRICO": ["taller"],
       "CLIENTE": ["cliente"]
     };
 
@@ -1704,10 +1704,15 @@
 
     function forzarOcultamientoTecnico() {
       if (!esRolTecnicoSinProgramaNiBahias()) return;
-      document.querySelectorAll('.nav-btn[data-nav="programa"], .nav-btn[data-nav="bahias"]').forEach(btn => {
+      document.querySelectorAll('.nav-btn[data-nav="consulta"], .nav-btn[data-nav="programa"], .nav-btn[data-nav="bahias"]').forEach(btn => {
         btn.classList.add("hidden");
         btn.style.display = "none";
       });
+      const modCon = document.getElementById("mod-consulta");
+      if (modCon && !modCon.classList.contains("hidden")) {
+        modCon.classList.add("hidden");
+        document.getElementById("mod-taller")?.classList.remove("hidden");
+      }
       const modProg = document.getElementById("mod-programa");
       const modBah = document.getElementById("mod-bahias");
       if (modProg && !modProg.classList.contains("hidden")) {
@@ -1722,7 +1727,7 @@
 
     function abrirModulo(nombreMod) {
       let destino = nombreMod;
-      if (esRolTecnicoSinProgramaNiBahias() && (destino === "programa" || destino === "bahias")) {
+      if (esRolTecnicoSinProgramaNiBahias() && (destino === "consulta" || destino === "programa" || destino === "bahias")) {
         destino = "taller";
       }
       document.querySelectorAll(".mod-panel").forEach(p => p.classList.add("hidden"));
@@ -1913,9 +1918,53 @@
         notaPlaneamiento: ""
       });
 
+      const fechaCorta = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const bklIdNuevo = "BKL-" + Date.now();
+      const eqTag = String(trabEquipoSeleccionado || "EQ").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+
+      // Etiquetar cada repuesto con un nombre de archivo trazable por equipo y backlog
+      state.backlogs[0].id = bklIdNuevo;
+      if (Array.isArray(state.backlogs[0].repuestos)) {
+        state.backlogs[0].repuestos.forEach((rp, idx) => {
+          const nombreArchivo = `${eqTag}_${bklIdNuevo}_${fechaCorta}_${idx + 1}.jpg`;
+          rp.fotoNombre = rp.foto ? nombreArchivo : "";
+        });
+      }
+
       cerrarModalBacklogTrabajo();
-      await sincronizarTodoConNube(true);
-      alert(`Backlog registrado para el equipo ${trabEquipoSeleccionado} y enviado a Planeamiento.`);
+      guardarLocal();
+
+      try {
+        await escribirDocumentoAppwrite(state);
+        __cmmsHayCambiosPendientesSubir = false;
+        await sincronizarTodoConNube(false);
+        alert(`Backlog ${bklIdNuevo} registrado para ${trabEquipoSeleccionado} y enviado a Planeamiento.`);
+      } catch (errEnvio) {
+        // Respaldo automático: si el documento supera el límite de Appwrite por las fotos acumuladas,
+        // guardar el backlog sin datos base64 pesados manteniendo su nombre de archivo trazable.
+        if (Array.isArray(state.backlogs)) {
+          state.backlogs.forEach(b => {
+            if (Array.isArray(b.repuestos)) {
+              b.repuestos.forEach(r => {
+                if (r && r.foto) {
+                  if (!r.fotoNombre) r.fotoNombre = `${b.equipo || eqTag}_${b.id}_${fechaCorta}.jpg`;
+                  r.foto = "";
+                }
+              });
+            }
+          });
+        }
+        guardarLocal();
+        try {
+          await escribirDocumentoAppwrite(state);
+          __cmmsHayCambiosPendientesSubir = false;
+          await sincronizarTodoConNube(false);
+          alert(`Backlog ${bklIdNuevo} guardado en Planeamiento (se optimizó el envío quitando el peso de la imagen; conserva el nombre de archivo ${eqTag}_${bklIdNuevo}_${fechaCorta}_1.jpg).`);
+        } catch (err2) {
+          renderBacklogsPlaneamiento();
+          alert(`Backlog guardado localmente en el dispositivo (${bklIdNuevo}). Pulsa Sync cuando haya conexión estable.`);
+        }
+      }
     }
 
     async function atenderBacklogPlaneamiento(bklId) {
@@ -2028,7 +2077,7 @@
               ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                   ${b.repuestos.map(r => `
                     <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center gap-2.5">
-                      ${r.foto ? `<img src="${r.foto}" alt="Justificación SPCC" class="w-14 h-14 object-cover rounded border border-slate-300 shrink-0" />` : `<span class="text-[10px] font-mono bg-slate-200 px-2 py-1 rounded text-slate-600 shrink-0">Sin foto</span>`}
+                      ${r.foto ? `<img src="${r.foto}" alt="Justificación SPCC" class="w-14 h-14 object-cover rounded border border-slate-300 shrink-0" />` : `<span class="text-[10px] font-mono bg-slate-200 px-2 py-1 rounded text-slate-700 shrink-0">${r.fotoNombre ? r.fotoNombre : "Sin foto"}</span>`}
                       <div class="text-[11px]">
                         <p class="font-bold text-slate-900">${r.repuesto} <span class="font-mono text-blue-800">(Cant: ${r.cantidad})</span></p>
                         <p class="text-[10px] text-slate-500">Justificación SPCC</p>
