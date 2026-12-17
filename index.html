@@ -2743,51 +2743,91 @@
       return s;
     }
 
-    async function cargarBaseSoatCitvExcel() {
-      const rutas = [
-        "./Archivos/Base_Soat_Citv.xlsx",
-        "./archivos/Base_Soat_Citv.xlsx",
-        "./Base_Soat_Citv.xlsx"
-      ];
+    let __baseSoatCitvFirma = "";
+    let __baseSoatCitvRutaActiva = "";
+
+    function refrescarDocsEnVistasActivas() {
+      if (Array.isArray(flota) && flota.length > 0) {
+        flota.forEach(aplicarBaseSoatCitvAEquipo);
+      }
+      if (equipoConsultaActual) {
+        aplicarBaseSoatCitvAEquipo(equipoConsultaActual);
+        const elSoat = document.getElementById("con-soat");
+        const elCitv = document.getElementById("con-citv");
+        if (elSoat) elSoat.innerHTML = formatoDocSoatCitv("SOAT", equipoConsultaActual.soat);
+        if (elCitv) elCitv.innerHTML = formatoDocSoatCitv("CITV", equipoConsultaActual.citv);
+      }
+      if (capEquipoSeleccionado) {
+        aplicarBaseSoatCitvAEquipo(capEquipoSeleccionado);
+        const elCapSoat = document.getElementById("cap-ficha-soat");
+        const elCapCitv = document.getElementById("cap-ficha-citv");
+        if (elCapSoat) elCapSoat.innerHTML = formatoDocSoatCitv("SOAT", capEquipoSeleccionado.soat);
+        if (elCapCitv) elCapCitv.innerHTML = formatoDocSoatCitv("CITV", capEquipoSeleccionado.citv);
+      }
+    }
+
+    async function cargarBaseSoatCitvExcel(forzarRefresco = false) {
+      const rutas = __baseSoatCitvRutaActiva
+        ? [__baseSoatCitvRutaActiva, "./Archivos/Base_Soat_Citv.xlsx", "./archivos/Base_Soat_Citv.xlsx", "./Base_Soat_Citv.xlsx"]
+        : ["./Archivos/Base_Soat_Citv.xlsx", "./archivos/Base_Soat_Citv.xlsx", "./Base_Soat_Citv.xlsx"];
+
       if (typeof window.XLSX === "undefined") {
         for (let i = 0; i < 30 && typeof window.XLSX === "undefined"; i++) {
           await new Promise(r => setTimeout(r, 100));
         }
       }
-      if (typeof window.XLSX === "undefined") return;
+      if (typeof window.XLSX === "undefined") return false;
 
       for (const ruta of rutas) {
         try {
-          const resp = await fetch(`${ruta}?v=${Date.now()}`, { cache: "no-store" });
+          const resp = await fetch(`${ruta}?_live=${Date.now()}`, { cache: "no-store" });
           if (!resp.ok) continue;
           const buf = await resp.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let hash = 2166136261;
+          for (let i = 0; i < bytes.length; i += 7) {
+            hash ^= bytes[i];
+            hash = Math.imul(hash, 16777619);
+          }
+          const etag = resp.headers.get("etag") || resp.headers.get("last-modified") || "";
+          const firmaActual = `${ruta}:${bytes.length}:${hash >>> 0}:${etag}`;
+
+          if (!forzarRefresco && firmaActual === __baseSoatCitvFirma && __baseSoatCitvPorClave.size > 0) {
+            return false;
+          }
+
           const wb = XLSX.read(buf, { type: "array", cellDates: true });
           const mapa = new Map();
 
           wb.SheetNames.forEach(shName => {
-            const rows = XLSX.utils.sheet_to_json(wb.Sheets[shName], { defval: "", raw: true });
-            rows.forEach(row => {
-              const entries = Object.entries(row || {});
-              const getByCols = (keys) => {
-                for (const k of keys) {
-                  const kNorm = String(k).toUpperCase().replace(/[^A-Z0-9]/g, "");
-                  const hit = entries.find(([colK, val]) =>
-                    String(colK || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === kNorm && String(val ?? "").trim() !== ""
-                  );
-                  if (hit) return hit[1];
-                }
-                return "";
-              };
+            const matriz = XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: "", raw: true });
+            let idxCod = 0, idxPlaca = 1, idxSoat = 2, idxCitv = 3;
 
-              const placaVal = getByCols(["PLACA", "NRO_PLACA", "NUM_PLACA", "ID_EQUIPO", "EQUIPO", "CODIGO", "CÓDIGO", "COLOQUIAL"]);
-              const codVal = getByCols(["ID_EQUIPO", "EQUIPO", "CODIGO", "CÓDIGO", "PLACA", "COLOQUIAL"]);
-              const soatRaw = getByCols(["SOAT", "VENCIMIENTO_SOAT", "VENCE_SOAT", "SOAT_VENCE", "FECHA_SOAT", "FEC_VENC_SOAT"]);
-              const citvRaw = getByCols(["CITV", "REVISION_TECNICA", "REVISIÓN_TÉCNICA", "REV_TECNICA", "VENCIMIENTO_CITV", "VENCE_CITV", "CITV_VENCE", "FECHA_CITV", "FEC_VENC_CITV"]);
+            matriz.forEach(r => {
+              if (!Array.isArray(r) || r.length === 0) return;
+              const c0 = String(r[0] ?? "").trim();
+              const c0Up = c0.toUpperCase();
+              if (!c0 || c0.includes("—")) return;
 
-              const soatFec = normalizarFechaDocBase(soatRaw);
-              const citvFec = normalizarFechaDocBase(citvRaw);
+              // Si la fila es una cabecera de columnas (CODIGO | PLACA | SOAT | CITV), detectar posiciones
+              if (c0Up === "CODIGO" || c0Up === "CÓDIGO" || r.some(x => String(x ?? "").trim().toUpperCase() === "SOAT")) {
+                const fCod = r.findIndex(x => /^(CODIGO|CÓDIGO|ID_EQUIPO|EQUIPO)$/i.test(String(x ?? "").trim()));
+                const fPla = r.findIndex(x => /^(PLACA|NRO_PLACA|NUM_PLACA)$/i.test(String(x ?? "").trim()));
+                const fSoa = r.findIndex(x => /^(SOAT|VENCIMIENTO_SOAT|SOAT_VENCE)$/i.test(String(x ?? "").trim()));
+                const fCit = r.findIndex(x => /^(CITV|REVISION_TECNICA|REVISIÓN_TÉCNICA|CITV_VENCE)$/i.test(String(x ?? "").trim()));
+                if (fCod !== -1) idxCod = fCod;
+                if (fPla !== -1) idxPlaca = fPla;
+                if (fSoa !== -1) idxSoat = fSoa;
+                if (fCit !== -1) idxCitv = fCit;
+                return;
+              }
 
-              [placaVal, codVal].forEach(rawKey => {
+              const codVal = String(r[idxCod] ?? "").trim();
+              const placaVal = String(r[idxPlaca] ?? "").trim();
+              const soatFec = normalizarFechaDocBase(r[idxSoat]);
+              const citvFec = normalizarFechaDocBase(r[idxCitv]);
+
+              [codVal, placaVal].forEach(rawKey => {
                 const kn = norm(rawKey);
                 if (!kn) return;
                 const prev = mapa.get(kn) || { soat: "", citv: "" };
@@ -2800,11 +2840,18 @@
           });
 
           if (mapa.size > 0) {
+            const cambioDetectado = firmaActual !== __baseSoatCitvFirma;
+            __baseSoatCitvFirma = firmaActual;
+            __baseSoatCitvRutaActiva = ruta;
             __baseSoatCitvPorClave = mapa;
-            break;
+            if (cambioDetectado) {
+              refrescarDocsEnVistasActivas();
+            }
+            return cambioDetectado;
           }
         } catch (e) {}
       }
+      return false;
     }
 
     function aplicarBaseSoatCitvAEquipo(eq) {
@@ -5901,6 +5948,15 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       }
     }, 4000);
     setInterval(() => comprobarActualizacionCodigoSinRecargar(false), 30000);
+    setInterval(() => {
+      cargarBaseSoatCitvExcel(false);
+    }, 5000);
+    window.addEventListener("focus", () => {
+      cargarBaseSoatCitvExcel(false);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) cargarBaseSoatCitvExcel(false);
+    });
   </script>
 </body>
 </html>
