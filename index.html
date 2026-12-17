@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=H6Xhu0u4RBankWgjZYw7nHHIzt_1EtbRxq7xCBq8lWYLg3F1e_OQt3pOgZZuNZzzQ-2mRUys7h0nDGqmEtqVdWOldKzukqcYupl-gQrGVry6NUdDVg_TeVaxhwvftYZwkNNiTF3NGmrrqCnXbQpO1S2hQn7OOMyDcWuilArquNGGfvv4F-1JjaYxFYAwkPrM5lT_wo_f6M0m4Sl_DbEwa4ygKJ6fKfIx2sKYdHVPR1h6SagJKNWvPZrMYXRJqgN9lPVsIe6y2Rnwn0j56kk-U0WQSqDsNKlMzShzIiI06QRwsclQNKECHcofYzdxIrp5" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=hvrK5FjtaY5BzLwlHGjP4Tw6gIRtdUwEgZkI_vj84H7kO-JnXcblFbg5imn00KqMuhoLJ9Q4D01FerSc_XY0GHGP3ETcVI69OwpPoz-Qo_RgbA47eiDDodSJMlmjnTQVkdFllmkROVp8Ycfa1YUykwBa-BS-Psi5Ls_Pcd2GEnQ6X6VUxuNzAuPnABH-NSa-43FVN3iP0r_Cjmueg_lg3GgGMO2M2RWvdR2pj4Ra27SlycfdjufYxGtgWo4D5VFyo6vu9o-11Ntm6FWlUZ13J8Mb_pia5SCWfw6T6rJaOynKDpCujoTA-9u-hVloI7qS" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2490,27 +2490,71 @@
       aplicarRestriccionesRolesTecnicos();
       actualizarVisibilidadBotonAsignarConsulta();
 
-      // Consulta en línea a endpoints Vercel si están configurados
+      // Consulta en tiempo real de SOAT y Revisión Técnica (CITV) vía endpoints Vercel (/api/soat y /api/citv)
+      consultarSoatYCitvEnTiempoReal(eq);
+    }
+
+    function extraerFechaDocRespuesta(dataObj, candidatos) {
+      if (!dataObj || typeof dataObj !== "object") return "";
+      for (const k of candidatos) {
+        if (dataObj[k]) return String(dataObj[k]).trim();
+      }
+      if (dataObj.data && typeof dataObj.data === "object") {
+        for (const k of candidatos) {
+          if (dataObj.data[k]) return String(dataObj.data[k]).trim();
+        }
+      }
+      return "";
+    }
+
+    async function consultarSoatYCitvEnTiempoReal(eq) {
+      if (!eq || !eq.placa) return;
+      const placaLimpia = norm(eq.placa);
+      if (!placaLimpia) return;
+
+      const elSoat = document.getElementById("con-soat");
+      const elCitv = document.getElementById("con-citv");
+
+      if (elSoat && !eq.soat) {
+        elSoat.innerHTML = `SOAT: <span class="text-blue-700 font-bold animate-pulse">Consultando en línea...</span>`;
+      }
+      if (elCitv && !eq.citv) {
+        elCitv.innerHTML = `CITV: <span class="text-blue-700 font-bold animate-pulse">Consultando en línea...</span>`;
+      }
+
       try {
         const [rS, rC] = await Promise.all([
-          fetch(`/api/soat?placa=${encodeURIComponent(eq.placa)}`),
-          fetch(`/api/citv?placa=${encodeURIComponent(eq.placa)}`)
+          fetch(`/api/soat?placa=${encodeURIComponent(placaLimpia)}&_t=${Date.now()}`, { cache: "no-store" }),
+          fetch(`/api/citv?placa=${encodeURIComponent(placaLimpia)}&_t=${Date.now()}`, { cache: "no-store" })
         ]);
+
         if (rS.ok) {
-          const dS = await rS.json();
-          if (dS && dS.vencimiento_soat) {
-            eq.soat = dS.vencimiento_soat;
-            document.getElementById("con-soat").innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
+          const dS = await rS.json().catch(() => null);
+          const fecSoat = extraerFechaDocRespuesta(dS, [
+            "vencimiento_soat", "fecha_vencimiento", "soat_vencimiento", "vencimiento", "fechaFin", "fecha_fin"
+          ]);
+          if (fecSoat) {
+            eq.soat = fecSoat;
           }
         }
+
         if (rC.ok) {
-          const dC = await rC.json();
-          if (dC && dC.vencimiento_citv) {
-            eq.citv = dC.vencimiento_citv;
-            document.getElementById("con-citv").innerHTML = formatoDocSoatCitv("CITV", eq.citv);
+          const dC = await rC.json().catch(() => null);
+          const fecCitv = extraerFechaDocRespuesta(dC, [
+            "vencimiento_citv", "vencimiento_revision", "fecha_vencimiento", "citv_vencimiento", "vencimiento", "fechaFin", "fecha_fin"
+          ]);
+          if (fecCitv) {
+            eq.citv = fecCitv;
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        // Si el endpoint aún no está desplegado en Vercel o no responde, conservar el dato de flota/caché
+      }
+
+      if (equipoConsultaActual && norm(equipoConsultaActual.placa) === placaLimpia) {
+        if (elSoat) elSoat.innerHTML = formatoDocSoatCitv("SOAT", eq.soat);
+        if (elCitv) elCitv.innerHTML = formatoDocSoatCitv("CITV", eq.citv);
+      }
     }
 
     function guardarLecturaConsulta() {
