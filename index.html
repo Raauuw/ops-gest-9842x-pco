@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=GivkqLupIWx_f2EbXIQmPRhtJuRML1unnfiqfKAionKiHGMpJELDaXgFCy5LUcj0VwowmIRxhEsXl-G_xcOXj_nImgF6FQm0Sam99YZ5Vm4cBb9YxFpEUTMcDI0xp2iaE88mHFXtIqe57IfFD1GelTXwXnbx3o_TrdQ-vbi_Qsxtxz_b9p1l-T73mqMIdVS01HvMbT4KdDuYj1ixHjcC6-78RCxDORA_MPVQnH_qduL_2SNoXfCmQygx3I_inbP26S9rNYaCm1SBYAjXrR32Fg9nfjoGYDrZs3_t4kihh7rqnE7m9kMNuETKRII6kAWh" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=H6Xhu0u4RBankWgjZYw7nHHIzt_1EtbRxq7xCBq8lWYLg3F1e_OQt3pOgZZuNZzzQ-2mRUys7h0nDGqmEtqVdWOldKzukqcYupl-gQrGVry6NUdDVg_TeVaxhwvftYZwkNNiTF3NGmrrqCnXbQpO1S2hQn7OOMyDcWuilArquNGGfvv4F-1JjaYxFYAwkPrM5lT_wo_f6M0m4Sl_DbEwa4ygKJ6fKfIx2sKYdHVPR1h6SagJKNWvPZrMYXRJqgN9lPVsIe6y2Rnwn0j56kk-U0WQSqDsNKlMzShzIiI06QRwsclQNKECHcofYzdxIrp5" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1703,7 +1703,21 @@
     }
 
     function forzarOcultamientoTecnico() {
-      if (!esRolTecnicoSinProgramaNiBahias()) return;
+      const esTec = esRolTecnicoSinProgramaNiBahias();
+      // Para roles distintos a MECANICO / ELECTRICO (ej. ROL MAESTRO, SUPERVISION, PLANNER, etc.),
+      // asegurarnos de restaurar la visibilidad del botón de Consulta Rápida según PERMISOS_MENU_POR_ROL
+      if (!esTec) {
+        const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "ROL MAESTRO";
+        const permitidos = PERMISOS_MENU_POR_ROL[rolAct] || PERMISOS_MENU_POR_ROL["ROL MAESTRO"];
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+          const mod = btn.getAttribute("data-nav");
+          const permitido = permitidos.includes(mod);
+          btn.classList.toggle("hidden", !permitido);
+          btn.style.display = permitido ? "" : "none";
+        });
+        return;
+      }
+
       document.querySelectorAll('.nav-btn[data-nav="consulta"], .nav-btn[data-nav="programa"], .nav-btn[data-nav="bahias"]').forEach(btn => {
         btn.classList.add("hidden");
         btn.style.display = "none";
