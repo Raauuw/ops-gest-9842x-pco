@@ -3012,10 +3012,13 @@
       ]
     };
 
+    const EQUIPOS_TORRES_ILUMINACION_SET = new Set(["ZZ0870", "ZZ0948", "ZZ0957", "ZZ0978", "ZZ1262", "ZZ1284", "ZZ1307", "ZZ1338", "ZZ1362"]);
+
     function obtenerChecklistInicialParaEquipo(eq) {
       if (!eq) return CHECKLIST_CAPATAZ_ITEMS;
+      const codNorm = norm(eq.id_equipo || eq.placa || eq.coloquial || "");
       const texto = `${eq.clase || ""} ${eq.desc || ""} ${eq.id_equipo || ""} ${eq.coloquial || ""}`.toUpperCase();
-      if (/TORRE.*ILUM|ILUMINACION|ILUMINACIÓN|TORRE\s*DE\s*LUZ|TORRE\s*LUMIN/.test(texto)) {
+      if (EQUIPOS_TORRES_ILUMINACION_SET.has(codNorm) || /TORRE.*ILUM|ILUMINACION|ILUMINACIÓN|TORRE\s*DE\s*LUZ|TORRE\s*LUMIN/.test(texto)) {
         return CHECKLISTS_INICIALES_POR_EQUIPO.TORRES_ILUMINACION;
       }
       if (/MONTACARG|FORKLIFT|MONT\s*DIESEL|MONT\s*ELECTRICO|MONT\s*ELÉCTRICO/.test(texto)) {
