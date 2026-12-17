@@ -626,7 +626,32 @@
               <text x="386" y="714" font-size="14" font-weight="700" fill="#111827">Soldadura</text>
             </svg>
           </div>
-        </section>
+        
+          <div id="bahias-historial-box" class="hidden bg-slate-50 border border-slate-300 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900">Supervisión & Rol Maestro</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">Historial de Equipos en Bahías</h3>
+                <p class="text-[11px] text-slate-500">Registro cronológico de ingresos, reubicaciones y liberaciones con fecha y hora.</p>
+              </div>
+              <span id="bahias-hist-count" class="font-mono text-[11px] font-bold bg-white border border-slate-300 px-2.5 py-1 rounded-lg">0 registros</span>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-800 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Fecha y Hora</th>
+                    <th class="py-2 px-3">Bahía / Zona</th>
+                    <th class="py-2 px-3">Equipo</th>
+                    <th class="py-2 px-3">Movimiento</th>
+                    <th class="py-2 px-3">Registrado por</th>
+                  </tr>
+                </thead>
+                <tbody id="bahias-hist-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+</section>
 
         <!-- ==================== VENTANA PEQUEÑA: ASIGNAR PERSONAL ==================== -->
         <div id="modal-asignar-personal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 text-xs">
@@ -1371,7 +1396,8 @@
       tareasTrabajo: [],
       alertasSinOt: [],
       estadosFinalesEquipos: {},
-      backlogs: []
+      backlogs: [],
+      historialBahias: []
     };
 
     let usuarioLogueado = null;
@@ -1608,6 +1634,9 @@
           if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
+          if (Array.isArray(remote.historialBahias)) {
+            state.historialBahias = fusionarArregloPorId(state.historialBahias, remote.historialBahias);
+          }
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
@@ -3331,6 +3360,45 @@
       await sincronizarTodoConNube(true);
     }
 
+    function puedeVerHistorialBahias() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return r === "SUPERVISION" || r === "ROL MAESTRO";
+    }
+
+    function renderHistorialBahias() {
+      const box = document.getElementById("bahias-historial-box");
+      const tbody = document.getElementById("bahias-hist-tbody");
+      const cnt = document.getElementById("bahias-hist-count");
+      if (!box || !tbody) return;
+
+      if (!puedeVerHistorialBahias()) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      const hist = Array.isArray(state.historialBahias) ? state.historialBahias : [];
+      if (cnt) cnt.textContent = `${hist.length} registro${hist.length === 1 ? "" : "s"}`;
+
+      tbody.innerHTML = hist.length === 0
+        ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin movimientos registrados en bahías.</td></tr>`
+        : hist.map(h => {
+            const mov = String(h.movimiento || "UBICADO").toUpperCase();
+            const badgeCls = mov === "LIBERADA"
+              ? "bg-slate-200 text-slate-800"
+              : "bg-amber-100 text-amber-900";
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono font-semibold text-slate-800">${h.fechaHora || "--"}</td>
+                <td class="py-2 px-3 font-bold text-slate-900">${h.zona || "--"}</td>
+                <td class="py-2 px-3 font-mono font-extrabold text-blue-900">${h.equipo || "--"}</td>
+                <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] uppercase ${badgeCls}">${mov}</span></td>
+                <td class="py-2 px-3 font-semibold text-slate-700">${h.usuario || "--"}</td>
+              </tr>
+            `;
+          }).join("");
+    }
+
     function clickZonaMapa(zona) {
       const enZona = state.bahias[zona] ? [state.bahias[zona]] : [];
       const progZona = state.programa.filter(p => norm(p.zona) === norm(zona));
@@ -3347,8 +3415,36 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         enZona[0] || (progZona[0] ? progZona[0].equipo : "")
       );
       if (accion === null) return;
-      if (accion.trim() === "") delete state.bahias[zona];
-      else state.bahias[zona] = accion.trim().toUpperCase();
+      const eqAnterior = state.bahias[zona] || "";
+      const limpio = accion.trim().toUpperCase();
+      const ahoraStr = new Date().toLocaleString("es-PE");
+      const quienStr = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Usuario";
+
+      if (!Array.isArray(state.historialBahias)) state.historialBahias = [];
+
+      if (limpio === "") {
+        delete state.bahias[zona];
+        if (eqAnterior) {
+          state.historialBahias.unshift({
+            id: "BH-" + Date.now(),
+            fechaHora: ahoraStr,
+            zona,
+            equipo: eqAnterior,
+            movimiento: "LIBERADA",
+            usuario: quienStr
+          });
+        }
+      } else {
+        state.bahias[zona] = limpio;
+        state.historialBahias.unshift({
+          id: "BH-" + Date.now(),
+          fechaHora: ahoraStr,
+          zona,
+          equipo: limpio,
+          movimiento: eqAnterior && eqAnterior !== limpio ? `REEMPLAZÓ A ${eqAnterior}` : "UBICADO",
+          usuario: quienStr
+        });
+      }
       sincronizarTodoConNube(true);
     }
 
@@ -3489,6 +3585,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       state.almacen = [];
       state.aceite = [];
       state.recepciones = [];
+      state.historialBahias = [];
       await sincronizarTodoConNube(true);
       alert("Go-Live completado.");
     }
@@ -3564,7 +3661,8 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         }).join("");
       }
 
-      // Mapa zonas color
+      // Mapa zonas color + historial para Supervisor y Rol Maestro
+      renderHistorialBahias();
       document.querySelectorAll("#mapa-svg [data-zona]").forEach(g => {
         const z = g.getAttribute("data-zona");
         const r = g.querySelector("[data-zrect]");
