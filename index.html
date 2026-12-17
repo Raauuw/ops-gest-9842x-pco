@@ -308,6 +308,57 @@
                   class="w-full bg-white border-2 border-blue-600 rounded-xl px-4 py-3 font-mono font-extrabold text-lg sm:text-xl" />
               </div>
 
+                            <!-- Selector interactivo de Nivel de Combustible -->
+              <div id="cap-box-combustible" class="bg-white border-2 border-blue-200 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase">
+                    ⛽ Nivel de Combustible (Interactivo) *
+                  </label>
+                  <span id="cap-comb-valor-lbl" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 font-mono font-black text-xs">
+                    1/2 (50%)
+                  </span>
+                </div>
+
+                <!-- Barra visual interactiva de segmentos -->
+                <div id="cap-comb-barra" class="grid grid-cols-5 gap-1.5" role="group" aria-label="Nivel de combustible">
+                  <button type="button" data-comb="0% (Vacío)" onclick="capSeleccionarCombustible('0% (Vacío)', 0)"
+                    class="cap-comb-btn py-2.5 px-1 rounded-xl border-2 border-rose-300 bg-rose-50 text-rose-900 font-black text-[11px] sm:text-xs cursor-pointer transition">
+                    Vacío
+                    <span class="block text-[10px] font-mono opacity-80">0%</span>
+                  </button>
+                  <button type="button" data-comb="1/4 (25%)" onclick="capSeleccionarCombustible('1/4 (25%)', 25)"
+                    class="cap-comb-btn py-2.5 px-1 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-950 font-black text-[11px] sm:text-xs cursor-pointer transition">
+                    1/4
+                    <span class="block text-[10px] font-mono opacity-80">25%</span>
+                  </button>
+                  <button type="button" data-comb="1/2 (50%)" onclick="capSeleccionarCombustible('1/2 (50%)', 50)"
+                    class="cap-comb-btn py-2.5 px-1 rounded-xl border-2 border-blue-700 bg-blue-700 text-white font-black text-[11px] sm:text-xs cursor-pointer transition ring-2 ring-blue-300">
+                    1/2
+                    <span class="block text-[10px] font-mono opacity-90">50%</span>
+                  </button>
+                  <button type="button" data-comb="3/4 (75%)" onclick="capSeleccionarCombustible('3/4 (75%)', 75)"
+                    class="cap-comb-btn py-2.5 px-1 rounded-xl border-2 border-sky-300 bg-sky-50 text-sky-950 font-black text-[11px] sm:text-xs cursor-pointer transition">
+                    3/4
+                    <span class="block text-[10px] font-mono opacity-80">75%</span>
+                  </button>
+                  <button type="button" data-comb="Lleno (100%)" onclick="capSeleccionarCombustible('Lleno (100%)', 100)"
+                    class="cap-comb-btn py-2.5 px-1 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-950 font-black text-[11px] sm:text-xs cursor-pointer transition">
+                    Lleno
+                    <span class="block text-[10px] font-mono opacity-80">100%</span>
+                  </button>
+                </div>
+
+                <!-- Control deslizante interactivo continuo -->
+                <div class="space-y-1 pt-0.5">
+                  <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="cap-comb-fill" class="h-full bg-blue-700 transition-all duration-150" style="width: 50%"></div>
+                  </div>
+                  <input type="range" id="cap-comb-range" min="0" max="100" step="5" value="50"
+                    oninput="capAjustarCombustibleRange(Number(this.value))"
+                    class="w-full accent-blue-700 cursor-pointer" />
+                </div>
+              </div>
+
               <button type="button" onclick="capConfirmarMedidorYActivarChecklist()"
                 class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-3.5 px-4 rounded-xl shadow text-sm sm:text-base uppercase tracking-wide cursor-pointer">
                 Registrar Medidor y Pasar al Checklist →
@@ -2829,8 +2880,173 @@
       { cat: "HERRAMIENTAS Y SEGURIDAD", nombre: "DISPOSITIVO DE REMOLQUE (TIRO)" }
     ];
 
+    const CHECKLISTS_INICIALES_POR_EQUIPO = {
+      TORRES_ILUMINACION: [
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Barra de tiro" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Estabilizadores" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Controles" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Neumáticos" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Soporte de capot" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Panel control" },
+        { cat: "IMPLEMENTOS", nombre: "Mástil" },
+        { cat: "IMPLEMENTOS", nombre: "Extintor" },
+        { cat: "IMPLEMENTOS", nombre: "Botiquín" },
+        { cat: "IMPLEMENTOS", nombre: "Acoplador" },
+        { cat: "IMPLEMENTOS", nombre: "Seguros de winche" },
+        { cat: "IMPLEMENTOS", nombre: "Winche" },
+        { cat: "IMPLEMENTOS", nombre: "Conos" },
+        { cat: "IMPLEMENTOS", nombre: "Tacos" },
+        { cat: "IMPLEMENTOS", nombre: "Luces en general" },
+        { cat: "IMPLEMENTOS", nombre: "Lámparas de luces" },
+        { cat: "IMPLEMENTOS", nombre: "Cable de winche" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estructura en general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Baterías" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Tanques de combustible" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Generador de corriente" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Radiador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Válvulas y cañerías" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cableado Eléctrico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Panel de control" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Engrase general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Receptáculos" }
+      ],
+      MONTACARGAS: [
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Cabina" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Asiento" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Controles" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Neumáticos" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Espejos y parabrisas" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Paneles de control" },
+        { cat: "IMPLEMENTOS", nombre: "Extintor" },
+        { cat: "IMPLEMENTOS", nombre: "Botiquín" },
+        { cat: "IMPLEMENTOS", nombre: "Circulina" },
+        { cat: "IMPLEMENTOS", nombre: "Cableado eléctrico en general" },
+        { cat: "IMPLEMENTOS", nombre: "Luces y faros" },
+        { cat: "IMPLEMENTOS", nombre: "Bocina y alarma de retroceso" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estructura en general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Mangueras" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cilindros Hidráulicos" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Mástil" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Horquillas - Uñas" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Rodamientos mástil" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cadena de levante de mástil" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Batería" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Válvula" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Bombas" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Enfriador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cañerías" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Freno de parqueo" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite hidráulico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de transmisión" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Engrase de cadenas de mástil" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Frenos" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Dirección" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Amortiguación" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Operatividad de Motor" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Cambios de Marcha" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Puertas y acceso al vehículo" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Pruebas inclinación de mástil" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Pruebas de ext. y restricción de uñas" },
+        { cat: "PRUEBAS FUNCIONALES", nombre: "Pruebas de elevación de uñas" }
+      ],
+      GRUPO_ELECTROGENO: [
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Perillas" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Switch" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Power Wizard" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Botones" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Medidores" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Tablero de transferencia" },
+        { cat: "IMPLEMENTOS", nombre: "Extintor" },
+        { cat: "IMPLEMENTOS", nombre: "Cables" },
+        { cat: "IMPLEMENTOS", nombre: "Seguros de capot" },
+        { cat: "IMPLEMENTOS", nombre: "Neumaticos" },
+        { cat: "IMPLEMENTOS", nombre: "Conos" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estructura en general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Baterias" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Enfriador y ventilador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cableado Electrico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Generador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Tanque de combustible" }
+      ],
+      MINICARGADOR: [
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Cabina" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Asientos" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Controles" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Neumaticos" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Espejos y parabrisas" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Joystick" },
+        { cat: "IMPLEMENTOS", nombre: "Posabrazos" },
+        { cat: "IMPLEMENTOS", nombre: "Extintor" },
+        { cat: "IMPLEMENTOS", nombre: "Botiquin" },
+        { cat: "IMPLEMENTOS", nombre: "Neblineros" },
+        { cat: "IMPLEMENTOS", nombre: "Cinturones de seguridad" },
+        { cat: "IMPLEMENTOS", nombre: "Plumillas y trico" },
+        { cat: "IMPLEMENTOS", nombre: "Circulina" },
+        { cat: "IMPLEMENTOS", nombre: "Luces en general" },
+        { cat: "IMPLEMENTOS", nombre: "Faros" },
+        { cat: "IMPLEMENTOS", nombre: "Bocina" },
+        { cat: "IMPLEMENTOS", nombre: "Alarma de retroceso" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estructura en general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estado de acople de cuacharon (cucharón)" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estado de cilindros hidraulicos" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Baterias" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cucharon" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Tanques" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Traba de bloqueo seguridad" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Bombas" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Enfriador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Valvulas y cañerías" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cableado Electrico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite hidraulico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Panel de control" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Engrase general" }
+      ]
+    };
+
+    function obtenerChecklistInicialParaEquipo(eq) {
+      if (!eq) return CHECKLIST_CAPATAZ_ITEMS;
+      const texto = `${eq.clase || ""} ${eq.desc || ""} ${eq.id_equipo || ""} ${eq.coloquial || ""}`.toUpperCase();
+      if (/TORRE.*ILUM|ILUMINACION|ILUMINACIÓN|TORRE\s*DE\s*LUZ|TORRE\s*LUMIN/.test(texto)) {
+        return CHECKLISTS_INICIALES_POR_EQUIPO.TORRES_ILUMINACION;
+      }
+      if (/MONTACARG|FORKLIFT|MONT\s*DIESEL|MONT\s*ELECTRICO|MONT\s*ELÉCTRICO/.test(texto)) {
+        return CHECKLISTS_INICIALES_POR_EQUIPO.MONTACARGAS;
+      }
+      if (/GRUPO\s*ELECTRO|ELECTROGENO|ELECTRÓGENO|GRUP\s*ELEC|GENERADOR/.test(texto)) {
+        return CHECKLISTS_INICIALES_POR_EQUIPO.GRUPO_ELECTROGENO;
+      }
+      if (/MINICARG|BOBCAT|SKID\s*STEER|CARGADOR\s*COMPACTO/.test(texto)) {
+        return CHECKLISTS_INICIALES_POR_EQUIPO.MINICARGADOR;
+      }
+      return CHECKLIST_CAPATAZ_ITEMS;
+    }
+
+    function capObtenerItemsActivos() {
+      return capEquipoSeleccionado ? obtenerChecklistInicialParaEquipo(capEquipoSeleccionado) : CHECKLIST_CAPATAZ_ITEMS;
+    }
+
+    function capAsegurarEstadosListos() {
+      const items = capObtenerItemsActivos();
+      if (!Array.isArray(capChecklistEstados) || capChecklistEstados.length !== items.length) {
+        capChecklistEstados = items.map(() => ({ estado: null, obs: "" }));
+        if (capChecklistIdx >= items.length) capChecklistIdx = 0;
+      }
+      return items;
+    }
+
     let capEquipoSeleccionado = null;
     let capMedidorConfirmadoTxt = "";
+    let capCombustibleTxt = "1/2 (50%)";
+    let capCombustiblePct = 50;
     let capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
     let capChecklistIdx = 0;
     let capHistorialAcciones = [];
@@ -2840,7 +3056,8 @@
     function capReiniciarFlujoCompleto() {
       capEquipoSeleccionado = null;
       capMedidorConfirmadoTxt = "";
-      capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+      capSeleccionarCombustible("1/2 (50%)", 50);
+      capChecklistEstados = capObtenerItemsActivos().map(() => ({ estado: null, obs: "" }));
       capChecklistIdx = 0;
       capHistorialAcciones = [];
 
@@ -2853,7 +3070,7 @@
     }
 
     function capReiniciarChecklist() {
-      capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+      capChecklistEstados = capObtenerItemsActivos().map(() => ({ estado: null, obs: "" }));
       capChecklistIdx = 0;
       capHistorialAcciones = [];
       capRenderChecklistTinder();
@@ -2910,7 +3127,8 @@
 
       capEquipoSeleccionado = eq;
       capMedidorConfirmadoTxt = "";
-      capChecklistEstados = CHECKLIST_CAPATAZ_ITEMS.map(() => ({ estado: null, obs: "" }));
+      capSeleccionarCombustible("1/2 (50%)", 50);
+      capChecklistEstados = capObtenerItemsActivos().map(() => ({ estado: null, obs: "" }));
       capChecklistIdx = 0;
       capHistorialAcciones = [];
 
@@ -2991,6 +3209,46 @@
       paso2?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
+    function capSeleccionarCombustible(etiqueta, pct) {
+      const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+      capCombustiblePct = safePct;
+      capCombustibleTxt = etiqueta || `${safePct}%`;
+
+      const lbl = document.getElementById("cap-comb-valor-lbl");
+      const fill = document.getElementById("cap-comb-fill");
+      const rng = document.getElementById("cap-comb-range");
+
+      if (lbl) lbl.textContent = capCombustibleTxt;
+      if (fill) {
+        fill.style.width = `${safePct}%`;
+        fill.className = `h-full transition-all duration-150 ${
+          safePct <= 15 ? "bg-rose-600" : (safePct <= 35 ? "bg-amber-500" : "bg-blue-700")
+        }`;
+      }
+      if (rng) rng.value = String(safePct);
+
+      document.querySelectorAll("#cap-comb-barra .cap-comb-btn").forEach(btn => {
+        const bComb = btn.getAttribute("data-comb");
+        const activo = bComb === capCombustibleTxt;
+        btn.classList.toggle("ring-2", activo);
+        btn.classList.toggle("ring-blue-400", activo);
+        btn.classList.toggle("bg-blue-700", activo);
+        btn.classList.toggle("text-white", activo);
+        btn.classList.toggle("border-blue-800", activo);
+      });
+    }
+
+    function capAjustarCombustibleRange(val) {
+      const pct = Math.max(0, Math.min(100, Number(val) || 0));
+      let etiqueta = `${pct}%`;
+      if (pct === 0) etiqueta = "0% (Vacío)";
+      else if (pct === 25) etiqueta = "1/4 (25%)";
+      else if (pct === 50) etiqueta = "1/2 (50%)";
+      else if (pct === 75) etiqueta = "3/4 (75%)";
+      else if (pct === 100) etiqueta = "Lleno (100%)";
+      capSeleccionarCombustible(etiqueta, pct);
+    }
+
     function capConfirmarMedidorYActivarChecklist() {
       if (!capEquipoSeleccionado) return alert("Primero selecciona una unidad en el Paso 1.");
       const eq = capEquipoSeleccionado;
@@ -3011,7 +3269,7 @@
 
       const banner = document.getElementById("cap-chk-unidad-banner");
       if (banner) {
-        banner.textContent = `Unidad: ${eq.id_equipo} (${eq.placa}) • Medidor: ${capMedidorConfirmadoTxt}`;
+        banner.textContent = `Unidad: ${eq.id_equipo} (${eq.placa}) • Medidor: ${capMedidorConfirmadoTxt} • Combustible: ${capCombustibleTxt}`;
       }
 
       const paso3 = document.getElementById("cap-paso3-checklist");
@@ -3021,7 +3279,8 @@
     }
 
     function capIrAItemChecklist(idx) {
-      if (idx < 0 || idx >= CHECKLIST_CAPATAZ_ITEMS.length) return;
+      const items = capAsegurarEstadosListos();
+      if (idx < 0 || idx >= items.length) return;
       capChecklistIdx = idx;
       capRenderChecklistTinder();
     }
@@ -3035,6 +3294,7 @@
       if (!capEquipoSeleccionado || !capMedidorConfirmadoTxt) {
         return alert("Primero selecciona la unidad y registra su horómetro o kilometraje.");
       }
+      const items = capAsegurarEstadosListos();
       const obsInp = document.getElementById("cap-item-obs");
       const obsTxt = obsInp ? String(obsInp.value || "").trim() : "";
       const prev = { ...capChecklistEstados[capChecklistIdx] };
@@ -3049,7 +3309,7 @@
       document.getElementById("cap-no-conforme-box")?.classList.add("hidden");
 
       let siguiente = -1;
-      for (let i = capChecklistIdx + 1; i < CHECKLIST_CAPATAZ_ITEMS.length; i++) {
+      for (let i = capChecklistIdx + 1; i < items.length; i++) {
         if (!capChecklistEstados[i].estado) { siguiente = i; break; }
       }
       if (siguiente === -1) {
@@ -3059,7 +3319,7 @@
       }
       if (siguiente !== -1) {
         capChecklistIdx = siguiente;
-      } else if (capChecklistIdx < CHECKLIST_CAPATAZ_ITEMS.length - 1) {
+      } else if (capChecklistIdx < items.length - 1) {
         capChecklistIdx++;
       }
 
@@ -3089,7 +3349,8 @@
     function capRenderListaItemsCompacta() {
       const grid = document.getElementById("cap-lista-items-grid");
       if (!grid) return;
-      const items = CHECKLIST_CAPATAZ_ITEMS.map((it, idx) => ({
+      const baseItems = capAsegurarEstadosListos();
+      const items = baseItems.map((it, idx) => ({
         idx,
         nombre: it.nombre,
         cat: it.cat,
@@ -3198,7 +3459,8 @@
     function capRenderChecklistTinder() {
       capInicializarGestosTinder();
 
-      const total = CHECKLIST_CAPATAZ_ITEMS.length;
+      const itemsActivos = capAsegurarEstadosListos();
+      const total = itemsActivos.length;
       const cntOk = capChecklistEstados.filter(x => x.estado === "OK").length;
       const cntAv = capChecklistEstados.filter(x => x.estado === "A").length;
       const cntNt = capChecklistEstados.filter(x => x.estado === "X").length;
@@ -3213,7 +3475,7 @@
       if (elNt) elNt.textContent = String(cntNt);
       if (elPd) elPd.textContent = String(cntPd);
 
-      const item = CHECKLIST_CAPATAZ_ITEMS[capChecklistIdx] || CHECKLIST_CAPATAZ_ITEMS[0];
+      const item = itemsActivos[capChecklistIdx] || itemsActivos[0];
       const estActual = capChecklistEstados[capChecklistIdx] || { estado: null, obs: "" };
 
       const lblProg = document.getElementById("cap-card-progreso-lbl");
@@ -3230,7 +3492,7 @@
       if (barProg) barProg.style.width = `${Math.round(((total - cntPd) / total) * 100)}%`;
 
       if (selSalto) {
-        selSalto.innerHTML = CHECKLIST_CAPATAZ_ITEMS.map((it, i) => {
+        selSalto.innerHTML = itemsActivos.map((it, i) => {
           const st = capChecklistEstados[i]?.estado;
           const pref = st === "OK" ? "✔ " : (st === "A" ? "[A] " : (st === "X" ? "[X] " : "• "));
           return `<option value="${i}" ${i === capChecklistIdx ? "selected" : ""}>${pref}${i + 1}. ${it.nombre}</option>`;
@@ -3270,17 +3532,18 @@
       if (!capMedidorConfirmadoTxt) return alert("Primero registra el medidor (HR/KM) en el Paso 2.");
 
       const eq = capEquipoSeleccionado;
+      const itemsActivos = capAsegurarEstadosListos();
       const cntOk = capChecklistEstados.filter(x => x.estado === "OK").length;
       const cntAv = capChecklistEstados.filter(x => x.estado === "A").length;
       const cntNt = capChecklistEstados.filter(x => x.estado === "X").length;
-      const cntPd = CHECKLIST_CAPATAZ_ITEMS.length - (cntOk + cntAv + cntNt);
+      const cntPd = itemsActivos.length - (cntOk + cntAv + cntNt);
 
       if (cntPd > 0) {
         const seguir = confirm(`Aún quedan ${cntPd} ítems pendientes en el checklist. ¿Deseas guardar la recepción de todas formas?`);
         if (!seguir) return;
       }
 
-      const novedades = CHECKLIST_CAPATAZ_ITEMS
+      const novedades = itemsActivos
         .map((it, idx) => ({ nombre: it.nombre, ...capChecklistEstados[idx] }))
         .filter(x => x.estado === "A" || x.estado === "X");
 
@@ -3296,6 +3559,7 @@
         fecha: new Date(tsRec).toLocaleString("es-PE"),
         equipo: `${eq.id_equipo} (${eq.placa})`,
         medidor: capMedidorConfirmadoTxt,
+        combustible: capCombustibleTxt,
         resumenChecklist: resumenTexto,
         obs: detalleNov,
         novedades,
@@ -3703,7 +3967,7 @@
           <tr>
             <td class="py-2 px-3 font-mono">${r.fecha}</td>
             <td class="py-2 px-3 font-bold">${r.equipo}</td>
-            <td class="py-2 px-3 font-mono">${r.medidor}</td>
+            <td class="py-2 px-3 font-mono">${r.medidor}${r.combustible ? ` • ⛽ ${r.combustible}` : ""}</td>
             <td class="py-2 px-3 font-mono font-bold text-blue-900">${r.resumenChecklist || "--"}</td>
             <td class="py-2 px-3 text-slate-700">${r.obs || "--"}</td>
           </tr>
