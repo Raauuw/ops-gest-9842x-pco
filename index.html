@@ -484,6 +484,59 @@
         </section>
 
         <!-- ==================== MÓDULO: CONTROL DE BAHÍAS & MAPA ==================== -->
+        
+        <!-- ==================== MODAL AMIGABLE: CONTROL DE BAHÍAS ==================== -->
+        <div id="modal-control-bahia" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-blue-100 text-blue-900">Control de Bahía / Zona</span>
+                <h3 id="mbah-titulo" class="text-base font-extrabold text-slate-900 mt-1">Zona: --</h3>
+              </div>
+              <button type="button" onclick="cerrarModalControlBahia()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div id="mbah-info-prog" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700">
+              Programados en zona: --
+            </div>
+
+            <!-- Estado cuando la bahía o zona está OCUPADA -->
+            <div id="mbah-box-ocupada" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
+              <div class="space-y-1">
+                <span class="text-[10px] font-extrabold uppercase text-amber-900 block">Equipo en Bahía</span>
+                <p id="mbah-eq-actual" class="text-lg font-black font-mono text-slate-950">--</p>
+              </div>
+              <button type="button" id="mbah-btn-liberar" onclick="confirmarLiberarBahiaModal()"
+                class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs uppercase tracking-wide shadow cursor-pointer transition">
+                🔓 Liberar Bahía
+              </button>
+            </div>
+
+            <!-- Estado cuando la bahía o zona está LIBRE -->
+            <div id="mbah-box-libre" class="hidden bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 space-y-3">
+              <p class="text-xs font-bold text-emerald-950">La bahía o zona se encuentra libre.</p>
+              <div class="space-y-1.5">
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase">Código de Equipo a Asignar *</label>
+                <input type="text" id="mbah-eq-input" list="mbah-flota-datalist"
+                  placeholder="Ej: Z3L760 o 07-429..."
+                  onkeydown="if(event.key==='Enter') confirmarAsignarBahiaModal()"
+                  class="w-full bg-white border-2 border-emerald-500 rounded-xl px-3.5 py-2.5 font-mono font-extrabold text-sm uppercase focus:outline-none focus:border-blue-700" />
+                <datalist id="mbah-flota-datalist"></datalist>
+              </div>
+              <button type="button" id="mbah-btn-asignar" onclick="confirmarAsignarBahiaModal()"
+                class="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase tracking-wide shadow cursor-pointer transition">
+                ➕ Asignar Equipo
+              </button>
+            </div>
+
+            <div class="flex justify-end pt-1 border-t border-slate-200">
+              <button type="button" onclick="cerrarModalControlBahia()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+
         <section id="mod-bahias" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
@@ -3403,53 +3456,100 @@
           }).join("");
     }
 
+    let __bahiaModalActual = "";
+
     function clickZonaMapa(zona) {
-      const enZona = state.bahias[zona] ? [state.bahias[zona]] : [];
+      __bahiaModalActual = zona;
+      const eqActual = String(state.bahias[zona] || "").trim().toUpperCase();
       const progZona = state.programa.filter(p => norm(p.zona) === norm(zona));
       const bar = document.getElementById("mapa-info-bar");
       if (bar) {
-        bar.innerHTML = `<b>${zona}</b> • En zona: <b>${enZona.length ? enZona.join(", ") : "Libre"}</b> • Programados: <b>${progZona.length ? progZona.map(x => x.equipo).join(", ") : "Ninguno"}</b>`;
+        bar.innerHTML = `<b>${zona}</b> • En zona: <b>${eqActual || "Libre"}</b> • Programados: <b>${progZona.length ? progZona.map(x => x.equipo).join(", ") : "Ninguno"}</b>`;
       }
-      const accion = prompt(
-        `${zona}
-En zona: ${enZona.join(", ") || "Libre"}
-Programados: ${progZona.map(x => x.equipo).join(", ") || "Ninguno"}
 
-Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la zona):`,
-        enZona[0] || (progZona[0] ? progZona[0].equipo : "")
-      );
-      if (accion === null) return;
-      const eqAnterior = state.bahias[zona] || "";
-      const limpio = accion.trim().toUpperCase();
+      const tit = document.getElementById("mbah-titulo");
+      const infoProg = document.getElementById("mbah-info-prog");
+      const boxOcup = document.getElementById("mbah-box-ocupada");
+      const boxLibre = document.getElementById("mbah-box-libre");
+      const eqActLbl = document.getElementById("mbah-eq-actual");
+      const inpEq = document.getElementById("mbah-eq-input");
+      const btnLib = document.getElementById("mbah-btn-liberar");
+      const btnAsig = document.getElementById("mbah-btn-asignar");
+      const dl = document.getElementById("mbah-flota-datalist");
+
+      if (tit) tit.textContent = `Zona / Bahía: ${zona}`;
+      if (infoProg) {
+        infoProg.innerHTML = `Programados en zona: <b>${progZona.length ? progZona.map(x => x.equipo).join(", ") : "Ninguno"}</b>`;
+      }
+      if (dl && Array.isArray(flota)) {
+        dl.innerHTML = flota.slice(0, 80).map(e => `<option value="${e.id_equipo}">${e.coloquial || ""} - ${e.placa || ""}</option>`).join("");
+      }
+
+      if (eqActual) {
+        if (eqActLbl) eqActLbl.textContent = eqActual;
+        if (btnLib) btnLib.disabled = false;
+        boxOcup?.classList.remove("hidden");
+        boxLibre?.classList.add("hidden");
+      } else {
+        if (inpEq) inpEq.value = progZona[0] ? String(progZona[0].equipo || "").toUpperCase() : "";
+        if (btnAsig) btnAsig.disabled = false;
+        boxOcup?.classList.add("hidden");
+        boxLibre?.classList.remove("hidden");
+      }
+
+      document.getElementById("modal-control-bahia")?.classList.remove("hidden");
+    }
+
+    function cerrarModalControlBahia() {
+      document.getElementById("modal-control-bahia")?.classList.add("hidden");
+      __bahiaModalActual = "";
+    }
+
+    async function confirmarLiberarBahiaModal() {
+      const zona = __bahiaModalActual;
+      if (!zona) return;
+      const eqAnterior = String(state.bahias[zona] || "").trim().toUpperCase();
+      if (!eqAnterior) return;
+
+      delete state.bahias[zona];
       const ahoraStr = new Date().toLocaleString("es-PE");
       const quienStr = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Usuario";
-
       if (!Array.isArray(state.historialBahias)) state.historialBahias = [];
+      state.historialBahias.unshift({
+        id: "BH-" + Date.now(),
+        fechaHora: ahoraStr,
+        zona,
+        equipo: eqAnterior,
+        movimiento: "LIBERADA",
+        usuario: quienStr
+      });
 
-      if (limpio === "") {
-        delete state.bahias[zona];
-        if (eqAnterior) {
-          state.historialBahias.unshift({
-            id: "BH-" + Date.now(),
-            fechaHora: ahoraStr,
-            zona,
-            equipo: eqAnterior,
-            movimiento: "LIBERADA",
-            usuario: quienStr
-          });
-        }
-      } else {
-        state.bahias[zona] = limpio;
-        state.historialBahias.unshift({
-          id: "BH-" + Date.now(),
-          fechaHora: ahoraStr,
-          zona,
-          equipo: limpio,
-          movimiento: eqAnterior && eqAnterior !== limpio ? `REEMPLAZÓ A ${eqAnterior}` : "UBICADO",
-          usuario: quienStr
-        });
-      }
-      sincronizarTodoConNube(true);
+      cerrarModalControlBahia();
+      await sincronizarTodoConNube(true);
+    }
+
+    async function confirmarAsignarBahiaModal() {
+      const zona = __bahiaModalActual;
+      if (!zona) return;
+      const limpio = String(document.getElementById("mbah-eq-input")?.value || "").trim().toUpperCase();
+      if (!limpio) return alert("Ingresa el código de equipo para asignar a la bahía o zona.");
+
+      const eqAnterior = String(state.bahias[zona] || "").trim().toUpperCase();
+      state.bahias[zona] = limpio;
+      const ahoraStr = new Date().toLocaleString("es-PE");
+      const quienStr = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Usuario";
+      if (!Array.isArray(state.historialBahias)) state.historialBahias = [];
+      state.historialBahias.unshift({
+        id: "BH-" + Date.now(),
+        fechaHora: ahoraStr,
+        zona,
+        equipo: limpio,
+        movimiento: eqAnterior && eqAnterior !== limpio ? `REEMPLAZÓ A ${eqAnterior}` : "UBICADO",
+        usuario: quienStr
+      });
+
+      cerrarModalControlBahia();
+      await sincronizarTodoConNube(true);
     }
 
     // ==================== TALLER, SUPERVISIÓN, ALMACÉN, KPIs Y ACEITE ====================
