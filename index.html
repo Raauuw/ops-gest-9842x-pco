@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=hvrK5FjtaY5BzLwlHGjP4Tw6gIRtdUwEgZkI_vj84H7kO-JnXcblFbg5imn00KqMuhoLJ9Q4D01FerSc_XY0GHGP3ETcVI69OwpPoz-Qo_RgbA47eiDDodSJMlmjnTQVkdFllmkROVp8Ycfa1YUykwBa-BS-Psi5Ls_Pcd2GEnQ6X6VUxuNzAuPnABH-NSa-43FVN3iP0r_Cjmueg_lg3GgGMO2M2RWvdR2pj4Ra27SlycfdjufYxGtgWo4D5VFyo6vu9o-11Ntm6FWlUZ13J8Mb_pia5SCWfw6T6rJaOynKDpCujoTA-9u-hVloI7qS" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=j82_YmjwYln5mCoThYoU_DTIR0vn1fjhY_VodkbY6A78SK1Ecg8vld9Iu2C2D-qQpKILVcYF2omHzMtJiddytnHf9tkT0CcbSlW5yE24bngNHcbjINaL_QGZVrVeH85q3WPC3GDVk2t1uX6V32V2EP-rm2F38Nbs56cIxtpdAHGmJ-_V8AoMZaduOPH0YkyrVdiseG8Mj7gr3dDdmrJ-oeXGfqTfT8HXPhRfsAi2gBpv7kgWG-YzdwgWQqaXhhS2-pOFH2U1N1nfzZBjCNH4wjr9c2gN5Hbwad6KZNb2w1ka8hsGLUt8zFnbL59h-pDJ" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -807,9 +807,12 @@
             <!-- Ventana derecha: se habilita recién al hacer clic en un equipo asignado -->
             <div id="trab-panel-derecho" class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 opacity-50 pointer-events-none">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                <div>
+                <div class="space-y-1">
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase">Equipo Seleccionado</span>
                   <h3 id="trab-eq-activo-lbl" class="font-extrabold text-sm text-slate-900">Ninguno</h3>
+                  <div id="trab-motivo-intervencion-box" class="text-[11px] font-bold text-slate-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                    Motivo de intervención: --
+                  </div>
                 </div>
                 <div class="text-right space-y-1">
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase block">OT Asignada</span>
@@ -3176,13 +3179,18 @@
         const eq = String(r.ID_EQUIPO || r.EQUIPO || r.CODIGO || r.PLACA || "").trim().toUpperCase();
         if (!eq) return;
         const fecha = normalizarFechaCelda(r.FECHA);
+        const tipoTrab = String(r.TIPO_TRABAJO || r.TIPO || r.DETALLE || "").trim();
+        const obsProg = String(r.OBSERVACION || r.OBSERVACIONES || r.OBS || r.ACTIVIDAD || "").trim();
+        const detalleComb = [tipoTrab, obsProg].filter(Boolean).join(" — ") || "PROGRAMADO";
         nuevos.push({
           uid: "P-" + Date.now() + "-" + i,
           equipo: eq,
           fecha,
           dia: diaDesdeIso(fecha),
-          detalle: String(r.TIPO_TRABAJO || r.DETALLE || "PROGRAMADO").trim(),
-          zona: String(r.ZONA || "Mnto. 1").trim(),
+          tipoTrabajo: tipoTrab,
+          observacion: obsProg,
+          detalle: detalleComb,
+          zona: String(r.ZONA || r.BAHIA || "Mnto. 1").trim(),
           estado: "PROGRAMADO"
         });
       });
@@ -4067,6 +4075,27 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       alert(`Registro del equipo ${trabEquipoSeleccionado} guardado (${estadoElegido}). Total H-H: ${asig.tiempoTotalAuto}.`);
     }
 
+    function obtenerMotivoIntervencionHtml(codEq) {
+      const prog = buscarProgParaEquipo(codEq);
+      if (!prog) return "Motivo: Sin programación en plan semanal (revisar OT / instrucción)";
+      const tipo = String(prog.tipoTrabajo || "").trim();
+      const obs = String(prog.observacion || "").trim();
+      const det = String(prog.detalle || "").trim();
+      const textoFull = `${tipo} ${obs} ${det}`.trim();
+      const textoUpper = textoFull.toUpperCase();
+
+      const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000/.test(textoUpper);
+      const frecMatch = /(\d{2,5}\s*(?:HR|HRS|H|KM))/.exec(textoUpper);
+      const frecTxt = frecMatch ? frecMatch[1].replace(/\s+/g, " ") : "";
+
+      if (esPrev) {
+        const descExtra = obs && !textoUpper.includes(obs.toUpperCase()) ? ` — ${obs}` : (obs ? ` (${obs})` : "");
+        return `🛠 Mantenimiento Preventivo${frecTxt ? ` • Frecuencia: <b>${frecTxt}</b>` : ""}${descExtra ? ` — ${obs}` : ""}`;
+      }
+      const detalleEsp = obs || det || tipo || "Mantenimiento específico";
+      return `🔧 Mantenimiento Específico: <b>${detalleEsp}</b>`;
+    }
+
     function renderModuloTrabajo() {
       aplicarRestriccionesRolesTecnicos();
 
@@ -4225,6 +4254,9 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
                   </span>
                 </div>
                 <p class="text-[11px] text-slate-600 mt-0.5">Técnico: <b>${a.tecnicoNombre}</b></p>
+                <p class="text-[10px] font-semibold text-slate-800 mt-1 bg-slate-100 px-2 py-1 rounded">
+                  ${obtenerMotivoIntervencionHtml(a.equipo)}
+                </p>
               </button>
             `;
           }).join("");
@@ -4242,8 +4274,10 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
       const btnCerrar = document.getElementById("btn-cerrar-registro-trab");
       const inpTarea = document.getElementById("trab-tarea-input");
 
+      const motBox = document.getElementById("trab-motivo-intervencion-box");
       if (!trabEquipoSeleccionado) {
         if (eqLbl) eqLbl.textContent = "Ninguno";
+        if (motBox) motBox.innerHTML = "Motivo de intervención: --";
         if (otLbl) otLbl.textContent = "--";
         if (sinOtBox) sinOtBox.classList.add("hidden");
         if (pmBox) pmBox.classList.add("hidden");
@@ -4251,6 +4285,7 @@ Escribe un código de equipo para ubicarlo aquí (o deja vacío para liberar la 
         if (cierreBanner) cierreBanner.classList.add("hidden");
       } else {
         if (eqLbl) eqLbl.textContent = trabEquipoSeleccionado;
+        if (motBox) motBox.innerHTML = obtenerMotivoIntervencionHtml(trabEquipoSeleccionado);
         const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
         const asigAct = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [])
           .find(a => norm(a.equipo) === norm(trabEquipoSeleccionado));
