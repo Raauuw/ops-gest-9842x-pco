@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=l1TMj5d7OcoN2jdHzqVePtHcyZj7BTsPZuQW5ihdLkdyVstgrZYoQgnuTue6ZzKoTIPaPz4N9YabAXZkYLCtf981pP-2JthjjaCn3Io4kpHpmz2xtxobrFwXiN4AKCT1eWZmknbx946gvLJG805gp4hXPDm4LswYP8qmF0pPqcDSL_JjadBdY8DvjSkPxSOjfrlUCZC4FzLnZ2SUEO3nWzOU6f9Ze9FlkkkBsE4wrITVYKLNfdyzPU3E5FSnOnx3xpITFw6CYHv3JmaXSQvxcaPqT337vmPWCmsjAn4fGBFHoTP-D4W1A_brUn_DL8f_" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -4766,6 +4766,27 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
               ctxPmLbl.textContent = `${infoEqCart.etiqueta} • Rol: ${rolCartilla === "ELECTRICO" ? "Eléctrico" : "Mecánico"} • Frecuencia: ${intervaloPm}`;
             }
             prepararCartillaInteractiva(trabEquipoSeleccionado, rolCartilla, intervaloPm);
+
+            const cartillaBloqueada = !iniciado || cerrado;
+            pmBox.classList.toggle("opacity-50", cartillaBloqueada);
+            pmBox.classList.toggle("pointer-events-none", cartillaBloqueada);
+            let avisoBloqueo = document.getElementById("pm-aviso-iniciar-trabajo");
+            if (!avisoBloqueo) {
+              avisoBloqueo = document.createElement("div");
+              avisoBloqueo.id = "pm-aviso-iniciar-trabajo";
+              avisoBloqueo.className = "text-[11px] font-extrabold text-amber-950 bg-amber-100 border border-amber-300 rounded-lg px-3 py-1.5";
+              pmBox.insertBefore(avisoBloqueo, pmBox.firstChild.nextSibling);
+            }
+            if (cerrado) {
+              avisoBloqueo.textContent = "🔒 Cartilla bloqueada: el registro de este equipo ya fue cerrado.";
+              avisoBloqueo.classList.remove("hidden");
+            } else if (!iniciado) {
+              avisoBloqueo.textContent = "🔒 Cartilla bloqueada: presiona 'Iniciar Trabajo' para desbloquearla.";
+              avisoBloqueo.classList.remove("hidden");
+            } else {
+              avisoBloqueo.textContent = "";
+              avisoBloqueo.classList.add("hidden");
+            }
           } else {
             pmBox.classList.add("hidden");
           }
