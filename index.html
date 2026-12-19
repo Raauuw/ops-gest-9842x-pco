@@ -293,6 +293,7 @@
             <span id="plan-sinot-count" class="font-mono text-[11px] font-bold bg-rose-100 text-rose-900 px-3 py-1 rounded-lg">0 pendientes</span>
           </div>
           <div id="plan-box-sin-ot" class="space-y-2"></div>
+          <div id="plan-box-solicitudes-aviso" class="space-y-2 pt-3 border-t border-slate-200"></div>
         </section>
 
         <!-- ==================== MÓDULO: RECEPCIÓN AL INGRESO (CAPATAZ - FLUJO 3 PASOS EN TELÉFONO) ==================== -->
@@ -975,6 +976,59 @@
             </span>
           </div>
 
+          <!-- PANEL SUPERVISOR: CORRECTIVOS IMPREVISTOS (FUERA DE PROGRAMACIÓN) Y EQUIPOS CON AVISO -->
+          <div id="trab-supervisor-correctivos-panel" class="hidden space-y-4">
+            <!-- 1. Ingresar equipo fuera de programación y solicitar aviso -->
+            <div class="bg-amber-50/70 border-2 border-amber-400 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-950">Solo Supervisión</span>
+                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">Ingresar Equipo Fuera de Programación (Correctivo Imprevisto)</h3>
+                  <p class="text-[11px] text-slate-600">Registra la unidad y solicita a Planeamiento la generación del aviso SAP en el menú "Pendiente de OT".</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Código de Equipo *</label>
+                  <input type="text" id="sup-corr-eq" list="mbah-flota-datalist" placeholder="Ej: Z3L760 o 07-582"
+                    class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase text-xs" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Criticidad</label>
+                  <select id="sup-corr-crit" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold text-xs">
+                    <option value="">Según BD</option>
+                    <option value="ALTA">ALTA</option>
+                    <option value="MEDIA">MEDIA</option>
+                    <option value="BAJA">BAJA</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-4">
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Motivo / Falla Imprevista *</label>
+                  <input type="text" id="sup-corr-motivo" placeholder="Describe brevemente la falla o correctivo..."
+                    class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold text-xs" />
+                </div>
+                <div class="sm:col-span-3">
+                  <button type="button" onclick="solicitarAvisoCorrectivoSupervisor()"
+                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-2 rounded-xl text-xs shadow cursor-pointer transition">
+                    📢 Solicitar Aviso
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Equipos con aviso generado (asignar criticidad si falta + asignar personal) -->
+            <div class="bg-white border-2 border-indigo-300 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">Gestión de Supervisión</span>
+                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">Equipos con Aviso Generado (Asignar Personal & Criticidad)</h3>
+                </div>
+                <span id="trab-sup-avisos-count" class="font-mono text-[11px] font-bold bg-indigo-50 text-indigo-900 px-2.5 py-1 rounded-lg border border-indigo-200">0 equipos</span>
+              </div>
+              <div id="trab-sup-avisos-list" class="space-y-2"></div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <!-- Equipos asignados al técnico -->
             <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
@@ -1560,6 +1614,7 @@
       tareasTrabajo: [],
       alertasSinOt: [],
       avisosControlCalidad: [],
+      solicitudesAviso: [],
       estadosFinalesEquipos: {},
       backlogs: [],
       historialBahias: []
@@ -1765,6 +1820,7 @@
               state.tareasTrabajo = fusionarArregloPorId(state.tareasTrabajo, remPre.tareasTrabajo);
               state.alertasSinOt = fusionarArregloPorId(state.alertasSinOt, remPre.alertasSinOt);
               state.avisosControlCalidad = fusionarArregloPorId(state.avisosControlCalidad, remPre.avisosControlCalidad);
+              state.solicitudesAviso = fusionarArregloPorId(state.solicitudesAviso, remPre.solicitudesAviso);
               if (remPre.estadosFinalesEquipos && typeof remPre.estadosFinalesEquipos === "object") {
                 state.estadosFinalesEquipos = { ...remPre.estadosFinalesEquipos, ...(state.estadosFinalesEquipos || {}) };
               }
@@ -1801,6 +1857,7 @@
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
           if (Array.isArray(remote.avisosControlCalidad)) state.avisosControlCalidad = remote.avisosControlCalidad;
+          if (Array.isArray(remote.solicitudesAviso)) state.solicitudesAviso = remote.solicitudesAviso;
           if (Array.isArray(remote.historialBahias)) {
             state.historialBahias = fusionarArregloPorId(state.historialBahias, remote.historialBahias);
           }
@@ -4215,6 +4272,7 @@
       state.aceite = [];
       state.recepciones = [];
       state.avisosControlCalidad = [];
+      state.solicitudesAviso = [];
       state.historialBahias = [];
       await sincronizarTodoConNube(true);
       alert("Go-Live completado.");
@@ -4225,6 +4283,7 @@
       renderModuloTrabajo();
       renderSupervisionRecopilada();
       renderAsignarPersonal();
+      renderPanelSupervisorCorrectivos();
       renderPendienteOtPlaneamiento();
       if (equipoConsultaActual) actualizarTrazabilidadConsulta(equipoConsultaActual);
       renderTablaKpis();
@@ -5675,19 +5734,182 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       return (Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => a && a.estado !== "ASIGNADA");
     }
 
+    function obtenerSolicitudesAvisoPendientes() {
+      return (Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : []).filter(a => a && a.estado !== "AVISO_GENERADO");
+    }
+
     function actualizarBadgePendienteOt() {
       const badge = document.getElementById("nav-badge-pendiente-ot");
       if (!badge) return;
-      const n = obtenerAlertasSinOtPendientes().length;
+      const n = obtenerAlertasSinOtPendientes().length + obtenerSolicitudesAvisoPendientes().length;
       badge.textContent = String(n);
       badge.classList.toggle("hidden", n === 0);
+    }
+
+
+    async function solicitarAvisoCorrectivoSupervisor() {
+      const eq = String(document.getElementById("sup-corr-eq")?.value || "").trim().toUpperCase();
+      const critSel = String(document.getElementById("sup-corr-crit")?.value || "").trim().toUpperCase();
+      const motivo = String(document.getElementById("sup-corr-motivo")?.value || "").trim();
+      if (!eq) return alert("Ingresa el código del equipo fuera de programación.");
+      if (!motivo) return alert("Describe brevemente el motivo o falla imprevista.");
+
+      const eqFlota = (Array.isArray(flota) ? flota : []).find(e =>
+        norm(e.id_equipo) === norm(eq) || norm(e.placa) === norm(eq) || norm(e.coloquial) === norm(eq)
+      );
+      const critBd = eqFlota && eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
+      const critFinal = critSel || critBd || "";
+
+      if (!Array.isArray(state.solicitudesAviso)) state.solicitudesAviso = [];
+      const ahora = Date.now();
+      state.solicitudesAviso.unshift({
+        id: "AVSOL-" + ahora,
+        fechaHora: new Date(ahora).toLocaleString("es-PE"),
+        equipo: eq,
+        criticidad: critFinal,
+        motivo,
+        solicitadoPor: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION",
+        mensaje: "Solicitud de aviso (Correctivo fuera de programación)",
+        estado: "PENDIENTE_AVISO",
+        avisoSap: ""
+      });
+
+      const elEq = document.getElementById("sup-corr-eq");
+      const elMot = document.getElementById("sup-corr-motivo");
+      const elCrit = document.getElementById("sup-corr-crit");
+      if (elEq) elEq.value = "";
+      if (elMot) elMot.value = "";
+      if (elCrit) elCrit.value = "";
+
+      await sincronizarTodoConNube(true);
+      alert(`Aviso solicitado a Planeamiento para el equipo ${eq}.`);
+    }
+
+    async function asignarAvisoPlaneamiento(solId, codEquipo) {
+      const inp = document.getElementById(`aviso-manual-inp-${solId}`);
+      const avisoVal = String(inp ? inp.value : "").trim().toUpperCase();
+      if (!avisoVal) return alert("Ingresa el número de Aviso SAP.");
+
+      if (Array.isArray(state.solicitudesAviso)) {
+        const sol = state.solicitudesAviso.find(x => String(x.id) === String(solId));
+        if (sol) {
+          sol.avisoSap = avisoVal;
+          sol.estado = "AVISO_GENERADO";
+          sol.asignadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "PLANNER";
+          sol.asignadoEn = new Date().toLocaleString("es-PE");
+        }
+      }
+      await sincronizarTodoConNube(true);
+      alert(`Aviso ${avisoVal} registrado para el equipo ${codEquipo}. Ya aparece en Trabajo del Supervisor.`);
+    }
+
+    async function actualizarCriticidadAvisoSupervisor(solId, nuevaCrit) {
+      if (!Array.isArray(state.solicitudesAviso)) return;
+      const sol = state.solicitudesAviso.find(x => String(x.id) === String(solId));
+      if (!sol) return;
+      sol.criticidad = String(nuevaCrit || "").toUpperCase().trim();
+      const eqFlota = (Array.isArray(flota) ? flota : []).find(e =>
+        norm(e.id_equipo) === norm(sol.equipo) || norm(e.placa) === norm(sol.equipo) || norm(e.coloquial) === norm(sol.equipo)
+      );
+      if (eqFlota && sol.criticidad) eqFlota.criticidad = sol.criticidad;
+      await sincronizarTodoConNube(true);
+    }
+
+    function abrirAsignarPersonalDesdeAviso(codEquipo) {
+      const inpEq = document.getElementById("ap-codigo-eq");
+      if (inpEq) inpEq.value = String(codEquipo || "").trim().toUpperCase();
+      abrirVentanaAsignarPersonal();
+    }
+
+    function renderPanelSupervisorCorrectivos() {
+      const panel = document.getElementById("trab-supervisor-correctivos-panel");
+      if (!panel) return;
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const esSupOMaestro = rolAct === "SUPERVISION" || rolAct === "ROL MAESTRO";
+      panel.classList.toggle("hidden", !esSupOMaestro);
+      if (!esSupOMaestro) return;
+
+      const listEl = document.getElementById("trab-sup-avisos-list");
+      const cntEl = document.getElementById("trab-sup-avisos-count");
+      const conAviso = (Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : [])
+        .filter(a => a && a.estado === "AVISO_GENERADO");
+
+      if (cntEl) cntEl.textContent = `${conAviso.length} equipo${conAviso.length === 1 ? "" : "s"}`;
+      if (!listEl) return;
+
+      if (conAviso.length === 0) {
+        listEl.innerHTML = `<p class="text-slate-400 italic py-2">Aún no hay equipos con aviso generado por Planeamiento.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = conAviso.map(a => {
+        const critVal = String(a.criticidad || "").toUpperCase().trim();
+        return `
+          <div class="bg-indigo-50/50 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <b class="font-mono text-sm text-slate-950">${a.equipo}</b>
+                <span class="px-2 py-0.5 rounded bg-indigo-700 text-white font-mono font-extrabold text-[10px]">AVISO: ${a.avisoSap}</span>
+                ${critVal ? `<span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${critVal === "ALTA" ? "bg-rose-100 text-rose-800" : (critVal === "MEDIA" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800")}">CRIT: ${critVal}</span>` : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">SIN CRITICIDAD</span>`}
+              </div>
+              <p class="text-[11px] text-slate-700">${a.motivo || "Correctivo imprevisto"}</p>
+              <p class="text-[10px] text-slate-500">Solicitado: ${a.fechaHora || "--"} • Aviso por: <b>${a.asignadoPor || "Planeamiento"}</b> (${a.asignadoEn || "--"})</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="actualizarCriticidadAvisoSupervisor('${a.id}', this.value)"
+                class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-[11px]">
+                <option value="" ${!critVal ? "selected" : ""}>Asignar criticidad...</option>
+                <option value="ALTA" ${critVal === "ALTA" ? "selected" : ""}>ALTA</option>
+                <option value="MEDIA" ${critVal === "MEDIA" ? "selected" : ""}>MEDIA</option>
+                <option value="BAJA" ${critVal === "BAJA" ? "selected" : ""}>BAJA</option>
+              </select>
+              <button type="button" onclick="abrirAsignarPersonalDesdeAviso('${a.equipo}')"
+                class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer shadow">
+                👷 Asignar Personal
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderPendienteOtPlaneamiento() {
       actualizarBadgePendienteOt();
       const pendientes = obtenerAlertasSinOtPendientes();
       const cnt = document.getElementById("plan-sinot-count");
-      if (cnt) cnt.textContent = `${pendientes.length} pendiente${pendientes.length === 1 ? "" : "s"}`;
+      const pendientesAviso = obtenerSolicitudesAvisoPendientes();
+      const totalPend = pendientes.length + pendientesAviso.length;
+      if (cnt) cnt.textContent = `${totalPend} pendiente${totalPend === 1 ? "" : "s"}`;
+      const boxAviso = document.getElementById("plan-box-solicitudes-aviso");
+      if (boxAviso) {
+        if (pendientesAviso.length === 0) {
+          boxAviso.innerHTML = "";
+        } else {
+          boxAviso.innerHTML = `
+            <h3 class="text-xs font-extrabold uppercase text-amber-900">Solicitudes de Aviso (Correctivos Fuera de Programación — Supervisión)</h3>
+            <div class="space-y-2">
+              ${pendientesAviso.map(a => `
+                <div class="bg-amber-50/80 border border-amber-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded bg-amber-600 text-white font-extrabold text-[10px] uppercase">${a.mensaje || "Solicitud de Aviso"}</span>
+                    <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
+                    ${a.criticidad ? `<span class="ml-1.5 px-2 py-0.5 rounded bg-white border border-amber-300 text-[10px] font-bold">CRIT: ${a.criticidad}</span>` : ""}
+                    <p class="text-[11px] text-slate-700 mt-0.5">Motivo: <b>${a.motivo}</b> • Solicitado por: <b>${a.solicitadoPor}</b> • ${a.fechaHora}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" id="aviso-manual-inp-${a.id}" placeholder="N° Aviso SAP..."
+                      class="bg-white border border-slate-400 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs uppercase w-36" />
+                    <button type="button" onclick="asignarAvisoPlaneamiento('${a.id}', '${a.equipo}')"
+                      class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+                      Asignar Aviso
+                    </button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+      }
       const box = document.getElementById("plan-box-sin-ot");
       if (!box) return;
       if (pendientes.length === 0) {
