@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=y71xkhcukVb0psnUWAmNCeAlcJe8HSl4LTHwP4_PEq5iWd9O2IjBeIrWM0PMPKE0IoNsZQlU1fr3lMoMIn8B8EemjNuuXBuZbVbzsmdUf8SaHO_T736ijSNpHCTiGN9RHbWfG-LvFLoyQVcbC_i8i6xiyCWme11CBByTxIHEwBoZ7-KmMtgRuTx4JCi6MUX05_Zvk89lxcpDBBTR5C6pN0yV6I4fodHY9FGBRdRltI2aW1Dk_rXlT1r2rH4sB5Sl6PP8ozwBV5sK_wKGjffFv7p7FYEwWqHecloaH2-vqpMqhFwDuZ9f2F2nIUz3zSFo" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=NliX7f2yEXXWRY41-vq1WJyygRNWUuSOjm7XLkcsPD_omDHS06DOW1l4JE7phW7lExaRRF294b43rNG3I-mqLYINfv2AXWUKg9ol1pR90_1yZYnPMDONsSQE0mpyjHjMPVYRD2AwkUE4jPHX9DtvetmSh3rSUYNnKlcH_BVlxle7TNON9eWsbod4NkdjqxsVlP38MJ4r0geN4_jxrvxI-6Hhk5KmOnEtV8bRuCC5VT6npRPA_eS41w4KNDom87wPAaeN2-ccPnxh0p1VXSVMri-yj4Ve_rxt_U65vlSxx-C9TmC7LSv73epgvJwsQIqe" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -988,21 +988,22 @@
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                <div class="sm:col-span-3">
-                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Código de Equipo *</label>
-                  <input type="text" id="sup-corr-eq" list="mbah-flota-datalist" placeholder="Ej: Z3L760 o 07-582"
+                <div class="sm:col-span-3 space-y-1">
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase">Código de Equipo *</label>
+                  <input type="text" id="sup-corr-eq" list="mbah-flota-datalist" oninput="verificarEquipoCorrectivoBd()" placeholder="Ej: Z3L760 o 07-582"
                     class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase text-xs" />
+                  <div id="sup-corr-eq-status" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-lg"></div>
                 </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Criticidad</label>
-                  <select id="sup-corr-crit" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-bold text-xs">
-                    <option value="">Según BD</option>
+                <div id="sup-corr-crit-wrap" class="hidden sm:col-span-2">
+                  <label class="block text-[10px] font-extrabold text-rose-700 uppercase mb-1">Asignar Criticidad *</label>
+                  <select id="sup-corr-crit" class="w-full bg-white border-2 border-rose-400 rounded-lg px-2.5 py-2 font-bold text-xs">
+                    <option value="">Seleccionar...</option>
                     <option value="ALTA">ALTA</option>
                     <option value="MEDIA">MEDIA</option>
                     <option value="BAJA">BAJA</option>
                   </select>
                 </div>
-                <div class="sm:col-span-4">
+                <div id="sup-corr-motivo-wrap" class="sm:col-span-6">
                   <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Motivo / Falla Imprevista *</label>
                   <input type="text" id="sup-corr-motivo" placeholder="Describe brevemente la falla o correctivo..."
                     class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold text-xs" />
@@ -5752,6 +5753,41 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
 
+    function verificarEquipoCorrectivoBd() {
+      const eq = String(document.getElementById("sup-corr-eq")?.value || "").trim().toUpperCase();
+      const stEl = document.getElementById("sup-corr-eq-status");
+      const critWrap = document.getElementById("sup-corr-crit-wrap");
+      const motWrap = document.getElementById("sup-corr-motivo-wrap");
+      const critSel = document.getElementById("sup-corr-crit");
+      if (!stEl || !critWrap || !motWrap) return;
+
+      if (!norm(eq)) {
+        stEl.classList.add("hidden");
+        critWrap.classList.add("hidden");
+        motWrap.className = "sm:col-span-6";
+        if (critSel) critSel.value = "";
+        return;
+      }
+
+      const eqFlota = (Array.isArray(flota) ? flota : []).find(e =>
+        norm(e.id_equipo) === norm(eq) || norm(e.placa) === norm(eq) || norm(e.coloquial) === norm(eq)
+      );
+
+      if (eqFlota) {
+        const critBd = eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
+        stEl.textContent = critBd ? `✔ Equipo encontrado en base de datos (Crit: ${critBd})` : "✔ Equipo encontrado en base de datos";
+        stEl.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300";
+        critWrap.classList.add("hidden");
+        motWrap.className = "sm:col-span-6";
+        if (critSel) critSel.value = "";
+      } else {
+        stEl.textContent = "⚠ Equipo No Registrado";
+        stEl.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300";
+        critWrap.classList.remove("hidden");
+        motWrap.className = "sm:col-span-4";
+      }
+    }
+
     async function solicitarAvisoCorrectivoSupervisor() {
       const eq = String(document.getElementById("sup-corr-eq")?.value || "").trim().toUpperCase();
       const critSel = String(document.getElementById("sup-corr-crit")?.value || "").trim().toUpperCase();
@@ -5762,8 +5798,16 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const eqFlota = (Array.isArray(flota) ? flota : []).find(e =>
         norm(e.id_equipo) === norm(eq) || norm(e.placa) === norm(eq) || norm(e.coloquial) === norm(eq)
       );
-      const critBd = eqFlota && eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
-      const critFinal = critSel || critBd || "";
+
+      let critFinal = "";
+      if (eqFlota) {
+        critFinal = eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
+      } else {
+        if (!critSel) {
+          return alert("Equipo No Registrado en la base de datos. Selecciona su criticidad antes de solicitar el aviso.");
+        }
+        critFinal = critSel;
+      }
 
       if (!Array.isArray(state.solicitudesAviso)) state.solicitudesAviso = [];
       const ahora = Date.now();
@@ -5772,6 +5816,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         fechaHora: new Date(ahora).toLocaleString("es-PE"),
         equipo: eq,
         criticidad: critFinal,
+        enBd: Boolean(eqFlota),
         motivo,
         solicitadoPor: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION",
         mensaje: "Solicitud de aviso (Correctivo fuera de programación)",
@@ -5785,6 +5830,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (elEq) elEq.value = "";
       if (elMot) elMot.value = "";
       if (elCrit) elCrit.value = "";
+      verificarEquipoCorrectivoBd();
 
       await sincronizarTodoConNube(true);
       alert(`Aviso solicitado a Planeamiento para el equipo ${eq}.`);
@@ -5898,7 +5944,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                   <div>
                     <span class="px-2 py-0.5 rounded bg-amber-600 text-white font-extrabold text-[10px] uppercase">${a.mensaje || "Solicitud de Aviso"}</span>
                     <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
-                    ${a.criticidad ? `<span class="ml-1.5 px-2 py-0.5 rounded bg-white border border-amber-300 text-[10px] font-bold">CRIT: ${a.criticidad}</span>` : ""}
+                    <span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-extrabold ${a.criticidad === "ALTA" ? "bg-rose-100 text-rose-800 border border-rose-300" : (a.criticidad === "MEDIA" ? "bg-amber-100 text-amber-900 border border-amber-300" : (a.criticidad === "BAJA" ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-slate-200 text-slate-700"))}">CRIT: ${a.criticidad || "SIN DEFINIR"}</span>
                     <p class="text-[11px] text-slate-700 mt-0.5">Motivo: <b>${a.motivo}</b> • Solicitado por: <b>${a.solicitadoPor}</b> • ${a.fechaHora}</p>
                   </div>
                   <div class="flex items-center gap-1.5">
