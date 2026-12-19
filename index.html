@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=NliX7f2yEXXWRY41-vq1WJyygRNWUuSOjm7XLkcsPD_omDHS06DOW1l4JE7phW7lExaRRF294b43rNG3I-mqLYINfv2AXWUKg9ol1pR90_1yZYnPMDONsSQE0mpyjHjMPVYRD2AwkUE4jPHX9DtvetmSh3rSUYNnKlcH_BVlxle7TNON9eWsbod4NkdjqxsVlP38MJ4r0geN4_jxrvxI-6Hhk5KmOnEtV8bRuCC5VT6npRPA_eS41w4KNDom87wPAaeN2-ccPnxh0p1VXSVMri-yj4Ve_rxt_U65vlSxx-C9TmC7LSv73epgvJwsQIqe" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Odxwxl9O41WZ8ozq8vzFijTYni4imuXsrLTZ4Mipm9mOuW3FdnP0lXtOgytnH3vptS8T4_1iciNmSLy-VjeDHx2KzumaCTymmheAtU0Zl_dU0abWBpR5rOp3MbDYh7EJah7wlMUMz5OL8LbB1YxKsiAW_E20A1qPJdtjg2MNmKjeZ9PjLe_P16dwWXCSbO-cdSXJ0aqmioayCL6m0Vgglpkg8P5qEeI9YpRcHSlO7iZayYh5_Btxe9V6s3vhmyjG9SxY7WmCMXvidSaQ62Rlp5-1g5JgGQcyNHlaf050gsRJn6stzkPNR6zeOYDhdxDv" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1234,6 +1234,13 @@
               </button>
             </div>
           </div>
+          <div id="sup-maestro-crud-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5">
+            <span class="font-extrabold text-amber-950 text-[11px] uppercase">🛡️ Rol Maestro — Edición Total de Supervisión & Reporte Diario</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="maestroAgregarOrdenSup()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Orden / Reporte</button>
+              <button type="button" onclick="maestroAgregarRecepcionSup()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Recepción</button>
+            </div>
+          </div>
 
           <!-- CONSOLIDADO DEL REPORTE DIARIO PARA SUPERVISIÓN -->
           <div class="bg-slate-50 border border-slate-300 rounded-2xl p-4 space-y-3">
@@ -1334,9 +1341,15 @@
 
         <!-- ==================== MÓDULO: PLANEAMIENTO & CARGAS SAP ==================== -->
         <section id="mod-planeamiento" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
-          <div class="border-b border-slate-200 pb-3">
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Planeamiento & Cargas SAP</h2>
-            <p class="text-slate-500">Importación de archivos IH08, IK18, IP18, IW29, IW38 y seguimiento de Backlogs.</p>
+          <div class="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Planeamiento & Cargas SAP</h2>
+              <p class="text-slate-500">Importación de archivos IH08, IK18, IP18, IW29, IW38 y seguimiento de Backlogs.</p>
+            </div>
+            <div id="plan-maestro-crud-bar" class="hidden flex flex-wrap gap-2">
+              <button type="button" onclick="maestroAgregarBacklogPlan()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Backlog</button>
+              <button type="button" onclick="maestroAgregarSolicitudAvisoPlan()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Solicitud Aviso</button>
+            </div>
           </div>
           <div id="plan-carga-alert" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
@@ -2501,6 +2514,12 @@
                 <p class="text-xs font-bold text-slate-900">Motivo: <span class="font-normal text-slate-700">${b.motivo}</span></p>
                 ${repsHtml}
                 ${accionHtml}
+                ${(usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO") ? `
+                  <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="maestroEditarBacklogPlan('${b.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 font-extrabold text-[10px] cursor-pointer">✏️ Editar</button>
+                    <button type="button" onclick="maestroEliminarBacklogPlan('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-extrabold text-[10px] cursor-pointer">🗑️ Eliminar</button>
+                  </div>
+                ` : ""}
               </div>
             `;
           }).join("");
@@ -4283,6 +4302,130 @@
       alert("Go-Live completado.");
     }
 
+    function esRolMaestroActual() {
+      return Boolean(usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO");
+    }
+
+    async function maestroAgregarOrdenSup() {
+      if (!esRolMaestroActual()) return;
+      const equipo = (prompt("Código de equipo:") || "").trim().toUpperCase();
+      if (!equipo) return;
+      const ot = (prompt("OT SAP:", "000000") || "000000").trim();
+      const tarea = (prompt("Descripción del trabajo:", "Mantenimiento") || "Mantenimiento").trim();
+      const condRep = (prompt("Repuesto / condición:", "NUEVO") || "NUEVO").trim().toUpperCase();
+      state.ordenes.unshift({
+        id: "OT-" + Date.now(),
+        fecha: new Date().toISOString().slice(0, 10),
+        equipo, ot, tarea, hh: 2, condRep, backlog: "", foto: "", aprobado: false
+      });
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEditarOrdenSup(id) {
+      if (!esRolMaestroActual()) return;
+      const o = (state.ordenes || []).find(x => x.id === id);
+      if (!o) return;
+      const eq = prompt("Código de equipo:", o.equipo);
+      if (eq === null) return;
+      const ot = prompt("OT SAP:", o.ot);
+      if (ot === null) return;
+      const tarea = prompt("Trabajo:", o.tarea);
+      if (tarea === null) return;
+      const condRep = prompt("Repuesto / condición:", o.condRep);
+      if (condRep === null) return;
+      o.equipo = eq.trim().toUpperCase() || o.equipo;
+      o.ot = ot.trim() || o.ot;
+      o.tarea = tarea.trim() || o.tarea;
+      o.condRep = condRep.trim().toUpperCase() || o.condRep;
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEliminarOrdenSup(id) {
+      if (!esRolMaestroActual()) return;
+      if (!confirm("¿Eliminar este registro de orden/reporte?")) return;
+      state.ordenes = (state.ordenes || []).filter(x => x.id !== id);
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroAgregarRecepcionSup() {
+      if (!esRolMaestroActual()) return;
+      const equipo = (prompt("Equipo (ej: Z3L760):") || "").trim().toUpperCase();
+      if (!equipo) return;
+      const medidor = (prompt("Medidor (ej: 5117 HR):", "NA") || "NA").trim();
+      const obs = (prompt("Novedades:", "Sin novedades") || "Sin novedades").trim();
+      state.recepciones.unshift({
+        id: "REC-" + Date.now(),
+        ts: Date.now(),
+        fecha: new Date().toLocaleString("es-PE"),
+        equipo, medidor, combustible: "1/2 (50%)",
+        resumenChecklist: "MANUAL", obs, novedades: [],
+        registradoPor: usuarioLogueado.nombre || usuarioLogueado.usuario
+      });
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroAgregarBacklogPlan() {
+      if (!esRolMaestroActual()) return;
+      const equipo = (prompt("Código de equipo:") || "").trim().toUpperCase();
+      if (!equipo) return;
+      const motivo = (prompt("Motivo del backlog:", "Atención preventiva/correctiva") || "").trim();
+      if (!motivo) return;
+      const ot = (prompt("OT / Aviso:", "Sin OT") || "Sin OT").trim();
+      if (!Array.isArray(state.backlogs)) state.backlogs = [];
+      state.backlogs.unshift({
+        id: "BKL-" + Date.now(),
+        fechaIso: new Date().toISOString().slice(0, 10),
+        fechaHora: new Date().toLocaleString("es-PE"),
+        equipo, ot,
+        tecnico: usuarioLogueado.nombre || usuarioLogueado.usuario,
+        rol: "ROL MAESTRO",
+        motivo, repuestos: [], estado: "PENDIENTE", notaPlaneamiento: ""
+      });
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEditarBacklogPlan(id) {
+      if (!esRolMaestroActual()) return;
+      const b = (state.backlogs || []).find(x => String(x.id) === String(id));
+      if (!b) return;
+      const eq = prompt("Equipo:", b.equipo);
+      if (eq === null) return;
+      const motivo = prompt("Motivo:", b.motivo);
+      if (motivo === null) return;
+      const est = prompt("Estado (PENDIENTE / ATENDIDO / RESUELTO):", b.estado || "PENDIENTE");
+      if (est === null) return;
+      b.equipo = eq.trim().toUpperCase() || b.equipo;
+      b.motivo = motivo.trim() || b.motivo;
+      b.estado = est.trim().toUpperCase() || b.estado;
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEliminarBacklogPlan(id) {
+      if (!esRolMaestroActual()) return;
+      if (!confirm("¿Eliminar este backlog?")) return;
+      state.backlogs = (state.backlogs || []).filter(x => String(x.id) !== String(id));
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroAgregarSolicitudAvisoPlan() {
+      if (!esRolMaestroActual()) return;
+      const equipo = (prompt("Código de equipo:") || "").trim().toUpperCase();
+      if (!equipo) return;
+      const motivo = (prompt("Motivo / falla imprevista:", "Correctivo imprevisto") || "").trim();
+      if (!motivo) return;
+      const criticidad = (prompt("Criticidad (ALTA / MEDIA / BAJA):", "MEDIA") || "MEDIA").trim().toUpperCase();
+      if (!Array.isArray(state.solicitudesAviso)) state.solicitudesAviso = [];
+      state.solicitudesAviso.unshift({
+        id: "AVSOL-" + Date.now(),
+        fechaHora: new Date().toLocaleString("es-PE"),
+        equipo, criticidad, motivo,
+        solicitadoPor: usuarioLogueado.nombre || usuarioLogueado.usuario,
+        mensaje: "Solicitud de aviso (Correctivo fuera de programación)",
+        estado: "PENDIENTE_AVISO", avisoSap: ""
+      });
+      await sincronizarTodoConNube(true);
+    }
+
     function renderizarTodo() {
       renderTablaUsuarios();
       renderModuloTrabajo();
@@ -4369,10 +4512,28 @@
 
 
 
+      const esMaestro = usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO";
+      document.getElementById("sup-maestro-crud-bar")?.classList.toggle("hidden", !esMaestro);
+      document.getElementById("plan-maestro-crud-bar")?.classList.toggle("hidden", !esMaestro);
       const supTb = document.getElementById("sup-tbody-reporte");
       if (supTb) {
         supTb.innerHTML = state.ordenes.map(o => `
-          <tr><td class="py-2 px-3 font-mono">${o.fecha}</td><td class="py-2 px-3 font-bold">${o.equipo}</td><td class="py-2 px-3 font-mono">${o.ot}</td><td class="py-2 px-3">${o.tarea}</td><td class="py-2 px-3">${o.condRep}</td><td class="py-2 px-3 font-bold">${o.aprobado ? "APROBADO" : "PENDIENTE"}</td></tr>
+          <tr>
+            <td class="py-2 px-3 font-mono">${o.fecha}</td>
+            <td class="py-2 px-3 font-bold">${o.equipo}</td>
+            <td class="py-2 px-3 font-mono">${o.ot}</td>
+            <td class="py-2 px-3">${o.tarea}</td>
+            <td class="py-2 px-3">${o.condRep}</td>
+            <td class="py-2 px-3 font-bold">
+              ${o.aprobado ? "APROBADO" : "PENDIENTE"}
+              ${esMaestro ? `
+                <span class="ml-2 inline-flex gap-1">
+                  <button type="button" onclick="maestroEditarOrdenSup('${o.id}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Editar</button>
+                  <button type="button" onclick="maestroEliminarOrdenSup('${o.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold cursor-pointer">Eliminar</button>
+                </span>
+              ` : ""}
+            </td>
+          </tr>
         `).join("") || `<tr><td colspan="6" class="py-3 px-3 text-center text-slate-400 italic">Sin órdenes</td></tr>`;
       }
 
