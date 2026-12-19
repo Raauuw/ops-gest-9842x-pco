@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Odxwxl9O41WZ8ozq8vzFijTYni4imuXsrLTZ4Mipm9mOuW3FdnP0lXtOgytnH3vptS8T4_1iciNmSLy-VjeDHx2KzumaCTymmheAtU0Zl_dU0abWBpR5rOp3MbDYh7EJah7wlMUMz5OL8LbB1YxKsiAW_E20A1qPJdtjg2MNmKjeZ9PjLe_P16dwWXCSbO-cdSXJ0aqmioayCL6m0Vgglpkg8P5qEeI9YpRcHSlO7iZayYh5_Btxe9V6s3vhmyjG9SxY7WmCMXvidSaQ62Rlp5-1g5JgGQcyNHlaf050gsRJn6stzkPNR6zeOYDhdxDv" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=VZ4JZSsxjx0WnXyiD__OEZJrUwLxY48XTk3GAwOj9OBxCimOUTXYuVNF25uhq2jhYq_UBjZrT2cdlnsWo4cBhaNWS0DH507umlbI-Dxogd5YgdY1ExZ6VhWywiCP-uzuJ-gT0RrIsDkMutn0YtH7KQwFumIIhqLj_2KJisnc_shKdAILb_ZWsDKlCTS-af3EDxC12x3WNVmHUkcarxd8dSgl_P9vdo7-qdxNo0iAkZsu_X_Q5LORZntMRY7Lt5V5pjqsYYGDCQd8UmIrlY_P_jiCvu6fLu_XxCH-kyVexPFqQGvD-cDC_NhgqK1zvmL4" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1274,6 +1274,7 @@
                     <th class="py-2 px-3">Detalle Inoperatividad</th>
                     <th class="py-2 px-3">Técnicos</th>
                     <th class="py-2 px-3">Técnicos Responsables</th>
+                    <th id="sup-rd-th-acciones" class="py-2 px-3 hidden">Acciones</th>
                   </tr>
                 </thead>
                 <tbody id="sup-tbody-reporte-diario" class="divide-y divide-slate-200"></tbody>
@@ -4302,6 +4303,79 @@
       alert("Go-Live completado.");
     }
 
+    async function maestroEditarRecepcionSup(id) {
+      if (!esRolMaestroActual()) return;
+      const r = (state.recepciones || []).find(x => String(x.id) === String(id));
+      if (!r) return;
+      const eq = prompt("Equipo:", r.equipo);
+      if (eq === null) return;
+      const med = prompt("Medidor:", r.medidor);
+      if (med === null) return;
+      const obs = prompt("Novedades:", r.obs);
+      if (obs === null) return;
+      r.equipo = eq.trim().toUpperCase() || r.equipo;
+      r.medidor = med.trim() || r.medidor;
+      r.obs = obs.trim() || r.obs;
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEliminarRecepcionSup(id) {
+      if (!esRolMaestroActual()) return;
+      if (!confirm("¿Eliminar esta recepción?")) return;
+      state.recepciones = (state.recepciones || []).filter(x => String(x.id) !== String(id));
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEditarTareaRecopilada(id) {
+      if (!esRolMaestroActual()) return;
+      const t = (state.tareasTrabajo || []).find(x => String(x.id) === String(id));
+      if (!t) return;
+      const tarea = prompt("Tarea realizada:", t.tarea);
+      if (tarea === null) return;
+      const ot = prompt("OT asignada:", t.ot);
+      if (ot === null) return;
+      t.tarea = tarea.trim() || t.tarea;
+      t.ot = ot.trim() || t.ot;
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEliminarTareaRecopilada(id) {
+      if (!esRolMaestroActual()) return;
+      if (!confirm("¿Eliminar esta tarea recopilada?")) return;
+      state.tareasTrabajo = (state.tareasTrabajo || []).filter(x => String(x.id) !== String(id));
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEditarEstadoEquipoRd(equipo) {
+      if (!esRolMaestroActual() || !equipo) return;
+      const eqKey = norm(equipo);
+      const actual = (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqKey]) || {};
+      const estado = (prompt("Estado final (OPERATIVO / INOPERATIVO):", actual.estado || "OPERATIVO") || "").trim().toUpperCase();
+      if (!estado) return;
+      const motivo = estado === "INOPERATIVO"
+        ? (prompt("Motivo de inoperatividad:", actual.motivoInoperatividad || "") || "").trim()
+        : "";
+      if (!state.estadosFinalesEquipos) state.estadosFinalesEquipos = {};
+      state.estadosFinalesEquipos[eqKey] = {
+        estado: estado === "INOPERATIVO" ? "INOPERATIVO" : "OPERATIVO",
+        motivoInoperatividad: motivo,
+        fechaHora: new Date().toLocaleString("es-PE"),
+        usuario: usuarioLogueado.nombre || usuarioLogueado.usuario
+      };
+      await sincronizarTodoConNube(true);
+    }
+
+    async function maestroEliminarTareasEquipoRd(equipo) {
+      if (!esRolMaestroActual() || !equipo) return;
+      if (!confirm(`¿Eliminar las tareas del equipo ${equipo} en el Reporte Diario?`)) return;
+      const eqKey = norm(equipo);
+      state.tareasTrabajo = (state.tareasTrabajo || []).filter(t => norm(t.equipo) !== eqKey);
+      if (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqKey]) {
+        delete state.estadosFinalesEquipos[eqKey];
+      }
+      await sincronizarTodoConNube(true);
+    }
+
     function esRolMaestroActual() {
       return Boolean(usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO");
     }
@@ -6258,7 +6332,15 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                 <td class="py-2 px-3 font-bold text-blue-900">${r.equipo}</td>
                 <td class="py-2 px-3 font-mono">${r.medidor}</td>
                 <td class="py-2 px-3 font-mono font-bold">${r.resumenChecklist || "--"}</td>
-                <td class="py-2 px-3 text-slate-700">${r.obs || "--"}</td>
+                <td class="py-2 px-3 text-slate-700">
+                  ${r.obs || "--"}
+                  ${esRolMaestroActual() ? `
+                    <span class="ml-2 inline-flex gap-1">
+                      <button type="button" onclick="maestroEditarRecepcionSup('${r.id || ""}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Editar</button>
+                      <button type="button" onclick="maestroEliminarRecepcionSup('${r.id || ""}')" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold cursor-pointer">Eliminar</button>
+                    </span>
+                  ` : ""}
+                </td>
               </tr>
             `).join("");
       }
@@ -6274,7 +6356,15 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
               <td class="py-2 px-3 font-mono font-bold text-blue-900">${t.rol}</td>
               <td class="py-2 px-3 font-mono font-extrabold">${t.equipo}</td>
               <td class="py-2 px-3 font-mono">${t.ot}</td>
-              <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.tiempoTotalAuto || t.duracionAuto || "Auto"})</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
+              <td class="py-2 px-3">
+                ${t.tarea} <b class="font-mono text-slate-700">(${t.tiempoTotalAuto || t.duracionAuto || "Auto"})</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span>
+                ${esRolMaestroActual() ? `
+                  <span class="ml-2 inline-flex gap-1">
+                    <button type="button" onclick="maestroEditarTareaRecopilada('${t.id || ""}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Editar</button>
+                    <button type="button" onclick="maestroEliminarTareaRecopilada('${t.id || ""}')" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold cursor-pointer">Eliminar</button>
+                  </span>
+                ` : ""}
+              </td>
             </tr>
           `).join("");
 
@@ -6291,6 +6381,8 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (elCntR) elCntR.textContent = String(recs.length);
       if (elCntS) elCntS.textContent = String((Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => esRegistroDeHoy(a) && a.estado !== "ASIGNADA").length);
 
+      const thAcc = document.getElementById("sup-rd-th-acciones");
+      if (thAcc) thAcc.classList.toggle("hidden", !esRolMaestroActual());
       if (tbRd) {
         const filasRd = construirFilasReporteDiario();
         tbRd.innerHTML = filasRd.length === 0
@@ -6324,6 +6416,12 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                   </td>
                   <td class="py-2 px-2.5 font-mono whitespace-nowrap">${f.Tecnicos}</td>
                   <td class="py-2 px-2.5">${f.Tecnicos_Responsables}</td>
+                  ${esRolMaestroActual() ? `
+                    <td class="py-2 px-2.5 whitespace-nowrap">
+                      <button type="button" onclick="maestroEditarEstadoEquipoRd('${f.Equipo || ""}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Editar</button>
+                      <button type="button" onclick="maestroEliminarTareasEquipoRd('${f.Equipo || ""}')" class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold cursor-pointer">Eliminar</button>
+                    </td>
+                  ` : ""}
                 </tr>
               `;
             }).join("");
