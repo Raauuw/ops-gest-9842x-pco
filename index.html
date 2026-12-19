@@ -138,6 +138,9 @@
           <p id="sidebar-user-name" class="font-bold text-white truncate">gmanrique</p>
           <p id="sidebar-sync-status" class="text-[10px] text-emerald-400 font-mono">Appwrite conectado</p>
         </div>
+        <button type="button" onclick="abrirModalCambiarClave()" class="w-full bg-slate-800 hover:bg-slate-700 text-amber-300 py-1.5 rounded-lg font-bold cursor-pointer text-[11px]">
+          🔑 Cambiar contraseña
+        </button>
         <div class="flex gap-2">
           <button type="button" onclick="sincronizarTodoConNube()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-lg font-bold cursor-pointer">
             Sync
@@ -1438,8 +1441,16 @@
           <!-- PASO 2: GESTIONAR USUARIOS Y ROLES DESDE gmanrique -->
           <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
             <div class="border-b border-slate-200 pb-3">
-              <h3 class="text-base font-extrabold text-slate-900">2. Gestión de Usuarios y Roles (Sesión Maestra: gmanrique)</h3>
-              <p class="text-slate-500">Crea usuarios, asigna su contraseña y define qué pestañas verá cada uno en el menú izquierdo al iniciar sesión.</p>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">2. Gestión de Usuarios y Roles (Sesión Maestra: gmanrique)</h3>
+                  <p class="text-slate-500">Crea usuarios, asigna su contraseña y define qué pestañas verá cada uno en el menú izquierdo al iniciar sesión.</p>
+                </div>
+                <button type="button" onclick="descargarBackupUsuariosExcel()"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">
+                  📥 Backup Usuarios (Excel)
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -1529,7 +1540,7 @@
       "ADMINISTRADOR": ["consulta", "programa", "bahias", "taller", "supervision", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
       "SUPERVISION": ["consulta", "programa", "bahias", "taller", "supervision"],
-      "PLANNER": ["consulta", "programa", "bahias", "planeamiento", "pendiente_ot", "kpis", "aceite", "cliente"],
+      "PLANNER": ["consulta", "programa", "planeamiento", "pendiente_ot", "kpis", "aceite"],
       "LOGISTICA": ["consulta", "almacen"],
       "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
       "MECANICO": ["taller"],
@@ -2955,6 +2966,10 @@
     }
 
     function guardarLecturaConsulta() {
+      const rAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rAct === "PLANNER") {
+        return alert("Solo Capataz está autorizado para modificar el horómetro o kilometraje.");
+      }
       if (!equipoConsultaActual) return;
       const v = parseFloat(document.getElementById("con-lectura-inp").value);
       if (isNaN(v) || v < Number(equipoConsultaActual.lectura || 0)) return alert("Lectura inválida.");
@@ -4107,6 +4122,82 @@
       await sincronizarTodoConNube(true);
     }
 
+
+    function descargarBackupUsuariosExcel() {
+      if (typeof window.XLSX === "undefined") {
+        return alert("Librería Excel aún cargando, intenta nuevamente en un segundo.");
+      }
+      const rows = (Array.isArray(state.usuarios) ? state.usuarios : []).map(u => ({
+        Usuario: u.usuario || "",
+        Nombre: u.nombre || "",
+        Contrasena: u.clave ?? u.password ?? u.pass ?? "",
+        Rol: u.rol || "",
+        Estado: u.activo !== false ? "ACTIVO" : "DE BAJA"
+      }));
+      if (rows.length === 0) return alert("No hay usuarios para exportar.");
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Usuarios");
+      const fecha = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Backup_Usuarios_CMMS_${fecha}.xlsx`);
+    }
+
+    function abrirModalCambiarClave() {
+      if (!usuarioLogueado) return alert("Inicia sesión primero.");
+      const lbl = document.getElementById("mc-clave-usr-lbl");
+      if (lbl) lbl.textContent = `Usuario activo: ${usuarioLogueado.nombre || usuarioLogueado.usuario} (${usuarioLogueado.usuario})`;
+      ["mc-clave-actual", "mc-clave-nueva", "mc-clave-confirm"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      document.getElementById("modal-cambiar-clave")?.classList.remove("hidden");
+    }
+
+    function cerrarModalCambiarClave() {
+      document.getElementById("modal-cambiar-clave")?.classList.add("hidden");
+    }
+
+    async function guardarCambioClaveUsuario(ev) {
+      if (ev) ev.preventDefault();
+      if (!usuarioLogueado) return;
+      const actual = String(document.getElementById("mc-clave-actual")?.value || "").trim();
+      const nueva = String(document.getElementById("mc-clave-nueva")?.value || "").trim();
+      const confirmTxt = String(document.getElementById("mc-clave-confirm")?.value || "").trim();
+
+      const usrKey = String(usuarioLogueado.usuario || "").trim().toLowerCase();
+      const u = (Array.isArray(state.usuarios) ? state.usuarios : [])
+        .find(x => String(x.usuario || "").trim().toLowerCase() === usrKey);
+
+      const claveGuardada = u ? String(u.clave ?? u.password ?? u.pass ?? "").trim() : String(usuarioLogueado.clave || "").trim();
+      if (actual !== claveGuardada) {
+        return alert("La contraseña actual no coincide.");
+      }
+      if (nueva.length < 4) {
+        return alert("La nueva contraseña debe tener al menos 4 caracteres.");
+      }
+      if (nueva !== confirmTxt) {
+        return alert("La nueva contraseña y su confirmación no coinciden.");
+      }
+
+      if (u) u.clave = nueva;
+      usuarioLogueado.clave = nueva;
+      try {
+        sessionStorage.setItem("cmms_v5_sesion_activa", JSON.stringify(usuarioLogueado));
+        if (localStorage.getItem("cmms_v5_sesion_guardada")) {
+          localStorage.setItem("cmms_v5_sesion_guardada", JSON.stringify(usuarioLogueado));
+        }
+      } catch (e) {}
+
+      guardarLocal();
+      try {
+        await guardarListaUsuariosEnFirebase();
+        await sincronizarTodoConNube(true);
+      } catch (e) {}
+
+      cerrarModalCambiarClave();
+      alert("Contraseña actualizada correctamente.");
+    }
+
     function descargarBackupJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -4473,7 +4564,7 @@
       if (btnBahiasCon) btnBahiasCon.classList.toggle("hidden", esTec || esPlanner);
 
       const boxLecturaCon = document.getElementById("con-box-actualizar-lectura");
-      if (boxLecturaCon) boxLecturaCon.classList.toggle("hidden", esTec);
+      if (boxLecturaCon) boxLecturaCon.classList.toggle("hidden", esTec || esPlanner);
 
       const gridCardsCon = document.getElementById("con-grid-contadores-cards");
       if (gridCardsCon) gridCardsCon.classList.toggle("hidden", esTec);
@@ -4857,7 +4948,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const otManual = asig.otManual ? String(asig.otManual).trim() : "";
       const otPlan = prog && (prog.ordenSap || prog.orden_sap || prog.ot) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "";
       if (!otManual && !otPlan) {
-        return alert("El equipo no tiene OT asignada en sistema. Comunica primero al Supervisor para que asigne la OT.");
+        return alert("El equipo no tiene OT asignada en sistema. Comunica primero a Planeamiento para que asigne la OT.");
       }
 
       const ahora = Date.now();
@@ -4950,15 +5041,8 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const rolTec = obtenerEspecialidadUsuarioActual();
       const ahora = Date.now();
 
-      // Tiempo transcurrido desde "Iniciar Trabajo" hasta esta tarea, y tiempo parcial desde la tarea anterior
-      const tareasPrevias = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
-        .filter(t => norm(t.equipo) === norm(trabEquipoSeleccionado) && typeof t.ts === "number")
-        .sort((a, b) => a.ts - b.ts);
-      const refAnteriorTs = tareasPrevias.length > 0 ? tareasPrevias[tareasPrevias.length - 1].ts : asigOt.inicioTrabajoTs;
-
-      const fmtAcum = formatearDuracionMs(ahora - asigOt.inicioTrabajoTs);
-      const fmtTramo = formatearDuracionMs(ahora - refAnteriorTs);
-      const textoDemora = `Demoró ${fmtTramo.minutos} min (${fmtTramo.horas} h) • Acum. H-H: ${fmtAcum.minutos} min (${fmtAcum.horas} h)`;
+      // No se contabilizan H-H por cada actividad individual; solo el ciclo total (Iniciar Trabajo -> Guardar y Cerrar Registro)
+      const textoDemora = "Pendiente de cierre";
 
       if (!Array.isArray(state.tareasTrabajo)) state.tareasTrabajo = [];
       state.tareasTrabajo.unshift({
@@ -5363,8 +5447,8 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             .some(al => norm(al.equipo) === norm(trabEquipoSeleccionado) && al.estado !== "ASIGNADA");
           if (btnComSup) {
             btnComSup.textContent = yaReportado
-              ? "⏳ Comunicado a Supervisor (Operación sin OT)"
-              : "📢 Comunicar Supervisor";
+              ? "⏳ Comunicado a Planeamiento (Operación sin OT)"
+              : "📢 Comunicar Planeamiento";
             btnComSup.disabled = yaReportado;
             btnComSup.className = yaReportado
               ? "bg-amber-200 text-amber-950 font-extrabold px-3 py-1.5 rounded-lg text-[11px] cursor-default"
@@ -5508,7 +5592,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       });
 
       await sincronizarTodoConNube(true);
-      alert(`Se notificó al Supervisor: "Operación sin OT" para el equipo ${trabEquipoSeleccionado}.`);
+      alert(`Se notificó a Planeamiento: "Operación sin OT" para el equipo ${trabEquipoSeleccionado}.`);
     }
 
     async function asignarOtManualSupervisor(alertaId, codEquipo) {
@@ -6191,5 +6275,41 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (!document.hidden) cargarBaseSoatCitvExcel(false);
     });
   </script>
+
+  <!-- ==================== MODAL: CAMBIAR CONTRASEÑA (TODOS LOS USUARIOS) ==================== -->
+  <div id="modal-cambiar-clave" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-300 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <div>
+          <h3 class="font-extrabold text-sm text-slate-900">Cambiar Contraseña</h3>
+          <p id="mc-clave-usr-lbl" class="text-[11px] text-slate-500">Usuario activo: --</p>
+        </div>
+        <button type="button" onclick="cerrarModalCambiarClave()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="guardarCambioClaveUsuario(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Contraseña Actual *</label>
+          <input type="password" id="mc-clave-actual" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Nueva Contraseña *</label>
+          <input type="password" id="mc-clave-nueva" required minlength="4" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Confirmar Nueva Contraseña *</label>
+          <input type="password" id="mc-clave-confirm" required minlength="4" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="cerrarModalCambiarClave()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold cursor-pointer">
+            Guardar Contraseña
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
 </body>
 </html>
