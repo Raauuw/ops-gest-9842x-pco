@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=VZ4JZSsxjx0WnXyiD__OEZJrUwLxY48XTk3GAwOj9OBxCimOUTXYuVNF25uhq2jhYq_UBjZrT2cdlnsWo4cBhaNWS0DH507umlbI-Dxogd5YgdY1ExZ6VhWywiCP-uzuJ-gT0RrIsDkMutn0YtH7KQwFumIIhqLj_2KJisnc_shKdAILb_ZWsDKlCTS-af3EDxC12x3WNVmHUkcarxd8dSgl_P9vdo7-qdxNo0iAkZsu_X_Q5LORZntMRY7Lt5V5pjqsYYGDCQd8UmIrlY_P_jiCvu6fLu_XxCH-kyVexPFqQGvD-cDC_NhgqK1zvmL4" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BdsJx9brDho_Q3SvDCbI1vCJ2NbBEwk4COlIs3MaX2pHlafayjfPU7873WvnYOUxdFq975HpNHsuEwolV8oQn96mTwjqLyuacE0vFsIIYD9t0Yz8cIJgMxAf-YhoXsttIxoneWCHW_LoHmr64tlWDExpjN9P1tZnBxGg2Zh7Z9UWw69DBVCQYnkriWmA1JCSDUBELPHstzv6iKAavInUdevj3M2C5Opf6nAbs6khHxO6OyBu-DAAk_rD3toizH21qzYm3G449bwEzmJtSvSDz0f1rpy-7Zx_jCN8mj4nKOynhNv6mpvaqW_ELQM0TYkE" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -3949,6 +3949,24 @@
       const it = state.programa.find(x => x.uid === uid);
       if (!it) return;
       it.estado = est;
+      if (est !== "FUERA_DE_FECHA") {
+        delete it.fechaIngresoFueraFecha;
+      }
+      await sincronizarTodoConNube(true);
+      renderizarTodo();
+    }
+
+    async function guardarFechaIngresoFueraFecha(uid, fechaVal) {
+      const it = state.programa.find(x => x.uid === uid);
+      if (!it) return;
+      if (it.estado !== "FUERA_DE_FECHA") return;
+      const limpia = String(fechaVal || "").trim();
+      if (limpia) {
+        it.fechaIngresoFueraFecha = limpia;
+      } else {
+        delete it.fechaIngresoFueraFecha;
+      }
+      guardarLocal();
       await sincronizarTodoConNube(true);
     }
 
@@ -4564,6 +4582,14 @@
                           <option value="NO_INGRESO" ${it.estado==="NO_INGRESO"?"selected":""}>No ingresó</option>
                           <option value="FUERA_DE_FECHA" ${it.estado==="FUERA_DE_FECHA"?"selected":""}>Ingresó fuera de fecha</option>
                         </select>
+                        ${it.estado === "FUERA_DE_FECHA" ? `
+                          <div class="mt-1.5 bg-amber-50 border border-amber-300 rounded-lg p-1.5 space-y-1">
+                            <label class="block text-[9px] font-extrabold text-amber-950 uppercase">Fecha real de ingreso *</label>
+                            <input type="date" value="${it.fechaIngresoFueraFecha || ""}"
+                              onchange="guardarFechaIngresoFueraFecha('${it.uid}', this.value)"
+                              class="w-full border border-amber-400 rounded px-1.5 py-1 text-[10px] font-mono font-bold bg-white text-slate-900" />
+                          </div>
+                        ` : ""}
                       `;
                     })()}
                   </div>
