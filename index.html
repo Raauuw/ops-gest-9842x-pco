@@ -111,6 +111,10 @@
           <button type="button" data-nav="planeamiento" onclick="abrirModulo('planeamiento')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📅</span> <span>Planeamiento & Cargas SAP</span>
           </button>
+          <button type="button" data-nav="pendiente_ot" onclick="abrirModulo('pendiente_ot')" class="nav-btn flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span class="flex items-center gap-2.5"><span>📌</span> <span>Pendiente de OT</span></span>
+            <span id="nav-badge-pendiente-ot" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-mono font-black flex items-center justify-center">0</span>
+          </button>
           <button type="button" data-nav="almacen" onclick="abrirModulo('almacen')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📦</span> <span>Almacén & Logística</span>
           </button>
@@ -240,7 +244,52 @@
                 <p class="text-slate-400 italic mt-2">Sin repuestos en tránsito</p>
               </div>
             </div>
+
+            <!-- Trazabilidad de unidad en Consulta Rápida (visible especialmente para Planeamiento) -->
+            <div id="con-trazabilidad-box" class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900">Control de Ciclo en Taller</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">Trazabilidad Operativa de la Unidad</h4>
+                </div>
+                <span id="con-traz-estado-badge" class="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-300">--</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Ingreso a Taller</span>
+                  <b id="con-traz-ingreso" class="font-mono text-slate-900">--</b>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Inicio Mantenimiento</span>
+                  <b id="con-traz-inicio" class="font-mono text-slate-900">--</b>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Cierre / Declarada OPERATIVA</span>
+                  <b id="con-traz-cierre" class="font-mono text-slate-900">--</b>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Backlog Asociado</span>
+                  <b id="con-traz-backlog" class="text-slate-900">--</b>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Salida de Taller</span>
+                  <b id="con-traz-salida" class="font-mono text-slate-900">--</b>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
+
+        <!-- ==================== MÓDULO: PENDIENTE DE OT (PLANEAMIENTO) ==================== -->
+        <section id="mod-pendiente_ot" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Pendiente de OT (Planeamiento)</h2>
+              <p class="text-slate-500">Solicitudes enviadas por técnicos cuando un equipo no tiene OT en sistema para asignar OT SAP.</p>
+            </div>
+            <span id="plan-sinot-count" class="font-mono text-[11px] font-bold bg-rose-100 text-rose-900 px-3 py-1 rounded-lg">0 pendientes</span>
+          </div>
+          <div id="plan-box-sin-ot" class="space-y-2"></div>
         </section>
 
         <!-- ==================== MÓDULO: RECEPCIÓN AL INGRESO (CAPATAZ - FLUJO 3 PASOS EN TELÉFONO) ==================== -->
@@ -949,7 +998,7 @@
                   <div id="trab-sin-ot-acciones" class="hidden pt-1">
                     <button type="button" id="btn-comunicar-sup-sin-ot" onclick="comunicarSupervisorSinOt()"
                       class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] shadow cursor-pointer">
-                      📢 Comunicar Supervisor (Sin OT)
+                      📢 Comunicar Planeamiento (Sin OT)
                     </button>
                   </div>
                 </div>
@@ -1476,11 +1525,11 @@
 
     // Permisos de pestañas en el menú lateral izquierdo por cada rol
     const PERMISOS_MENU_POR_ROL = {
-      "ROL MAESTRO": ["consulta", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ROL MAESTRO": ["consulta", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "planeamiento", "pendiente_ot", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "ADMINISTRADOR": ["consulta", "programa", "bahias", "taller", "supervision", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
       "SUPERVISION": ["consulta", "programa", "bahias", "taller", "supervision"],
-      "PLANNER": ["consulta", "programa", "bahias", "planeamiento", "kpis", "aceite", "cliente"],
+      "PLANNER": ["consulta", "programa", "bahias", "planeamiento", "pendiente_ot", "kpis", "aceite", "cliente"],
       "LOGISTICA": ["consulta", "almacen"],
       "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
       "MECANICO": ["taller"],
@@ -1499,6 +1548,7 @@
       asignacionesPersonal: [],
       tareasTrabajo: [],
       alertasSinOt: [],
+      avisosControlCalidad: [],
       estadosFinalesEquipos: {},
       backlogs: [],
       historialBahias: []
@@ -1703,6 +1753,7 @@
               state.recepciones = fusionarArregloPorId(state.recepciones, remPre.recepciones);
               state.tareasTrabajo = fusionarArregloPorId(state.tareasTrabajo, remPre.tareasTrabajo);
               state.alertasSinOt = fusionarArregloPorId(state.alertasSinOt, remPre.alertasSinOt);
+              state.avisosControlCalidad = fusionarArregloPorId(state.avisosControlCalidad, remPre.avisosControlCalidad);
               if (remPre.estadosFinalesEquipos && typeof remPre.estadosFinalesEquipos === "object") {
                 state.estadosFinalesEquipos = { ...remPre.estadosFinalesEquipos, ...(state.estadosFinalesEquipos || {}) };
               }
@@ -1738,6 +1789,7 @@
           if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
           if (Array.isArray(remote.tareasTrabajo)) state.tareasTrabajo = remote.tareasTrabajo;
           if (Array.isArray(remote.alertasSinOt)) state.alertasSinOt = remote.alertasSinOt;
+          if (Array.isArray(remote.avisosControlCalidad)) state.avisosControlCalidad = remote.avisosControlCalidad;
           if (Array.isArray(remote.historialBahias)) {
             state.historialBahias = fusionarArregloPorId(state.historialBahias, remote.historialBahias);
           }
@@ -2718,6 +2770,7 @@
       aplicarRestriccionesRolesTecnicos();
       actualizarVisibilidadBotonAsignarConsulta();
 
+      actualizarTrazabilidadConsulta(eq);
       // Consulta en tiempo real de SOAT y Revisión Técnica (CITV) vía endpoints Vercel (/api/soat y /api/citv)
       consultarSoatYCitvEnTiempoReal(eq);
     }
@@ -4070,6 +4123,7 @@
       state.almacen = [];
       state.aceite = [];
       state.recepciones = [];
+      state.avisosControlCalidad = [];
       state.historialBahias = [];
       await sincronizarTodoConNube(true);
       alert("Go-Live completado.");
@@ -4080,6 +4134,8 @@
       renderModuloTrabajo();
       renderSupervisionRecopilada();
       renderAsignarPersonal();
+      renderPendienteOtPlaneamiento();
+      if (equipoConsultaActual) actualizarTrazabilidadConsulta(equipoConsultaActual);
       renderTablaKpis();
 
       // Capataz checklist y tabla de recepciones
@@ -4203,7 +4259,7 @@
       const btn = document.getElementById("btn-asignar-personal-consulta");
       if (!btn) return;
       const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
-      btn.classList.toggle("hidden", !ROLES_CON_BOTON_AP.includes(rol));
+      btn.classList.toggle("hidden", !ROLES_CON_BOTON_AP.includes(rol) || String(rol || "").toUpperCase() === "PLANNER");
     }
 
     function abrirVentanaAsignarPersonal() {
@@ -4412,8 +4468,9 @@
       const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
       const esTec = esRolTecnicoEspecialidad(rol);
 
+      const esPlanner = rol === "PLANNER";
       const btnBahiasCon = document.getElementById("btn-ir-bahias-consulta");
-      if (btnBahiasCon) btnBahiasCon.classList.toggle("hidden", esTec);
+      if (btnBahiasCon) btnBahiasCon.classList.toggle("hidden", esTec || esPlanner);
 
       const boxLecturaCon = document.getElementById("con-box-actualizar-lectura");
       if (boxLecturaCon) boxLecturaCon.classList.toggle("hidden", esTec);
@@ -4764,30 +4821,28 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
     function calcularDuracionAutoEquipo(codEq) {
       const asig = obtenerAsignacionEquipoTrabajo(codEq);
-      const tareas = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
-        .filter(t => norm(t.equipo) === norm(codEq) && typeof t.ts === "number" && !isNaN(t.ts))
-        .sort((a, b) => a.ts - b.ts);
-
       const inicioTs = (asig && typeof asig.inicioTrabajoTs === "number" && !isNaN(asig.inicioTrabajoTs))
         ? asig.inicioTrabajoTs
-        : (tareas.length > 0 ? tareas[0].ts : null);
+        : null;
 
       if (!inicioTs) {
         return { iniciado: false, minutos: 0, horas: "0.00", reloj: "00:00:00", texto: "0 min (0.00 h) — Pendiente Iniciar Trabajo" };
       }
 
-      const finTs = (asig && asig.cerrado && typeof asig.cierreTrabajoTs === "number")
+      const finTs = (asig && asig.cerrado && typeof asig.cierreTrabajoTs === "number" && !isNaN(asig.cierreTrabajoTs))
         ? asig.cierreTrabajoTs
         : Date.now();
 
-      const fmt = formatearDuracionMs(finTs - inicioTs);
+      const fmt = formatearDuracionMs(Math.max(0, finTs - inicioTs));
       return {
         iniciado: true,
+        cerrado: Boolean(asig && asig.cerrado),
         inicioTs,
+        finTs,
         minutos: fmt.minutos,
         horas: fmt.horas,
         reloj: fmt.reloj,
-        texto: `${fmt.reloj} • ${fmt.minutos} min (${fmt.horas} h)`
+        texto: `${fmt.reloj} • ${fmt.minutos} min (${fmt.horas} h)${asig && asig.cerrado ? " (Cerrado)" : ""}`
       };
     }
 
@@ -5028,12 +5083,46 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       }
 
       (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [])
-        .filter(t => norm(t.equipo) === eqNorm)
+        .filter(t => norm(t.equipo) === eqNorm && (!t.rol || String(t.rol).toUpperCase() === rolActCierre))
         .forEach(t => {
           t.cerrado = true;
+          t.inicioTrabajoTs = asig.inicioTrabajoTs;
+          t.cierreTrabajoTs = ahora;
+          t.tiempoTotalAuto = totalAutoTxt;
           t.estadoFinalReportado = estadoElegido;
           t.motivoInoperatividad = estadoElegido === "INOPERATIVO" ? motivoTxt : "N/A";
         });
+
+      const progCierre = buscarProgParaEquipo(trabEquipoSeleccionado);
+      const intervCierre = detectarIntervaloPreventivo(progCierre);
+      const textoMotivoCierre = `${progCierre?.tipoTrabajo || ""} ${progCierre?.observacion || ""} ${progCierre?.detalle || ""}`.toUpperCase();
+      const esPreventivoCierre = Boolean(intervCierre) || /PREVENT|PM\s*\d+|250|500|1000|2000/.test(textoMotivoCierre);
+
+      if (esPreventivoCierre) {
+        if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+        const quienCierre = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+        const otCierre = asig.otManual || (progCierre && (progCierre.ordenSap || progCierre.orden_sap || progCierre.ot)) || "Sin OT";
+        const idxExist = state.avisosControlCalidad.findIndex(
+          av => norm(av.equipo) === eqNorm && String(av.rol || "").toUpperCase() === rolActCierre && av.estado !== "QC_VALIDADO"
+        );
+        const nuevoAvisoQc = {
+          id: idxExist >= 0 ? state.avisosControlCalidad[idxExist].id : ("QC-" + ahora),
+          fechaHora: new Date(ahora).toLocaleString("es-PE"),
+          equipo: trabEquipoSeleccionado,
+          ot: otCierre,
+          intervalo: intervCierre || "PREVENTIVO",
+          tecnico: quienCierre,
+          rol: rolActCierre,
+          estadoFinal: estadoElegido,
+          mensaje: "Mantenimiento preventivo liberado listo para control de calidad",
+          estado: "PENDIENTE_QC"
+        };
+        if (idxExist >= 0) {
+          state.avisosControlCalidad[idxExist] = nuevoAvisoQc;
+        } else {
+          state.avisosControlCalidad.unshift(nuevoAvisoQc);
+        }
+      }
 
       cerrarModalCierreTrabajo();
       await sincronizarTodoConNube(true);
@@ -5458,6 +5547,150 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       alert(`OT ${otVal} asignada manualmente al equipo ${codEquipo}.`);
     }
 
+    async function validarControlCalidadSupervisor(avisoId) {
+      if (!Array.isArray(state.avisosControlCalidad)) return;
+      const av = state.avisosControlCalidad.find(x => String(x.id) === String(avisoId));
+      if (!av) return;
+      av.estado = "QC_VALIDADO";
+      av.validadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION";
+      av.validadoEn = new Date().toLocaleString("es-PE");
+      await sincronizarTodoConNube(true);
+    }
+
+    function renderHtmlAvisosControlCalidad() {
+      const pendientes = (Array.isArray(state.avisosControlCalidad) ? state.avisosControlCalidad : [])
+        .filter(a => a && a.estado !== "QC_VALIDADO");
+      if (pendientes.length === 0) return "";
+      return `
+        <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-emerald-950 uppercase text-xs">✅ Notificaciones de Control de Calidad (${pendientes.length})</span>
+            <span class="text-[10px] font-bold bg-emerald-200 text-emerald-950 px-2 py-0.5 rounded">LISTO PARA QC</span>
+          </div>
+          <div class="space-y-2">
+            ${pendientes.map(a => `
+              <div class="bg-white border border-emerald-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded bg-emerald-700 text-white font-extrabold text-[10px] uppercase">${a.mensaje || "Mantenimiento preventivo liberado listo para control de calidad"}</span>
+                  <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
+                  <span class="font-mono text-[11px] font-bold text-blue-900 ml-1.5">[${a.intervalo || "PM"}] • OT: ${a.ot || "Sin OT"}</span>
+                  <p class="text-[11px] text-slate-600 mt-0.5">Liberado por: <b>${a.tecnico}</b> (${a.rol}) • Estado: <b>${a.estadoFinal || "OPERATIVO"}</b> • ${a.fechaHora}</p>
+                </div>
+                <button type="button" onclick="validarControlCalidadSupervisor('${a.id}')"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer shadow">
+                  ✔ Validar QC
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function obtenerAlertasSinOtPendientes() {
+      return (Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => a && a.estado !== "ASIGNADA");
+    }
+
+    function actualizarBadgePendienteOt() {
+      const badge = document.getElementById("nav-badge-pendiente-ot");
+      if (!badge) return;
+      const n = obtenerAlertasSinOtPendientes().length;
+      badge.textContent = String(n);
+      badge.classList.toggle("hidden", n === 0);
+    }
+
+    function renderPendienteOtPlaneamiento() {
+      actualizarBadgePendienteOt();
+      const pendientes = obtenerAlertasSinOtPendientes();
+      const cnt = document.getElementById("plan-sinot-count");
+      if (cnt) cnt.textContent = `${pendientes.length} pendiente${pendientes.length === 1 ? "" : "s"}`;
+      const box = document.getElementById("plan-box-sin-ot");
+      if (!box) return;
+      if (pendientes.length === 0) {
+        box.innerHTML = `<p class="text-slate-400 italic py-3">No hay unidades pendientes de asignación de OT.</p>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="space-y-2">
+          ${pendientes.map(a => `
+            <div class="bg-rose-50/70 border border-rose-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase">${a.mensaje || "Operación sin OT"}</span>
+                <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
+                <p class="text-[11px] text-slate-600 mt-0.5">Reportado por: <b>${a.tecnico}</b> (${a.rol}) • ${a.fechaHora}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="ot-manual-inp-${a.id}" placeholder="Ingresar OT SAP..."
+                  class="bg-white border border-slate-400 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs uppercase w-36" />
+                <button type="button" onclick="asignarOtManualSupervisor('${a.id}', '${a.equipo}')"
+                  class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3 py-1.5 rounded-lg text-xs cursor-pointer">
+                  Asignar OT
+                </button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function actualizarTrazabilidadConsulta(eq) {
+      if (!eq) return;
+      const claves = new Set([norm(eq.id_equipo), norm(eq.placa), norm(eq.coloquial)].filter(Boolean));
+      const matchClave = (val) => {
+        const vn = norm(val);
+        if (!vn) return false;
+        for (const c of claves) {
+          if (vn === c || vn.includes(c) || c.includes(vn)) return true;
+        }
+        return false;
+      };
+
+      const recs = (Array.isArray(state.recepciones) ? state.recepciones : []).filter(r => matchClave(r.equipo));
+      const ingresoTxt = recs.length > 0 ? (recs[0].fecha || "--") : "Sin ingreso registrado";
+
+      const asigs = (Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : []).filter(a => matchClave(a.equipo));
+      const inicioAsig = asigs.find(a => a.inicioTrabajoHora || a.inicioTrabajoTs);
+      const inicioTxt = inicioAsig
+        ? (inicioAsig.inicioTrabajoHora || new Date(inicioAsig.inicioTrabajoTs).toLocaleString("es-PE"))
+        : "Pendiente";
+
+      const cierreAsig = asigs.find(a => a.cerrado && (a.cerradoEn || a.cierreTrabajoTs));
+      const estFinObj = state.estadosFinalesEquipos && typeof state.estadosFinalesEquipos === "object"
+        ? Object.entries(state.estadosFinalesEquipos).find(([k]) => matchClave(k))?.[1]
+        : null;
+      const estFinal = (estFinObj && estFinObj.estado) || (cierreAsig && cierreAsig.estadoFinalReportado) || "EN PROCESO";
+      const cierreTxt = cierreAsig
+        ? `${cierreAsig.cerradoEn || new Date(cierreAsig.cierreTrabajoTs).toLocaleString("es-PE")} (${estFinal})`
+        : "Pendiente";
+
+      const bkls = (Array.isArray(state.backlogs) ? state.backlogs : []).filter(b => matchClave(b.equipo));
+      const backlogTxt = bkls.length > 0
+        ? `${bkls.length} (${bkls[0].estado || "PENDIENTE"})`
+        : "No";
+
+      const histB = (Array.isArray(state.historialBahias) ? state.historialBahias : []).filter(h => matchClave(h.equipo) && String(h.movimiento || "").toUpperCase().includes("LIBER"));
+      const salidaTxt = histB.length > 0 ? (histB[0].fechaHora || "--") : "Aún en taller / sin salida";
+
+      const elIng = document.getElementById("con-traz-ingreso");
+      const elIni = document.getElementById("con-traz-inicio");
+      const elCie = document.getElementById("con-traz-cierre");
+      const elBkl = document.getElementById("con-traz-backlog");
+      const elSal = document.getElementById("con-traz-salida");
+      const elBadge = document.getElementById("con-traz-estado-badge");
+
+      if (elIng) elIng.textContent = ingresoTxt;
+      if (elIni) elIni.textContent = inicioTxt;
+      if (elCie) elCie.textContent = cierreTxt;
+      if (elBkl) elBkl.textContent = backlogTxt;
+      if (elSal) elSal.textContent = salidaTxt;
+      if (elBadge) {
+        elBadge.textContent = estFinal === "OPERATIVO" ? "DECLARADA OPERATIVA" : estFinal;
+        elBadge.className = estFinal === "OPERATIVO"
+          ? "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300"
+          : "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300";
+      }
+    }
+
     function renderHtmlAlertasSinOt() {
       const pendientes = (Array.isArray(state.alertasSinOt) ? state.alertasSinOt : []).filter(a => a.estado !== "ASIGNADA");
       if (pendientes.length === 0) return "";
@@ -5492,7 +5725,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
     function renderSupervisionRecopilada() {
       const boxSinOt = document.getElementById("sup-box-sin-ot");
-      if (boxSinOt) boxSinOt.innerHTML = renderHtmlAlertasSinOt();
+      if (boxSinOt) boxSinOt.innerHTML = renderHtmlAvisosControlCalidad() + renderHtmlAlertasSinOt();
 
       const tbRec = document.getElementById("sup-tbody-recepciones");
       const cntRec = document.getElementById("sup-count-recepciones");
@@ -5523,7 +5756,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
               <td class="py-2 px-3 font-mono font-bold text-blue-900">${t.rol}</td>
               <td class="py-2 px-3 font-mono font-extrabold">${t.equipo}</td>
               <td class="py-2 px-3 font-mono">${t.ot}</td>
-              <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.duracionAuto || "Auto"})</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
+              <td class="py-2 px-3">${t.tarea} <b class="font-mono text-slate-700">(${t.tiempoTotalAuto || t.duracionAuto || "Auto"})</b> • <span class="text-[10px] text-slate-500 font-mono">${t.fechaHora}</span></td>
             </tr>
           `).join("");
 
