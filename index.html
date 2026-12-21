@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BdsJx9brDho_Q3SvDCbI1vCJ2NbBEwk4COlIs3MaX2pHlafayjfPU7873WvnYOUxdFq975HpNHsuEwolV8oQn96mTwjqLyuacE0vFsIIYD9t0Yz8cIJgMxAf-YhoXsttIxoneWCHW_LoHmr64tlWDExpjN9P1tZnBxGg2Zh7Z9UWw69DBVCQYnkriWmA1JCSDUBELPHstzv6iKAavInUdevj3M2C5Opf6nAbs6khHxO6OyBu-DAAk_rD3toizH21qzYm3G449bwEzmJtSvSDz0f1rpy-7Zx_jCN8mj4nKOynhNv6mpvaqW_ELQM0TYkE" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -107,6 +107,9 @@
           </button>
           <button type="button" data-nav="supervision" onclick="abrirModulo('supervision')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📋</span> <span>Supervisión & Reporte Diario</span>
+          </button>
+          <button type="button" data-nav="guardias" onclick="abrirModulo('guardias')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span>🛡️</span> <span>Control de Guardias</span>
           </button>
           <button type="button" data-nav="planeamiento" onclick="abrirModulo('planeamiento')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📅</span> <span>Planeamiento & Cargas SAP</span>
@@ -559,6 +562,7 @@
                   <th class="py-2.5 px-3">Medidor Único</th>
                   <th class="py-2.5 px-3">Checklist (✔ / A / X)</th>
                   <th class="py-2.5 px-3">Detalle Novedades</th>
+                  <th id="cap-th-acciones" class="py-2.5 px-3 hidden">Acciones</th>
                 </tr>
               </thead>
               <tbody id="cap-tbody" class="divide-y divide-slate-200"></tbody>
@@ -1493,6 +1497,79 @@
           <div id="cli-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </section>
 
+        <!-- ==================== MÓDULO: CONTROL DE GUARDIAS ==================== -->
+        <section id="mod-guardias" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Control de Guardias (Sábados, Domingos y Feriados)</h2>
+              <p class="text-slate-500">Visualiza el personal programado de guardia en la semana activa y próximas fechas.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="guard-meta-lbl" class="font-mono text-[10px] bg-slate-100 border border-slate-300 px-2.5 py-1.5 rounded-lg text-slate-700">Sin archivo cargado</span>
+              <button type="button" onclick="actualizarGuardiasTabla(true)" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+                🔄 Actualizar
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-emerald-900 uppercase">Esta Semana</span>
+              <b id="guard-kpi-semana" class="text-xl font-black font-mono text-emerald-950">0</b>
+            </div>
+            <div class="bg-sky-50 border border-sky-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-sky-900 uppercase">Sábados</span>
+              <b id="guard-kpi-sab" class="text-xl font-black font-mono text-sky-950">0</b>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-indigo-900 uppercase">Domingos</span>
+              <b id="guard-kpi-dom" class="text-xl font-black font-mono text-indigo-950">0</b>
+            </div>
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-amber-950 uppercase">Feriados</span>
+              <b id="guard-kpi-fer" class="text-xl font-black font-mono text-amber-950">0</b>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <input type="text" id="guard-filtro-q" oninput="renderControlGuardias()" placeholder="Buscar usuario o nombre..."
+              class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
+            <select id="guard-filtro-tipo" onchange="renderControlGuardias()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+              <option value="TODOS">Todos (Sáb/Dom/Feriado)</option>
+              <option value="SABADO">Solo Sábados</option>
+              <option value="DOMINGO">Solo Domingos</option>
+              <option value="FERIADO">Solo Feriados</option>
+            </select>
+            <select id="guard-filtro-rol" onchange="renderControlGuardias()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+              <option value="TODOS">Todos los roles</option>
+              <option value="MECANICO">MECANICO</option>
+              <option value="ELECTRICO">ELECTRICO</option>
+              <option value="CAPATAZ">CAPATAZ</option>
+              <option value="SUPERVISION">SUPERVISION</option>
+            </select>
+            <button type="button" onclick="limpiarFiltrosGuardias()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg px-2.5 py-1.5 text-xs cursor-pointer">
+              Limpiar filtros
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="py-2.5 px-3">Fecha</th>
+                  <th class="py-2.5 px-3">Tipo Día</th>
+                  <th class="py-2.5 px-3">Usuario</th>
+                  <th class="py-2.5 px-3">Nombre</th>
+                  <th class="py-2.5 px-3">Rol</th>
+                  <th class="py-2.5 px-3">Turno / Obs.</th>
+                  <th class="py-2.5 px-3">Estado / Etiqueta</th>
+                </tr>
+              </thead>
+              <tbody id="guard-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- ==================== MÓDULO: GESTIÓN DE USUARIOS, LIMPIEZA BD Y GO-LIVE (gmanrique) ==================== -->
         <section id="mod-usuarios_maestro" class="mod-panel hidden space-y-4 text-xs">
           <!-- PASO 1 SIMPLE: LIMPIAR BASE DE DATOS DE USUARIOS ANTIGUOS -->
@@ -1560,6 +1637,27 @@
             </div>
           </div>
 
+          <!-- BASE DE DATOS DE GUARDIAS (CONTROL MAESTRO) -->
+          <div class="bg-white p-5 rounded-2xl border-2 border-blue-300 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <span class="bg-blue-100 text-blue-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control de Guardias</span>
+                <h3 class="text-base font-extrabold text-slate-900">Base de Datos de Guardias (Sábados, Domingos y Feriados)</h3>
+                <p class="text-slate-600">Carga un Excel (.xlsx / .xls) con columnas: <b>FECHA</b>, <b>TIPO_DIA</b>, <b>USUARIO</b>, <b>NOMBRE</b>, <b>ROL</b>, <b>TURNO</b>, <b>OBSERVACION</b>.</p>
+                <p id="usr-guard-meta" class="text-[11px] font-mono text-slate-500">Registros cargados: 0</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2.5 rounded-xl shadow cursor-pointer text-xs">
+                  📥 Cargar Excel Guardias
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarExcelGuardias(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="actualizarGuardiasTabla(true)" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2.5 rounded-xl shadow cursor-pointer text-xs">
+                  🔄 Actualizar Tabla
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- PASO 3: COPIA DE SEGURIDAD Y GO-LIVE -->
           <div class="bg-indigo-950 text-white p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div>
@@ -1605,10 +1703,10 @@
 
     // Permisos de pestañas en el menú lateral izquierdo por cada rol
     const PERMISOS_MENU_POR_ROL = {
-      "ROL MAESTRO": ["consulta", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "planeamiento", "pendiente_ot", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
-      "ADMINISTRADOR": ["consulta", "programa", "bahias", "taller", "supervision", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ROL MAESTRO": ["consulta", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ADMINISTRADOR": ["consulta", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
-      "SUPERVISION": ["consulta", "programa", "taller", "supervision"],
+      "SUPERVISION": ["consulta", "programa", "taller", "supervision", "guardias"],
       "PLANNER": ["consulta", "programa", "planeamiento", "pendiente_ot", "kpis", "aceite"],
       "LOGISTICA": ["consulta", "almacen"],
       "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
@@ -1632,7 +1730,9 @@
       solicitudesAviso: [],
       estadosFinalesEquipos: {},
       backlogs: [],
-      historialBahias: []
+      historialBahias: [],
+      guardiasBase: [],
+      guardiasMeta: {}
     };
 
     let usuarioLogueado = null;
@@ -1876,6 +1976,8 @@
           if (Array.isArray(remote.historialBahias)) {
             state.historialBahias = fusionarArregloPorId(state.historialBahias, remote.historialBahias);
           }
+          if (Array.isArray(remote.guardiasBase)) state.guardiasBase = remote.guardiasBase;
+          if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
@@ -4321,9 +4423,18 @@
       alert("Go-Live completado.");
     }
 
+    function resolverRecepcionPorKey(key) {
+      const arr = Array.isArray(state.recepciones) ? state.recepciones : [];
+      if (String(key || "").startsWith("IDX:")) {
+        const idx = parseInt(String(key).slice(4), 10);
+        return (!isNaN(idx) && arr[idx]) ? arr[idx] : null;
+      }
+      return arr.find(x => String(x.id) === String(key)) || null;
+    }
+
     async function maestroEditarRecepcionSup(id) {
       if (!esRolMaestroActual()) return;
-      const r = (state.recepciones || []).find(x => String(x.id) === String(id));
+      const r = resolverRecepcionPorKey(id);
       if (!r) return;
       const eq = prompt("Equipo:", r.equipo);
       if (eq === null) return;
@@ -4340,7 +4451,16 @@
     async function maestroEliminarRecepcionSup(id) {
       if (!esRolMaestroActual()) return;
       if (!confirm("¿Eliminar esta recepción?")) return;
-      state.recepciones = (state.recepciones || []).filter(x => String(x.id) !== String(id));
+      const arr = Array.isArray(state.recepciones) ? state.recepciones : [];
+      if (String(id || "").startsWith("IDX:")) {
+        const idx = parseInt(String(id).slice(4), 10);
+        if (!isNaN(idx) && idx >= 0 && idx < arr.length) {
+          arr.splice(idx, 1);
+          state.recepciones = arr;
+        }
+      } else {
+        state.recepciones = arr.filter(x => String(x.id) !== String(id));
+      }
       await sincronizarTodoConNube(true);
     }
 
@@ -4518,7 +4638,202 @@
       await sincronizarTodoConNube(true);
     }
 
+
+    // ==================== CONTROL DE GUARDIAS (SÁBADOS, DOMINGOS Y FERIADOS) ====================
+    function obtenerRangoSemanaActualIso() {
+      const hoy = new Date();
+      const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      const lunes = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+      const domingo = new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 6);
+      const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+      return { lunes: fmt(lunes), domingo: fmt(domingo) };
+    }
+
+    function obtenerNombreDiaEspanol(iso) {
+      const dias = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+      const p = String(iso || "").slice(0, 10).split("-").map(Number);
+      if (p.length !== 3) return "";
+      const dt = new Date(p[0], p[1] - 1, p[2]);
+      return isNaN(dt.getTime()) ? "" : dias[dt.getDay()];
+    }
+
+    async function cargarExcelGuardias(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      if (typeof window.XLSX === "undefined") {
+        alert("Librería Excel aún cargando, intenta en un segundo.");
+        ev.target.value = "";
+        return;
+      }
+      try {
+        const buf = await f.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellDates: true });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: true });
+        const nuevos = [];
+        rows.forEach((r, i) => {
+          const entriesUpper = Object.entries(r || {}).map(([k, v]) => [
+            String(k || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""),
+            v
+          ]);
+          const getCol = (keys) => {
+            for (const c of keys) {
+              const cn = String(c).toUpperCase().replace(/[^A-Z0-9]/g, "");
+              const hit = entriesUpper.find(([kn, val]) => kn === cn && String(val ?? "").trim() !== "");
+              if (hit) return hit[1];
+            }
+            return "";
+          };
+          const fechaRaw = getCol(["FECHA", "DIA_FECHA", "DATE"]);
+          if (!fechaRaw) return;
+          const fecha = normalizarFechaCelda(fechaRaw);
+          const diaNom = obtenerNombreDiaEspanol(fecha);
+          let tipoDia = String(getCol(["TIPO_DIA", "TIPODIA", "TIPO", "GUARDIA"]) || "").trim().toUpperCase();
+          if (tipoDia.includes("FER")) tipoDia = "FERIADO";
+          else if (tipoDia.includes("SAB")) tipoDia = "SABADO";
+          else if (tipoDia.includes("DOM")) tipoDia = "DOMINGO";
+          else if (diaNom === "SÁBADO") tipoDia = "SABADO";
+          else if (diaNom === "DOMINGO") tipoDia = "DOMINGO";
+          else tipoDia = "FERIADO";
+
+          const usuario = String(getCol(["USUARIO", "USER", "LOGIN"]) || "").trim().toLowerCase();
+          const nombre = String(getCol(["NOMBRE", "TECNICO", "PERSONAL", "TRABAJADOR"]) || usuario).trim();
+          const rol = String(getCol(["ROL", "CARGO", "ESPECIALIDAD"]) || "MECANICO").trim().toUpperCase();
+          const turno = String(getCol(["TURNO"]) || "DIA").trim().toUpperCase();
+          const obs = String(getCol(["OBSERVACION", "OBSERVACIONES", "OBS", "DETALLE"]) || "").trim();
+
+          if (!usuario && !nombre) return;
+          nuevos.push({
+            id: "GRD-" + Date.now() + "-" + i,
+            fecha,
+            tipoDia,
+            diaSemana: diaNom,
+            usuario,
+            nombre,
+            rol,
+            turno,
+            obs
+          });
+        });
+
+        if (nuevos.length === 0) {
+          alert("No se encontraron filas válidas en el Excel de guardias.");
+          ev.target.value = "";
+          return;
+        }
+        state.guardiasBase = nuevos;
+        state.guardiasMeta = {
+          archivoNombre: f.name,
+          actualizadoEn: new Date().toLocaleString("es-PE"),
+          actualizadoPor: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "MAESTRO"
+        };
+        guardarLocal();
+        await sincronizarTodoConNube(true);
+        renderControlGuardias();
+        alert(`Base de guardias cargada: ${nuevos.length} registros desde "${f.name}".`);
+      } catch (err) {
+        alert("Error al leer el Excel de guardias: " + err.message);
+      }
+      ev.target.value = "";
+    }
+
+    async function actualizarGuardiasTabla(mostrarAviso = false) {
+      await sincronizarTodoConNube(false);
+      renderControlGuardias();
+      if (mostrarAviso) {
+        const total = Array.isArray(state.guardiasBase) ? state.guardiasBase.length : 0;
+        alert(`Tabla de guardias actualizada (${total} registros).`);
+      }
+    }
+
+    function limpiarFiltrosGuardias() {
+      const q = document.getElementById("guard-filtro-q");
+      const t = document.getElementById("guard-filtro-tipo");
+      const r = document.getElementById("guard-filtro-rol");
+      if (q) q.value = "";
+      if (t) t.value = "TODOS";
+      if (r) r.value = "TODOS";
+      renderControlGuardias();
+    }
+
+    function renderControlGuardias() {
+      const lista = Array.isArray(state.guardiasBase) ? state.guardiasBase : [];
+      const meta = state.guardiasMeta || {};
+      const metaLbl = document.getElementById("guard-meta-lbl");
+      const usrMeta = document.getElementById("usr-guard-meta");
+      const metaTxt = meta.archivoNombre
+        ? `${meta.archivoNombre} • ${meta.actualizadoEn || ""}`
+        : "Sin archivo cargado";
+      if (metaLbl) metaLbl.textContent = metaTxt;
+      if (usrMeta) usrMeta.textContent = `Registros cargados: ${lista.length}${meta.archivoNombre ? ` (${meta.archivoNombre})` : ""}`;
+
+      const { lunes, domingo } = obtenerRangoSemanaActualIso();
+      let cSem = 0, cSab = 0, cDom = 0, cFer = 0;
+      lista.forEach(g => {
+        if (g.fecha >= lunes && g.fecha <= domingo) cSem++;
+        if (g.tipoDia === "SABADO") cSab++;
+        else if (g.tipoDia === "DOMINGO") cDom++;
+        else if (g.tipoDia === "FERIADO") cFer++;
+      });
+
+      const elSem = document.getElementById("guard-kpi-semana");
+      const elSab = document.getElementById("guard-kpi-sab");
+      const elDom = document.getElementById("guard-kpi-dom");
+      const elFer = document.getElementById("guard-kpi-fer");
+      if (elSem) elSem.textContent = String(cSem);
+      if (elSab) elSab.textContent = String(cSab);
+      if (elDom) elDom.textContent = String(cDom);
+      if (elFer) elFer.textContent = String(cFer);
+
+      const tbody = document.getElementById("guard-tbody");
+      if (!tbody) return;
+
+      const fQ = String(document.getElementById("guard-filtro-q")?.value || "").trim().toLowerCase();
+      const fTipo = String(document.getElementById("guard-filtro-tipo")?.value || "TODOS").toUpperCase();
+      const fRol = String(document.getElementById("guard-filtro-rol")?.value || "TODOS").toUpperCase();
+
+      const filtrados = lista.filter(g => {
+        if (fTipo !== "TODOS" && g.tipoDia !== fTipo) return false;
+        if (fRol !== "TODOS" && String(g.rol || "").toUpperCase() !== fRol) return false;
+        if (fQ) {
+          const hit = String(g.usuario || "").toLowerCase().includes(fQ) ||
+                      String(g.nombre || "").toLowerCase().includes(fQ);
+          if (!hit) return false;
+        }
+        return true;
+      }).sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+
+      tbody.innerHTML = filtrados.length === 0
+        ? `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No hay guardias registradas para este filtro.</td></tr>`
+        : filtrados.map(g => {
+            const esEstaSemana = g.fecha >= lunes && g.fecha <= domingo;
+            const diaTexto = g.tipoDia === "FERIADO" ? "FERIADO" : (g.diaSemana || g.tipoDia);
+            const badgeTxt = esEstaSemana
+              ? "GUARDIA PROGRAMADA PARA ESTA SEMANA"
+              : `GUARDIA PROGRAMADA PARA ${diaTexto}`;
+            const badgeCls = esEstaSemana
+              ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+              : "bg-slate-100 text-slate-800 border border-slate-300";
+            const tipoCls = g.tipoDia === "FERIADO"
+              ? "bg-amber-100 text-amber-950"
+              : (g.tipoDia === "DOMINGO" ? "bg-indigo-100 text-indigo-900" : "bg-sky-100 text-sky-900");
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono font-bold text-slate-900">${g.fecha || "--"}</td>
+                <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${tipoCls}">${g.tipoDia || "--"}</span></td>
+                <td class="py-2 px-3 font-mono font-bold text-blue-900">${g.usuario || "--"}</td>
+                <td class="py-2 px-3 font-semibold text-slate-900">${g.nombre || "--"}</td>
+                <td class="py-2 px-3 font-bold text-slate-700">${g.rol || "--"}</td>
+                <td class="py-2 px-3 text-slate-600">${[g.turno, g.obs].filter(Boolean).join(" • ") || "--"}</td>
+                <td class="py-2 px-3"><span class="inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[10px] ${badgeCls}">${badgeTxt}</span></td>
+              </tr>
+            `;
+          }).join("");
+    }
+
     function renderizarTodo() {
+      renderControlGuardias();
       renderTablaUsuarios();
       renderModuloTrabajo();
       renderSupervisionRecopilada();
@@ -4530,17 +4845,29 @@
 
       // Capataz checklist y tabla de recepciones
       capRenderChecklistTinder();
+      const thCapAcc = document.getElementById("cap-th-acciones");
+      if (thCapAcc) thCapAcc.classList.toggle("hidden", !esRolMaestroActual());
       const capTb = document.getElementById("cap-tbody");
       if (capTb) {
-        capTb.innerHTML = state.recepciones.map(r => `
+        const esM = esRolMaestroActual();
+        capTb.innerHTML = state.recepciones.map((r, idx) => {
+          const refKey = r.id ? String(r.id) : ("IDX:" + idx);
+          return `
           <tr>
             <td class="py-2 px-3 font-mono">${r.fecha}</td>
             <td class="py-2 px-3 font-bold">${r.equipo}</td>
             <td class="py-2 px-3 font-mono">${r.medidor}${r.combustible ? ` • ⛽ ${r.combustible}` : ""}</td>
             <td class="py-2 px-3 font-mono font-bold text-blue-900">${r.resumenChecklist || "--"}</td>
             <td class="py-2 px-3 text-slate-700">${r.obs || "--"}</td>
+            ${esM ? `
+              <td class="py-2 px-3 whitespace-nowrap">
+                <button type="button" onclick="maestroEditarRecepcionSup('${refKey}')" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Editar</button>
+                <button type="button" onclick="maestroEliminarRecepcionSup('${refKey}')" class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold cursor-pointer">Eliminar</button>
+              </td>
+            ` : ""}
           </tr>
-        `).join("") || `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones</td></tr>`;
+        `;
+        }).join("") || `<tr><td colspan="${esM ? 6 : 5}" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones</td></tr>`;
       }
 
       // Programa semanal sin límites de alto ni recortes
