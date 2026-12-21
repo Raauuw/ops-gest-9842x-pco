@@ -568,6 +568,51 @@
               <tbody id="cap-tbody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
+
+          <!-- TABLA DE CONTROL DE PERSONAL (DISPONIBLE / OCUPADO) -->
+          <div class="border-t-2 border-slate-200 pt-5 space-y-3 text-xs">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Control de Personal (Mecánicos y Eléctricos)</h3>
+                <p class="text-slate-500">Visualiza en tiempo real quién está disponible u ocupado y con qué equipo.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
+                <span class="bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg text-slate-800">Total: <b id="cap-pers-total">0</b></span>
+                <span class="bg-emerald-50 border border-emerald-300 px-2.5 py-1 rounded-lg text-emerald-900">Disponibles: <b id="cap-pers-disp">0</b></span>
+                <span class="bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg text-amber-950">Ocupados: <b id="cap-pers-ocup">0</b></span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input type="text" id="cap-pers-q" oninput="renderCapatazControlPersonal()" placeholder="Buscar nombre, usuario o equipo..."
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
+              <select id="cap-pers-rol" onchange="renderCapatazControlPersonal()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los roles (Mec/Elec)</option>
+                <option value="MECANICO">Solo Mecánicos</option>
+                <option value="ELECTRICO">Solo Eléctricos</option>
+              </select>
+              <select id="cap-pers-est" onchange="renderCapatazControlPersonal()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los estados</option>
+                <option value="DISPONIBLE">Solo Disponibles</option>
+                <option value="OCUPADO">Solo Ocupados</option>
+              </select>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                    <th class="py-2.5 px-3">Personal</th>
+                    <th class="py-2.5 px-3">Usuario</th>
+                    <th class="py-2.5 px-3">Rol</th>
+                    <th class="py-2.5 px-3">Estado</th>
+                    <th class="py-2.5 px-3">Equipo Asignado</th>
+                  </tr>
+                </thead>
+                <tbody id="cap-pers-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- ==================== MÓDULO: PROGRAMA SEMANAL SPCC ==================== -->
@@ -4920,8 +4965,78 @@
           }).join("");
     }
 
+    function renderCapatazControlPersonal() {
+      const tbody = document.getElementById("cap-pers-tbody");
+      if (!tbody) return;
+      const tecnicos = (typeof apObtenerTecnicosDisponibles === "function")
+        ? apObtenerTecnicosDisponibles()
+        : (Array.isArray(state.usuarios) ? state.usuarios : [])
+            .filter(u => u && u.activo !== false && ["MECANICO", "ELECTRICO"].includes(String(u.rol || "").toUpperCase().trim()))
+            .map(u => ({
+              usuario: u.usuario,
+              nombre: u.nombre || u.usuario,
+              especialidad: String(u.rol || "").toUpperCase().trim() === "ELECTRICO" ? "ELECTRICO" : "MECANICO"
+            }));
+
+      const asigs = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+      const filas = tecnicos.map(t => {
+        const nomNorm = String(t.nombre || "").trim().toLowerCase();
+        const usrNorm = String(t.usuario || "").trim().toLowerCase();
+        const activas = asigs.filter(a => {
+          if (!a || a.cerrado) return false;
+          const aNom = String(a.tecnicoNombre || "").trim().toLowerCase();
+          return aNom === nomNorm || (usrNorm && aNom === usrNorm);
+        });
+        const equipos = [...new Set(activas.map(a => String(a.equipo || "").trim().toUpperCase()).filter(Boolean))];
+        const ocupado = equipos.length > 0;
+        return {
+          usuario: t.usuario || "--",
+          nombre: t.nombre || t.usuario || "--",
+          rol: t.especialidad === "ELECTRICO" ? "ELECTRICO" : "MECANICO",
+          estado: ocupado ? "OCUPADO" : "DISPONIBLE",
+          equipo: ocupado ? equipos.join(", ") : "--"
+        };
+      });
+
+      const elTot = document.getElementById("cap-pers-total");
+      const elDisp = document.getElementById("cap-pers-disp");
+      const elOcup = document.getElementById("cap-pers-ocup");
+      if (elTot) elTot.textContent = String(filas.length);
+      if (elDisp) elDisp.textContent = String(filas.filter(x => x.estado === "DISPONIBLE").length);
+      if (elOcup) elOcup.textContent = String(filas.filter(x => x.estado === "OCUPADO").length);
+
+      const fQ = String(document.getElementById("cap-pers-q")?.value || "").trim().toLowerCase();
+      const fRol = String(document.getElementById("cap-pers-rol")?.value || "TODOS").toUpperCase();
+      const fEst = String(document.getElementById("cap-pers-est")?.value || "TODOS").toUpperCase();
+
+      const filtradas = filas.filter(x => {
+        if (fRol !== "TODOS" && x.rol !== fRol) return false;
+        if (fEst !== "TODOS" && x.estado !== fEst) return false;
+        if (fQ) {
+          const hit = x.nombre.toLowerCase().includes(fQ) ||
+                      x.usuario.toLowerCase().includes(fQ) ||
+                      x.equipo.toLowerCase().includes(fQ);
+          if (!hit) return false;
+        }
+        return true;
+      }).sort((a, b) => a.estado === b.estado ? a.nombre.localeCompare(b.nombre) : (a.estado === "OCUPADO" ? -1 : 1));
+
+      tbody.innerHTML = filtradas.length === 0
+        ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">No hay personal para mostrar con este filtro.</td></tr>`
+        : filtradas.map(x => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-bold text-slate-900">${x.nombre}</td>
+              <td class="py-2 px-3 font-mono text-blue-900 font-semibold">${x.usuario}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${x.rol === "ELECTRICO" ? "bg-amber-100 text-amber-950" : "bg-blue-100 text-blue-900"}">${x.rol === "ELECTRICO" ? "ELÉCTRICO" : "MECÁNICO"}</span></td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${x.estado === "OCUPADO" ? "bg-rose-100 text-rose-800 border border-rose-300" : "bg-emerald-100 text-emerald-900 border border-emerald-300"}">${x.estado}</span></td>
+              <td class="py-2 px-3 font-mono font-bold text-slate-800">${x.equipo}</td>
+            </tr>
+          `).join("");
+    }
+
     function renderizarTodo() {
       renderControlGuardias();
+      renderCapatazControlPersonal();
       renderTablaUsuarios();
       renderModuloTrabajo();
       renderSupervisionRecopilada();
