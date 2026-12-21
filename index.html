@@ -1893,7 +1893,7 @@
               <input type="text" id="sh-filtro-q" oninput="renderSolicitudHerramientas()" placeholder="Buscar equipo o técnico..."
                 class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
             </div>
-            <button type="button" onclick="exportarPrestamosHerramientasCsv()"
+            <button type="button" id="sh-btn-export-csv" onclick="exportarPrestamosHerramientasCsv()"
               class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer text-xs">
               📥 Exportar CSV Cruce
             </button>
@@ -10089,20 +10089,50 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     // === v44 Mejoras garantizadas (LOGISTICA, Buscador Herramientas, Notificaciones Nube) ===
     function aplicarMejorasV44() {
       try {
-        const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const rolBase = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const rolAct = (__maestroRolSimulado && rolBase === "ROL MAESTRO")
+          ? String(__maestroRolSimulado).toUpperCase().trim()
+          : rolBase;
+
+        const esLog = rolAct === "LOGISTICA";
+        const esTec = rolAct === "MECANICO" || rolAct === "ELECTRICO";
+
         const shForm = document.getElementById("sh-form-solicitud");
         if (shForm) {
-          if (rolAct === "LOGISTICA") {
+          if (esLog) {
             shForm.classList.add("hidden");
             shForm.style.setProperty("display", "none", "important");
           } else {
+            shForm.classList.remove("hidden");
             shForm.style.removeProperty("display");
           }
         }
+
+        // Ocultar botón Exportar CSV Cruce a MECANICO / ELECTRICO
+        let btnExp = document.getElementById("sh-btn-export-csv");
+        if (!btnExp) {
+          btnExp = document.querySelector('button[onclick*="exportarPrestamosHerramientasCsv"]');
+        }
+        if (btnExp) {
+          if (esTec) {
+            btnExp.classList.add("hidden");
+            btnExp.style.setProperty("display", "none", "important");
+          } else {
+            btnExp.classList.remove("hidden");
+            btnExp.style.removeProperty("display");
+          }
+        }
+
         // Renombrar el botón del menú para LOGISTICA para reflejar su rol real (Bandeja / Aprobación)
         const navSh = document.querySelector('.nav-btn[data-nav="solicitud_herramientas"] span:last-child');
         if (navSh) {
-          navSh.textContent = rolAct === "LOGISTICA" ? "Aprobación Herramientas" : "Solicitud Herramientas";
+          navSh.textContent = esLog ? "Aprobación Herramientas" : "Solicitud Herramientas";
+        }
+
+        // Actualizar título del módulo cuando entra LOGISTICA
+        const modShH2 = document.querySelector('#mod-solicitud_herramientas h2');
+        if (modShH2) {
+          modShH2.textContent = esLog ? "Aprobación & Préstamo de Herramientas" : "Solicitud & Préstamo de Herramientas";
         }
       } catch (e) {}
     }
