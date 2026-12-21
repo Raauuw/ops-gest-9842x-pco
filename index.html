@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -1669,9 +1668,9 @@
             <div>
               <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">Resersur • SPCC Ilo — Taller Pacocha</span>
               <h2 class="text-lg sm:text-xl font-black mt-1.5">KPIs & Reportes Operativos (Arte Visual)</h2>
-              <p class="text-xs text-slate-300 mt-0.5">Calculados en vivo desde <span class="font-mono text-amber-300">state.programa</span>, <span class="font-mono text-amber-300">state.tareasTrabajo</span>, <span class="font-mono text-amber-300">state.backlogs</span>, <span class="font-mono text-amber-300">state.estadosFinalesEquipos</span> y <span class="font-mono text-amber-300">state.bahias</span>.</p>
+              <p class="text-xs text-slate-300 mt-0.5">Indicadores consolidados de operación, disponibilidad y productividad del taller.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div id="kpi-maestro-actions" class="hidden flex flex-wrap items-center gap-2">
               <button type="button" onclick="renderKpisVisuales()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3.5 py-2 rounded-xl cursor-pointer shadow">
                 🔄 Recalcular KPIs
               </button>
@@ -1681,11 +1680,7 @@
             </div>
           </div>
 
-          <!-- Aviso de cobertura de datos (sin archivos extra obligatorios) -->
-          <div id="kpi-data-notice" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span><b>Nota de fuentes:</b> No requiere archivos Excel extra para operar. Si <span class="font-mono">fechaIso</span> no viene en tareas antiguas, se usa <span class="font-mono">fechaHora</span>; si no hay historial de liberación explícito, se toma cierre <span class="font-mono">OPERATIVO</span>.</span>
-            <span id="kpi-last-calc" class="font-mono font-bold text-slate-700">--</span>
-          </div>
+
 
           <!-- Bloque 1: Equipos Liberados, En Mantenimiento Hoy y Con Backlog -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2071,7 +2066,6 @@
                 <option value="SUPERVISION">SUPERVISION</option>
                 <option value="PLANNER">PLANNER</option>
                 <option value="LOGISTICA">LOGISTICA</option>
-                <option value="AUDITOR CONTROL MAESTRO">AUDITOR CONTROL MAESTRO</option>
                 <option value="CLIENTE">CLIENTE / SPCC</option>
               </select>
               <button type="button" onclick="crearUsuarioEnFirebase()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2 rounded-xl cursor-pointer">
@@ -2166,10 +2160,9 @@
       "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
       "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
-      "PLANNER": ["consulta", "historial_clinico", "programa", "planeamiento", "pendiente_ot", "kpis", "aceite"],
+      "PLANNER": ["consulta", "historial_clinico", "programa", "planeamiento", "pendiente_ot", "aceite"],
       "LOGISTICA": ["consulta", "almacen"],
-      "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
-      "MECANICO": ["taller"],
+"MECANICO": ["taller"],
       "ELECTRICO": ["taller"],
       "CLIENTE": ["cliente"]
     };
@@ -2249,6 +2242,11 @@
         state.usuarios[idx].activo = true;
         if (!state.usuarios[idx].clave) state.usuarios[idx].clave = "123456";
       }
+      state.usuarios.forEach(u => {
+        if (u && String(u.rol || "").toUpperCase().trim() === "AUDITOR CONTROL MAESTRO") {
+          u.rol = "ROL MAESTRO";
+        }
+      });
     }
 
     function appwriteHeaders(includeJson = false) {
@@ -2673,6 +2671,9 @@
         destino = "taller";
       }
       if (destino === "historial_clinico" && !puedeVerHistorialClinico()) {
+        destino = (rolAbr === "CLIENTE") ? "cliente" : ((rolAbr === "MECANICO" || rolAbr === "ELECTRICO") ? "taller" : "consulta");
+      }
+      if (destino === "kpis" && rolAbr !== "ROL MAESTRO" && rolAbr !== "ADMINISTRADOR") {
         destino = (rolAbr === "CLIENTE") ? "cliente" : ((rolAbr === "MECANICO" || rolAbr === "ELECTRICO") ? "taller" : "consulta");
       }
       document.querySelectorAll(".mod-panel").forEach(p => p.classList.add("hidden"));
@@ -3205,7 +3206,7 @@
     function renderTablaUsuarios() {
       const tbody = document.getElementById("usr-tabla-tbody");
       if (!tbody) return;
-      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "AUDITOR CONTROL MAESTRO", "CLIENTE"];
+      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "CLIENTE"];
       tbody.innerHTML = state.usuarios.map(u => `
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-mono font-bold text-blue-900">${u.usuario}</td>
@@ -4844,7 +4845,15 @@
       if (b) b.style.width = `${safe}%`;
     }
 
+    function aplicarVisibilidadKpisPorRol() {
+      const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const esMaestro = rol === "ROL MAESTRO";
+      const boxAcc = document.getElementById("kpi-maestro-actions");
+      if (boxAcc) boxAcc.classList.toggle("hidden", !esMaestro);
+    }
+
     function renderKpisVisuales() {
+      aplicarVisibilidadKpisPorRol();
       const hoy = new Date();
       const hoyKey = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,"0")}-${String(hoy.getDate()).padStart(2,"0")}`;
       const mesActual = hoy.getMonth();
