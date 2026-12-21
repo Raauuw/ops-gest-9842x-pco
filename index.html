@@ -3277,6 +3277,9 @@
       }
       renderBacklogsPlaneamiento();
       forzarOcultamientoTecnico();
+      if (destino === "solicitud_herramientas") {
+        sincronizarTodoConNube(false, false).catch(() => {});
+      }
     }
 
     let __mbFotoTemp = "";
@@ -9878,14 +9881,16 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (document.getElementById("sh-item-custom")) document.getElementById("sh-item-custom").value = "";
       guardarLocal();
       renderSolicitudHerramientas();
+      let syncOk = false;
       try {
         await escribirDocumentoAppwrite(state);
         __cmmsHayCambiosPendientesSubir = false;
         await sincronizarTodoConNube(false);
+        syncOk = true;
       } catch (e) {
         __cmmsHayCambiosPendientesSubir = true;
       }
-      alert(`Solicitud enviada a Almacén (${eq} — ${nombreItem} x${cant}).`);
+      alert(syncOk ? `Solicitud enviada a Almacén (${eq} — ${nombreItem} x${cant}).` : `Solicitud guardada en este navegador (${eq} — ${nombreItem} x${cant}), pero Appwrite rechazó la subida (revisa tamaño/permisos).`);
     }
 
     async function shAprobarEntrega(id) {
@@ -9957,6 +9962,12 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
     function renderSolicitudHerramientas() {
+      const formSol = document.getElementById("sh-form-solicitud");
+      const rAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (formSol) {
+        formSol.classList.toggle("hidden", rAct === "LOGISTICA");
+      }
+
       const lista = Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [];
       const pend = lista.filter(x => x.estado === "SOLICITADO").length;
       const uso = lista.filter(x => x.estado === "APROBADO_ENTREGA" || x.estado === "RECIBIDO").length;
