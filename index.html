@@ -2396,7 +2396,7 @@
           <div class="bg-indigo-950 text-white p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div>
               <h3 class="font-extrabold text-sm">3. Copia de Seguridad & Borrado Total (Solo Control Maestro)</h3>
-              <p class="text-[11px] text-indigo-200">Borra TODOS los datos operativos en local y Appwrite (programa, bahías, órdenes, tareas, backlogs, recepciones, guardias, almacén y aceite) conservando intactos los usuarios creados y permisos.</p>
+              <p class="text-[11px] text-indigo-200">Borra TODOS los datos operativos en local y Appwrite (programa, bahías, órdenes, tareas, backlogs, recepciones y almacén) conservando intactos los usuarios creados, permisos, guardias y análisis de aceite (AA).</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="descargarBackupJson()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
@@ -5720,7 +5720,8 @@
       if (!esRolMaestroActual()) {
         return alert("Solo ROL MAESTRO puede ejecutar el borrado total de datos operativos.");
       }
-      const msg1 = "⚠️ BORRADO TOTAL (GO-LIVE):\n\nSe eliminarán TODOS los datos operativos en local y en Appwrite:\n• Programa semanal\n• Bahías e historial de bahías\n• Órdenes, tareas de trabajo y estados finales\n• Backlogs, alertas sin OT, avisos QC y solicitudes de aviso\n• Recepciones y asignaciones de personal\n• Almacén y guardias\n• Análisis de aceite e historial AA\n\n✅ Se CONSERVARÁN intactos los USUARIOS creados y la matriz de permisos.\n\n¿Deseas continuar?";
+      const msg1 = "⚠️ BORRADO TOTAL (GO-LIVE):\n\nSe eliminarán TODOS los datos operativos en local y en Appwrite:\n• Programa semanal\n• Bahías e historial de bahías\n• Órdenes, tareas de trabajo y estados finales\n• Backlogs, alertas sin OT, avisos QC y solicitudes de aviso\n• Recepciones y asignaciones de personal\n• Almacén y guardias\n• (Se CONSERVAN guardias, análisis de aceite y su historial AA)\n\n✅ Se CONSERVARÁN intactos los USUARIOS creados y la matriz de permisos.\n\n¿Deseas continuar?";
+      if (!confirm("¿Estas seguro de Iniciar el Proceso?")) return;
       if (!confirm(msg1)) return;
 
       const confirmTxt = prompt("Para confirmar el borrado total de la operación (conservando usuarios), escribe exactamente: BORRAR");
@@ -5732,6 +5733,12 @@
       const permisosBackup = (state.permisosPorRol && typeof state.permisosPorRol === "object")
         ? JSON.parse(JSON.stringify(state.permisosPorRol))
         : null;
+      const guardiasBaseBackup = Array.isArray(state.guardiasBase) ? JSON.parse(JSON.stringify(state.guardiasBase)) : [];
+      const guardiasMetaBackup = (state.guardiasMeta && typeof state.guardiasMeta === "object") ? JSON.parse(JSON.stringify(state.guardiasMeta)) : {};
+      const aceiteBackup = Array.isArray(state.aceite) ? JSON.parse(JSON.stringify(state.aceite)) : [];
+      const aceiteHistBackup = Array.isArray(state.aceiteHistorial) ? JSON.parse(JSON.stringify(state.aceiteHistorial)) : [];
+      const aaLoteClavesBackup = Array.isArray(state.aaLoteRecienteClaves) ? [...state.aaLoteRecienteClaves] : [];
+      const aaLoteMetaBackup = (state.aaLoteRecienteMeta && typeof state.aaLoteRecienteMeta === "object") ? JSON.parse(JSON.stringify(state.aaLoteRecienteMeta)) : {};
 
       state = {
         usuarios: usuariosBackup,
@@ -5740,8 +5747,10 @@
         bahias: {},
         ordenes: [],
         almacen: [],
-        aceite: [],
-        aceiteHistorial: [],
+        aceite: aceiteBackup,
+        aceiteHistorial: aceiteHistBackup,
+        aaLoteRecienteClaves: aaLoteClavesBackup,
+        aaLoteRecienteMeta: aaLoteMetaBackup,
         recepciones: [],
         asignacionesPersonal: [],
         tareasTrabajo: [],
@@ -5751,8 +5760,8 @@
         estadosFinalesEquipos: {},
         backlogs: [],
         historialBahias: [],
-        guardiasBase: [],
-        guardiasMeta: {},
+        guardiasBase: guardiasBaseBackup,
+        guardiasMeta: guardiasMetaBackup,
         goLiveLimpio: true,
         ultimoGoLiveEn: new Date().toLocaleString("es-PE")
       };
