@@ -1822,27 +1822,30 @@
             </div>
           </div>
 
+          <!-- Notificaciones en tiempo real del flujo de herramientas -->
+          <div id="sh-notificaciones-box" class="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase text-blue-900">🔔 Notificaciones de Herramientas</span>
+              <span id="sh-notif-count" class="font-mono text-[10px] font-bold text-blue-900">0</span>
+            </div>
+            <div id="sh-notif-lista" class="space-y-1 text-[11px] text-slate-800"></div>
+          </div>
+
           <!-- Formulario de solicitud (Mecánico / Eléctrico / Maestro) -->
           <div id="sh-form-solicitud" class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4 space-y-3">
             <h3 class="text-sm font-extrabold text-slate-900 uppercase">Nueva Solicitud de Herramientas / Kits</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="relative">
                 <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Equipo (SAP / Placa) *</label>
-                <input type="text" id="sh-eq" list="mbah-flota-datalist" placeholder="Ej: FLIZZ1009 o Z3L760"
-                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase" />
+                <input type="text" id="sh-eq" oninput="shBuscarEquipo(event)" onkeyup="shBuscarEquipo(event)"
+                  placeholder="Ej: 07-419, Z3L760 o Placa..."
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase focus:outline-none focus:border-blue-700" />
+                <div id="sh-sugerencias" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-300 max-h-56 overflow-y-auto z-30 divide-y divide-slate-100"></div>
               </div>
               <div>
                 <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Orden SAP (opcional)</label>
-                <input type="text" id="sh-ot" placeholder="Ej: 40012345"
+                <input type="text" id="sh-ot" placeholder="Ej: 104050202"
                   class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Guardia / Turno</label>
-                <select id="sh-guardia" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
-                  <option value="GUARDIA DIA">GUARDIA DÍA</option>
-                  <option value="GUARDIA NOCHE">GUARDIA NOCHE</option>
-                  <option value="GUARDIA RETEN">GUARDIA RETÉN</option>
-                </select>
               </div>
               <div>
                 <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Herramienta / Kit *</label>
@@ -2493,7 +2496,7 @@
                 class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer text-xs">
                 👁️ Aplicar Vista
               </button>
-              <button type="button" onclick="aplicarPermisosMenuIzquierdo('ROL MAESTRO')"
+              <button type="button" onclick="__maestroRolSimulado='';aplicarPermisosMenuIzquierdo('ROL MAESTRO')"
                 class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold px-3 py-2 rounded-xl cursor-pointer text-xs">
                 Volver a Maestro
               </button>
@@ -2831,7 +2834,7 @@
           if (remote.permisosPorRol && typeof remote.permisosPorRol === "object") state.permisosPorRol = remote.permisosPorRol;
           if (typeof remote.goLiveLimpio === "boolean") state.goLiveLimpio = remote.goLiveLimpio;
           if (Array.isArray(remote.aceiteHistorial)) state.aceiteHistorial = remote.aceiteHistorial;
-          if (Array.isArray(remote.prestamosHerramientas)) state.prestamosHerramientas = fusionarArregloPorId(state.prestamosHerramientas, remote.prestamosHerramientas);
+          if (Array.isArray(remote.prestamosHerramientas)) state.prestamosHerramientas = fusionarArregloPorId(remote.prestamosHerramientas, state.prestamosHerramientas);
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
               (Array.isArray(state.backlogs) ? state.backlogs : [])
@@ -3166,9 +3169,12 @@
     }
 
 
+    let __maestroRolSimulado = "";
+
     function simularMenuPorRolMaestro() {
       if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede simular vistas por rol.");
       const rolSim = document.getElementById("maestro-sim-rol")?.value || "ROL MAESTRO";
+      __maestroRolSimulado = rolSim === "ROL MAESTRO" ? "" : rolSim;
       const mapaEf = obtenerMapaPermisosEfectivo();
       const permitidos = new Set(mapaEf[rolSim] || mapaEf["ROL MAESTRO"]);
       permitidos.add("usuarios_maestro");
@@ -3179,7 +3185,7 @@
         btn.style.display = visible ? "" : "none";
       });
       const badge = document.getElementById("sidebar-rol-badge");
-      if (badge) badge.textContent = `${rolSim} (VISTA)`;
+      if (badge) badge.textContent = __maestroRolSimulado ? `${rolSim} (VISTA)` : "ROL MAESTRO";
     }
 
     function aplicarPermisosMenuIzquierdo(rol) {
@@ -3205,8 +3211,11 @@
       // Para roles distintos a MECANICO / ELECTRICO (ej. ROL MAESTRO, SUPERVISION, PLANNER, etc.),
       // asegurarnos de restaurar la visibilidad del botón de Consulta Rápida según PERMISOS_MENU_POR_ROL
       if (!esTec) {
-        const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "ROL MAESTRO";
-        const permitidos = PERMISOS_MENU_POR_ROL[rolAct] || PERMISOS_MENU_POR_ROL["ROL MAESTRO"];
+        const rolBase = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "ROL MAESTRO";
+        const rolAct = (__maestroRolSimulado && rolBase === "ROL MAESTRO") ? __maestroRolSimulado : rolBase;
+        const mapaEf = obtenerMapaPermisosEfectivo();
+        const permitidos = [...(mapaEf[rolAct] || PERMISOS_MENU_POR_ROL["ROL MAESTRO"])];
+        if (__maestroRolSimulado && rolBase === "ROL MAESTRO" && !permitidos.includes("usuarios_maestro")) permitidos.push("usuarios_maestro");
         document.querySelectorAll(".nav-btn").forEach(btn => {
           const mod = btn.getAttribute("data-nav");
           const permitido = permitidos.includes(mod);
@@ -9792,25 +9801,52 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       return r === "MECANICO" || r === "ELECTRICO" || r === "ROL MAESTRO";
     }
 
+    function shBuscarEquipo(ev) {
+      const q = norm(document.getElementById("sh-eq")?.value || "");
+      const box = document.getElementById("sh-sugerencias");
+      if (!box) return;
+      if (!q) { box.classList.add("hidden"); return; }
+      const matches = (Array.isArray(flota) ? flota : [])
+        .filter(e => norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q))
+        .slice(0, 10);
+      if (ev && ev.key === "Enter" && matches.length > 0) {
+        shSeleccionarEquipo(matches[0].id_equipo);
+        return;
+      }
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-2.5 text-xs text-slate-500">Sin coincidencias</div>`
+        : matches.map(e => `
+            <div onclick="shSeleccionarEquipo('${e.id_equipo}')" class="p-2.5 hover:bg-sky-50 cursor-pointer flex justify-between text-xs">
+              <span><b>SAP: ${e.id_equipo}</b> (${e.coloquial}) • Placa: ${e.placa}</span>
+              <span class="bg-slate-200 px-2 py-0.5 rounded font-bold text-[10px]">${e.clase}</span>
+            </div>
+          `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function shSeleccionarEquipo(idEq) {
+      const inp = document.getElementById("sh-eq");
+      const box = document.getElementById("sh-sugerencias");
+      if (inp) inp.value = String(idEq || "").toUpperCase();
+      if (box) box.classList.add("hidden");
+    }
+
     async function enviarSolicitudHerramientas() {
       if (!usuarioLogueado) return alert("Inicia sesión primero.");
       const eq = String(document.getElementById("sh-eq")?.value || "").trim().toUpperCase();
       if (!eq) return alert("Ingresa el código de equipo.");
       const ot = String(document.getElementById("sh-ot")?.value || "").trim() || "Sin OT";
-      const guardia = String(document.getElementById("sh-guardia")?.value || "GUARDIA DIA").trim();
       const selVal = String(document.getElementById("sh-item-sel")?.value || "").trim();
       const customVal = String(document.getElementById("sh-item-custom")?.value || "").trim();
       const nombreItem = selVal === "CUSTOM" ? customVal : selVal;
       const cant = Math.max(1, parseInt(document.getElementById("sh-cant")?.value || "1", 10) || 1);
       if (!nombreItem) return alert("Indica la herramienta o kit.");
 
-      if (!Array.isArray(state.prestamosHerramientas)) state.prestamosHerramientas = [];
       const ahora = new Date().toLocaleString("es-PE");
-      state.prestamosHerramientas.unshift({
+      const nuevaSol = {
         id: "HER-" + Date.now(),
         equipo: eq,
         orden_sap: ot,
-        guardia,
         tecnico_receptor: usuarioLogueado.nombre || usuarioLogueado.usuario,
         tecnico_usuario: usuarioLogueado.usuario,
         items: [{ nombre: nombreItem, cantidad: cant }],
@@ -9823,14 +9859,32 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         hora_cierre_devolucion: "",
         devolucion_aprobada_por: "",
         observacion_devolucion: ""
-      });
+      };
+
+      // Leer nube antes para fusionar con solicitudes existentes y evitar que se pierda al cambiar de cuenta
+      try {
+        const rem = await leerDocumentoAppwrite();
+        if (rem && Array.isArray(rem.prestamosHerramientas)) {
+          state.prestamosHerramientas = fusionarArregloPorId(state.prestamosHerramientas, rem.prestamosHerramientas);
+        }
+      } catch (e) {}
+
+      if (!Array.isArray(state.prestamosHerramientas)) state.prestamosHerramientas = [];
+      state.prestamosHerramientas.unshift(nuevaSol);
 
       document.getElementById("sh-eq").value = "";
       document.getElementById("sh-ot").value = "";
+      document.getElementById("sh-sugerencias")?.classList.add("hidden");
       if (document.getElementById("sh-item-custom")) document.getElementById("sh-item-custom").value = "";
       guardarLocal();
       renderSolicitudHerramientas();
-      try { await sincronizarTodoConNube(true); } catch (e) {}
+      try {
+        await escribirDocumentoAppwrite(state);
+        __cmmsHayCambiosPendientesSubir = false;
+        await sincronizarTodoConNube(false);
+      } catch (e) {
+        __cmmsHayCambiosPendientesSubir = true;
+      }
       alert(`Solicitud enviada a Almacén (${eq} — ${nombreItem} x${cant}).`);
     }
 
@@ -9914,10 +9968,33 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       setTxt("sh-cnt-dev", dev);
 
       const badge = document.getElementById("nav-badge-herramientas");
+      const totBadge = shEsRolAlmacen() ? (pend + dev) : uso;
       if (badge) {
-        const totBadge = shEsRolAlmacen() ? (pend + dev) : uso;
         badge.textContent = String(totBadge);
         badge.classList.toggle("hidden", totBadge <= 0);
+      }
+
+      const notifLista = document.getElementById("sh-notif-lista");
+      const notifCnt = document.getElementById("sh-notif-count");
+      if (notifLista && notifCnt) {
+        const usrAct = usuarioLogueado ? String(usuarioLogueado.usuario || "").toLowerCase() : "";
+        const notifs = lista.filter(x => {
+          if (shEsRolAlmacen()) return x.estado === "SOLICITADO" || x.estado === "DEVUELTO_PENDIENTE_APROB";
+          return String(x.tecnico_usuario || "").toLowerCase() === usrAct && (x.estado === "APROBADO_ENTREGA" || x.estado === "OBSERVADO");
+        });
+        notifCnt.textContent = `${notifs.length} aviso${notifs.length === 1 ? "" : "s"}`;
+        notifLista.innerHTML = notifs.length === 0
+          ? `<p class="text-slate-500 italic">Sin notificaciones pendientes para tu rol.</p>`
+          : notifs.slice(0, 6).map(n => {
+              const msg = n.estado === "SOLICITADO"
+                ? `Nueva solicitud de <b>${n.tecnico_receptor}</b> para <b>${n.equipo}</b> (${n.hora_solicitud})`
+                : (n.estado === "DEVUELTO_PENDIENTE_APROB"
+                  ? `Devolución por aprobar de <b>${n.tecnico_receptor}</b> para <b>${n.equipo}</b> (${n.hora_devolucion_solicitada})`
+                  : (n.estado === "APROBADO_ENTREGA"
+                    ? `Almacén aprobó entrega de <b>${n.equipo}</b> — pulsa <b>RECIBIDO</b>`
+                    : `Observación en devolución de <b>${n.equipo}</b>: ${n.observacion_devolucion || ""}`));
+              return `<div class="bg-white border border-blue-200 rounded-lg px-2.5 py-1.5">${msg}</div>`;
+            }).join("");
       }
 
       const fEst = String(document.getElementById("sh-filtro-estado")?.value || "TODOS");
@@ -9962,7 +10039,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
             return `
               <tr class="hover:bg-slate-50">
-                <td class="py-2 px-3 font-mono"><b>${p.equipo}</b><div class="text-[10px] text-slate-500">OT: ${p.orden_sap || "--"} • ${p.guardia || ""}</div></td>
+                <td class="py-2 px-3 font-mono"><b>${p.equipo}</b><div class="text-[10px] text-slate-500">OT: ${p.orden_sap || "--"}</div></td>
                 <td class="py-2 px-3 font-bold text-slate-900">${p.tecnico_receptor}<div class="text-[10px] font-mono text-slate-500">${p.tecnico_usuario || ""}</div></td>
                 <td class="py-2 px-3 text-slate-800">${itemsTxt}${p.observacion_devolucion ? `<div class="text-[10px] text-rose-700 font-bold">Obs: ${p.observacion_devolucion}</div>` : ""}</td>
                 <td class="py-2 px-3 font-mono text-[10px] space-y-0.5">
