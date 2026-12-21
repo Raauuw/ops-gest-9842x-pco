@@ -1562,7 +1562,8 @@
                   <th class="py-2.5 px-3">Nombre</th>
                   <th class="py-2.5 px-3">Rol</th>
                   <th class="py-2.5 px-3">Turno / Obs.</th>
-                  <th class="py-2.5 px-3">Estado / Etiqueta</th>
+                  <th class="py-2.5 px-3">Etiqueta</th>
+                  <th class="py-2.5 px-3">Estado</th>
                 </tr>
               </thead>
               <tbody id="guard-tbody" class="divide-y divide-slate-200"></tbody>
@@ -3379,6 +3380,64 @@
         { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
         { cat: "EQUIPO EN GENERAL", nombre: "Panel de control" },
         { cat: "EQUIPO EN GENERAL", nombre: "Engrase general" }
+      ],
+      COMPRESORAS: [
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Barra de tiro" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Estabilizadores" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Controles" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Neumáticos" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Motor" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Panel control" },
+        { cat: "IMPLEMENTOS", nombre: "Compresor" },
+        { cat: "IMPLEMENTOS", nombre: "Extintor" },
+        { cat: "IMPLEMENTOS", nombre: "Botiquín" },
+        { cat: "IMPLEMENTOS", nombre: "Acoplador" },
+        { cat: "IMPLEMENTOS", nombre: "Soportes" },
+        { cat: "IMPLEMENTOS", nombre: "Seguros de capot" },
+        { cat: "IMPLEMENTOS", nombre: "Conos" },
+        { cat: "IMPLEMENTOS", nombre: "Tacos" },
+        { cat: "IMPLEMENTOS", nombre: "Luces en general" },
+        { cat: "IMPLEMENTOS", nombre: "Soportes de capot de motor" },
+        { cat: "IMPLEMENTOS", nombre: "Tubos de escape" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estructura en general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Baterías" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Tanque de aire" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Compresor de aire" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Radiador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Válvulas de aire" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cableado eléctrico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Panel de control" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de compresor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Tanque de combustible" }
+      ],
+      SOLDADORAS: [
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Perillas" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Switch" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Controles" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Botones" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Medidores" },
+        { cat: "DESCRIPCION DE COMPONENTES", nombre: "Panel control" },
+        { cat: "IMPLEMENTOS", nombre: "Cables de soldar" },
+        { cat: "IMPLEMENTOS", nombre: "Extintor" },
+        { cat: "IMPLEMENTOS", nombre: "Pinzas de soldar" },
+        { cat: "IMPLEMENTOS", nombre: "Tubos de escape" },
+        { cat: "IMPLEMENTOS", nombre: "Base de estructura" },
+        { cat: "IMPLEMENTOS", nombre: "Neumáticos" },
+        { cat: "IMPLEMENTOS", nombre: "Acoplador" },
+        { cat: "IMPLEMENTOS", nombre: "Seguros de capot" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Estructura en general" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Baterías" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Alternador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Arrancador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Radiador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Ventilador" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Cableado Eléctrico" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de aceite de motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Nivel de refrigerante" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Motor" },
+        { cat: "EQUIPO EN GENERAL", nombre: "Tanque de combustible" }
       ]
     };
 
@@ -3399,6 +3458,12 @@
       }
       if (/MINICARG|BOBCAT|SKID\s*STEER|CARGADOR\s*COMPACTO/.test(texto)) {
         return CHECKLISTS_INICIALES_POR_EQUIPO.MINICARGADOR;
+      }
+      if (/COMPRESOR/.test(texto)) {
+        return CHECKLISTS_INICIALES_POR_EQUIPO.COMPRESORAS;
+      }
+      if (/SOLDAD|MOTOSOLD/.test(texto)) {
+        return CHECKLISTS_INICIALES_POR_EQUIPO.SOLDADORAS;
       }
       return CHECKLIST_CAPATAZ_ITEMS;
     }
@@ -4757,6 +4822,16 @@
       renderControlGuardias();
     }
 
+    async function cambiarEstadoGuardia(id, nuevoEstado) {
+      const lista = Array.isArray(state.guardiasBase) ? state.guardiasBase : [];
+      const g = lista.find(x => String(x.id) === String(id));
+      if (!g) return;
+      g.estadoGuardia = String(nuevoEstado || "SIN_RESPUESTA").toUpperCase();
+      guardarLocal();
+      renderControlGuardias();
+      await sincronizarTodoConNube(true);
+    }
+
     function renderControlGuardias() {
       const lista = Array.isArray(state.guardiasBase) ? state.guardiasBase : [];
       const meta = state.guardiasMeta || {};
@@ -4805,7 +4880,7 @@
       }).sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
 
       tbody.innerHTML = filtrados.length === 0
-        ? `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No hay guardias registradas para este filtro.</td></tr>`
+        ? `<tr><td colspan="8" class="py-4 px-3 text-center text-slate-400 italic">No hay guardias registradas para este filtro.</td></tr>`
         : filtrados.map(g => {
             const esEstaSemana = g.fecha >= lunes && g.fecha <= domingo;
             const diaTexto = g.tipoDia === "FERIADO" ? "FERIADO" : (g.diaSemana || g.tipoDia);
@@ -4818,6 +4893,12 @@
             const tipoCls = g.tipoDia === "FERIADO"
               ? "bg-amber-100 text-amber-950"
               : (g.tipoDia === "DOMINGO" ? "bg-indigo-100 text-indigo-900" : "bg-sky-100 text-sky-900");
+            const estGuardia = String(g.estadoGuardia || "SIN_RESPUESTA").toUpperCase();
+            const selCls = estGuardia === "ASISTIO"
+              ? "border-emerald-400 bg-emerald-50 text-emerald-900"
+              : (estGuardia === "RESPONDE"
+                ? "border-sky-400 bg-sky-50 text-sky-900"
+                : "border-amber-400 bg-amber-50 text-amber-950");
             return `
               <tr class="hover:bg-slate-50">
                 <td class="py-2 px-3 font-mono font-bold text-slate-900">${g.fecha || "--"}</td>
@@ -4827,6 +4908,13 @@
                 <td class="py-2 px-3 font-bold text-slate-700">${g.rol || "--"}</td>
                 <td class="py-2 px-3 text-slate-600">${[g.turno, g.obs].filter(Boolean).join(" • ") || "--"}</td>
                 <td class="py-2 px-3"><span class="inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[10px] ${badgeCls}">${badgeTxt}</span></td>
+                <td class="py-2 px-3">
+                  <select onchange="cambiarEstadoGuardia('${g.id}', this.value)" class="border rounded-lg px-2 py-1 text-[10px] font-extrabold cursor-pointer ${selCls}">
+                    <option value="ASISTIO" ${estGuardia === "ASISTIO" ? "selected" : ""}>Asistió</option>
+                    <option value="RESPONDE" ${estGuardia === "RESPONDE" ? "selected" : ""}>Responde</option>
+                    <option value="SIN_RESPUESTA" ${estGuardia === "SIN_RESPUESTA" ? "selected" : ""}>No hay respuesta</option>
+                  </select>
+                </td>
               </tr>
             `;
           }).join("");
