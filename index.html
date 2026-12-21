@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=jQtDZGHfLXuMnt4cTK0no_igmvErZFYutr3qZUDBWq9yjxrr9ISRntt_qhvfNsrShe0OL4pwTCl7Yuvexn45nbQHfUmHY0eQZ4A60ty8Bf3XVwfu0oRMmQ6Bpi6hTiN-U7Ed4-v7rIFySnrKosT-bfny4BEOIqFx5TX7khoWNeq3QfpWMHGtzciTOc6APyKwpOPz5fPdNx5gwBX_zvA1EoQU5WPqUfPnLtxx8YFgy3fL5wR5KjmkGR6UWIICvYRtl9e7nd7IMbVtqZY1Mbvu4Wikuj3LaolFq4xrLkx5lcia1dcXWWjlzbrWhtyscavyi-I-DdOGjjOnge1FAfyiH4zKdrvmOmmBKhnCTpq1TyU" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -2250,7 +2250,38 @@
                 </button>
               </div>
             </div>
-            <div id="maestro-permisos-matriz" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
+            
+          <!-- PREVISUALIZACIÓN RÁPIDA DE MENÚ POR ROL (SOLO CONTROL MAESTRO) -->
+          <div class="bg-slate-50 border border-slate-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-900 text-amber-400">Simulador de Vista</span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">Probar Menú Lateral según Rol</h4>
+              <p class="text-[11px] text-slate-600">Previsualiza cómo queda el menú izquierdo para cualquier rol sin cerrar tu sesión maestra.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="maestro-sim-rol" class="bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-xs">
+                <option value="ROL MAESTRO">ROL MAESTRO</option>
+                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                <option value="SUPERVISION">SUPERVISION</option>
+                <option value="PLANNER">PLANNER</option>
+                <option value="CAPATAZ">CAPATAZ</option>
+                <option value="MECANICO">MECANICO</option>
+                <option value="ELECTRICO">ELECTRICO</option>
+                <option value="LOGISTICA">LOGISTICA</option>
+                <option value="CLIENTE">CLIENTE</option>
+              </select>
+              <button type="button" onclick="simularMenuPorRolMaestro()"
+                class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer text-xs">
+                👁️ Aplicar Vista
+              </button>
+              <button type="button" onclick="aplicarPermisosMenuIzquierdo('ROL MAESTRO')"
+                class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold px-3 py-2 rounded-xl cursor-pointer text-xs">
+                Volver a Maestro
+              </button>
+            </div>
+          </div>
+
+<div id="maestro-permisos-matriz" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
           </div>
 
           <!-- PASO 3: COPIA DE SEGURIDAD Y GO-LIVE -->
@@ -2761,12 +2792,8 @@
     if (typeof renderSupervisionRecopilada !== "function") {
       function renderSupervisionRecopilada() {}
     }
-    if (typeof renderPanelSupervisorCorrectivos !== "function") {
-      function renderPanelSupervisorCorrectivos() {}
-    }
-    if (typeof renderPendienteOtPlaneamiento !== "function") {
-      function renderPendienteOtPlaneamiento() {}
-    }
+    
+    
     if (typeof abrirModalExpedienteEquipo !== "function") {
       function abrirModalExpedienteEquipo() {}
     }
@@ -2913,6 +2940,23 @@
       renderMatrizPermisosMaestro();
       try { await sincronizarTodoConNube(true); } catch (e) {}
       if (usuarioLogueado) aplicarPermisosMenuIzquierdo(usuarioLogueado.rol);
+    }
+
+
+    function simularMenuPorRolMaestro() {
+      if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede simular vistas por rol.");
+      const rolSim = document.getElementById("maestro-sim-rol")?.value || "ROL MAESTRO";
+      const mapaEf = obtenerMapaPermisosEfectivo();
+      const permitidos = new Set(mapaEf[rolSim] || mapaEf["ROL MAESTRO"]);
+      permitidos.add("usuarios_maestro");
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const mod = btn.getAttribute("data-nav");
+        const visible = permitidos.has(mod);
+        btn.classList.toggle("hidden", !visible);
+        btn.style.display = visible ? "" : "none";
+      });
+      const badge = document.getElementById("sidebar-rol-badge");
+      if (badge) badge.textContent = `${rolSim} (VISTA)`;
     }
 
     function aplicarPermisosMenuIzquierdo(rol) {
