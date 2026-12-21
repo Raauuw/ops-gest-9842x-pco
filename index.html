@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=b_IeRaPDoLLzaVwErt8WaYx4jZeEVBiSUilqEW1EXlHmMTWWXfivKmhFh1vcquPUdmyEO5vvVwycQNgdtYFhNz58P7dbWdDEltOPfSgab31kwyK6eR0LxQSZHsu9GZD69FvflW_f6zULtry9pxiYfrD2uzDWj9faLcJ4uWKEdEM2RGniR1z6Jus09vAB3i_xo1xs7O1_7NuCXJAnZczJLgewsS-Nf1NThLtES6ee_DIXQ7HVEhzyUFyBkWMlPnDET1N1I0frn5bExyRNrLZLgbBIyQvZRiPQJO1C-JwsG7gsNGarNv66pi19-6KlJqEBP0so8FFA8jg2LdsURbcmLfzZFXpTVJOPfdVUVCCZFfo" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -6283,56 +6283,187 @@
       return isNaN(d.getTime()) ? s.slice(0, 10) : d.toISOString().slice(0, 10);
     }
 
+    // ==================== MOTOR NORIA ESPECÍFICO (POR COMPONENTE Y GRADO DE LUBRICANTE) ====================
+    const NORIA_VISC_REF_40 = {
+      "5W30": { min: 52, max: 72, nom: 62, label: "SAE 5W-30" },
+      "5W40": { min: 76, max: 102, nom: 89, label: "SAE 5W-40" },
+      "15W40": { min: 96, max: 128, nom: 112, label: "SAE 15W-40" },
+      "ATF": { min: 30, max: 42, nom: 36, label: "ATF 220" },
+      "10W": { min: 34, max: 48, nom: 41, label: "HD 10W" },
+      "85W140": { min: 270, max: 370, nom: 320, label: "85W-140" }
+    };
+
+    const NORIA_LIMITES_COMPONENTE = {
+      "1000": { nombre: "Motor de Combustión", fe: [50, 100], cu: [20, 45], pb: [15, 30], cr: [8, 20], al: [15, 30], si: [15, 35], na: [15, 40], pqi: [25, 50] },
+      "3030": { nombre: "Transmisión", fe: [60, 120], cu: [30, 80], pb: [15, 30], cr: [5, 12], al: [10, 25], si: [15, 30], na: [10, 25], pqi: [30, 60] },
+      "5050": { nombre: "Sistema Hidráulico", fe: [20, 45], cu: [15, 35], pb: [5, 15], cr: [4, 10], al: [8, 20], si: [12, 25], na: [10, 25], pqi: [20, 45] },
+      "DI DP": { nombre: "Diferencial Posterior", fe: [150, 350], cu: [25, 60], pb: [15, 35], cr: [8, 20], al: [15, 35], si: [20, 45], na: [15, 35], pqi: [80, 200] }
+    };
+
+    function obtenerRefViscosidadNoria(lubStr) {
+      const s = String(lubStr || "").toUpperCase().replace(/\s+/g, "");
+      if (s.includes("85W140")) return NORIA_VISC_REF_40["85W140"];
+      if (s.includes("15W40")) return NORIA_VISC_REF_40["15W40"];
+      if (s.includes("5W40")) return NORIA_VISC_REF_40["5W40"];
+      if (s.includes("5W30")) return NORIA_VISC_REF_40["5W30"];
+      if (s.includes("ATF")) return NORIA_VISC_REF_40["ATF"];
+      if (s.includes("10W")) return NORIA_VISC_REF_40["10W"];
+      return null;
+    }
+
+    function obtenerLimitesNoriaComponente(compStr) {
+      const c = String(compStr || "1000").toUpperCase().trim();
+      if (c.includes("DI") || c.includes("DP")) return NORIA_LIMITES_COMPONENTE["DI DP"];
+      if (c.includes("3030") || c.includes("TRANS")) return NORIA_LIMITES_COMPONENTE["3030"];
+      if (c.includes("5050") || c.includes("HIDR")) return NORIA_LIMITES_COMPONENTE["5050"];
+      return NORIA_LIMITES_COMPONENTE["1000"];
+    }
+
     function diagnosticarMuestraNoria(rec, prevRec) {
-      const flags = [];
+      const lim = obtenerLimitesNoriaComponente(rec.componente);
+      const refV = obtenerRefViscosidadNoria(rec.lubricante);
+      const saludMsgs = [];
+      const contamMsgs = [];
+      const desgasteMsgs = [];
+      const acciones = [];
+
       let semaforo = "ACEPTABLE";
       let anomaliaDato = false;
+      const elevar = (nivel) => {
+        if (nivel === "RECHAZADO") semaforo = "RECHAZADO";
+        else if (nivel === "OBSERVADO" && semaforo === "ACEPTABLE") semaforo = "OBSERVADO";
+      };
 
-      const v40 = rec.visc_40;
-      if (v40 !== null && v40 !== undefined && !isNaN(v40) && (v40 > 500 || v40 < 5)) {
-        anomaliaDato = true;
-        semaforo = "OBSERVADO";
-        flags.push(`Visc 40°C fuera de escala (${v40} cSt) — validar columna`);
-      }
-
-      const si = Number(rec.si || 0);
+      const v40 = rec.visc_40 !== null && rec.visc_40 !== undefined && rec.visc_40 !== "" ? Number(rec.visc_40) : null;
       const fe = Number(rec.fe || 0);
       const cu = Number(rec.cu || 0);
-      const al = Number(rec.al || 0);
+      const pb = Number(rec.pb || 0);
+      const sn = Number(rec.sn || 0);
       const cr = Number(rec.cr || 0);
+      const al = Number(rec.al || 0);
+      const si = Number(rec.si || 0);
+      const na = Number(rec.na || 0);
       const pqi = Number(rec.pqi || 0);
 
-      if (si >= 35) { semaforo = "RECHAZADO"; flags.push(`Alarma Si (${si.toFixed(1)} ppm)`); }
-      else if (si >= 15 && semaforo !== "RECHAZADO") { semaforo = "OBSERVADO"; flags.push(`Alerta Si (${si.toFixed(1)} ppm)`); }
-
-      if (fe >= 100 || cr >= 40 || pqi >= 60) {
-        semaforo = "RECHAZADO";
-        flags.push(`Alarma desgaste (Fe=${fe.toFixed(1)}, PQI=${pqi.toFixed(1)})`);
-      } else if ((fe >= 45 || cu >= 25 || al >= 35 || pqi >= 30) && semaforo !== "RECHAZADO") {
-        semaforo = "OBSERVADO";
-        flags.push(`Alerta desgaste (Fe=${fe.toFixed(1)}, Cu=${cu.toFixed(1)}, PQI=${pqi.toFixed(1)})`);
-      }
-
-      let tendencia = "Sin muestra previa";
-      if (prevRec) {
-        const dHr = (rec.horometro && prevRec.horometro) ? (rec.horometro - prevRec.horometro) : null;
-        const dFe = fe - Number(prevRec.fe || 0);
-        const dSi = si - Number(prevRec.si || 0);
-        const hrTxt = (dHr !== null && dHr >= 0) ? `+${dHr.toFixed(0)}h` : "";
-        if (dFe > 20 || dSi > 10) {
-          tendencia = `Incremento (${hrTxt}, ΔFe=${dFe >= 0 ? "+" : ""}${dFe.toFixed(1)}, ΔSi=${dSi >= 0 ? "+" : ""}${dSi.toFixed(1)})`;
-          if (semaforo === "ACEPTABLE") semaforo = "OBSERVADO";
-        } else if (dFe < -5) {
-          tendencia = `Decreciente (${hrTxt}, ΔFe=${dFe.toFixed(1)})`;
-        } else {
-          tendencia = `Estable (${hrTxt}, ΔFe=${dFe >= 0 ? "+" : ""}${dFe.toFixed(1)})`;
+      // 1. SALUD DEL LUBRICANTE (Viscosidad 40°C vs grado nominal)
+      if (v40 !== null && !isNaN(v40)) {
+        if (v40 > 500 || v40 < 5) {
+          anomaliaDato = true;
+          elevar("OBSERVADO");
+          saludMsgs.push(`Visc 40°C fuera de escala (${v40} cSt) — posible error de importación`);
+          acciones.push("Verificar columna Visc 40°C en Excel de laboratorio");
+        } else if (refV) {
+          const pctDesv = ((v40 - refV.nom) / refV.nom) * 100;
+          if (v40 < refV.min * 0.88) {
+            elevar("RECHAZADO");
+            saludMsgs.push(`Caída crítica de viscosidad (${v40.toFixed(1)} cSt vs ${refV.label} [${refV.min}-${refV.max}], ${pctDesv.toFixed(0)}%) — probable dilución por combustible`);
+            acciones.push("Inspeccionar inyectores/bomba de combustible y drenar aceite");
+          } else if (v40 < refV.min) {
+            elevar("OBSERVADO");
+            saludMsgs.push(`Baja viscosidad (${v40.toFixed(1)} cSt vs ${refV.label} [${refV.min}-${refV.max}], ${pctDesv.toFixed(0)}%) — posible dilución leve`);
+            acciones.push("Revisar presencia de combustible/relleno con grado incorrecto");
+          } else if (v40 > refV.max * 1.15) {
+            elevar("RECHAZADO");
+            saludMsgs.push(`Aumento crítico de viscosidad (${v40.toFixed(1)} cSt vs ${refV.label}, +${pctDesv.toFixed(0)}%) — oxidación/hollín severo`);
+            acciones.push("Cambio inmediato de aceite y filtro");
+          } else if (v40 > refV.max) {
+            elevar("OBSERVADO");
+            saludMsgs.push(`Viscosidad sobre rango (${v40.toFixed(1)} cSt vs ${refV.label}, +${pctDesv.toFixed(0)}%) — tendencia a oxidación`);
+            acciones.push("Acortar intervalo de muestreo");
+          }
         }
       }
+
+      // 2. CONTAMINACIÓN (Si, Na, Agua)
+      if (si >= lim.si[1]) {
+        elevar("RECHAZADO");
+        contamMsgs.push(`Ingreso crítico de polvo/sílice (Si=${si.toFixed(1)} ppm, alarma ≥${lim.si[1]})`);
+        acciones.push("Inspeccionar urgente filtro de aire, mangueras de admisión y empaques");
+      } else if (si >= lim.si[0]) {
+        elevar("OBSERVADO");
+        contamMsgs.push(`Ingreso moderado de sílice (Si=${si.toFixed(1)} ppm, alerta ≥${lim.si[0]})`);
+        acciones.push("Revisar hermeticidad de admisión y estado de filtro de aire");
+      }
+      if (na >= lim.na[1]) {
+        elevar("RECHAZADO");
+        contamMsgs.push(`Sodio crítico (Na=${na.toFixed(1)} ppm, alarma ≥${lim.na[1]}) — posible ingreso de refrigerante/salinidad`);
+        acciones.push("Realizar prueba de glicol/estanqueidad de enfriador");
+      } else if (na >= lim.na[0]) {
+        elevar("OBSERVADO");
+        contamMsgs.push(`Sodio elevado (Na=${na.toFixed(1)} ppm, alerta ≥${lim.na[0]}) — monitorear refrigerante/ambiente salino`);
+        acciones.push("Revisar nivel de refrigerante y tapa de radiador");
+      }
+      if (String(rec.agua || "").trim() === "1") {
+        elevar("RECHAZADO");
+        contamMsgs.push("Agua libre positiva (crepitación = SÍ)");
+        acciones.push("Drenar/dializar aceite e investigar fuente de humedad");
+      }
+
+      // 3. DESGASTE (Fe, Cu, Pb, Cr, Al, PQI con causa probable por metal)
+      if (fe >= lim.fe[1] || pqi >= lim.pqi[1]) {
+        elevar("RECHAZADO");
+        desgasteMsgs.push(`Desgaste ferroso severo (Fe=${fe.toFixed(1)} ppm [≥${lim.fe[1]}], PQI=${pqi.toFixed(0)} [≥${lim.pqi[1]}]) — engranajes/cilindros/rodamientos`);
+        acciones.push("Inspección con tapón magnético/boroscopía y evaluar parada programada");
+      } else if (fe >= lim.fe[0] || pqi >= lim.pqi[0]) {
+        elevar("OBSERVADO");
+        desgasteMsgs.push(`Desgaste ferroso en alerta (Fe=${fe.toFixed(1)} ppm [≥${lim.fe[0]}], PQI=${pqi.toFixed(0)})`);
+        acciones.push("Re-muestrear en 50–100 h y revisar imán/filtro");
+      }
+      if (cu >= lim.cu[1]) {
+        elevar("RECHAZADO");
+        desgasteMsgs.push(`Cobre crítico (Cu=${cu.toFixed(1)} ppm [≥${lim.cu[1]}]) — desgaste de bocinas/bujes/cojinetes o enfriador`);
+        acciones.push("Inspeccionar enfriador de aceite, bujes de bronce y cojinetes");
+      } else if (cu >= lim.cu[0]) {
+        elevar("OBSERVADO");
+        desgasteMsgs.push(`Cobre en alerta (Cu=${cu.toFixed(1)} ppm [≥${lim.cu[0]}]) — bujes/enfriador`);
+      }
+      if (pb >= lim.pb[1] || (pb >= lim.pb[0] && sn >= 5)) {
+        elevar("RECHAZADO");
+        desgasteMsgs.push(`Desgaste de cojinetes/metales blandos (Pb=${pb.toFixed(1)}, Sn=${sn.toFixed(1)} ppm)`);
+        acciones.push("Programar inspección de cojinetes de biela/bancada");
+      } else if (pb >= lim.pb[0]) {
+        elevar("OBSERVADO");
+        desgasteMsgs.push(`Plomo en alerta (Pb=${pb.toFixed(1)} ppm) — monitorear cojinetes`);
+      }
+      if (cr >= lim.cr[1] || al >= lim.al[1]) {
+        elevar("RECHAZADO");
+        desgasteMsgs.push(`Abrasión alta en anillos/pistones (Cr=${cr.toFixed(1)}, Al=${al.toFixed(1)} ppm)`);
+        acciones.push("Revisar compresión y sistema de filtración de aire");
+      } else if (cr >= lim.cr[0] || al >= lim.al[0]) {
+        elevar("OBSERVADO");
+        desgasteMsgs.push(`Anillos/pistones en alerta (Cr=${cr.toFixed(1)}, Al=${al.toFixed(1)} ppm)`);
+      }
+
+      // 4. TENDENCIA (ΔHorómetro y tasa de desgaste)
+      let tendencia = "Sin muestra previa";
+      if (prevRec) {
+        const dHr = (rec.horometro && prevRec.horometro) ? (Number(rec.horometro) - Number(prevRec.horometro)) : null;
+        const dFe = fe - Number(prevRec.fe || 0);
+        const dSi = si - Number(prevRec.si || 0);
+        const dCu = cu - Number(prevRec.cu || 0);
+        const hrTxt = (dHr !== null && dHr >= 0) ? `+${dHr.toFixed(0)}h` : "sin Δh";
+        const tasaFe = (dHr !== null && dHr > 0) ? `, ${(dFe / dHr * 100).toFixed(1)} ppm/100h` : "";
+        if (dFe > 20 || dSi > 10 || dCu > 10) {
+          tendencia = `Incremento acelerado (${hrTxt}, ΔFe=${dFe >= 0 ? "+" : ""}${dFe.toFixed(1)}, ΔSi=${dSi >= 0 ? "+" : ""}${dSi.toFixed(1)}${tasaFe})`;
+          elevar("OBSERVADO");
+        } else if (dFe < -5 || dSi < -5) {
+          tendencia = `Decreciente (${hrTxt}, ΔFe=${dFe.toFixed(1)}, ΔSi=${dSi.toFixed(1)})`;
+        } else {
+          tendencia = `Estable (${hrTxt}, ΔFe=${dFe >= 0 ? "+" : ""}${dFe.toFixed(1)}, ΔSi=${dSi >= 0 ? "+" : ""}${dSi.toFixed(1)}${tasaFe})`;
+        }
+      }
+
+      const bloques = [];
+      if (saludMsgs.length) bloques.push(`SALUD: ${saludMsgs.join(" | ")}`);
+      if (contamMsgs.length) bloques.push(`CONTAM.: ${contamMsgs.join(" | ")}`);
+      if (desgasteMsgs.length) bloques.push(`DESGASTE: ${desgasteMsgs.join(" | ")}`);
+      if (acciones.length) bloques.push(`ACCIÓN: ${[...new Set(acciones)].join("; ")}`);
+      else bloques.push(`ACCIÓN: Continuar monitoreo según programa AA (${lim.nombre}).`);
 
       return {
         semaforo,
         tendencia,
-        diagnostico: flags.length ? flags.join("; ") : "Parámetros dentro de rango Noria base.",
+        diagnostico: bloques.join(" • "),
         anomalia_dato: anomaliaDato
       };
     }
