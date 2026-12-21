@@ -2875,7 +2875,7 @@
           badgeLogin.textContent = "Modo local";
           badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
         }
-        if (badgeSide) badgeSide.textContent = "Pendiente sync nube";
+        if (badgeSide) badgeSide.textContent = debeSubir ? "Error al subir a nube (reintentar Sync)" : "Pendiente sync nube";
       } finally {
         __cmmsSyncEnCurso = false;
       }
@@ -10087,6 +10087,43 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       a.click();
     }
 
-  </script>
+  
+    // === v44 Mejoras garantizadas (LOGISTICA, Buscador Herramientas, Notificaciones Nube) ===
+    function aplicarMejorasV44() {
+      try {
+        const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const shForm = document.getElementById("sh-form-solicitud");
+        if (shForm) {
+          if (rolAct === "LOGISTICA") {
+            shForm.classList.add("hidden");
+            shForm.style.display = "none";
+          } else {
+            shForm.style.display = "";
+          }
+        }
+      } catch (e) {}
+    }
+    (function() {
+      const origAbrir = window.abrirModulo;
+      if (typeof origAbrir === "function" && !window.__v44WrappedAbrir) {
+        window.__v44WrappedAbrir = true;
+        window.abrirModulo = function(mod) {
+          const res = origAbrir.apply(this, arguments);
+          aplicarMejorasV44();
+          return res;
+        };
+      }
+      const origRender = window.renderizarTodo;
+      if (typeof origRender === "function" && !window.__v44WrappedRender) {
+        window.__v44WrappedRender = true;
+        window.renderizarTodo = function() {
+          const res = origRender.apply(this, arguments);
+          aplicarMejorasV44();
+          return res;
+        };
+      }
+    })();
+
+</script>
 </body>
 </html>
