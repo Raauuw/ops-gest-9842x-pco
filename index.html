@@ -2676,36 +2676,34 @@
     }
 
     function prepararPayloadSeguroAppwrite(dataObj) {
-      let str = JSON.stringify(dataObj);
-      // Columna tipo `text` en Appwrite/MariaDB soporta hasta 65,535 bytes (~64 KB)
-      if (str.length <= 62000) return str;
-
-      const clon = JSON.parse(str);
-      // 1) Quitar fotos de backlogs ya atendidos primero
+      const clon = JSON.parse(JSON.stringify(dataObj || {}));
+      // Mantener siempre los préstamos de herramientas más recientes y completos
+      if (Array.isArray(clon.prestamosHerramientas)) {
+        clon.prestamosHerramientas = clon.prestamosHerramientas.slice(0, 80);
+      }
+      // Limpiar fotos base64 de backlogs antiguos para no reventar el límite de Appwrite
       if (Array.isArray(clon.backlogs)) {
-        clon.backlogs.forEach(b => {
-          if (b && b.estado === "ATENDIDO" && Array.isArray(b.repuestos)) {
+        clon.backlogs.forEach((b, idx) => {
+          if (idx > 2 && b && Array.isArray(b.repuestos)) {
             b.repuestos.forEach(r => { if (r && r.foto) r.foto = ""; });
           }
         });
       }
-      str = JSON.stringify(clon);
-      if (str.length <= 62000) return str;
+      let str = JSON.stringify(clon);
+      if (str.length <= 250000) return str;
 
-      // 2) Quitar fotos de backlogs más antiguos conservando los más recientes
-      if (Array.isArray(clon.backlogs)) {
-        for (let i = clon.backlogs.length - 1; i >= 1; i--) {
-          const b = clon.backlogs[i];
-          if (b && Array.isArray(b.repuestos)) {
-            b.repuestos.forEach(r => { if (r && r.foto) r.foto = ""; });
-          }
-          str = JSON.stringify(clon);
-          if (str.length <= 62000) return str;
-        }
+      // Recorte progresivo conservando prestamosHerramientas intactos
+      if (Array.isArray(clon.aceiteHistorial) && clon.aceiteHistorial.length > 60) {
+        clon.aceiteHistorial = clon.aceiteHistorial.slice(-60);
       }
-      return str;
+      if (Array.isArray(clon.recepciones) && clon.recepciones.length > 40) {
+        clon.recepciones = clon.recepciones.slice(0, 40);
+      }
+      if (Array.isArray(clon.tareasTrabajo) && clon.tareasTrabajo.length > 80) {
+        clon.tareasTrabajo = clon.tareasTrabajo.slice(0, 80);
+      }
+      return JSON.stringify(clon);
     }
-
     async function escribirDocumentoAppwrite(dataObj) {
       const payloadStr = prepararPayloadSeguroAppwrite(dataObj);
       const baseColUrl = `${APPWRITE_ENDPOINT}/databases/${encodeURIComponent(APPWRITE_DATABASE_ID)}/collections/${encodeURIComponent(APPWRITE_COLLECTION_ID)}/documents`;
@@ -2736,7 +2734,7 @@
 
       if (!createResp.ok) {
         const errTxt = await createResp.text().catch(() => "");
-        throw new Error(`Appwrite error ${createResp.status} (db=${APPWRITE_DATABASE_ID}, col=${APPWRITE_COLLECTION_ID}): ${errTxt || "verifica Database ID, permisos o atributo payload"}`);
+        throw new Error(`Appwrite error ${createResp.status} (bytes=${payloadStr.length}): ${errTxt || "verifica tamaño de atributo payload o permisos"}`);
       }
       return await createResp.json();
     }
@@ -9834,7 +9832,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (box) box.classList.add("hidden");
     }
 
-    async function enviarSolicitudHerramientas() {
+    async async function enviarSolicitudHerramientas() {
       if (!usuarioLogueado) return alert("Inicia sesión primero.");
       const eq = String(document.getElementById("sh-eq")?.value || "").trim().toUpperCase();
       if (!eq) return alert("Ingresa el código de equipo.");
@@ -10096,10 +10094,15 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         if (shForm) {
           if (rolAct === "LOGISTICA") {
             shForm.classList.add("hidden");
-            shForm.style.display = "none";
+            shForm.style.setProperty("display", "none", "important");
           } else {
-            shForm.style.display = "";
+            shForm.style.removeProperty("display");
           }
+        }
+        // Renombrar el botón del menú para LOGISTICA para reflejar su rol real (Bandeja / Aprobación)
+        const navSh = document.querySelector('.nav-btn[data-nav="solicitud_herramientas"] span:last-child');
+        if (navSh) {
+          navSh.textContent = rolAct === "LOGISTICA" ? "Aprobación Herramientas" : "Solicitud Herramientas";
         }
       } catch (e) {}
     }
