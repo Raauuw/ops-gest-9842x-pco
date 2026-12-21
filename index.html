@@ -9792,11 +9792,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       inp.classList.toggle("hidden", sel.value !== "CUSTOM");
     }
 
-    function shRolEfectivo() {
-      const base = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
-      return (__maestroRolSimulado && base === "ROL MAESTRO") ? String(__maestroRolSimulado).toUpperCase().trim() : base;
-    }
-
     function shEsRolAlmacen() {
       const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
       return r === "LOGISTICA" || r === "ROL MAESTRO" || r === "ADMINISTRADOR";
@@ -9839,7 +9834,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
     async function enviarSolicitudHerramientas() {
       if (!usuarioLogueado) return alert("Inicia sesión primero.");
-      if (shRolEfectivo() === "LOGISTICA") return alert("Logística solo aprueba solicitudes, no las crea.");
       const eq = String(document.getElementById("sh-eq")?.value || "").trim().toUpperCase();
       if (!eq) return alert("Ingresa el código de equipo.");
       const ot = String(document.getElementById("sh-ot")?.value || "").trim() || "Sin OT";
@@ -9966,7 +9960,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
     function renderSolicitudHerramientas() {
-      aplicarMejorasV44();
       const formSol = document.getElementById("sh-form-solicitud");
       const rAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
       if (formSol) {
@@ -10073,7 +10066,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
     function exportarPrestamosHerramientasCsv() {
-      if (["MECANICO", "ELECTRICO"].includes(shRolEfectivo())) return;
       const rows = Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [];
       const headers = ["ID","EQUIPO","ORDEN_SAP","GUARDIA","TECNICO","ITEMS","ESTADO","HORA_SOLICITUD","HORA_APROB_ENTREGA","HORA_RECIBIDO","HORA_DEV_SOLICITADA","HORA_CIERRE_DEV","OBS_DEVOLUCION"];
       const lines = [headers.join(",")];
