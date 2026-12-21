@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=H9LN4QCTxg285maTr-YNRBIFj27xfFiPLrSrNZAeK3CQK0aNAfr_LpjZ2Paol1xj-54L7vPoc4I_z-GPE7REXRgU1IV7JWyig557USyuSP3sYNqyrDhcph7Sxl5F8Q86jSzWcvXDeswd0qGC7TRQaUJ7rqf0wQw8VY-oT5sUZYUjsfgkNgH9woJLb7E5k50PgF4tqXi6XtP7sYq-9CdydaKwFNPAIs-UR3nROh1HirgGkh837Su6MiHd6bYKCyI7e-y31cLyOjevmypNrVun5TClpSmXOHRgszjW4sOqUB729HrulVv14AmsS-BOsp-k3z6LWUjniBM4K46U2WSKQXSSVzGQBUPkIYpQi-D3K8I" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=qot8p6nKokZOtX8_tuLMtr4ihaG0IR-VWoc-JSaJlcZDU786p3bttBaDd6PgJ_9Wkkk1Ezvq8XVexTu0_fc1JUI2K9cFmi-UQm1kFICW4hod_bgvxd7NzJoq47bIgAWSQJeCOU5sGxrXDDkyIwaxEqQxaAD26NVu93sxi9zMfEIasRUOxGIpjE7_eYEnp6wuuM_BGH4_i5xuWIuU9A0STKoUpmFztwo2jjMa7PmuNUYhMvDUIn2Nw-It_QS4ZKaczvi59Qwgf4zLBizpno-1MIpQK65D2Qu4Nw_pEOQT75zad5T7-w1FpUgo7zhvoloLAapAoxb_Hnb9farj4q2hPtB9lgLMgfDtwhmMfjuhTnk" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -123,6 +123,10 @@
       .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
       .lg\:col-span-5 { grid-column: span 5 / span 5; }
       .lg\:col-span-7 { grid-column: span 7 / span 7; }
+    }
+
+    @media (min-width: 768px) {
+      #sidebar-nav.hidden { display: flex !important; }
     }
   </style>
 </head>
@@ -2715,6 +2719,47 @@
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
       document.getElementById("login-pwd").value = "";
+    }
+
+
+    if (typeof puedeVerHistorialClinico !== "function") {
+      function puedeVerHistorialClinico() {
+        var r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        return r !== "CLIENTE" && r !== "CAPATAZ" && r !== "LOGISTICA";
+      }
+    }
+    if (typeof actualizarTrazabilidadConsulta !== "function") {
+      function actualizarTrazabilidadConsulta() {}
+    }
+    if (typeof renderModuloTrabajo !== "function") {
+      function renderModuloTrabajo() {}
+    }
+    if (typeof renderSupervisionRecopilada !== "function") {
+      function renderSupervisionRecopilada() {}
+    }
+    if (typeof renderPanelSupervisorCorrectivos !== "function") {
+      function renderPanelSupervisorCorrectivos() {}
+    }
+    if (typeof renderPendienteOtPlaneamiento !== "function") {
+      function renderPendienteOtPlaneamiento() {}
+    }
+    if (typeof abrirModalExpedienteEquipo !== "function") {
+      function abrirModalExpedienteEquipo() {}
+    }
+    if (typeof capClickTecnicoControl !== "function") {
+      function capClickTecnicoControl() {}
+    }
+    if (typeof copiarReporteDiarioSupervision !== "function") {
+      function copiarReporteDiarioSupervision() {}
+    }
+    if (typeof descargarReporteDiarioExcel !== "function") {
+      function descargarReporteDiarioExcel() {}
+    }
+    if (typeof descargarTodoSupervisorExcel !== "function") {
+      function descargarTodoSupervisorExcel() {}
+    }
+    if (typeof refrescarAplicacionDesdeGithub !== "function") {
+      function refrescarAplicacionDesdeGithub() { window.location.reload(true); }
     }
 
     function aplicarPermisosMenuIzquierdo(rol) {
