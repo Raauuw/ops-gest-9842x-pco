@@ -92,6 +92,9 @@
           <button type="button" data-nav="consulta" onclick="abrirModulo('consulta')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>🔍</span> <span>Consulta Rápida</span>
           </button>
+          <button type="button" data-nav="historial_clinico" onclick="abrirModulo('historial_clinico')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span>🩺</span> <span>Historial Clínico</span>
+          </button>
           <button type="button" data-nav="recepcion_capataz" onclick="abrirModulo('recepcion_capataz')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>🚛</span> <span>Recepción al Ingreso</span>
           </button>
@@ -306,6 +309,129 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== MÓDULO: HISTORIAL CLÍNICO DE EQUIPO ==================== -->
+        <section id="mod-historial_clinico" class="mod-panel hidden space-y-4 text-xs">
+          <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <span class="bg-sky-100 text-sky-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Resersur • SPCC Ilo</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Historial Clínico por Equipo</h2>
+                <p class="text-xs text-slate-500">Busca por código SAP, Placa o Coloquial (igual que Consulta Rápida) para ver intervenciones, PMs y expediente.</p>
+              </div>
+              <button type="button" id="hc-btn-expediente-top" onclick="abrirModalExpedienteEquipo()"
+                class="hidden bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2.5 rounded-xl shadow cursor-pointer">
+                📂 Abrir Expediente Completo
+              </button>
+            </div>
+
+            <div class="relative">
+              <input type="text" id="hc-buscador" onkeyup="buscarEquipoHistorialClinico(event)" oninput="buscarEquipoHistorialClinico(event)"
+                placeholder="Ej: Z3L760, 07-429, ZZ0870 o Placa..."
+                class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 font-bold text-sm focus:bg-white focus:outline-none focus:border-blue-700" />
+              <div id="hc-sugerencias" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-300 max-h-64 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <div id="hc-ficha" class="hidden space-y-4">
+            <!-- Encabezado de unidad -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm flex flex-wrap justify-between items-center gap-4">
+              <div class="space-y-1">
+                <h3 id="hc-titulo-eq" class="text-xl font-extrabold text-slate-950">SAP: --</h3>
+                <p id="hc-sub-eq" class="text-xs text-slate-600">--</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="abrirModalExpedienteEquipo('TODOS')"
+                  class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2.5 rounded-xl shadow cursor-pointer">
+                  📁 Expediente (Todos los Documentos)
+                </button>
+                <button type="button" onclick="abrirModalExpedienteEquipo('RECEPCION')"
+                  class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
+                  🚛 Recepción
+                </button>
+                <button type="button" onclick="abrirModalExpedienteEquipo('OT')"
+                  class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
+                  🔧 OTs & Tareas
+                </button>
+                <button type="button" onclick="abrirModalExpedienteEquipo('BACKLOG')"
+                  class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
+                  📌 Backlog
+                </button>
+                <button type="button" onclick="abrirModalExpedienteEquipo('QC')"
+                  class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
+                  ✅ Control de Calidad
+                </button>
+                <button type="button" onclick="abrirModalExpedienteEquipo('SEGURIDAD')"
+                  class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
+                  🛡️ Seguridad & Herramientas
+                </button>
+              </div>
+            </div>
+
+            <!-- KPIs de intervenciones -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Intervenidos (Semana)</span>
+                <b id="hc-cnt-sem" class="text-2xl font-black font-mono text-blue-900">0</b>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Intervenidos (Mes)</span>
+                <b id="hc-cnt-mes" class="text-2xl font-black font-mono text-indigo-900">0</b>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Intervenidos (Año)</span>
+                <b id="hc-cnt-anio" class="text-2xl font-black font-mono text-slate-950">0</b>
+              </div>
+              <div class="bg-rose-50 p-4 rounded-2xl border border-rose-300 shadow-sm">
+                <span class="text-[10px] font-extrabold uppercase text-rose-800 block">Mantenimientos Correctivos</span>
+                <b id="hc-cnt-corr" class="text-2xl font-black font-mono text-rose-900">0</b>
+              </div>
+              <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-300 shadow-sm">
+                <span class="text-[10px] font-extrabold uppercase text-emerald-800 block">Mantenimientos Preventivos</span>
+                <b id="hc-cnt-prev" class="text-2xl font-black font-mono text-emerald-900">0</b>
+              </div>
+            </div>
+
+            <!-- Contador por cada tipo de Preventivo (ej. 250HR, 500HR, PM1, etc.) -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h4 class="text-sm font-extrabold text-slate-900">Desglose de Preventivos por Tipo / Frecuencia</h4>
+                <span class="text-[11px] font-mono text-slate-500">Contador acumulado</span>
+              </div>
+              <div id="hc-pm-breakdown" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODAL EXPEDIENTE COMPLETO POR CATEGORÍAS Y FECHAS ==================== -->
+        <div id="modal-expediente-equipo" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-4xl w-full p-5 shadow-2xl border-2 border-slate-800 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-amber-100 text-amber-950">Expediente Digital</span>
+                <h3 id="mexp-titulo" class="text-base font-extrabold text-slate-900 mt-1">Expediente de Unidad</h3>
+              </div>
+              <button type="button" onclick="cerrarModalExpedienteEquipo()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Filtros por categoría y fecha (Año / Mes / Día) -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 shrink-0">
+              <select id="mexp-cat" onchange="renderExpedienteEquipo()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                <option value="TODOS">Todas las categorías</option>
+                <option value="RECEPCION">Recepción / Formatos</option>
+                <option value="OT">OT & Tareas</option>
+                <option value="BACKLOG">Backlog</option>
+                <option value="QC">Control de Calidad</option>
+                <option value="SEGURIDAD">Seguridad & Checklist Herramientas</option>
+              </select>
+              <input type="number" id="mexp-anio" oninput="renderExpedienteEquipo()" placeholder="Año (ej: 2026)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
+              <input type="number" min="1" max="12" id="mexp-mes" oninput="renderExpedienteEquipo()" placeholder="Mes (1-12)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
+              <input type="number" min="1" max="31" id="mexp-dia" oninput="renderExpedienteEquipo()" placeholder="Día (1-31)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
+            </div>
+
+            <div id="mexp-lista" class="overflow-y-auto space-y-2.5 pr-1 flex-1"></div>
+          </div>
+        </div>
 
         <!-- ==================== MÓDULO: PENDIENTE DE OT (PLANEAMIENTO) ==================== -->
         <section id="mod-pendiente_ot" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
@@ -1818,11 +1944,11 @@
 
     // Permisos de pestañas en el menú lateral izquierdo por cada rol
     const PERMISOS_MENU_POR_ROL = {
-      "ROL MAESTRO": ["consulta", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
-      "ADMINISTRADOR": ["consulta", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
-      "SUPERVISION": ["consulta", "programa", "taller", "supervision", "guardias"],
-      "PLANNER": ["consulta", "programa", "planeamiento", "pendiente_ot", "kpis", "aceite"],
+      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
+      "PLANNER": ["consulta", "historial_clinico", "programa", "planeamiento", "pendiente_ot", "kpis", "aceite"],
       "LOGISTICA": ["consulta", "almacen"],
       "AUDITOR CONTROL MAESTRO": ["consulta", "kpis", "aceite", "cliente"],
       "MECANICO": ["taller"],
@@ -2290,8 +2416,10 @@
         document.querySelectorAll(".nav-btn").forEach(btn => {
           const mod = btn.getAttribute("data-nav");
           const permitido = permitidos.includes(mod);
-          btn.classList.toggle("hidden", !permitido);
-          btn.style.display = permitido ? "" : "none";
+          const esHc = mod === "historial_clinico";
+          const visible = permitido && (!esHc || puedeVerHistorialClinico());
+          btn.classList.toggle("hidden", !visible);
+          btn.style.display = visible ? "" : "none";
         });
         return;
       }
@@ -2325,6 +2453,9 @@
       const rolAbr = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
       if (rolAbr === "SUPERVISION" && destino === "bahias") {
         destino = "taller";
+      }
+      if (destino === "historial_clinico" && !puedeVerHistorialClinico()) {
+        destino = (rolAbr === "CLIENTE") ? "cliente" : ((rolAbr === "MECANICO" || rolAbr === "ELECTRICO") ? "taller" : "consulta");
       }
       document.querySelectorAll(".mod-panel").forEach(p => p.classList.add("hidden"));
       const target = document.getElementById("mod-" + destino);
@@ -7619,6 +7750,248 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
     setTimeout(() => verificarActualizacionGithub(true), 2500);
     setInterval(() => verificarActualizacionGithub(false), 60000);
+
+  
+    // ==================== HISTORIAL CLÍNICO & EXPEDIENTE ====================
+
+    const ROLES_HISTORIAL_CLINICO = ["ROL MAESTRO", "ADMINISTRADOR", "SUPERVISION", "PLANNER"];
+
+    function puedeVerHistorialClinico() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return ROLES_HISTORIAL_CLINICO.includes(r);
+    }
+
+    let equipoHistorialActual = null;
+
+    function buscarEquipoHistorialClinico(ev) {
+      const q = norm(document.getElementById("hc-buscador")?.value || "");
+      const box = document.getElementById("hc-sugerencias");
+      if (!box) return;
+      if (!q) { box.classList.add("hidden"); return; }
+      const matches = (Array.isArray(flota) ? flota : [])
+        .filter(e => norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q))
+        .slice(0, 12);
+      if (ev && ev.key === "Enter" && matches.length > 0) {
+        abrirEquipoHistorialClinico(matches[0].id_equipo);
+        return;
+      }
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-3 text-xs text-slate-500">Sin coincidencias</div>`
+        : matches.map(e => `
+            <div onclick="abrirEquipoHistorialClinico('${e.id_equipo}')" class="p-3 hover:bg-sky-50 cursor-pointer flex justify-between text-xs">
+              <span><b>SAP: ${e.id_equipo}</b> (${e.coloquial}) • Placa: ${e.placa}</span>
+              <span class="bg-slate-200 px-2 py-0.5 rounded font-bold">${e.clase}</span>
+            </div>
+          `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function parsearFechaRegistroHc(raw) {
+      if (!raw) return null;
+      const s = String(raw).trim();
+      const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      const pe = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(s);
+      if (pe) return new Date(Number(pe[3]), Number(pe[2]) - 1, Number(pe[1]));
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function coincidenClavesEquipoHc(eq, valor) {
+      if (!eq || !valor) return false;
+      const v = norm(valor);
+      if (!v) return false;
+      const claves = [eq.id_equipo, eq.placa, eq.coloquial].map(norm).filter(Boolean);
+      return claves.some(c => v === c || v.includes(c) || c.includes(v));
+    }
+
+    function recolectarDocumentosExpedienteHc(eq) {
+      const docs = [];
+      const pushDoc = (cat, titulo, fechaRaw, detalle, extra = "") => {
+        const dt = parsearFechaRegistroHc(fechaRaw) || new Date();
+        docs.push({
+          cat,
+          titulo,
+          fechaTxt: fechaRaw || dt.toLocaleString("es-PE"),
+          anio: dt.getFullYear(),
+          mes: dt.getMonth() + 1,
+          dia: dt.getDate(),
+          ts: dt.getTime(),
+          detalle,
+          extra
+        });
+      };
+
+      (state.recepciones || []).forEach(r => {
+        if (coincidenClavesEquipoHc(eq, r.equipo)) {
+          pushDoc("RECEPCION", `Recepción / Formato Ingreso (${r.medidor || "NA"})`, r.fecha, r.obs || "Sin novedades", `Checklist: ${r.resumenChecklist || "--"} • ⛽ ${r.combustible || "--"}`);
+          if (Array.isArray(r.novedades) && r.novedades.length > 0) {
+            pushDoc("SEGURIDAD", "Checklist Seguridad / Novedades de Ingreso", r.fecha, r.novedades.map(n => `[${n.estado}] ${n.nombre}${n.obs ? ": " + n.obs : ""}`).join(" | "), `Por: ${r.registradoPor || "CAPATAZ"}`);
+          }
+        }
+      });
+
+      (state.ordenes || []).forEach(o => {
+        if (coincidenClavesEquipoHc(eq, o.equipo)) {
+          pushDoc("OT", `OT SAP ${o.ot || "--"} — ${o.aprobado ? "QC APROBADO" : "PENDIENTE QC"}`, o.fecha, o.tarea || "Mantenimiento", `Repuesto: ${o.condRep || "--"} • H-H: ${o.hh || 0}`);
+          if (o.aprobado) {
+            pushDoc("QC", `Control de Calidad (QC) — OT ${o.ot || "--"}`, o.fecha, `Aprobado para ${eq.id_equipo}`, o.tarea || "");
+          }
+        }
+      });
+
+      (state.tareasTrabajo || []).forEach(t => {
+        if (coincidenClavesEquipoHc(eq, t.equipo)) {
+          pushDoc("OT", `Tarea Técnica (${t.rol || "TEC"}) — OT ${t.ot || "--"}`, t.fechaHora, t.tarea || "", `Responsable: ${t.quien || "--"} • ${t.duracionAuto || ""}`);
+        }
+      });
+
+      (state.backlogs || []).forEach(b => {
+        if (coincidenClavesEquipoHc(eq, b.equipo)) {
+          const reps = Array.isArray(b.repuestos) ? b.repuestos.map(x => `${x.repuesto} x${x.cantidad}`).join(", ") : "";
+          pushDoc("BACKLOG", `Backlog ${b.id || ""} [${b.estado || "PENDIENTE"}]`, b.fechaHora, b.motivo || "", reps ? `Repuestos: ${reps}` : "");
+        }
+      });
+
+      (state.avisosControlCalidad || []).forEach(a => {
+        if (coincidenClavesEquipoHc(eq, a.equipo)) {
+          pushDoc("QC", `Aviso Control de Calidad [${a.estado || "PENDIENTE"}]`, a.fechaHora, a.detalle || "", a.observacion || "");
+        }
+      });
+
+      return docs.sort((a, b) => b.ts - a.ts);
+    }
+
+    function abrirEquipoHistorialClinico(idEq) {
+      document.getElementById("hc-sugerencias")?.classList.add("hidden");
+      const eq = (Array.isArray(flota) ? flota : []).find(x => x.id_equipo === idEq);
+      if (!eq) return;
+      equipoHistorialActual = eq;
+
+      const inp = document.getElementById("hc-buscador");
+      if (inp) inp.value = `${eq.id_equipo} (${eq.placa})`;
+
+      document.getElementById("hc-titulo-eq").textContent = `SAP: ${eq.id_equipo} (${eq.coloquial}) • Placa: ${eq.placa}`;
+      document.getElementById("hc-sub-eq").textContent = `${eq.desc || ""} • Clase: ${eq.clase || ""} • Área: ${eq.area || ""}`;
+      document.getElementById("hc-btn-expediente-top")?.classList.remove("hidden");
+
+      const ahora = new Date();
+      const day = ahora.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      const inicioSem = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + diff);
+      inicioSem.setHours(0, 0, 0, 0);
+
+      const eventos = [];
+      (state.programa || []).forEach(p => {
+        if (coincidenClavesEquipoHc(eq, p.equipo)) {
+          const dt = parsearFechaRegistroHc(p.fecha);
+          const txt = `${p.tipoTrabajo || ""} ${p.detalle || ""} ${p.observacion || ""}`.toUpperCase();
+          const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000|INSP/.test(txt);
+          const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
+          eventos.push({
+            dt,
+            tipo: esPrev ? "PREVENTIVO" : "CORRECTIVO",
+            pmTipo: esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null
+          });
+        }
+      });
+      (state.ordenes || []).forEach(o => {
+        if (coincidenClavesEquipoHc(eq, o.equipo)) {
+          const dt = parsearFechaRegistroHc(o.fecha);
+          const txt = `${o.tarea || ""} ${o.backlog || ""}`.toUpperCase();
+          const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000/.test(txt);
+          const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
+          eventos.push({
+            dt,
+            tipo: esPrev ? "PREVENTIVO" : "CORRECTIVO",
+            pmTipo: esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null
+          });
+        }
+      });
+
+      let cSem = 0, cMes = 0, cAnio = 0, cCorr = 0, cPrev = 0;
+      const pmMap = new Map();
+
+      eventos.forEach(evItem => {
+        if (evItem.tipo === "PREVENTIVO") {
+          cPrev++;
+          const k = evItem.pmTipo || "PREVENTIVO";
+          pmMap.set(k, (pmMap.get(k) || 0) + 1);
+        } else {
+          cCorr++;
+        }
+        if (evItem.dt) {
+          if (evItem.dt >= inicioSem) cSem++;
+          if (evItem.dt.getMonth() === ahora.getMonth() && evItem.dt.getFullYear() === ahora.getFullYear()) cMes++;
+          if (evItem.dt.getFullYear() === ahora.getFullYear()) cAnio++;
+        }
+      });
+
+      document.getElementById("hc-cnt-sem").textContent = String(cSem);
+      document.getElementById("hc-cnt-mes").textContent = String(cMes);
+      document.getElementById("hc-cnt-anio").textContent = String(cAnio);
+      document.getElementById("hc-cnt-corr").textContent = String(cCorr);
+      document.getElementById("hc-cnt-prev").textContent = String(cPrev);
+
+      const pmBox = document.getElementById("hc-pm-breakdown");
+      if (pmBox) {
+        const entries = Array.from(pmMap.entries());
+        pmBox.innerHTML = entries.length === 0
+          ? `<span class="text-slate-400 italic">Sin preventivos registrados para este equipo.</span>`
+          : entries.map(([k, v]) => `
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 font-extrabold font-mono">
+                ${k}: ${v}
+              </span>
+            `).join("");
+      }
+
+      document.getElementById("hc-ficha")?.classList.remove("hidden");
+    }
+
+    function abrirModalExpedienteEquipo(catInicial = "TODOS") {
+      if (!equipoHistorialActual) return alert("Primero busca y selecciona un equipo.");
+      const sel = document.getElementById("mexp-cat");
+      if (sel) sel.value = catInicial;
+      document.getElementById("mexp-titulo").textContent = `Expediente — ${equipoHistorialActual.id_equipo} (${equipoHistorialActual.placa})`;
+      renderExpedienteEquipo();
+      document.getElementById("modal-expediente-equipo")?.classList.remove("hidden");
+    }
+
+    function cerrarModalExpedienteEquipo() {
+      document.getElementById("modal-expediente-equipo")?.classList.add("hidden");
+    }
+
+    function renderExpedienteEquipo() {
+      if (!equipoHistorialActual) return;
+      const cat = document.getElementById("mexp-cat")?.value || "TODOS";
+      const anio = parseInt(document.getElementById("mexp-anio")?.value || "", 10);
+      const mes = parseInt(document.getElementById("mexp-mes")?.value || "", 10);
+      const dia = parseInt(document.getElementById("mexp-dia")?.value || "", 10);
+
+      const docs = recolectarDocumentosExpedienteHc(equipoHistorialActual).filter(d => {
+        if (cat !== "TODOS" && d.cat !== cat) return false;
+        if (!isNaN(anio) && d.anio !== anio) return false;
+        if (!isNaN(mes) && d.mes !== mes) return false;
+        if (!isNaN(dia) && d.dia !== dia) return false;
+        return true;
+      });
+
+      const cont = document.getElementById("mexp-lista");
+      if (!cont) return;
+      cont.innerHTML = docs.length === 0
+        ? `<p class="text-slate-400 italic py-6 text-center">No hay documentos en este expediente con los filtros seleccionados.</p>`
+        : docs.map(d => `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-extrabold text-[10px] uppercase">${d.cat}</span>
+                <span class="font-mono text-[11px] text-slate-600">${d.fechaTxt}</span>
+              </div>
+              <p class="font-extrabold text-slate-900">${d.titulo}</p>
+              <p class="text-slate-700">${d.detalle}</p>
+              ${d.extra ? `<p class="text-[11px] font-mono text-slate-500">${d.extra}</p>` : ""}
+            </div>
+          `).join("");
+    }
 
   </script>
 
