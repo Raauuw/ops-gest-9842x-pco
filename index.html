@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=jQtDZGHfLXuMnt4cTK0no_igmvErZFYutr3qZUDBWq9yjxrr9ISRntt_qhvfNsrShe0OL4pwTCl7Yuvexn45nbQHfUmHY0eQZ4A60ty8Bf3XVwfu0oRMmQ6Bpi6hTiN-U7Ed4-v7rIFySnrKosT-bfny4BEOIqFx5TX7khoWNeq3QfpWMHGtzciTOc6APyKwpOPz5fPdNx5gwBX_zvA1EoQU5WPqUfPnLtxx8YFgy3fL5wR5KjmkGR6UWIICvYRtl9e7nd7IMbVtqZY1Mbvu4Wikuj3LaolFq4xrLkx5lcia1dcXWWjlzbrWhtyscavyi-I-DdOGjjOnge1FAfyiH4zKdrvmOmmBKhnCTpq1TyU" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=b_IeRaPDoLLzaVwErt8WaYx4jZeEVBiSUilqEW1EXlHmMTWWXfivKmhFh1vcquPUdmyEO5vvVwycQNgdtYFhNz58P7dbWdDEltOPfSgab31kwyK6eR0LxQSZHsu9GZD69FvflW_f6zULtry9pxiYfrD2uzDWj9faLcJ4uWKEdEM2RGniR1z6Jus09vAB3i_xo1xs7O1_7NuCXJAnZczJLgewsS-Nf1NThLtES6ee_DIXQ7HVEhzyUFyBkWMlPnDET1N1I0frn5bExyRNrLZLgbBIyQvZRiPQJO1C-JwsG7gsNGarNv66pi19-6KlJqEBP0so8FFA8jg2LdsURbcmLfzZFXpTVJOPfdVUVCCZFfo" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -2043,6 +2043,86 @@
             <input type="number" id="aa-si" placeholder="Si (ppm)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-2 font-mono" />
             <button type="button" onclick="registrarMuestraAceite()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold rounded-lg py-2 cursor-pointer">+ Guardar</button>
           </div>
+          
+          <!-- MOTOR HISTORIAL & DIAGNÓSTICO NORIA (EXCEL S3327 / S3330) -->
+          <div id="aa-noria-pro-panel" class="bg-slate-50 border-2 border-blue-300 rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-blue-100 text-blue-900">Motor Noria + Historial Semanal</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">Carga de Resultados AA (Excel) & Diagnóstico por Tendencia</h3>
+                <p class="text-[11px] text-slate-600">Soporta columnas variables por semana (S3327/S3330), deduplica por Equipo + Componente + Fecha + Horómetro y alerta anomalías de escala.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <label class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-2 rounded-xl cursor-pointer shadow">
+                  📥 Cargar Excel AA
+                  <input type="file" accept=".xlsx,.xls,.xlsb" onchange="cargarExcelAnalisisAceite(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="publicarDiagnosticosAceiteCliente()"
+                  class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
+                  👁️ Publicar a Cliente
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div class="bg-white border border-slate-300 rounded-xl p-2.5">
+                <span class="text-[10px] font-bold text-slate-500 uppercase block">Muestras Historial</span>
+                <b id="aa-kpi-total" class="text-lg font-black font-mono text-slate-900">0</b>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5">
+                <span class="text-[10px] font-bold text-emerald-800 uppercase block">Aceptable</span>
+                <b id="aa-kpi-ok" class="text-lg font-black font-mono text-emerald-900">0</b>
+              </div>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5">
+                <span class="text-[10px] font-bold text-amber-900 uppercase block">Observado</span>
+                <b id="aa-kpi-obs" class="text-lg font-black font-mono text-amber-950">0</b>
+              </div>
+              <div class="bg-rose-50 border border-rose-300 rounded-xl p-2.5">
+                <span class="text-[10px] font-bold text-rose-800 uppercase block">Rechazado</span>
+                <b id="aa-kpi-rej" class="text-lg font-black font-mono text-rose-900">0</b>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="aa-filtro-eq" oninput="renderHistorialDiagnosticoAceite()" placeholder="Filtrar por equipo (ej: FLIZZ1181)..."
+                class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 font-mono font-bold uppercase text-xs" />
+              <select id="aa-filtro-comp" onchange="renderHistorialDiagnosticoAceite()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los componentes</option>
+                <option value="1000">1000 (Motor)</option>
+                <option value="3030">3030 (Transmisión)</option>
+                <option value="5050">5050 (Hidráulico)</option>
+                <option value="DI DP">DI DP (Diferencial)</option>
+              </select>
+              <select id="aa-filtro-sem" onchange="renderHistorialDiagnosticoAceite()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los semáforos</option>
+                <option value="ACEPTABLE">ACEPTABLE</option>
+                <option value="OBSERVADO">OBSERVADO</option>
+                <option value="RECHAZADO">RECHAZADO</option>
+              </select>
+            </div>
+
+            <div id="aa-alertas-calidad" class="hidden p-3 rounded-xl bg-amber-100 border border-amber-400 text-amber-950 font-bold text-[11px]"></div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-800 text-white uppercase text-[10px]">
+                    <th class="py-2 px-2.5">Sem.</th>
+                    <th class="py-2 px-2.5">Fecha</th>
+                    <th class="py-2 px-2.5">Equipo</th>
+                    <th class="py-2 px-2.5">Comp.</th>
+                    <th class="py-2 px-2.5">Horómetro</th>
+                    <th class="py-2 px-2.5">Fe / Cu / Si / PQI</th>
+                    <th class="py-2 px-2.5">Tendencia</th>
+                    <th class="py-2 px-2.5">Semáforo</th>
+                    <th class="py-2 px-2.5">Diagnóstico Noria</th>
+                  </tr>
+                </thead>
+                <tbody id="aa-hist-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead>
@@ -2287,15 +2367,15 @@
           <!-- PASO 3: COPIA DE SEGURIDAD Y GO-LIVE -->
           <div class="bg-indigo-950 text-white p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div>
-              <h3 class="font-extrabold text-sm">3. Copia de Seguridad & Go-Live (Reinicio Operativo Total)</h3>
-              <p class="text-[11px] text-indigo-200">Descarga respaldo JSON o limpia registros operativos para iniciar en vivo.</p>
+              <h3 class="font-extrabold text-sm">3. Copia de Seguridad & Borrado Total (Solo Control Maestro)</h3>
+              <p class="text-[11px] text-indigo-200">Borra TODOS los datos operativos en local y Appwrite (programa, bahías, órdenes, tareas, backlogs, recepciones, guardias, almacén y aceite) conservando intactos los usuarios creados y permisos.</p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button type="button" onclick="descargarBackupJson()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                Copia de Seguridad
+                💾 Copia de Seguridad
               </button>
-              <button type="button" onclick="ejecutarGoLiveTotal()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
-                Go-Live (Limpiar Operación)
+              <button type="button" onclick="ejecutarGoLiveTotal()" class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer border border-rose-400">
+                🗑️ Borrar Todo (Conservar Usuarios)
               </button>
             </div>
           </div>
@@ -2610,6 +2690,8 @@
           if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
           if (remote.permisosPorRol && typeof remote.permisosPorRol === "object") state.permisosPorRol = remote.permisosPorRol;
+          if (typeof remote.goLiveLimpio === "boolean") state.goLiveLimpio = remote.goLiveLimpio;
+          if (Array.isArray(remote.aceiteHistorial)) state.aceiteHistorial = remote.aceiteHistorial;
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
               (Array.isArray(state.backlogs) ? state.backlogs : [])
@@ -5607,18 +5689,66 @@
     }
 
     async function ejecutarGoLiveTotal() {
-      if (!confirm("GO-LIVE: Se borrarán los registros operativos (programa, bahías, órdenes, almacén, aceite y recepciones). Se conservarán los usuarios configurados. ¿Continuar?")) return;
-      state.programa = [];
-      state.bahias = {};
-      state.ordenes = [];
-      state.almacen = [];
-      state.aceite = [];
-      state.recepciones = [];
-      state.avisosControlCalidad = [];
-      state.solicitudesAviso = [];
-      state.historialBahias = [];
-      await sincronizarTodoConNube(true);
-      alert("Go-Live completado.");
+      if (!esRolMaestroActual()) {
+        return alert("Solo ROL MAESTRO puede ejecutar el borrado total de datos operativos.");
+      }
+      const msg1 = "⚠️ BORRADO TOTAL (GO-LIVE):\n\nSe eliminarán TODOS los datos operativos en local y en Appwrite:\n• Programa semanal\n• Bahías e historial de bahías\n• Órdenes, tareas de trabajo y estados finales\n• Backlogs, alertas sin OT, avisos QC y solicitudes de aviso\n• Recepciones y asignaciones de personal\n• Almacén y guardias\n• Análisis de aceite e historial AA\n\n✅ Se CONSERVARÁN intactos los USUARIOS creados y la matriz de permisos.\n\n¿Deseas continuar?";
+      if (!confirm(msg1)) return;
+
+      const confirmTxt = prompt("Para confirmar el borrado total de la operación (conservando usuarios), escribe exactamente: BORRAR");
+      if (String(confirmTxt || "").trim().toUpperCase() !== "BORRAR") {
+        return alert("Operación cancelada. No se borró ningún dato.");
+      }
+
+      const usuariosBackup = Array.isArray(state.usuarios) ? [...state.usuarios] : [{ ...CUENTA_MAESTRA_DEFAULT }];
+      const permisosBackup = (state.permisosPorRol && typeof state.permisosPorRol === "object")
+        ? JSON.parse(JSON.stringify(state.permisosPorRol))
+        : null;
+
+      state = {
+        usuarios: usuariosBackup,
+        permisosPorRol: permisosBackup || JSON.parse(JSON.stringify(PERMISOS_MENU_POR_ROL)),
+        programa: [],
+        bahias: {},
+        ordenes: [],
+        almacen: [],
+        aceite: [],
+        aceiteHistorial: [],
+        recepciones: [],
+        asignacionesPersonal: [],
+        tareasTrabajo: [],
+        alertasSinOt: [],
+        avisosControlCalidad: [],
+        solicitudesAviso: [],
+        estadosFinalesEquipos: {},
+        backlogs: [],
+        historialBahias: [],
+        guardiasBase: [],
+        guardiasMeta: {},
+        goLiveLimpio: true,
+        ultimoGoLiveEn: new Date().toLocaleString("es-PE")
+      };
+
+      // Resetear selecciones temporales en memoria
+      trabEquipoSeleccionado = null;
+      equipoConsultaActual = null;
+      capEquipoSeleccionado = null;
+      __mbFotoTemp = "";
+      __mbRepuestosTemp = [];
+      __cmmsUltimaFirmaNube = "";
+
+      asegurarCuentaMaestra();
+      guardarLocal();
+      try {
+        await escribirDocumentoAppwrite(state);
+        __cmmsHayCambiosPendientesSubir = false;
+        renderizarTodo();
+        alert("✅ Borrado total completado en local y Appwrite.\nTodos los datos operativos quedaron en cero y los usuarios creados se conservaron.\nYa puedes empezar a llenar data real.");
+      } catch (e) {
+        __cmmsHayCambiosPendientesSubir = true;
+        renderizarTodo();
+        alert("⚠️ Se borró localmente, pero hubo un error al sobrescribir Appwrite: " + (e.message || e) + "\nVerifica tu conexión y pulsa Sync.");
+      }
     }
 
     function resolverRecepcionPorKey(key) {
@@ -6123,6 +6253,253 @@
               <td class="py-2 px-3 font-mono font-bold text-slate-800">${x.equipo}</td>
             </tr>
           `).join("");
+    }
+
+
+    const AA_SEED_HISTORIAL = [{"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "C4IZZ1152", "componente": "1000", "fecha": "2026-11-21", "horometro": 1554.0, "fe": 5.46, "cu": 0.72, "pb": 0.76, "sn": 0.03, "cr": 0.17, "al": 1.17, "si": 1.97, "na": 2.39, "visc_40": 93.5, "pqi": 4.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CUATRIMOTO ZZ1152- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "CPIZZ0901", "componente": "1000", "fecha": "2026-11-04", "horometro": 52.0, "fe": 1.53, "cu": 0.69, "pb": 0.91, "sn": 0.88, "cr": 0.03, "al": 0.33, "si": 3.99, "na": 2.82, "visc_40": 98.8, "pqi": 4.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR COMPRESORA ZZ0901- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "EUJ099", "componente": "1000", "fecha": "2026-11-20", "horometro": 25490.0, "fe": 9.67, "cu": 0.51, "pb": 1.3, "sn": 0.0, "cr": 0.25, "al": 2.79, "si": 6.18, "na": 1.94, "visc_40": 100.9, "pqi": 4.0, "lubricante": "Mobil SAE 5W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR AMBULANCIA TIPO II- 12-322- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "F3X959", "componente": "1000", "fecha": "2026-11-03", "horometro": 388774.0, "fe": 93.59, "cu": 44.0, "pb": 2.94, "sn": 1.68, "cr": 4.26, "al": 45.48, "si": 165.62, "na": 64.67, "visc_40": 101.4, "pqi": 8.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR OMNIBUS VOLVO 12-169- MOTOR DE COMBUSTION", "semaforo": "RECHAZADO", "tendencia": "Sin muestra previa", "diagnostico": "Alarma Sílice/Polvo (Si=165.6 ppm); Alerta desgaste (Fe=93.6, Cu=44.0, Al=45.5, PQI=8.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "F3Y956", "componente": "DI DP", "fecha": "2026-11-20", "horometro": 401447.0, "fe": 453.1, "cu": 3.09, "pb": 0.0, "sn": 0.0, "cr": 1.95, "al": 0.71, "si": 8.83, "na": 3.33, "visc_40": 322.5, "pqi": 4494.0, "lubricante": "Mobilube HD 85W140", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR OMNIBUS VOLVO 12-170- EJE DIFERENCIAL POSTERIOR", "semaforo": "RECHAZADO", "tendencia": "Sin muestra previa", "diagnostico": "Alarma desgaste (Fe=453.1, Cr=1.9, PQI=4494.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "FLIZZ1009", "componente": "1000", "fecha": "2026-11-02", "horometro": 18340.0, "fe": 20.74, "cu": 2.08, "pb": 0.68, "sn": 0.73, "cr": 3.74, "al": 7.52, "si": 17.63, "na": 5.48, "visc_40": 73.4, "pqi": 4.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGA DUAL GAS / GASOLINA- MOTOR DE COMBUSTION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=17.6 ppm)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "FLIZZ1009", "componente": "3030", "fecha": "2026-11-02", "horometro": 18340.0, "fe": 54.67, "cu": 1.22, "pb": 0.43, "sn": 0.0, "cr": 0.15, "al": 1.05, "si": 7.12, "na": 1.53, "visc_40": 32.3, "pqi": 13.0, "lubricante": "ATF 220", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGA DUAL GAS / GASOLINA- TRANSMISION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta desgaste (Fe=54.7, Cu=1.2, Al=1.1, PQI=13.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "FLIZZ1009", "componente": "5050", "fecha": "2026-11-02", "horometro": 18340.0, "fe": 4.64, "cu": 0.48, "pb": 0.02, "sn": 0.65, "cr": 0.31, "al": 2.27, "si": 17.21, "na": 2.49, "visc_40": 36.4, "pqi": 2.0, "lubricante": "Mobiltrans HD 10W", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGA DUAL GAS / GASOLINA- SISTEMA HIDRAULICO", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=17.2 ppm)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "FLIZZ1026", "componente": "1000", "fecha": "2026-11-05", "horometro": 32495.0, "fe": 111.64, "cu": 23.28, "pb": 0.46, "sn": 1.84, "cr": 9.2, "al": 13.03, "si": 24.32, "na": 8.32, "visc_40": 113.3, "pqi": 9.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGA CAT DP70 ZZ1026- MOTOR DE COMBUSTION", "semaforo": "RECHAZADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=24.3 ppm); Alarma desgaste (Fe=111.6, Cr=9.2, PQI=9.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "FLIZZ1028", "componente": "1000", "fecha": "2026-11-02", "horometro": 29532.0, "fe": 21.24, "cu": 45.74, "pb": 2.47, "sn": 1.73, "cr": 1.48, "al": 4.93, "si": 16.53, "na": 9.95, "visc_40": 108.2, "pqi": 8.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGA CAT DP70 ZZ1028- MOTOR DE COMBUSTION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=16.5 ppm); Alerta desgaste (Fe=21.2, Cu=45.7, Al=4.9, PQI=8.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "FLIZZ1181", "componente": "1000", "fecha": "2026-11-02", "horometro": 23547.0, "fe": 3.42, "cu": 2.15, "pb": 0.75, "sn": 0.75, "cr": 0.64, "al": 0.64, "si": 2.93, "na": 2.43, "visc_40": 98.3, "pqi": 3.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGAS ZZ1181 - CATERPILLAR- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "FLIZZ1181", "componente": "1000", "fecha": "2026-11-24", "horometro": 23802.0, "fe": 2.98, "cu": 1.06, "pb": 2.1, "sn": 1.19, "cr": 0.5, "al": 0.38, "si": 2.29, "na": 1.9, "visc_40": 98.14, "pqi": 3.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGAS ZZ1181 - CATERPILLAR- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Estable (+255h, ΔFe=-0.4, ΔSi=-0.6)", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "FLIZZ1203", "componente": "1000", "fecha": "2026-11-27", "horometro": 11488.0, "fe": 47.96, "cu": 4.63, "pb": 14.52, "sn": 2.93, "cr": 2.67, "al": 5.24, "si": 27.19, "na": 54.75, "visc_40": 50.8, "pqi": 4.0, "lubricante": "Mobil SAE 5W30", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGA ZZ1203- MOTOR DE COMBUSTION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=27.2 ppm); Alerta desgaste (Fe=48.0, Cu=4.6, Al=5.2, PQI=4.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "FLIZZ1226", "componente": "1000", "fecha": "2026-11-26", "horometro": 5755.0, "fe": 4.17, "cu": 0.81, "pb": 1.7, "sn": 1.72, "cr": 0.15, "al": 1.91, "si": 7.23, "na": 1.46, "visc_40": 99.6, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGAS ZZ1226 - CATERPILLAR- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "FLIZZ1355", "componente": "1000", "fecha": "2026-11-25", "horometro": 9549.0, "fe": 12.59, "cu": 3.61, "pb": 6.19, "sn": 0.55, "cr": 1.35, "al": 2.23, "si": 5.73, "na": 2.39, "visc_40": 103.1, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGAS CAT 10 TON- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "FLIZZ1355", "componente": "3030", "fecha": "2026-11-26", "horometro": 9558.0, "fe": 47.21, "cu": 62.52, "pb": 1.44, "sn": 0.0, "cr": 0.2, "al": 1.26, "si": 4.79, "na": 0.89, "visc_40": 39.0, "pqi": 10.0, "lubricante": "ATF 220", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MONTACARGAS CAT 10 TON- TRANSMISION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta desgaste (Fe=47.2, Cu=62.5, Al=1.3, PQI=10.0)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "PIIZZ1262", "componente": "1000", "fecha": "2026-11-02", "horometro": 5662.0, "fe": 3.21, "cu": 0.41, "pb": 0.0, "sn": 0.57, "cr": 0.03, "al": 1.12, "si": 6.1, "na": 1.83, "visc_40": 92.7, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR TORRE DE ILUMINACION 6 LAMPARAS -ESCORIA- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "SDIZZ0899", "componente": "1000", "fecha": "2026-11-25", "horometro": 458.0, "fe": 5.1, "cu": 0.63, "pb": 1.11, "sn": 1.0, "cr": 0.08, "al": 1.73, "si": 2.49, "na": 1.81, "visc_40": 100.1, "pqi": 5.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR SOLDADORA ZZ0899- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "SDIZZ1249", "componente": "1000", "fecha": "2026-11-05", "horometro": 301.0, "fe": 2.98, "cu": 1.66, "pb": 0.0, "sn": 0.11, "cr": 0.08, "al": 1.41, "si": 6.56, "na": 4.99, "visc_40": 103.3, "pqi": 7.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MÁQUINA DE SOLDAR ZZ1249- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "SDIZZ1347", "componente": "1000", "fecha": "2026-10-26", "horometro": 145.0, "fe": 11.32, "cu": 14.25, "pb": 0.76, "sn": 1.82, "cr": 1.57, "al": 2.09, "si": 28.41, "na": 6.71, "visc_40": 70.7, "pqi": 3.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR MAQ SOLDAR PETROLERA ZZ1347 T.CONSTR- MOTOR DE COMBUSTION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=28.4 ppm)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "Z3C744", "componente": "1000", "fecha": "2026-11-21", "horometro": 750486.0, "fe": 5.09, "cu": 1.15, "pb": 2.07, "sn": 0.15, "cr": 0.24, "al": 0.5, "si": 2.77, "na": 4.47, "visc_40": 93.6, "pqi": 1.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR OMNIBUS SCANIA 12-143- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "Z6H531", "componente": "1000", "fecha": "2026-11-25", "horometro": 262602.0, "fe": 6.76, "cu": 3.68, "pb": 1.24, "sn": 1.01, "cr": 0.19, "al": 1.36, "si": 8.49, "na": 4.53, "visc_40": 98.8, "pqi": 5.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR OMNIBUS VOLVO 12-185- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "Z6Z940", "componente": "1000", "fecha": "2026-11-04", "horometro": 359475.0, "fe": 6.07, "cu": 7.21, "pb": 1.82, "sn": 0.86, "cr": 0.22, "al": 1.41, "si": 7.75, "na": 3.87, "visc_40": 61.3, "pqi": 2.0, "lubricante": "Mobil SAE 5W30", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMIONETA PICK-UP  03-995- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "Z7I864", "componente": "1000", "fecha": "2026-11-24", "horometro": 36785.0, "fe": 11.96, "cu": 3.08, "pb": 0.68, "sn": 1.02, "cr": 0.02, "al": 0.85, "si": 2.0, "na": 1.8, "visc_40": 87.4, "pqi": 7.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMION VOLQUETE 15 M3 07-568- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "Z7K947", "componente": "1000", "fecha": "2026-11-03", "horometro": 4970.0, "fe": 5.72, "cu": 1.32, "pb": 1.78, "sn": 1.54, "cr": 0.14, "al": 0.51, "si": 3.17, "na": 1.63, "visc_40": 88.5, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMION VOLQUETE 07-574- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "Z7U864", "componente": "1000", "fecha": "2026-10-31", "horometro": 993.0, "fe": 4.65, "cu": 4.94, "pb": 0.91, "sn": 1.67, "cr": 0.35, "al": 1.0, "si": 1.94, "na": 3.69, "visc_40": 95.7, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMION CONTRAINCENDIOS 07-606- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "Z8B788", "componente": "1000", "fecha": "2026-11-24", "horometro": 21675.0, "fe": 11.47, "cu": 1.7, "pb": 1.46, "sn": 0.2, "cr": 0.63, "al": 1.25, "si": 4.19, "na": 2.36, "visc_40": 81.4, "pqi": 3.0, "lubricante": "Mobil SAE 5W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMIONETA FORD RANGER 4X2 PICKUP 03-1010- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "Z8B790", "componente": "1000", "fecha": "2026-11-05", "horometro": 32102.0, "fe": 10.11, "cu": 2.43, "pb": 0.66, "sn": 0.27, "cr": 0.31, "al": 1.54, "si": 6.16, "na": 3.57, "visc_40": 98.9, "pqi": 4.0, "lubricante": "Mobil SAE 5W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMIONETA FORD RANGER 4X4 PICKUP 03-1009- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3327.xlsx", "semana": "3327", "equipo": "Z8N805", "componente": "1000", "fecha": "2026-11-02", "horometro": 13813.0, "fe": 6.09, "cu": 0.89, "pb": 0.15, "sn": 0.15, "cr": 0.43, "al": 2.52, "si": 14.9, "na": 3.55, "visc_40": 98.1, "pqi": 1.0, "lubricante": "Mobil SAE 5W30", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMIONETA FORD RANGER 4X2 PICKUP 03-1013- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "Z8P892", "componente": "1000", "fecha": "2026-11-25", "horometro": 56225.0, "fe": 14.55, "cu": 0.78, "pb": 0.59, "sn": 0.8, "cr": 1.56, "al": 3.81, "si": 22.72, "na": 1.78, "visc_40": 100.5, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR CAMIONETA TOYOTA HYLUX HI-RAIL PICKUP 03-1015 - MOTOR DE COMBUSTION", "semaforo": "OBSERVADO", "tendencia": "Sin muestra previa", "diagnostico": "Alerta Sílice/Polvo (Si=22.7 ppm)", "anomalia_dato": false}, {"archivo": "Resultados de AA ILO Semana S3330.xlsx", "semana": "3330", "equipo": "ZBM951", "componente": "1000", "fecha": "2026-11-25", "horometro": 460372.0, "fe": 3.34, "cu": 0.36, "pb": 0.39, "sn": 0.15, "cr": 0.23, "al": 0.63, "si": 2.22, "na": 1.53, "visc_40": 97.8, "pqi": 2.0, "lubricante": "Mobil delvac MX 15W40", "iso4406": "", "agua": 2, "lugar_comp": "RESERSUR OMNIBUS 12–166- MOTOR DE COMBUSTION", "semaforo": "ACEPTABLE", "tendencia": "Sin muestra previa", "diagnostico": "Parámetros dentro de rango Noria base.", "anomalia_dato": false}];
+
+    function asegurarHistorialAceiteCargado() {
+      if (state && state.goLiveLimpio === true) {
+        if (!Array.isArray(state.aceiteHistorial)) state.aceiteHistorial = [];
+        return;
+      }
+      if (!Array.isArray(state.aceiteHistorial) || state.aceiteHistorial.length === 0) {
+        state.aceiteHistorial = JSON.parse(JSON.stringify(AA_SEED_HISTORIAL));
+        guardarLocal();
+      }
+    }
+
+    function normalizarFechaExcelAA(val) {
+      if (!val) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return val.toISOString().slice(0, 10);
+      }
+      if (typeof val === "number" && val > 20000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return d.toISOString().slice(0, 10);
+      }
+      const s = String(val).trim();
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? s.slice(0, 10) : d.toISOString().slice(0, 10);
+    }
+
+    function diagnosticarMuestraNoria(rec, prevRec) {
+      const flags = [];
+      let semaforo = "ACEPTABLE";
+      let anomaliaDato = false;
+
+      const v40 = rec.visc_40;
+      if (v40 !== null && v40 !== undefined && !isNaN(v40) && (v40 > 500 || v40 < 5)) {
+        anomaliaDato = true;
+        semaforo = "OBSERVADO";
+        flags.push(`Visc 40°C fuera de escala (${v40} cSt) — validar columna`);
+      }
+
+      const si = Number(rec.si || 0);
+      const fe = Number(rec.fe || 0);
+      const cu = Number(rec.cu || 0);
+      const al = Number(rec.al || 0);
+      const cr = Number(rec.cr || 0);
+      const pqi = Number(rec.pqi || 0);
+
+      if (si >= 35) { semaforo = "RECHAZADO"; flags.push(`Alarma Si (${si.toFixed(1)} ppm)`); }
+      else if (si >= 15 && semaforo !== "RECHAZADO") { semaforo = "OBSERVADO"; flags.push(`Alerta Si (${si.toFixed(1)} ppm)`); }
+
+      if (fe >= 100 || cr >= 40 || pqi >= 60) {
+        semaforo = "RECHAZADO";
+        flags.push(`Alarma desgaste (Fe=${fe.toFixed(1)}, PQI=${pqi.toFixed(1)})`);
+      } else if ((fe >= 45 || cu >= 25 || al >= 35 || pqi >= 30) && semaforo !== "RECHAZADO") {
+        semaforo = "OBSERVADO";
+        flags.push(`Alerta desgaste (Fe=${fe.toFixed(1)}, Cu=${cu.toFixed(1)}, PQI=${pqi.toFixed(1)})`);
+      }
+
+      let tendencia = "Sin muestra previa";
+      if (prevRec) {
+        const dHr = (rec.horometro && prevRec.horometro) ? (rec.horometro - prevRec.horometro) : null;
+        const dFe = fe - Number(prevRec.fe || 0);
+        const dSi = si - Number(prevRec.si || 0);
+        const hrTxt = (dHr !== null && dHr >= 0) ? `+${dHr.toFixed(0)}h` : "";
+        if (dFe > 20 || dSi > 10) {
+          tendencia = `Incremento (${hrTxt}, ΔFe=${dFe >= 0 ? "+" : ""}${dFe.toFixed(1)}, ΔSi=${dSi >= 0 ? "+" : ""}${dSi.toFixed(1)})`;
+          if (semaforo === "ACEPTABLE") semaforo = "OBSERVADO";
+        } else if (dFe < -5) {
+          tendencia = `Decreciente (${hrTxt}, ΔFe=${dFe.toFixed(1)})`;
+        } else {
+          tendencia = `Estable (${hrTxt}, ΔFe=${dFe >= 0 ? "+" : ""}${dFe.toFixed(1)})`;
+        }
+      }
+
+      return {
+        semaforo,
+        tendencia,
+        diagnostico: flags.length ? flags.join("; ") : "Parámetros dentro de rango Noria base.",
+        anomalia_dato: anomaliaDato
+      };
+    }
+
+    function recalcularHistorialNoria() {
+      asegurarHistorialAceiteCargado();
+      const arr = [...state.aceiteHistorial].sort((a, b) =>
+        String(a.equipo || "").localeCompare(String(b.equipo || "")) ||
+        String(a.componente || "").localeCompare(String(b.componente || "")) ||
+        String(a.fecha || "").localeCompare(String(b.fecha || "")) ||
+        Number(a.horometro || 0) - Number(b.horometro || 0)
+      );
+      const prevMap = new Map();
+      state.aceiteHistorial = arr.map(r => {
+        const key = `${norm(r.equipo)}|${norm(r.componente)}`;
+        const prev = prevMap.get(key) || null;
+        const dx = diagnosticarMuestraNoria(r, prev);
+        prevMap.set(key, r);
+        return { ...r, ...dx };
+      });
+      guardarLocal();
+    }
+
+    async function cargarExcelAnalisisAceite(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f || typeof window.XLSX === "undefined") return;
+      const buf = await f.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array", cellDates: true });
+      const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: true });
+      const hdrIdx = raw.findIndex(r => Array.isArray(r) && r.some(c => String(c).trim().toUpperCase() === "EQUIPO"));
+      if (hdrIdx === -1) return alert("No se encontró la fila de encabezados con EQUIPO.");
+
+      const headers = raw[hdrIdx].map((c, i) => String(c || `col_${i}`).trim());
+      const mSem = /S(\d{4})/i.exec(f.name);
+      const semFile = mSem ? mSem[1] : "";
+
+      asegurarHistorialAceiteCargado();
+      const existentes = new Set(state.aceiteHistorial.map(x =>
+        `${norm(x.equipo)}|${norm(x.componente)}|${x.fecha || ""}|${x.horometro || ""}`
+      ));
+
+      let agregados = 0;
+      for (let i = hdrIdx + 1; i < raw.length; i++) {
+        const r = raw[i];
+        const getV = (...names) => {
+          for (const n of names) {
+            const idx = headers.findIndex(h => h.toLowerCase() === n.toLowerCase());
+            if (idx !== -1 && r[idx] !== "" && r[idx] !== null && r[idx] !== undefined) return r[idx];
+          }
+          return null;
+        };
+        const eq = String(getV("EQUIPO") || "").trim().toUpperCase();
+        if (!eq) continue;
+        const comp = String(getV("Componente") || "1000").trim().toUpperCase();
+        const fecha = normalizarFechaExcelAA(getV("Fecha de Muestreo"));
+        const hr = Number(getV("Horometro del Equipo") || 0) || null;
+        const clave = `${norm(eq)}|${norm(comp)}|${fecha}|${hr || ""}`;
+        if (existentes.has(clave)) continue;
+        existentes.add(clave);
+
+        const semRaw = getV("Semana");
+        const sem = semRaw ? String(semRaw).replace(/\.0$/, "").trim() : semFile;
+        state.aceiteHistorial.push({
+          archivo: f.name,
+          semana: sem,
+          equipo: eq,
+          componente: comp,
+          fecha,
+          horometro: hr,
+          fe: Number(getV("Fe") || 0),
+          cu: Number(getV("Cu") || 0),
+          pb: Number(getV("Pb") || 0),
+          sn: Number(getV("Sn") || 0),
+          cr: Number(getV("Cr") || 0),
+          al: Number(getV("Al") || 0),
+          si: Number(getV("Si") || 0),
+          na: Number(getV("Na") || 0),
+          visc_40: getV("Visc 40°C") !== null ? Number(getV("Visc 40°C")) : null,
+          pqi: Number(getV("PQI") || 0),
+          lubricante: String(getV("TIPO DE ACEITE") || "").trim()
+        });
+        agregados++;
+      }
+
+      recalcularHistorialNoria();
+      renderHistorialDiagnosticoAceite();
+      ev.target.value = "";
+      alert(`Importación AA completada: ${agregados} muestras nuevas agregadas desde "${f.name}".`);
+    }
+
+    function renderHistorialDiagnosticoAceite() {
+      recalcularHistorialNoria();
+      const lista = state.aceiteHistorial || [];
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt("aa-kpi-total", lista.length);
+      setTxt("aa-kpi-ok", lista.filter(x => x.semaforo === "ACEPTABLE").length);
+      setTxt("aa-kpi-obs", lista.filter(x => x.semaforo === "OBSERVADO").length);
+      setTxt("aa-kpi-rej", lista.filter(x => x.semaforo === "RECHAZADO").length);
+
+      const anoms = lista.filter(x => x.anomalia_dato);
+      const boxAl = document.getElementById("aa-alertas-calidad");
+      if (boxAl) {
+        if (anoms.length > 0) {
+          boxAl.classList.remove("hidden");
+          boxAl.textContent = `⚠️ Anomalías de escala detectadas en Excel: ${anoms.map(a => `${a.equipo} (${a.componente}, S${a.semana}, Visc40=${a.visc_40})`).join(" • ")}`;
+        } else {
+          boxAl.classList.add("hidden");
+        }
+      }
+
+      const fEq = norm(document.getElementById("aa-filtro-eq")?.value || "");
+      const fComp = String(document.getElementById("aa-filtro-comp")?.value || "TODOS");
+      const fSem = String(document.getElementById("aa-filtro-sem")?.value || "TODOS");
+
+      const filtrados = lista.filter(x => {
+        if (fEq && !norm(x.equipo).includes(fEq)) return false;
+        if (fComp !== "TODOS" && norm(x.componente) !== norm(fComp)) return false;
+        if (fSem !== "TODOS" && x.semaforo !== fSem) return false;
+        return true;
+      }).slice().reverse();
+
+      const tbody = document.getElementById("aa-hist-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = filtrados.length === 0
+        ? `<tr><td colspan="9" class="py-4 px-3 text-center text-slate-400 italic">Sin muestras para este filtro.</td></tr>`
+        : filtrados.map(r => {
+            const cls = r.semaforo === "RECHAZADO"
+              ? "bg-rose-100 text-rose-900 border border-rose-300"
+              : (r.semaforo === "OBSERVADO"
+                ? "bg-amber-100 text-amber-950 border border-amber-300"
+                : "bg-emerald-100 text-emerald-900 border border-emerald-300");
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-2.5 font-mono font-bold">${r.semana || "--"}</td>
+                <td class="py-2 px-2.5 font-mono">${r.fecha || "--"}</td>
+                <td class="py-2 px-2.5 font-mono font-extrabold text-blue-900">${r.equipo}</td>
+                <td class="py-2 px-2.5 font-bold">${r.componente}</td>
+                <td class="py-2 px-2.5 font-mono">${r.horometro ? Number(r.horometro).toLocaleString() : "--"}</td>
+                <td class="py-2 px-2.5 font-mono">${Number(r.fe||0).toFixed(1)} / ${Number(r.cu||0).toFixed(1)} / ${Number(r.si||0).toFixed(1)} / ${Number(r.pqi||0).toFixed(1)}</td>
+                <td class="py-2 px-2.5 text-slate-700">${r.tendencia || "--"}</td>
+                <td class="py-2 px-2.5"><span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${cls}">${r.semaforo}</span></td>
+                <td class="py-2 px-2.5 text-slate-800">${r.diagnostico || "--"}</td>
+              </tr>
+            `;
+          }).join("");
+    }
+
+    async function publicarDiagnosticosAceiteCliente() {
+      recalcularHistorialNoria();
+      const ultimoPorEq = new Map();
+      (state.aceiteHistorial || []).forEach(r => {
+        ultimoPorEq.set(`${norm(r.equipo)}|${norm(r.componente)}`, r);
+      });
+      state.aceite = Array.from(ultimoPorEq.values()).map(r => ({
+        fecha: r.fecha || new Date().toISOString().slice(0, 10),
+        equipo: `${r.equipo} (S${r.semana || "--"})`,
+        comp: r.componente,
+        fe: r.fe,
+        cu: r.cu,
+        si: r.si,
+        semaforo: r.semaforo,
+        diag: `${r.diagnostico} — ${r.tendencia}`
+      }));
+      guardarLocal();
+      renderizarTodo();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+      alert("Diagnósticos publicados en Vista Consulta Cliente.");
     }
 
     function renderizarTodo() {
