@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=c5529mgSUeVOJRGVbr3HdjUL4fCMMgS0PQyghFNsFHGoQTn501WJ9kkgoHwXDumRhDW30FNj1RoIQJm6mf8HFbHZz5A4rJSZjtycexcotI4_iV3fs3Fv9sIXTC4dH30WcvjGDgireJu_x2QwkMdtzIAQOfd1cSHt3p4GRGaLblF8X065Sbd80QTmsFMYbp8ZZDkrPiSuaAMV1frOLXKVESCNr_rzq0iKvNKmyEqQ43aMaiNr0AXrk0fODsKNfv2bKfCBUdIqEXjtoG0g2YXOrNjMFmyhiIjO-yNhz27X914EP_NudyNyzFVYI1aPiL90wxDFZXNcOaDKdSJiepZI8Q_r3ZZwE3h8hmA02peGE8A" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1919,7 +1919,7 @@
 
     <!-- Aviso al final de la página -->
     <footer id="footer-version-temprana" class="pt-4 pb-2 text-center">
-      <p class="text-xs font-medium text-slate-500">Esta es una version temprana de la app. Puede contener errores</p>
+      <p class="text-xs font-medium text-slate-500">Esta es una version temprana de la app. Puede contener errores. No te confies</p>
     </footer>
 
       </div>
@@ -7908,6 +7908,28 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
           });
         }
       });
+      const tareasPorEq = new Map();
+      (state.tareasTrabajo || []).forEach(t => {
+        if (coincidenClavesEquipoHc(eq, t.equipo)) {
+          const dt = parsearFechaRegistroHc(t.fechaHora || t.fechaIso || t.fecha);
+          const key = dt ? dt.toISOString().slice(0, 10) : String(t.ot || "SIN-OT");
+          if (!tareasPorEq.has(key)) {
+            tareasPorEq.set(key, { dt, texto: "" });
+          }
+          const ref = tareasPorEq.get(key);
+          ref.texto += ` ${t.tarea || ""} ${t.ot || ""}`;
+        }
+      });
+      tareasPorEq.forEach(ref => {
+        const txt = ref.texto.toUpperCase();
+        const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000|5000\s*KM|10000\s*KM/.test(txt);
+        const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
+        eventos.push({
+          dt: ref.dt,
+          tipo: esPrev ? "PREVENTIVO" : "CORRECTIVO",
+          pmTipo: esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null
+        });
+      });
 
       let cSem = 0, cMes = 0, cAnio = 0, cCorr = 0, cPrev = 0;
       const pmMap = new Map();
@@ -7968,6 +7990,50 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const mes = parseInt(document.getElementById("mexp-mes")?.value || "", 10);
       const dia = parseInt(document.getElementById("mexp-dia")?.value || "", 10);
 
+      const cont = document.getElementById("mexp-lista");
+      if (!cont) return;
+
+      if (cat === "RECEPCION") {
+        const recs = (state.recepciones || []).filter(r => {
+          if (!coincidenClavesEquipoHc(equipoHistorialActual, r.equipo)) return false;
+          const dt = parsearFechaRegistroHc(r.fecha);
+          if (!isNaN(anio) && (!dt || dt.getFullYear() !== anio)) return false;
+          if (!isNaN(mes) && (!dt || (dt.getMonth() + 1) !== mes)) return false;
+          if (!isNaN(dia) && (!dt || dt.getDate() !== dia)) return false;
+          return true;
+        });
+
+        cont.innerHTML = `
+          <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Fecha / Hora</th>
+                  <th class="py-2.5 px-3">Equipo</th>
+                  <th class="py-2.5 px-3">Medidor Único</th>
+                  <th class="py-2.5 px-3">Checklist (✔ / A / X)</th>
+                  <th class="py-2.5 px-3">Detalle Novedades</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${recs.length === 0
+                  ? `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400 italic">Sin recepciones registradas para este equipo.</td></tr>`
+                  : recs.map(r => `
+                    <tr>
+                      <td class="py-2 px-3 font-mono">${r.fecha || "--"}</td>
+                      <td class="py-2 px-3 font-bold">${r.equipo || "--"}</td>
+                      <td class="py-2 px-3 font-mono">${r.medidor || "--"}${r.combustible ? ` • ⛽ ${r.combustible}` : ""}</td>
+                      <td class="py-2 px-3 font-mono font-bold text-blue-900">${r.resumenChecklist || "--"}</td>
+                      <td class="py-2 px-3 text-slate-700">${r.obs || "--"}</td>
+                    </tr>
+                  `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
       const docs = recolectarDocumentosExpedienteHc(equipoHistorialActual).filter(d => {
         if (cat !== "TODOS" && d.cat !== cat) return false;
         if (!isNaN(anio) && d.anio !== anio) return false;
@@ -7976,8 +8042,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         return true;
       });
 
-      const cont = document.getElementById("mexp-lista");
-      if (!cont) return;
       cont.innerHTML = docs.length === 0
         ? `<p class="text-slate-400 italic py-6 text-center">No hay documentos en este expediente con los filtros seleccionados.</p>`
         : docs.map(d => `
@@ -7992,7 +8056,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             </div>
           `).join("");
     }
-
   </script>
 
   <!-- ==================== MODAL: CAMBIAR CONTRASEÑA (TODOS LOS USUARIOS) ==================== -->
