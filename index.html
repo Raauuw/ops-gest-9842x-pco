@@ -158,6 +158,27 @@
     <!-- ÁREA PRINCIPAL (UNA PESTAÑA ACTIVA A LA VEZ) -->
     <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
       <div class="max-w-6xl mx-auto space-y-5">
+        <!-- BANNER DE ACTUALIZACIÓN DESDE GITHUB -->
+        <div id="github-update-banner" class="hidden bg-amber-500 text-slate-950 px-4 py-3 rounded-2xl shadow-lg border-2 border-amber-300 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">🚀</span>
+            <div>
+              <p class="font-black uppercase tracking-wide">Nueva actualización disponible en GitHub</p>
+              <p id="github-update-meta" class="font-semibold text-slate-900">Se detectó una versión más reciente del sistema.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="refrescarAplicacionDesdeGithub()"
+              class="bg-slate-950 hover:bg-slate-800 text-amber-400 font-black px-4 py-2 rounded-xl shadow cursor-pointer uppercase tracking-wide">
+              🔄 Refrescar ahora
+            </button>
+            <button type="button" onclick="document.getElementById('github-update-banner')?.classList.add('hidden')"
+              class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-2.5 py-2 rounded-xl cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </div>
+
 
         <!-- ==================== MÓDULO: CONSULTA RÁPIDA ==================== -->
         <section id="mod-consulta" class="mod-panel space-y-4">
@@ -858,6 +879,54 @@
             </div>
           </div>
 </section>
+
+        <!-- ==================== MODAL CAPATAZ: ASIGNAR / REASIGNAR TRABAJO CON BUSCADOR FILTRABLE ==================== -->
+        <div id="modal-capataz-asignar-equipo" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span id="mcap-badge" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900">DISPONIBLE</span>
+                <h3 id="mcap-titulo" class="text-base font-extrabold text-slate-900 mt-1">Asignar Trabajo</h3>
+                <p id="mcap-sub" class="text-[11px] text-slate-600">--</p>
+              </div>
+              <button type="button" onclick="cerrarModalCapatazAsignar()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div id="mcap-confirm-ocupado" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 space-y-3">
+              <p class="font-black text-amber-950 text-sm">
+                ⚠️ Este técnico ya está ocupado con <span id="mcap-eq-actual" class="font-mono underline">--</span>.
+              </p>
+              <p class="text-xs font-bold text-slate-800">¿Desea reasignar?</p>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="cerrarModalCapatazAsignar()"
+                  class="py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-extrabold cursor-pointer">
+                  No, cancelar
+                </button>
+                <button type="button" onclick="mcapConfirmarReasignar()"
+                  class="py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow cursor-pointer">
+                  Sí, reasignar
+                </button>
+              </div>
+            </div>
+
+            <div id="mcap-selector-equipo" class="space-y-2">
+              <label class="block text-[10px] font-extrabold text-slate-700 uppercase">
+                Buscar y escoger equipo (SAP, Placa o Coloquial) *
+              </label>
+              <div class="relative">
+                <input type="text" id="mcap-buscar-eq" oninput="mcapBuscarEquipo(event)" onkeyup="mcapBuscarEquipo(event)"
+                  placeholder="Ej: Z3L760, 07-429 o Placa..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-300 focus:border-blue-700 font-bold text-sm uppercase focus:bg-white focus:outline-none" />
+                <div id="mcap-sugerencias" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border-2 border-slate-300 max-h-56 overflow-y-auto z-40 divide-y divide-slate-100"></div>
+              </div>
+              <p id="mcap-eq-elegido-lbl" class="text-[11px] font-mono font-bold text-blue-900">Equipo seleccionado: ninguno</p>
+              <button type="button" onclick="mcapGuardarAsignacion()"
+                class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-black py-3 rounded-xl shadow cursor-pointer uppercase tracking-wide">
+                Confirmar Asignación
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- ==================== VENTANA PEQUEÑA: ASIGNAR PERSONAL ==================== -->
         <div id="modal-asignar-personal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 text-xs">
@@ -5025,7 +5094,10 @@
         ? `<tr><td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">No hay personal para mostrar con este filtro.</td></tr>`
         : filtradas.map(x => `
             <tr class="hover:bg-slate-50">
-              <td class="py-2 px-3 font-bold text-slate-900">${x.nombre}</td>
+              <td class="py-2 px-3 font-bold text-blue-900 hover:underline cursor-pointer"
+                onclick="capClickTecnicoControl('${encodeURIComponent(x.usuario)}', '${encodeURIComponent(x.nombre)}', '${x.rol}', '${x.estado}', '${encodeURIComponent(x.equipo)}')">
+                ${x.nombre}
+              </td>
               <td class="py-2 px-3 font-mono text-blue-900 font-semibold">${x.usuario}</td>
               <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${x.rol === "ELECTRICO" ? "bg-amber-100 text-amber-950" : "bg-blue-100 text-blue-900"}">${x.rol === "ELECTRICO" ? "ELÉCTRICO" : "MECÁNICO"}</span></td>
               <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${x.estado === "OCUPADO" ? "bg-rose-100 text-rose-800 border border-rose-300" : "bg-emerald-100 text-emerald-900 border border-emerald-300"}">${x.estado}</span></td>
@@ -7362,6 +7434,192 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) cargarBaseSoatCitvExcel(false);
     });
+  
+    // ==================== CAPATAZ: ASIGNAR / REASIGNAR DESDE TABLA DE PERSONAL ====================
+    let __mcapTecActual = null;
+    let __mcapEqElegido = null;
+
+    function capClickTecnicoControl(usrEnc, nomEnc, rol, estado, eqEnc) {
+      const usuario = decodeURIComponent(usrEnc || "");
+      const nombre = decodeURIComponent(nomEnc || "");
+      const equipoActual = decodeURIComponent(eqEnc || "");
+
+      __mcapTecActual = { usuario, nombre, rol, estado, equipoActual };
+      __mcapEqElegido = null;
+
+      const badge = document.getElementById("mcap-badge");
+      const tit = document.getElementById("mcap-titulo");
+      const sub = document.getElementById("mcap-sub");
+      const boxOcup = document.getElementById("mcap-confirm-ocupado");
+      const eqActLbl = document.getElementById("mcap-eq-actual");
+      const boxSel = document.getElementById("mcap-selector-equipo");
+      const inp = document.getElementById("mcap-buscar-eq");
+      const sug = document.getElementById("mcap-sugerencias");
+      const elegidoLbl = document.getElementById("mcap-eq-elegido-lbl");
+
+      if (tit) tit.textContent = `${nombre} (${rol === "ELECTRICO" ? "Eléctrico" : "Mecánico"})`;
+      if (inp) inp.value = "";
+      if (sug) sug.classList.add("hidden");
+      if (elegidoLbl) elegidoLbl.textContent = "Equipo seleccionado: ninguno";
+
+      if (estado === "OCUPADO") {
+        if (badge) {
+          badge.textContent = "OCUPADO";
+          badge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-rose-100 text-rose-800";
+        }
+        if (sub) sub.textContent = `Asignación vigente: ${equipoActual}`;
+        if (eqActLbl) eqActLbl.textContent = equipoActual;
+        boxOcup?.classList.remove("hidden");
+        boxSel?.classList.add("hidden");
+      } else {
+        if (badge) {
+          badge.textContent = "DISPONIBLE";
+          badge.className = "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900";
+        }
+        if (sub) sub.textContent = "Técnico disponible. Busca y escoge el equipo a asignar.";
+        boxOcup?.classList.add("hidden");
+        boxSel?.classList.remove("hidden");
+        setTimeout(() => inp?.focus(), 60);
+      }
+
+      document.getElementById("modal-capataz-asignar-equipo")?.classList.remove("hidden");
+    }
+
+    function cerrarModalCapatazAsignar() {
+      document.getElementById("modal-capataz-asignar-equipo")?.classList.add("hidden");
+      __mcapTecActual = null;
+      __mcapEqElegido = null;
+    }
+
+    function mcapConfirmarReasignar() {
+      document.getElementById("mcap-confirm-ocupado")?.classList.add("hidden");
+      document.getElementById("mcap-selector-equipo")?.classList.remove("hidden");
+      setTimeout(() => document.getElementById("mcap-buscar-eq")?.focus(), 60);
+    }
+
+    function mcapBuscarEquipo(ev) {
+      const inp = document.getElementById("mcap-buscar-eq");
+      const box = document.getElementById("mcap-sugerencias");
+      if (!inp || !box) return;
+      const q = norm(inp.value);
+      __mcapEqElegido = null;
+      if (!q) {
+        box.classList.add("hidden");
+        return;
+      }
+      const matches = (Array.isArray(flota) ? flota : [])
+        .filter(e => norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q))
+        .slice(0, 12);
+
+      if (ev && ev.key === "Enter" && matches.length > 0) {
+        mcapSeleccionarEquipo(matches[0].id_equipo);
+        return;
+      }
+
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-3 text-xs text-slate-500">Sin coincidencias en flota</div>`
+        : matches.map(e => `
+            <div onclick="mcapSeleccionarEquipo('${e.id_equipo}')"
+              class="p-3 hover:bg-sky-50 cursor-pointer flex justify-between items-center text-xs">
+              <span><b>SAP: ${e.id_equipo}</b> (${e.coloquial}) • Placa: ${e.placa}</span>
+              <span class="bg-slate-200 px-2 py-0.5 rounded font-bold">${e.clase}</span>
+            </div>
+          `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function mcapSeleccionarEquipo(idEq) {
+      const eq = (Array.isArray(flota) ? flota : []).find(x => x.id_equipo === idEq);
+      if (!eq) return;
+      __mcapEqElegido = eq;
+      const inp = document.getElementById("mcap-buscar-eq");
+      const box = document.getElementById("mcap-sugerencias");
+      const lbl = document.getElementById("mcap-eq-elegido-lbl");
+      if (inp) inp.value = `${eq.id_equipo} (${eq.coloquial || eq.placa})`;
+      if (box) box.classList.add("hidden");
+      if (lbl) lbl.textContent = `Equipo seleccionado: ${eq.id_equipo} • ${eq.desc || eq.clase}`;
+    }
+
+    async function mcapGuardarAsignacion() {
+      if (!__mcapTecActual) return;
+      const inp = document.getElementById("mcap-buscar-eq");
+      let codEq = __mcapEqElegido ? __mcapEqElegido.id_equipo : String(inp?.value || "").trim().toUpperCase();
+      if (!codEq) return alert("Busca y escoge un equipo.");
+      codEq = codEq.split(" ")[0].trim().toUpperCase();
+
+      if (!Array.isArray(state.asignacionesPersonal)) state.asignacionesPersonal = [];
+
+      const nomNorm = String(__mcapTecActual.nombre || "").trim().toLowerCase();
+      const usrNorm = String(__mcapTecActual.usuario || "").trim().toLowerCase();
+      state.asignacionesPersonal.forEach(a => {
+        if (!a || a.cerrado) return;
+        const aNom = String(a.tecnicoNombre || "").trim().toLowerCase();
+        if (aNom === nomNorm || (usrNorm && aNom === usrNorm)) {
+          a.cerrado = true;
+          a.reasignadoEn = new Date().toLocaleString("es-PE");
+        }
+      });
+
+      const tsAsig = Date.now();
+      state.asignacionesPersonal.unshift({
+        id: "ASIG-" + tsAsig,
+        ts: tsAsig,
+        fechaHora: new Date(tsAsig).toLocaleString("es-PE"),
+        tecnicoNombre: __mcapTecActual.nombre,
+        especialidad: __mcapTecActual.rol,
+        equipo: codEq,
+        enPrograma: Boolean(typeof apEstaEnProgramaSemanal === "function" ? apEstaEnProgramaSemanal(codEq) : false),
+        cerrado: false
+      });
+
+      cerrarModalCapatazAsignar();
+      guardarLocal();
+      renderizarTodo();
+      try {
+        await sincronizarTodoConNube(true);
+      } catch (e) {}
+    }
+
+    // ==================== DETECTOR AUTOMÁTICO DE ACTUALIZACIÓN EN GITHUB ====================
+    let __ghFirmaInicial = "";
+    let __ghAvisoMostrado = false;
+
+    async function verificarActualizacionGithub(esInicial = false) {
+      try {
+        const resp = await fetch(`./index.html?_gh=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) return;
+        const htmlTxt = await resp.text();
+        const etag = resp.headers.get("etag") || resp.headers.get("last-modified") || "";
+        let hash = 2166136261;
+        for (let i = 0; i < htmlTxt.length; i += 13) {
+          hash ^= htmlTxt.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const firma = `${htmlTxt.length}:${hash >>> 0}:${etag}`;
+
+        if (esInicial || !__ghFirmaInicial) {
+          __ghFirmaInicial = firma;
+          return;
+        }
+        if (firma !== __ghFirmaInicial && !__ghAvisoMostrado) {
+          __ghAvisoMostrado = true;
+          const banner = document.getElementById("github-update-banner");
+          const meta = document.getElementById("github-update-meta");
+          if (meta) meta.textContent = `Detectada a las ${new Date().toLocaleTimeString("es-PE")}. Haz clic en Refrescar ahora.`;
+          banner?.classList.remove("hidden");
+        }
+      } catch (e) {}
+    }
+
+    function refrescarAplicacionDesdeGithub() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("_v", String(Date.now()));
+      window.location.replace(url.toString());
+    }
+
+    setTimeout(() => verificarActualizacionGithub(true), 2500);
+    setInterval(() => verificarActualizacionGithub(false), 60000);
+
   </script>
 
   <!-- ==================== MODAL: CAMBIAR CONTRASEÑA (TODOS LOS USUARIOS) ==================== -->
