@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=wmUR9PKQ1MxQlBZoANeAa04B3UpOn4KuvH3GQWxxyt6MGS3FvWP6oDxKMDgjyO5WNHKAyfIzlbS-gayvMhPjcgD60O3a_Uzfox5Yj2N7v26qCRF4y9oXYKtx2Y5rfC8bXWyGOZ_9vji0gMS29VdCpHXXxMlQTBruzfLW6fdi7RV9kGra17qWGo1zBtxGmrCxpqckTFzJW944uUf4eYfLdv-ZzE4GPxZxm_rMIndY2GqGytdDhOV5zMz3aqJp9aNAan4vyPjIZE0_HyJ3JVDXh89H2Av3lSkIvY6fm8W_hYsw_-AnHlySMklXsLPWMIClQr6AKvz7GwZa1C47tcQyKPNUsQDpTewP-Pxx7LOj6Uc" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -2810,7 +2810,7 @@
     }
 
     async function sincronizarTodoConNube(subirPrimero = false, soloSiCambio = false) {
-      if (__cmmsSyncEnCurso && !subirPrimero) return;
+      if (__cmmsSyncEnCurso && !subirPrimero) return; if (!subirPrimero && typeof __shWritePromise !== 'undefined') { try { await __shWritePromise; } catch (e) {} }
       __cmmsSyncEnCurso = true;
       const badgeLogin = document.getElementById("login-cloud-status");
       const badgeSide = document.getElementById("sidebar-sync-status");
@@ -2876,7 +2876,15 @@
           if (remote.permisosPorRol && typeof remote.permisosPorRol === "object") state.permisosPorRol = remote.permisosPorRol;
           if (typeof remote.goLiveLimpio === "boolean") state.goLiveLimpio = remote.goLiveLimpio;
           if (Array.isArray(remote.aceiteHistorial)) state.aceiteHistorial = remote.aceiteHistorial;
-          if (Array.isArray(remote.prestamosHerramientas)) state.prestamosHerramientas = fusionarPrestamosHerramientas(state.prestamosHerramientas, remote.prestamosHerramientas);
+          if (Array.isArray(remote.prestamosHerramientas)) {
+            const ahoraMs = Date.now();
+            const localesRecientes = (Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [])
+              .filter(it => it && (ahoraMs - __shTs(it)) < 30000);
+            state.prestamosHerramientas = fusionarPrestamosHerramientas(
+              [...localesRecientes, ...state.prestamosHerramientas],
+              remote.prestamosHerramientas
+            );
+          }
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
               (Array.isArray(state.backlogs) ? state.backlogs : [])
@@ -9932,15 +9940,31 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       guardarLocal();
       renderSolicitudHerramientas();
       let syncOk = false;
+      let errMsg = "";
       try {
-        await escribirDocumentoAppwrite(state);
+        await encolarEscrituraHerramientas(async () => {
+          const remAntes = await leerDocumentoAppwrite().catch(() => null);
+          if (remAntes && Array.isArray(remAntes.prestamosHerramientas)) {
+            state.prestamosHerramientas = fusionarPrestamosHerramientas(state.prestamosHerramientas, remAntes.prestamosHerramientas);
+          }
+          await escribirDocumentoAppwrite(state);
+          const remDespues = await leerDocumentoAppwrite().catch(() => null);
+          if (remDespues && Array.isArray(remDespues.prestamosHerramientas)) {
+            state.prestamosHerramientas = fusionarPrestamosHerramientas(state.prestamosHerramientas, remDespues.prestamosHerramientas);
+          }
+        });
         __cmmsHayCambiosPendientesSubir = false;
-        await sincronizarTodoConNube(false);
+        __cmmsUltimaFirmaNube = "";
+        guardarLocal();
+        renderSolicitudHerramientas();
         syncOk = true;
       } catch (e) {
         __cmmsHayCambiosPendientesSubir = true;
+        errMsg = (e && e.message) ? e.message : String(e || "error");
       }
-      alert(syncOk ? `Solicitud enviada a Almacén (${eq} — ${nombreItem} x${cant}).` : `Solicitud guardada en este navegador (${eq} — ${nombreItem} x${cant}), pero Appwrite rechazó la subida (revisa tamaño/permisos).`);
+      alert(syncOk
+        ? `Solicitud enviada a Almacén (${eq} — ${nombreItem} x${cant}).`
+        : `Solicitud guardada en este navegador (${eq} — ${nombreItem} x${cant}), pero Appwrite rechazó la subida: ${errMsg}`);
     }
 
     async function shAprobarEntrega(id) {
