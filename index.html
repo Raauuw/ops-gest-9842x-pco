@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=qot8p6nKokZOtX8_tuLMtr4ihaG0IR-VWoc-JSaJlcZDU786p3bttBaDd6PgJ_9Wkkk1Ezvq8XVexTu0_fc1JUI2K9cFmi-UQm1kFICW4hod_bgvxd7NzJoq47bIgAWSQJeCOU5sGxrXDDkyIwaxEqQxaAD26NVu93sxi9zMfEIasRUOxGIpjE7_eYEnp6wuuM_BGH4_i5xuWIuU9A0STKoUpmFztwo2jjMa7PmuNUYhMvDUIn2Nw-It_QS4ZKaczvi59Qwgf4zLBizpno-1MIpQK65D2Qu4Nw_pEOQT75zad5T7-w1FpUgo7zhvoloLAapAoxb_Hnb9farj4q2hPtB9lgLMgfDtwhmMfjuhTnk" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -2230,6 +2230,29 @@
             </div>
           </div>
 
+
+          <!-- MATRIZ EDITABLE DE PERMISOS DE MENÚ POR ROL (CONTROL MAESTRO) -->
+          <div class="bg-white p-5 rounded-2xl border-2 border-indigo-300 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="bg-indigo-100 text-indigo-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control Maestro de Menús</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Matriz de Visualización por Rol</h3>
+                <p class="text-slate-500">Marca o desmarca qué módulos ve cada rol en el menú lateral izquierdo y guarda en Appwrite para todos los usuarios.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="restaurarPermisosRolDefault()"
+                  class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer text-xs">
+                  ↩ Restaurar Base
+                </button>
+                <button type="button" onclick="guardarMatrizPermisosMaestro()"
+                  class="bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer text-xs">
+                  💾 Guardar Permisos por Rol
+                </button>
+              </div>
+            </div>
+            <div id="maestro-permisos-matriz" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
+          </div>
+
           <!-- PASO 3: COPIA DE SEGURIDAD Y GO-LIVE -->
           <div class="bg-indigo-950 text-white p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div>
@@ -2555,6 +2578,7 @@
           if (Array.isArray(remote.guardiasBase)) state.guardiasBase = remote.guardiasBase;
           if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
+          if (remote.permisosPorRol && typeof remote.permisosPorRol === "object") state.permisosPorRol = remote.permisosPorRol;
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
               (Array.isArray(state.backlogs) ? state.backlogs : [])
@@ -2762,12 +2786,139 @@
       function refrescarAplicacionDesdeGithub() { window.location.reload(true); }
     }
 
-    function aplicarPermisosMenuIzquierdo(rol) {
-      const rUp = String(rol || "").toUpperCase();
-      let permitidos = PERMISOS_MENU_POR_ROL[rUp] || PERMISOS_MENU_POR_ROL["ROL MAESTRO"];
-      if (rUp === "MECANICO" || rUp === "ELECTRICO") {
-        permitidos = permitidos.filter(m => m !== "bahias" && m !== "programa");
+
+    const MODULOS_CATALOGO_MENU = [
+      { id: "consulta", label: "Consulta Rápida" },
+      { id: "historial_clinico", label: "Historial Clínico" },
+      { id: "recepcion_capataz", label: "Recepción al Ingreso" },
+      { id: "programa", label: "Programa Semanal SPCC" },
+      { id: "bahias", label: "Control de Bahías & Mapa" },
+      { id: "taller", label: "Trabajo" },
+      { id: "supervision", label: "Supervisión & Reporte Diario" },
+      { id: "guardias", label: "Control de Guardias" },
+      { id: "planeamiento", label: "Planeamiento & Cargas SAP" },
+      { id: "pendiente_ot", label: "Pendiente de OT" },
+      { id: "almacen", label: "Almacén & Logística" },
+      { id: "kpis", label: "KPIs & Reportes SPCC" },
+      { id: "aceite", label: "Análisis de Aceite (Noria)" },
+      { id: "cliente", label: "Vista Consulta Cliente" },
+      { id: "usuarios_maestro", label: "Usuarios, BD & Go-Live" }
+    ];
+
+    function obtenerMapaPermisosEfectivo() {
+      const base = {};
+      Object.keys(PERMISOS_MENU_POR_ROL).forEach(k => {
+        base[k] = [...PERMISOS_MENU_POR_ROL[k]];
+      });
+      const custom = state && state.permisosPorRol;
+      if (custom && typeof custom === "object") {
+        Object.keys(custom).forEach(rol => {
+          const rUp = String(rol || "").toUpperCase().trim();
+          if (Array.isArray(custom[rol])) {
+            base[rUp] = custom[rol].map(String);
+          }
+        });
       }
+      base["ROL MAESTRO"] = MODULOS_CATALOGO_MENU.map(m => m.id);
+      return base;
+    }
+
+    function renderMatrizPermisosMaestro() {
+      const cont = document.getElementById("maestro-permisos-matriz");
+      if (!cont) return;
+      const roles = Object.keys(PERMISOS_MENU_POR_ROL);
+      const mapa = obtenerMapaPermisosEfectivo();
+
+      const headCols = roles.map(r => `<th class="py-2.5 px-2 text-center whitespace-nowrap">${r}</th>`).join("");
+      const bodyRows = MODULOS_CATALOGO_MENU.map(mod => {
+        const celdas = roles.map(rol => {
+          const activo = (mapa[rol] || []).includes(mod.id);
+          const disabled = rol === "ROL MAESTRO" && mod.id === "usuarios_maestro";
+          return `
+            <td class="py-2 px-2 text-center">
+              <input type="checkbox" data-perm-rol="${rol}" data-perm-mod="${mod.id}"
+                ${activo ? "checked" : ""} ${disabled ? "disabled" : ""}
+                onchange="togglePermisoMatrizEnVivo('${rol}', '${mod.id}', this.checked)"
+                class="w-4 h-4 accent-indigo-700 cursor-pointer" />
+            </td>
+          `;
+        }).join("");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${mod.label} <span class="font-mono text-[10px] text-slate-400">(${mod.id})</span></td>
+            ${celdas}
+          </tr>
+        `;
+      }).join("");
+
+      cont.innerHTML = `
+        <table class="w-full text-left border-collapse text-[11px]">
+          <thead>
+            <tr class="bg-slate-900 text-white uppercase text-[10px]">
+              <th class="py-2.5 px-3">Módulo / Menú</th>
+              ${headCols}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">${bodyRows}</tbody>
+        </table>
+      `;
+    }
+
+    function togglePermisoMatrizEnVivo(rol, modId, checked) {
+      const rUp = String(rol || "").toUpperCase().trim();
+      if (!state.permisosPorRol || typeof state.permisosPorRol !== "object") {
+        state.permisosPorRol = {};
+      }
+      const actual = Array.isArray(state.permisosPorRol[rUp])
+        ? [...state.permisosPorRol[rUp]]
+        : [...(PERMISOS_MENU_POR_ROL[rUp] || [])];
+      const setPerm = new Set(actual);
+      if (checked) setPerm.add(modId);
+      else setPerm.delete(modId);
+      if (rUp === "ROL MAESTRO") setPerm.add("usuarios_maestro");
+      state.permisosPorRol[rUp] = Array.from(setPerm);
+      guardarLocal();
+      if (usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === rUp) {
+        aplicarPermisosMenuIzquierdo(rUp);
+      }
+    }
+
+    async function guardarMatrizPermisosMaestro() {
+      if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede modificar la matriz de permisos.");
+      const mapaNuevo = {};
+      Object.keys(PERMISOS_MENU_POR_ROL).forEach(r => { mapaNuevo[r] = []; });
+      document.querySelectorAll('#maestro-permisos-matriz input[type="checkbox"][data-perm-rol]').forEach(chk => {
+        if (!chk.checked) return;
+        const r = chk.getAttribute("data-perm-rol");
+        const m = chk.getAttribute("data-perm-mod");
+        if (mapaNuevo[r] && !mapaNuevo[r].includes(m)) mapaNuevo[r].push(m);
+      });
+      mapaNuevo["ROL MAESTRO"] = MODULOS_CATALOGO_MENU.map(m => m.id);
+      state.permisosPorRol = mapaNuevo;
+      guardarLocal();
+      try {
+        await sincronizarTodoConNube(true);
+        alert("Permisos de menú por rol guardados y sincronizados en Appwrite.");
+      } catch (e) {
+        alert("Permisos guardados localmente; revisa conexión con Appwrite para sincronizar.");
+      }
+      if (usuarioLogueado) aplicarPermisosMenuIzquierdo(usuarioLogueado.rol);
+    }
+
+    async function restaurarPermisosRolDefault() {
+      if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede restaurar los permisos.");
+      if (!confirm("¿Restaurar los permisos de menú por rol a la configuración base?")) return;
+      state.permisosPorRol = JSON.parse(JSON.stringify(PERMISOS_MENU_POR_ROL));
+      guardarLocal();
+      renderMatrizPermisosMaestro();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+      if (usuarioLogueado) aplicarPermisosMenuIzquierdo(usuarioLogueado.rol);
+    }
+
+    function aplicarPermisosMenuIzquierdo(rol) {
+      const rUp = String(rol || "").toUpperCase().trim();
+      const mapaEf = obtenerMapaPermisosEfectivo();
+      let permitidos = mapaEf[rUp] || mapaEf["ROL MAESTRO"];
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const mod = btn.getAttribute("data-nav");
         btn.classList.toggle("hidden", !permitidos.includes(mod));
