@@ -243,6 +243,10 @@
           <button type="button" data-nav="almacen" onclick="abrirModulo('almacen')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📦</span> <span>Almacén & Logística</span>
           </button>
+          <button type="button" data-nav="solicitud_herramientas" onclick="abrirModulo('solicitud_herramientas')" class="nav-btn flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span class="flex items-center gap-2.5"><span>🧰</span> <span>Solicitud Herramientas</span></span>
+            <span id="nav-badge-herramientas" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-black flex items-center justify-center">0</span>
+          </button>
           <button type="button" data-nav="kpis" onclick="abrirModulo('kpis')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📊</span> <span>KPIs & Reportes SPCC</span>
           </button>
@@ -1803,6 +1807,113 @@
           <div id="alm-lista" class="space-y-2"></div>
         </section>
 
+        <!-- ==================== MÓDULO: SOLICITUD HERRAMIENTAS (SIN FIRMA FÍSICA) ==================== -->
+        <section id="mod-solicitud_herramientas" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Trazabilidad Digital • Resersur SPCC Ilo</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Solicitud & Préstamo de Herramientas</h2>
+              <p class="text-slate-500">Flujo sin firma en papel: Mecánico/Eléctrico solicita → Almacén verifica y aprueba → Técnico confirma RECIBIDO → Al cierre DEVUELVE → Almacén aprueba devolución.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
+              <span class="bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg text-amber-950">Pendientes: <b id="sh-cnt-pend">0</b></span>
+              <span class="bg-blue-50 border border-blue-300 px-2.5 py-1 rounded-lg text-blue-900">En uso: <b id="sh-cnt-uso">0</b></span>
+              <span class="bg-purple-50 border border-purple-300 px-2.5 py-1 rounded-lg text-purple-900">Por aprobar dev.: <b id="sh-cnt-dev">0</b></span>
+            </div>
+          </div>
+
+          <!-- Formulario de solicitud (Mecánico / Eléctrico / Maestro) -->
+          <div id="sh-form-solicitud" class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900 uppercase">Nueva Solicitud de Herramientas / Kits</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Equipo (SAP / Placa) *</label>
+                <input type="text" id="sh-eq" list="mbah-flota-datalist" placeholder="Ej: FLIZZ1009 o Z3L760"
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Orden SAP (opcional)</label>
+                <input type="text" id="sh-ot" placeholder="Ej: 40012345"
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Guardia / Turno</label>
+                <select id="sh-guardia" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                  <option value="GUARDIA DIA">GUARDIA DÍA</option>
+                  <option value="GUARDIA NOCHE">GUARDIA NOCHE</option>
+                  <option value="GUARDIA RETEN">GUARDIA RETÉN</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Herramienta / Kit *</label>
+                <select id="sh-item-sel" onchange="shSyncItemCustom()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                  <option value="Juego llaves mixtas">Juego llaves mixtas</option>
+                  <option value="Torquímetro 1/2&quot; (crítico)">Torquímetro 1/2" (crítico)</option>
+                  <option value="Amoladora angular">Amoladora angular</option>
+                  <option value="Multímetro digital (crítico)">Multímetro digital (crítico)</option>
+                  <option value="Kit PM básico">Kit PM básico</option>
+                  <option value="Juego dados 3/4&quot;">Juego dados 3/4"</option>
+                  <option value="CUSTOM">Otro (escribir)...</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-6">
+                <input type="text" id="sh-item-custom" placeholder="Especificar herramienta si elegiste Otro..."
+                  class="hidden w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Cantidad</label>
+                <input type="number" min="1" id="sh-cant" value="1" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+              </div>
+              <div class="sm:col-span-4">
+                <button type="button" onclick="enviarSolicitudHerramientas()"
+                  class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2.5 rounded-xl shadow cursor-pointer uppercase tracking-wide">
+                  📤 Enviar Solicitud a Almacén
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filtros y exportación -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap gap-2">
+              <select id="sh-filtro-estado" onchange="renderSolicitudHerramientas()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los estados</option>
+                <option value="SOLICITADO">SOLICITADO</option>
+                <option value="APROBADO_ENTREGA">APROBADO_ENTREGA</option>
+                <option value="RECIBIDO">RECIBIDO (En uso)</option>
+                <option value="DEVUELTO_PENDIENTE_APROB">DEVUELTO_PENDIENTE_APROB</option>
+                <option value="CERRADO">CERRADO</option>
+                <option value="OBSERVADO">OBSERVADO</option>
+              </select>
+              <input type="text" id="sh-filtro-q" oninput="renderSolicitudHerramientas()" placeholder="Buscar equipo o técnico..."
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
+            </div>
+            <button type="button" onclick="exportarPrestamosHerramientasCsv()"
+              class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer text-xs">
+              📥 Exportar CSV Cruce
+            </button>
+          </div>
+
+          <!-- Tabla con timestamps completos y acciones por rol -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="py-2.5 px-3">Equipo / OT</th>
+                  <th class="py-2.5 px-3">Solicitante</th>
+                  <th class="py-2.5 px-3">Ítems</th>
+                  <th class="py-2.5 px-3">Trazabilidad Horaria (Solic. / Aprob. / Recib. / Dev. / Cierre)</th>
+                  <th class="py-2.5 px-3">Estado</th>
+                  <th class="py-2.5 px-3">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="sh-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- ==================== MÓDULO: KPIs CONTRACTUALES & REPORTES (NOV. 2026) ==================== -->
         <section id="mod-kpis" class="mod-panel hidden space-y-5 text-xs">
           <!-- Encabezado ejecutivo -->
@@ -2437,14 +2548,14 @@
 
     // Permisos de pestañas en el menú lateral izquierdo por cada rol
     const PERMISOS_MENU_POR_ROL = {
-      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
-      "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
-      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
+      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias", "solicitud_herramientas"],
       "PLANNER": ["consulta", "historial_clinico", "programa", "planeamiento", "pendiente_ot", "aceite"],
-      "LOGISTICA": ["consulta", "almacen"],
-"MECANICO": ["taller"],
-      "ELECTRICO": ["taller"],
+      "LOGISTICA": ["consulta", "almacen", "solicitud_herramientas"],
+"MECANICO": ["taller", "solicitud_herramientas"],
+      "ELECTRICO": ["taller", "solicitud_herramientas"],
       "CLIENTE": ["cliente"]
     };
 
@@ -2720,6 +2831,7 @@
           if (remote.permisosPorRol && typeof remote.permisosPorRol === "object") state.permisosPorRol = remote.permisosPorRol;
           if (typeof remote.goLiveLimpio === "boolean") state.goLiveLimpio = remote.goLiveLimpio;
           if (Array.isArray(remote.aceiteHistorial)) state.aceiteHistorial = remote.aceiteHistorial;
+          if (Array.isArray(remote.prestamosHerramientas)) state.prestamosHerramientas = fusionarArregloPorId(state.prestamosHerramientas, remote.prestamosHerramientas);
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
               (Array.isArray(state.backlogs) ? state.backlogs : [])
@@ -2936,6 +3048,7 @@
       { id: "planeamiento", label: "Planeamiento & Cargas SAP" },
       { id: "pendiente_ot", label: "Pendiente de OT" },
       { id: "almacen", label: "Almacén & Logística" },
+      { id: "solicitud_herramientas", label: "Solicitud Herramientas" },
       { id: "kpis", label: "KPIs & Reportes SPCC" },
       { id: "aceite", label: "Análisis de Aceite (Noria)" },
       { id: "cliente", label: "Vista Consulta Cliente" },
@@ -6095,7 +6208,8 @@
         };
         guardarLocal();
         await sincronizarTodoConNube(true);
-        renderControlGuardias();
+        renderSolicitudHerramientas();
+      renderControlGuardias();
         alert(`Base de guardias cargada: ${nuevos.length} registros desde "${f.name}".`);
       } catch (err) {
         alert("Error al leer el Excel de guardias: " + err.message);
@@ -9659,6 +9773,232 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         }
       }, 250);
     })();
+
+    // ==================== FLUJO SOLICITUD HERRAMIENTAS (SIN FIRMA FÍSICA) ====================
+    function shSyncItemCustom() {
+      const sel = document.getElementById("sh-item-sel");
+      const inp = document.getElementById("sh-item-custom");
+      if (!sel || !inp) return;
+      inp.classList.toggle("hidden", sel.value !== "CUSTOM");
+    }
+
+    function shEsRolAlmacen() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return r === "LOGISTICA" || r === "ROL MAESTRO" || r === "ADMINISTRADOR";
+    }
+
+    function shEsRolTecnico() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return r === "MECANICO" || r === "ELECTRICO" || r === "ROL MAESTRO";
+    }
+
+    async function enviarSolicitudHerramientas() {
+      if (!usuarioLogueado) return alert("Inicia sesión primero.");
+      const eq = String(document.getElementById("sh-eq")?.value || "").trim().toUpperCase();
+      if (!eq) return alert("Ingresa el código de equipo.");
+      const ot = String(document.getElementById("sh-ot")?.value || "").trim() || "Sin OT";
+      const guardia = String(document.getElementById("sh-guardia")?.value || "GUARDIA DIA").trim();
+      const selVal = String(document.getElementById("sh-item-sel")?.value || "").trim();
+      const customVal = String(document.getElementById("sh-item-custom")?.value || "").trim();
+      const nombreItem = selVal === "CUSTOM" ? customVal : selVal;
+      const cant = Math.max(1, parseInt(document.getElementById("sh-cant")?.value || "1", 10) || 1);
+      if (!nombreItem) return alert("Indica la herramienta o kit.");
+
+      if (!Array.isArray(state.prestamosHerramientas)) state.prestamosHerramientas = [];
+      const ahora = new Date().toLocaleString("es-PE");
+      state.prestamosHerramientas.unshift({
+        id: "HER-" + Date.now(),
+        equipo: eq,
+        orden_sap: ot,
+        guardia,
+        tecnico_receptor: usuarioLogueado.nombre || usuarioLogueado.usuario,
+        tecnico_usuario: usuarioLogueado.usuario,
+        items: [{ nombre: nombreItem, cantidad: cant }],
+        estado: "SOLICITADO",
+        hora_solicitud: ahora,
+        hora_aprobacion_entrega: "",
+        aprobado_por: "",
+        hora_recibido: "",
+        hora_devolucion_solicitada: "",
+        hora_cierre_devolucion: "",
+        devolucion_aprobada_por: "",
+        observacion_devolucion: ""
+      });
+
+      document.getElementById("sh-eq").value = "";
+      document.getElementById("sh-ot").value = "";
+      if (document.getElementById("sh-item-custom")) document.getElementById("sh-item-custom").value = "";
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+      alert(`Solicitud enviada a Almacén (${eq} — ${nombreItem} x${cant}).`);
+    }
+
+    async function shAprobarEntrega(id) {
+      if (!shEsRolAlmacen()) return alert("Solo Almacén/Logística o Rol Maestro puede aprobar la entrega.");
+      const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
+      if (!p) return;
+      p.estado = "APROBADO_ENTREGA";
+      p.hora_aprobacion_entrega = new Date().toLocaleString("es-PE");
+      p.aprobado_por = usuarioLogueado.nombre || usuarioLogueado.usuario;
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    async function shConfirmarRecibido(id) {
+      const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
+      if (!p) return;
+      p.estado = "RECIBIDO";
+      p.hora_recibido = new Date().toLocaleString("es-PE");
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    async function shSolicitarDevolver(id) {
+      const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
+      if (!p) return;
+      const obs = prompt("Observación al devolver (dejar vacío si vuelve completo):", p.observacion_devolucion || "");
+      if (obs === null) return;
+      p.observacion_devolucion = obs.trim();
+      p.estado = "DEVUELTO_PENDIENTE_APROB";
+      p.hora_devolucion_solicitada = new Date().toLocaleString("es-PE");
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    async function shAprobarDevolucion(id, observada = false) {
+      if (!shEsRolAlmacen()) return alert("Solo Almacén/Logística o Rol Maestro puede aprobar la devolución.");
+      const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
+      if (!p) return;
+      p.hora_cierre_devolucion = new Date().toLocaleString("es-PE");
+      p.devolucion_aprobada_por = usuarioLogueado.nombre || usuarioLogueado.usuario;
+      if (observada) {
+        const det = prompt("Detalle de faltante o daño:", p.observacion_devolucion || "Faltante/daño en devolución");
+        if (det === null) return;
+        p.observacion_devolucion = det.trim() || "Observado en devolución";
+        p.estado = "OBSERVADO";
+        if (!Array.isArray(state.backlogs)) state.backlogs = [];
+        state.backlogs.unshift({
+          id: "BKL-HER-" + Date.now(),
+          fechaIso: new Date().toISOString().slice(0, 10),
+          fechaHora: p.hora_cierre_devolucion,
+          equipo: p.equipo,
+          ot: p.orden_sap || "Sin OT",
+          tecnico: p.tecnico_receptor,
+          rol: "ALMACEN",
+          motivo: `Observación en devolución de herramienta (${p.id}): ${p.observacion_devolucion}`,
+          repuestos: [],
+          estado: "PENDIENTE",
+          notaPlaneamiento: ""
+        });
+      } else {
+        p.estado = "CERRADO";
+      }
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    function renderSolicitudHerramientas() {
+      const lista = Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const pend = lista.filter(x => x.estado === "SOLICITADO").length;
+      const uso = lista.filter(x => x.estado === "APROBADO_ENTREGA" || x.estado === "RECIBIDO").length;
+      const dev = lista.filter(x => x.estado === "DEVUELTO_PENDIENTE_APROB").length;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt("sh-cnt-pend", pend);
+      setTxt("sh-cnt-uso", uso);
+      setTxt("sh-cnt-dev", dev);
+
+      const badge = document.getElementById("nav-badge-herramientas");
+      if (badge) {
+        const totBadge = shEsRolAlmacen() ? (pend + dev) : uso;
+        badge.textContent = String(totBadge);
+        badge.classList.toggle("hidden", totBadge <= 0);
+      }
+
+      const fEst = String(document.getElementById("sh-filtro-estado")?.value || "TODOS");
+      const fQ = norm(document.getElementById("sh-filtro-q")?.value || "");
+      const filtrados = lista.filter(x => {
+        if (fEst !== "TODOS" && x.estado !== fEst) return false;
+        if (fQ && !norm(x.equipo).includes(fQ) && !norm(x.tecnico_receptor).includes(fQ)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("sh-tbody");
+      if (!tbody) return;
+      tbody.innerHTML = filtrados.length === 0
+        ? `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-400 italic">Sin solicitudes de herramientas registradas.</td></tr>`
+        : filtrados.map(p => {
+            const itemsTxt = (p.items || []).map(i => `${i.nombre} (x${i.cantidad})`).join(", ");
+            const est = p.estado || "SOLICITADO";
+            const badgeCls = est === "CERRADO"
+              ? "bg-emerald-100 text-emerald-900"
+              : (est === "OBSERVADO"
+                ? "bg-rose-100 text-rose-900"
+                : (est === "RECIBIDO"
+                  ? "bg-blue-100 text-blue-900"
+                  : (est === "DEVUELTO_PENDIENTE_APROB"
+                    ? "bg-purple-100 text-purple-900"
+                    : "bg-amber-100 text-amber-950")));
+
+            const acciones = [];
+            if (est === "SOLICITADO" && shEsRolAlmacen()) {
+              acciones.push(`<button type="button" onclick="shAprobarEntrega('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Aprobar Entrega</button>`);
+            }
+            if (est === "APROBADO_ENTREGA" && shEsRolTecnico()) {
+              acciones.push(`<button type="button" onclick="shConfirmarRecibido('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-extrabold cursor-pointer">📥 RECIBIDO</button>`);
+            }
+            if (est === "RECIBIDO" && shEsRolTecnico()) {
+              acciones.push(`<button type="button" onclick="shSolicitarDevolver('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold cursor-pointer">↩ DEVOLVER</button>`);
+            }
+            if (est === "DEVUELTO_PENDIENTE_APROB" && shEsRolAlmacen()) {
+              acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', false)" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Aprobar Dev.</button>`);
+              acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', true)" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-extrabold cursor-pointer">⚠ Observar</button>`);
+            }
+
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono"><b>${p.equipo}</b><div class="text-[10px] text-slate-500">OT: ${p.orden_sap || "--"} • ${p.guardia || ""}</div></td>
+                <td class="py-2 px-3 font-bold text-slate-900">${p.tecnico_receptor}<div class="text-[10px] font-mono text-slate-500">${p.tecnico_usuario || ""}</div></td>
+                <td class="py-2 px-3 text-slate-800">${itemsTxt}${p.observacion_devolucion ? `<div class="text-[10px] text-rose-700 font-bold">Obs: ${p.observacion_devolucion}</div>` : ""}</td>
+                <td class="py-2 px-3 font-mono text-[10px] space-y-0.5">
+                  <div>Solic.: <b>${p.hora_solicitud || "--"}</b></div>
+                  <div>Aprob. Ent.: <b>${p.hora_aprobacion_entrega || "--"}</b> ${p.aprobado_por ? `(${p.aprobado_por})` : ""}</div>
+                  <div>Recibido: <b>${p.hora_recibido || "--"}</b></div>
+                  <div>Dev. Solic.: <b>${p.hora_devolucion_solicitada || "--"}</b></div>
+                  <div>Cierre: <b>${p.hora_cierre_devolucion || "--"}</b> ${p.devolucion_aprobada_por ? `(${p.devolucion_aprobada_por})` : ""}</div>
+                </td>
+                <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${badgeCls}">${est}</span></td>
+                <td class="py-2 px-3 whitespace-nowrap space-x-1">${acciones.join("") || `<span class="text-slate-400 italic">--</span>`}</td>
+              </tr>
+            `;
+          }).join("");
+    }
+
+    function exportarPrestamosHerramientasCsv() {
+      const rows = Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const headers = ["ID","EQUIPO","ORDEN_SAP","GUARDIA","TECNICO","ITEMS","ESTADO","HORA_SOLICITUD","HORA_APROB_ENTREGA","HORA_RECIBIDO","HORA_DEV_SOLICITADA","HORA_CIERRE_DEV","OBS_DEVOLUCION"];
+      const lines = [headers.join(",")];
+      rows.forEach(p => {
+        const itemsTxt = (p.items || []).map(i => `${i.nombre} x${i.cantidad}`).join(" | ");
+        const vals = [
+          p.id, p.equipo, p.orden_sap, p.guardia, p.tecnico_receptor, itemsTxt, p.estado,
+          p.hora_solicitud, p.hora_aprobacion_entrega, p.hora_recibido, p.hora_devolucion_solicitada,
+          p.hora_cierre_devolucion, p.observacion_devolucion
+        ].map(v => `"${String(v || "").replace(/"/g, '""')}"`);
+        lines.push(vals.join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `prestamos_herramientas_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
   </script>
 </body>
 </html>
