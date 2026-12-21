@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=c5529mgSUeVOJRGVbr3HdjUL4fCMMgS0PQyghFNsFHGoQTn501WJ9kkgoHwXDumRhDW30FNj1RoIQJm6mf8HFbHZz5A4rJSZjtycexcotI4_iV3fs3Fv9sIXTC4dH30WcvjGDgireJu_x2QwkMdtzIAQOfd1cSHt3p4GRGaLblF8X065Sbd80QTmsFMYbp8ZZDkrPiSuaAMV1frOLXKVESCNr_rzq0iKvNKmyEqQ43aMaiNr0AXrk0fODsKNfv2bKfCBUdIqEXjtoG0g2YXOrNjMFmyhiIjO-yNhz27X914EP_NudyNyzFVYI1aPiL90wxDFZXNcOaDKdSJiepZI8Q_r3ZZwE3h8hmA02peGE8A" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .nav-active {
@@ -1661,34 +1662,251 @@
           <div id="alm-lista" class="space-y-2"></div>
         </section>
 
-        <!-- ==================== MÓDULO: KPIs CONTRACTUALES (NOV. 2026) ==================== -->
-        <section id="mod-kpis" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
-          <div class="border-b border-slate-200 pb-3">
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Indicadores Contractuales SPCC Ilo (Ref. Noviembre 2026)</h2>
-            <p class="text-slate-500">Fórmulas oficiales: D = (HC - (HFO+HM))/HC | C = (TMP - TNC)/TMP | MP = HP/HT | COT = NOC/NOT.</p>
+        <!-- ==================== MÓDULO: KPIs CONTRACTUALES & REPORTES (NOV. 2026) ==================== -->
+        <section id="mod-kpis" class="mod-panel hidden space-y-5 text-xs">
+          <!-- Encabezado ejecutivo -->
+          <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-5 rounded-2xl border border-slate-700 shadow-md flex flex-wrap justify-between items-center gap-4">
+            <div>
+              <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider">Resersur • SPCC Ilo — Taller Pacocha</span>
+              <h2 class="text-lg sm:text-xl font-black mt-1.5">KPIs & Reportes Operativos (Arte Visual)</h2>
+              <p class="text-xs text-slate-300 mt-0.5">Calculados en vivo desde <span class="font-mono text-amber-300">state.programa</span>, <span class="font-mono text-amber-300">state.tareasTrabajo</span>, <span class="font-mono text-amber-300">state.backlogs</span>, <span class="font-mono text-amber-300">state.estadosFinalesEquipos</span> y <span class="font-mono text-amber-300">state.bahias</span>.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="renderKpisVisuales()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3.5 py-2 rounded-xl cursor-pointer shadow">
+                🔄 Recalcular KPIs
+              </button>
+              <button type="button" onclick="exportarKpisEjecutivosExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-3.5 py-2 rounded-xl cursor-pointer shadow">
+                📥 Exportar KPIs (.xlsx)
+              </button>
+            </div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div><label class="block text-[10px] font-bold">HC (h mes)</label><input type="number" id="k-hc" value="720" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
-            <div><label class="block text-[10px] font-bold">HFO+HM (h)</label><input type="number" id="k-par" value="65" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
-            <div><label class="block text-[10px] font-bold">HP (H-H prog)</label><input type="number" id="k-hp" value="2192" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
-            <div><label class="block text-[10px] font-bold">HT (H-H disp)</label><input type="number" step="0.5" id="k-ht" value="2308.5" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
-            <div><label class="block text-[10px] font-bold">TMP (OTs)</label><input type="number" id="k-tmp" value="257" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
-            <div><label class="block text-[10px] font-bold">TNC (No conf)</label><input type="number" id="k-tnc" value="0" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+
+          <!-- Aviso de cobertura de datos (sin archivos extra obligatorios) -->
+          <div id="kpi-data-notice" class="bg-amber-50 border border-amber-300 text-amber-950 px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span><b>Nota de fuentes:</b> No requiere archivos Excel extra para operar. Si <span class="font-mono">fechaIso</span> no viene en tareas antiguas, se usa <span class="font-mono">fechaHora</span>; si no hay historial de liberación explícito, se toma cierre <span class="font-mono">OPERATIVO</span>.</span>
+            <span id="kpi-last-calc" class="font-mono font-bold text-slate-700">--</span>
           </div>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse text-[11px]">
-              <thead>
-                <tr class="bg-slate-900 text-white uppercase text-[10px]">
-                  <th class="py-2 px-3">Ítem</th>
-                  <th class="py-2 px-3">Indicador</th>
-                  <th class="py-2 px-3">Fórmula</th>
-                  <th class="py-2 px-3 text-center">Tol. Mín.</th>
-                  <th class="py-2 px-3 text-center">Nov. 2026</th>
-                  <th class="py-2 px-3 text-center">Actual</th>
-                </tr>
-              </thead>
-              <tbody id="kpi-tbody" class="divide-y divide-slate-200"></tbody>
-            </table>
+
+          <!-- Bloque 1: Equipos Liberados, En Mantenimiento Hoy y Con Backlog -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase text-emerald-800">✅ Equipos Liberados</span>
+                <span class="text-[10px] font-mono bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full font-bold">OPERATIVO</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2">
+                  <span class="text-[10px] text-slate-600 font-bold block">Día</span>
+                  <b id="kpi-lib-dia" class="text-xl font-black font-mono text-emerald-900">0</b>
+                </div>
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2">
+                  <span class="text-[10px] text-slate-600 font-bold block">Semana</span>
+                  <b id="kpi-lib-sem" class="text-xl font-black font-mono text-emerald-900">0</b>
+                </div>
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2">
+                  <span class="text-[10px] text-slate-600 font-bold block">Mes</span>
+                  <b id="kpi-lib-mes" class="text-xl font-black font-mono text-emerald-900">0</b>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border-2 border-blue-300 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase text-blue-900">🔧 Equipos en Mantenimiento Hoy</span>
+                <span class="text-[10px] font-mono bg-blue-100 text-blue-900 px-2 py-0.5 rounded-full font-bold">EN VIVO</span>
+              </div>
+              <div class="py-2 flex items-baseline gap-3">
+                <b id="kpi-mnt-hoy" class="text-4xl font-black font-mono text-blue-950">0</b>
+                <span id="kpi-mnt-hoy-sub" class="text-[11px] text-slate-500 font-semibold">Bahías + asignaciones activas</span>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase text-amber-900">📌 Equipos con Backlog</span>
+                <span class="text-[10px] font-mono bg-amber-100 text-amber-950 px-2 py-0.5 rounded-full font-bold">ÚNICOS</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2">
+                  <span class="text-[10px] text-slate-600 font-bold block">Día</span>
+                  <b id="kpi-bkl-dia" class="text-xl font-black font-mono text-amber-950">0</b>
+                </div>
+                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2">
+                  <span class="text-[10px] text-slate-600 font-bold block">Semana</span>
+                  <b id="kpi-bkl-sem" class="text-xl font-black font-mono text-amber-950">0</b>
+                </div>
+                <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2">
+                  <span class="text-[10px] text-slate-600 font-bold block">Mes</span>
+                  <b id="kpi-bkl-mes" class="text-xl font-black font-mono text-amber-950">0</b>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque 2: HH Trabajadas, Programados, Atendidos y Fuera de Programa -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm space-y-2">
+              <span class="text-[10px] font-black uppercase text-indigo-800 block">⏱️ HH Trabajadas</span>
+              <div class="flex justify-between items-center border-b border-slate-100 pb-1">
+                <span class="text-slate-600 font-semibold">Día</span>
+                <b id="kpi-hh-dia" class="font-mono font-black text-sm text-slate-900">0.0 h</b>
+              </div>
+              <div class="flex justify-between items-center border-b border-slate-100 pb-1">
+                <span class="text-slate-600 font-semibold">Mes</span>
+                <b id="kpi-hh-mes" class="font-mono font-black text-sm text-slate-900">0.0 h</b>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-600 font-semibold">Año</span>
+                <b id="kpi-hh-anio" class="font-mono font-black text-sm text-indigo-900">0.0 h</b>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm space-y-2">
+              <span class="text-[10px] font-black uppercase text-slate-800 block">📆 Equipos Programados</span>
+              <div class="flex justify-between items-center border-b border-slate-100 pb-1">
+                <span class="text-slate-600 font-semibold">Semana</span>
+                <b id="kpi-prog-sem" class="font-mono font-black text-lg text-slate-950">0</b>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-600 font-semibold">Mes</span>
+                <b id="kpi-prog-mes" class="font-mono font-black text-lg text-slate-950">0</b>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm space-y-2">
+              <span class="text-[10px] font-black uppercase text-emerald-800 block">🛠️ Programados Atendidos</span>
+              <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
+                <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                  <span class="text-[9px] text-slate-500 block">Día</span>
+                  <b id="kpi-at-dia" class="font-mono font-black text-sm text-emerald-900">0</b>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                  <span class="text-[9px] text-slate-500 block">Sem</span>
+                  <b id="kpi-at-sem" class="font-mono font-black text-sm text-emerald-900">0</b>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                  <span class="text-[9px] text-slate-500 block">Mes</span>
+                  <b id="kpi-at-mes" class="font-mono font-black text-sm text-emerald-900">0</b>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-300 shadow-sm flex flex-col justify-between">
+              <span class="text-[10px] font-black uppercase text-rose-900 block">⚡ Fuera de Programa Atendidos</span>
+              <div class="pt-2">
+                <b id="kpi-fuera-prog" class="text-3xl font-black font-mono text-rose-950">0</b>
+                <p class="text-[10px] text-rose-800 mt-0.5">Correctivos / no programados intervenidos</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque 3: % Cumplimiento y % Backlog Generado con barras visuales -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3">
+              <h3 class="text-sm font-black text-slate-900">% de Cumplimiento (Programados Atendidos / Programados)</h3>
+              <div class="space-y-2.5">
+                <div>
+                  <div class="flex justify-between font-bold mb-1"><span>Semana</span><span id="kpi-cump-sem-txt" class="font-mono text-blue-900">0%</span></div>
+                  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden"><div id="kpi-cump-sem-bar" class="h-full bg-blue-700 transition-all" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between font-bold mb-1"><span>Mes</span><span id="kpi-cump-mes-txt" class="font-mono text-indigo-900">0%</span></div>
+                  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden"><div id="kpi-cump-mes-bar" class="h-full bg-indigo-700 transition-all" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between font-bold mb-1"><span>Año</span><span id="kpi-cump-anio-txt" class="font-mono text-emerald-900">0%</span></div>
+                  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden"><div id="kpi-cump-anio-bar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3">
+              <h3 class="text-sm font-black text-slate-900">% Backlog Generado (Equipos con Backlog / Equipos Atendidos)</h3>
+              <div class="space-y-2.5">
+                <div>
+                  <div class="flex justify-between font-bold mb-1"><span>Semana</span><span id="kpi-bkl-pct-sem-txt" class="font-mono text-amber-900">0%</span></div>
+                  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden"><div id="kpi-bkl-pct-sem-bar" class="h-full bg-amber-500 transition-all" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between font-bold mb-1"><span>Mes</span><span id="kpi-bkl-pct-mes-txt" class="font-mono text-rose-900">0%</span></div>
+                  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden"><div id="kpi-bkl-pct-mes-bar" class="h-full bg-rose-600 transition-all" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque 4: Gráficas visuales (Chart.js + fallback limpio) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-2">
+              <h3 class="text-sm font-black text-slate-900">Evolución Gráfica del Mes: Programados vs. No Programados</h3>
+              <p class="text-[11px] text-slate-500">Conteo diario de equipos atendidos/registrados en el mes actual.</p>
+              <div class="h-64 relative">
+                <canvas id="chart-evolucion-mes"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-2">
+              <h3 class="text-sm font-black text-slate-900">% de Equipos Atendidos según Usuario</h3>
+              <p class="text-[11px] text-slate-500">Distribución porcentual por técnico / usuario responsable.</p>
+              <div class="h-64 relative">
+                <canvas id="chart-usuarios-pct"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque 5: Tabla de Personal, Cantidad de Equipos Atendidos y % del Total -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+              <div>
+                <h3 class="text-sm font-black text-slate-900">Productividad por Personal (Equipos Atendidos y % del Total)</h3>
+                <p class="text-[11px] text-slate-500">Conteo de equipos únicos atendidos por cada usuario y participación sobre el total.</p>
+              </div>
+              <span id="kpi-tabla-total-lbl" class="font-mono text-[11px] font-bold bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg">Total equipos atendidos: 0</span>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2.5 px-3">Personal / Usuario</th>
+                    <th class="py-2.5 px-3 text-center">Equipos Atendidos</th>
+                    <th class="py-2.5 px-3 text-center">% del Total</th>
+                    <th class="py-2.5 px-3">Participación Visual</th>
+                  </tr>
+                </thead>
+                <tbody id="kpi-personal-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Bloque 6: Simulador / Fórmula Contractual SPCC (conservado) -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
+            <div class="border-b border-slate-200 pb-3">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Indicadores Contractuales SPCC Ilo (Ref. Noviembre 2026)</h3>
+              <p class="text-slate-500">Fórmulas oficiales: D = (HC - (HFO+HM))/HC | C = (TMP - TNC)/TMP | MP = HP/HT | COT = NOC/NOT.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div><label class="block text-[10px] font-bold">HC (h mes)</label><input type="number" id="k-hc" value="720" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">HFO+HM (h)</label><input type="number" id="k-par" value="65" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">HP (H-H prog)</label><input type="number" id="k-hp" value="2192" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">HT (H-H disp)</label><input type="number" step="0.5" id="k-ht" value="2308.5" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">TMP (OTs)</label><input type="number" id="k-tmp" value="257" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">TNC (No conf)</label><input type="number" id="k-tnc" value="0" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Ítem</th>
+                    <th class="py-2 px-3">Indicador</th>
+                    <th class="py-2 px-3">Fórmula</th>
+                    <th class="py-2 px-3 text-center">Tol. Mín.</th>
+                    <th class="py-2 px-3 text-center">Nov. 2026</th>
+                    <th class="py-2 px-3 text-center">Actual</th>
+                  </tr>
+                </thead>
+                <tbody id="kpi-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -4582,7 +4800,313 @@
       await sincronizarTodoConNube(true);
     }
 
+    let __chartEvoMes = null;
+    let __chartUsrPct = null;
+    let __ultimoResumenKpis = null;
+
+    function parseFechaKpi(raw) {
+      if (!raw) return null;
+      if (raw instanceof Date && !isNaN(raw.getTime())) return raw;
+      const s = String(raw).trim();
+      const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      const pe = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(s);
+      if (pe) return new Date(Number(pe[3]), Number(pe[2]) - 1, Number(pe[1]));
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function parseHorasTareaKpi(t) {
+      if (!t) return 0;
+      if (typeof t.hh === "number" && !isNaN(t.hh)) return t.hh;
+      const dur = String(t.duracionAuto || "");
+      const mh = /([0-9]+(?:\.[0-9]+)?)\s*h/i.exec(dur);
+      if (mh) return parseFloat(mh[1]) || 0;
+      const mm = /([0-9]+(?:\.[0-9]+)?)\s*min/i.exec(dur);
+      if (mm) return (parseFloat(mm[1]) || 0) / 60;
+      return 0;
+    }
+
+    function esEquipoProgramadoKpi(codEq) {
+      const q = norm(codEq);
+      if (!q) return false;
+      return (state.programa || []).some(p => {
+        const pn = norm(p.equipo || p.id_equipo || p.placa || p.coloquial);
+        return pn && (pn === q || pn.includes(q) || q.includes(pn));
+      });
+    }
+
+    function setBarraPctKpi(idTxt, idBar, pct) {
+      const safe = Math.max(0, Math.min(100, Number(pct) || 0));
+      const t = document.getElementById(idTxt);
+      const b = document.getElementById(idBar);
+      if (t) t.textContent = `${safe.toFixed(1)}%`;
+      if (b) b.style.width = `${safe}%`;
+    }
+
+    function renderKpisVisuales() {
+      const hoy = new Date();
+      const hoyKey = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,"0")}-${String(hoy.getDate()).padStart(2,"0")}`;
+      const mesActual = hoy.getMonth();
+      const anioActual = hoy.getFullYear();
+      const day = hoy.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      const iniSem = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + diff);
+      iniSem.setHours(0, 0, 0, 0);
+      const finSem = new Date(iniSem.getFullYear(), iniSem.getMonth(), iniSem.getDate() + 6, 23, 59, 59, 999);
+
+      const enRango = (dt, mode) => {
+        if (!dt || isNaN(dt.getTime())) return false;
+        const k = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+        if (mode === "DIA") return k === hoyKey;
+        if (mode === "SEM") return dt >= iniSem && dt <= finSem;
+        if (mode === "MES") return dt.getMonth() === mesActual && dt.getFullYear() === anioActual;
+        if (mode === "ANIO") return dt.getFullYear() === anioActual;
+        return false;
+      };
+
+      // 1. Equipos liberados (estadosFinalesEquipos OPERATIVO)
+      const libSets = { DIA: new Set(), SEM: new Set(), MES: new Set() };
+      Object.entries(state.estadosFinalesEquipos || {}).forEach(([kEq, info]) => {
+        if (!info || String(info.estado || "").toUpperCase() !== "OPERATIVO") return;
+        const dt = parseFechaKpi(info.fechaHora || info.fechaIso || info.fecha) || hoy;
+        const eqKey = norm(kEq) || kEq;
+        if (enRango(dt, "DIA")) libSets.DIA.add(eqKey);
+        if (enRango(dt, "SEM")) libSets.SEM.add(eqKey);
+        if (enRango(dt, "MES")) libSets.MES.add(eqKey);
+      });
+
+      // 2. Equipos en mantenimiento hoy (bahias ocupadas + asignaciones activas no cerradas)
+      const mntHoySet = new Set();
+      Object.values(state.bahias || {}).forEach(eq => {
+        if (norm(eq)) mntHoySet.add(norm(eq));
+      });
+      (state.asignacionesPersonal || []).forEach(a => {
+        if (a && !a.cerrado && norm(a.equipo)) mntHoySet.add(norm(a.equipo));
+      });
+
+      // 3. Equipos con backlog (únicos por día, semana, mes)
+      const bklSets = { DIA: new Set(), SEM: new Set(), MES: new Set() };
+      (state.backlogs || []).forEach(b => {
+        const dt = parseFechaKpi(b.fechaIso || b.fechaHora || b.fecha);
+        const eqKey = norm(b.equipo);
+        if (!eqKey) return;
+        if (enRango(dt, "DIA")) bklSets.DIA.add(eqKey);
+        if (enRango(dt, "SEM")) bklSets.SEM.add(eqKey);
+        if (enRango(dt, "MES")) bklSets.MES.add(eqKey);
+      });
+
+      // 4. HH trabajadas (día, mes, año) + usuarios + evolución mensual
+      let hhDia = 0, hhMes = 0, hhAnio = 0;
+      const usrEquiposMap = new Map();
+      const totalEqAtendidosSet = new Set();
+      const fueraProgSet = new Set();
+      const atProgSets = { DIA: new Set(), SEM: new Set(), MES: new Set(), ANIO: new Set() };
+      const evoDias = new Map();
+      const diasEnMes = new Date(anioActual, mesActual + 1, 0).getDate();
+      for (let d = 1; d <= diasEnMes; d++) {
+        evoDias.set(d, { prog: new Set(), noProg: new Set() });
+      }
+
+      (state.tareasTrabajo || []).forEach(t => {
+        const dt = parseFechaKpi(t.fechaIso || t.fechaHora || t.fecha);
+        const hh = parseHorasTareaKpi(t);
+        const eqKey = norm(t.equipo);
+        const usr = String(t.quien || t.usuario || "Sin asignar").trim() || "Sin asignar";
+
+        if (enRango(dt, "DIA")) hhDia += hh;
+        if (enRango(dt, "MES")) hhMes += hh;
+        if (enRango(dt, "ANIO")) hhAnio += hh;
+
+        if (eqKey) {
+          totalEqAtendidosSet.add(eqKey);
+          if (!usrEquiposMap.has(usr)) usrEquiposMap.set(usr, new Set());
+          usrEquiposMap.get(usr).add(eqKey);
+
+          const esProg = esEquipoProgramadoKpi(eqKey);
+          if (esProg) {
+            if (enRango(dt, "DIA")) atProgSets.DIA.add(eqKey);
+            if (enRango(dt, "SEM")) atProgSets.SEM.add(eqKey);
+            if (enRango(dt, "MES")) atProgSets.MES.add(eqKey);
+            if (enRango(dt, "ANIO")) atProgSets.ANIO.add(eqKey);
+          } else {
+            fueraProgSet.add(eqKey);
+          }
+
+          if (dt && dt.getMonth() === mesActual && dt.getFullYear() === anioActual) {
+            const bucket = evoDias.get(dt.getDate());
+            if (bucket) {
+              if (esProg) bucket.prog.add(eqKey);
+              else bucket.noProg.add(eqKey);
+            }
+          }
+        }
+      });
+
+      // 5. Equipos programados (semana y mes)
+      const progSemSet = new Set();
+      const progMesSet = new Set();
+      (state.programa || []).forEach(p => {
+        const eqKey = norm(p.equipo || p.id_equipo || p.placa);
+        if (!eqKey) return;
+        const dt = parseFechaKpi(p.fecha);
+        if (enRango(dt, "SEM") || !dt) progSemSet.add(eqKey);
+        if (enRango(dt, "MES") || !dt) progMesSet.add(eqKey);
+      });
+
+      // Pintar KPIs numéricos
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt("kpi-lib-dia", libSets.DIA.size);
+      setTxt("kpi-lib-sem", libSets.SEM.size);
+      setTxt("kpi-lib-mes", libSets.MES.size);
+      setTxt("kpi-mnt-hoy", mntHoySet.size);
+      setTxt("kpi-bkl-dia", bklSets.DIA.size);
+      setTxt("kpi-bkl-sem", bklSets.SEM.size);
+      setTxt("kpi-bkl-mes", bklSets.MES.size);
+      setTxt("kpi-hh-dia", `${hhDia.toFixed(1)} h`);
+      setTxt("kpi-hh-mes", `${hhMes.toFixed(1)} h`);
+      setTxt("kpi-hh-anio", `${hhAnio.toFixed(1)} h`);
+      setTxt("kpi-prog-sem", progSemSet.size);
+      setTxt("kpi-prog-mes", progMesSet.size);
+      setTxt("kpi-at-dia", atProgSets.DIA.size);
+      setTxt("kpi-at-sem", atProgSets.SEM.size);
+      setTxt("kpi-at-mes", atProgSets.MES.size);
+      setTxt("kpi-fuera-prog", fueraProgSet.size);
+
+      // % Cumplimiento semana, mes, año
+      const pctSem = progSemSet.size > 0 ? (atProgSets.SEM.size / progSemSet.size) * 100 : 0;
+      const pctMes = progMesSet.size > 0 ? (atProgSets.MES.size / progMesSet.size) * 100 : 0;
+      const progAnioBase = Math.max(progMesSet.size, atProgSets.ANIO.size);
+      const pctAnio = progAnioBase > 0 ? (atProgSets.ANIO.size / progAnioBase) * 100 : 0;
+      setBarraPctKpi("kpi-cump-sem-txt", "kpi-cump-sem-bar", pctSem);
+      setBarraPctKpi("kpi-cump-mes-txt", "kpi-cump-mes-bar", pctMes);
+      setBarraPctKpi("kpi-cump-anio-txt", "kpi-cump-anio-bar", pctAnio);
+
+      // % Backlog generado (semana y mes)
+      const baseAtSem = Math.max(atProgSets.SEM.size, 1);
+      const baseAtMes = Math.max(atProgSets.MES.size, totalEqAtendidosSet.size, 1);
+      const pctBklSem = bklSets.SEM.size > 0 ? Math.min(100, (bklSets.SEM.size / baseAtSem) * 100) : 0;
+      const pctBklMes = bklSets.MES.size > 0 ? Math.min(100, (bklSets.MES.size / baseAtMes) * 100) : 0;
+      setBarraPctKpi("kpi-bkl-pct-sem-txt", "kpi-bkl-pct-sem-bar", pctBklSem);
+      setBarraPctKpi("kpi-bkl-pct-mes-txt", "kpi-bkl-pct-mes-bar", pctBklMes);
+
+      // Tabla de personal
+      const totalUsrEq = Array.from(usrEquiposMap.values()).reduce((acc, s) => acc + s.size, 0);
+      const rankingUsr = Array.from(usrEquiposMap.entries())
+        .map(([usr, eqSet]) => ({
+          usr,
+          cant: eqSet.size,
+          pct: totalUsrEq > 0 ? (eqSet.size / totalUsrEq) * 100 : 0
+        }))
+        .sort((a, b) => b.cant - a.cant);
+
+      const tbodyUsr = document.getElementById("kpi-personal-tbody");
+      if (tbodyUsr) {
+        tbodyUsr.innerHTML = rankingUsr.length === 0
+          ? `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400 italic">Sin equipos atendidos registrados por personal.</td></tr>`
+          : rankingUsr.map(r => `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-bold text-slate-900">${r.usr}</td>
+                <td class="py-2 px-3 text-center font-mono font-black text-blue-900">${r.cant}</td>
+                <td class="py-2 px-3 text-center font-mono font-bold text-emerald-800">${r.pct.toFixed(1)}%</td>
+                <td class="py-2 px-3">
+                  <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-700" style="width:${Math.min(100, r.pct).toFixed(1)}%"></div>
+                  </div>
+                </td>
+              </tr>
+            `).join("");
+      }
+      setTxt("kpi-tabla-total-lbl", `Total equipos atendidos: ${totalEqAtendidosSet.size}`);
+      setTxt("kpi-last-calc", `Actualizado: ${new Date().toLocaleTimeString("es-PE")}`);
+
+      // Gráficas con Chart.js
+      if (typeof window.Chart !== "undefined") {
+        const labelsMes = Array.from({ length: diasEnMes }, (_, i) => String(i + 1));
+        const dataProg = labelsMes.map((_, i) => evoDias.get(i + 1)?.prog.size || 0);
+        const dataNoProg = labelsMes.map((_, i) => evoDias.get(i + 1)?.noProg.size || 0);
+
+        const ctxEvo = document.getElementById("chart-evolucion-mes");
+        if (ctxEvo) {
+          if (__chartEvoMes) __chartEvoMes.destroy();
+          __chartEvoMes = new Chart(ctxEvo, {
+            type: "line",
+            data: {
+              labels: labelsMes,
+              datasets: [
+                { label: "Programados", data: dataProg, borderColor: "#1d4ed8", backgroundColor: "rgba(29,78,216,0.15)", tension: 0.25, fill: true },
+                { label: "No Programados", data: dataNoProg, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.12)", tension: 0.25, fill: true }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+          });
+        }
+
+        const ctxUsr = document.getElementById("chart-usuarios-pct");
+        if (ctxUsr) {
+          if (__chartUsrPct) __chartUsrPct.destroy();
+          const topUsr = rankingUsr.slice(0, 8);
+          __chartUsrPct = new Chart(ctxUsr, {
+            type: "doughnut",
+            data: {
+              labels: topUsr.length ? topUsr.map(x => x.usr) : ["Sin datos"],
+              datasets: [{
+                data: topUsr.length ? topUsr.map(x => x.cant) : [1],
+                backgroundColor: ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"]
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+          });
+        }
+      }
+
+      __ultimoResumenKpis = {
+        fecha: hoyKey,
+        liberados_dia: libSets.DIA.size,
+        liberados_semana: libSets.SEM.size,
+        liberados_mes: libSets.MES.size,
+        en_mantenimiento_hoy: mntHoySet.size,
+        backlog_dia: bklSets.DIA.size,
+        backlog_semana: bklSets.SEM.size,
+        backlog_mes: bklSets.MES.size,
+        hh_dia: Number(hhDia.toFixed(2)),
+        hh_mes: Number(hhMes.toFixed(2)),
+        hh_anio: Number(hhAnio.toFixed(2)),
+        programados_semana: progSemSet.size,
+        programados_mes: progMesSet.size,
+        programados_atendidos_dia: atProgSets.DIA.size,
+        programados_atendidos_semana: atProgSets.SEM.size,
+        programados_atendidos_mes: atProgSets.MES.size,
+        fuera_programa_atendidos: fueraProgSet.size,
+        cumplimiento_semana_pct: Number(pctSem.toFixed(1)),
+        cumplimiento_mes_pct: Number(pctMes.toFixed(1)),
+        cumplimiento_anio_pct: Number(pctAnio.toFixed(1)),
+        backlog_generado_semana_pct: Number(pctBklSem.toFixed(1)),
+        backlog_generado_mes_pct: Number(pctBklMes.toFixed(1)),
+        rankingUsr
+      };
+    }
+
+    function exportarKpisEjecutivosExcel() {
+      if (typeof window.XLSX === "undefined") return alert("Librería Excel cargando, intenta de nuevo.");
+      renderKpisVisuales();
+      const r = __ultimoResumenKpis || {};
+      const wb = XLSX.utils.book_new();
+      const resRows = Object.entries(r)
+        .filter(([k]) => k !== "rankingUsr")
+        .map(([Indicador, Valor]) => ({ Indicador, Valor }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resRows), "Resumen_KPIs");
+      const usrRows = (r.rankingUsr || []).map(u => ({
+        Personal: u.usr,
+        Equipos_Atendidos: u.cant,
+        Porcentaje_Total: `${u.pct.toFixed(1)}%`
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(usrRows), "Por_Usuario");
+      XLSX.writeFile(wb, `KPIs_Resersur_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
     function renderTablaKpis() {
+      renderKpisVisuales();
       const tbody = document.getElementById("kpi-tbody");
       if (!tbody) return;
       const hc = Math.max(1, parseFloat(document.getElementById("k-hc")?.value || "720") || 720);
