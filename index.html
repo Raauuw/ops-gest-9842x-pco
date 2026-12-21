@@ -2766,6 +2766,49 @@
       return res;
     }
 
+    const __SH_ESTADO_RANK = {
+      "SOLICITADO": 1,
+      "APROBADO_ENTREGA": 2,
+      "RECIBIDO": 3,
+      "DEVUELTO_PENDIENTE_APROB": 4,
+      "OBSERVADO": 5,
+      "CERRADO": 6
+    };
+
+    function __shTs(item) {
+      if (!item || typeof item !== "object") return 0;
+      if (typeof item.updatedAtMs === "number" && !isNaN(item.updatedAtMs)) return item.updatedAtMs;
+      const m = /^HER-(\d+)/.exec(String(item.id || ""));
+      return m ? Number(m[1]) : 0;
+    }
+
+    function fusionarPrestamosHerramientas(localArr, remoteArr) {
+      const mapa = new Map();
+      const all = [
+        ...(Array.isArray(remoteArr) ? remoteArr : []),
+        ...(Array.isArray(localArr) ? localArr : [])
+      ];
+      all.forEach(it => {
+        if (!it || !it.id) return;
+        const key = String(it.id).trim();
+        const prev = mapa.get(key);
+        if (!prev) {
+          mapa.set(key, { ...it });
+          return;
+        }
+        const rankPrev = __SH_ESTADO_RANK[String(prev.estado || "").toUpperCase()] || 0;
+        const rankCurr = __SH_ESTADO_RANK[String(it.estado || "").toUpperCase()] || 0;
+        const tsPrev = __shTs(prev);
+        const tsCurr = __shTs(it);
+        if (rankCurr > rankPrev || (rankCurr === rankPrev && tsCurr >= tsPrev)) {
+          mapa.set(key, { ...prev, ...it });
+        } else {
+          mapa.set(key, { ...it, ...prev });
+        }
+      });
+      return Array.from(mapa.values()).sort((a, b) => __shTs(b) - __shTs(a));
+    }
+
     async function sincronizarTodoConNube(subirPrimero = false, soloSiCambio = false) {
       if (__cmmsSyncEnCurso && !subirPrimero) return;
       __cmmsSyncEnCurso = true;
@@ -2786,6 +2829,7 @@
               state.alertasSinOt = fusionarArregloPorId(state.alertasSinOt, remPre.alertasSinOt);
               state.avisosControlCalidad = fusionarArregloPorId(state.avisosControlCalidad, remPre.avisosControlCalidad);
               state.solicitudesAviso = fusionarArregloPorId(state.solicitudesAviso, remPre.solicitudesAviso);
+              state.prestamosHerramientas = fusionarPrestamosHerramientas(state.prestamosHerramientas, remPre.prestamosHerramientas);
               if (remPre.estadosFinalesEquipos && typeof remPre.estadosFinalesEquipos === "object") {
                 state.estadosFinalesEquipos = { ...remPre.estadosFinalesEquipos, ...(state.estadosFinalesEquipos || {}) };
               }
@@ -2832,7 +2876,7 @@
           if (remote.permisosPorRol && typeof remote.permisosPorRol === "object") state.permisosPorRol = remote.permisosPorRol;
           if (typeof remote.goLiveLimpio === "boolean") state.goLiveLimpio = remote.goLiveLimpio;
           if (Array.isArray(remote.aceiteHistorial)) state.aceiteHistorial = remote.aceiteHistorial;
-          if (Array.isArray(remote.prestamosHerramientas)) state.prestamosHerramientas = fusionarArregloPorId(remote.prestamosHerramientas, state.prestamosHerramientas);
+          if (Array.isArray(remote.prestamosHerramientas)) state.prestamosHerramientas = fusionarPrestamosHerramientas(state.prestamosHerramientas, remote.prestamosHerramientas);
           if (Array.isArray(remote.backlogs)) {
             const avanzadosLoc = new Map(
               (Array.isArray(state.backlogs) ? state.backlogs : [])
@@ -9832,6 +9876,13 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (box) box.classList.add("hidden");
     }
 
+    
+    let __shWritePromise = Promise.resolve();
+    function encolarEscrituraHerramientas(fn) {
+      __shWritePromise = __shWritePromise.then(fn, fn);
+      return __shWritePromise;
+    }
+
     async function enviarSolicitudHerramientas() {
       if (!usuarioLogueado) return alert("Inicia sesión primero.");
       const eq = String(document.getElementById("sh-eq")?.value || "").trim().toUpperCase();
@@ -9859,14 +9910,15 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         hora_devolucion_solicitada: "",
         hora_cierre_devolucion: "",
         devolucion_aprobada_por: "",
-        observacion_devolucion: ""
+        observacion_devolucion: "",
+        updatedAtMs: Date.now()
       };
 
       // Leer nube antes para fusionar con solicitudes existentes y evitar que se pierda al cambiar de cuenta
       try {
         const rem = await leerDocumentoAppwrite();
         if (rem && Array.isArray(rem.prestamosHerramientas)) {
-          state.prestamosHerramientas = fusionarArregloPorId(state.prestamosHerramientas, rem.prestamosHerramientas);
+          state.prestamosHerramientas = fusionarPrestamosHerramientas(state.prestamosHerramientas, rem.prestamosHerramientas);
         }
       } catch (e) {}
 
@@ -9898,6 +9950,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       p.estado = "APROBADO_ENTREGA";
       p.hora_aprobacion_entrega = new Date().toLocaleString("es-PE");
       p.aprobado_por = usuarioLogueado.nombre || usuarioLogueado.usuario;
+      p.updatedAtMs = Date.now();
       guardarLocal();
       renderSolicitudHerramientas();
       try { await sincronizarTodoConNube(true); } catch (e) {}
@@ -9908,6 +9961,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (!p) return;
       p.estado = "RECIBIDO";
       p.hora_recibido = new Date().toLocaleString("es-PE");
+      p.updatedAtMs = Date.now();
       guardarLocal();
       renderSolicitudHerramientas();
       try { await sincronizarTodoConNube(true); } catch (e) {}
@@ -9921,6 +9975,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       p.observacion_devolucion = obs.trim();
       p.estado = "DEVUELTO_PENDIENTE_APROB";
       p.hora_devolucion_solicitada = new Date().toLocaleString("es-PE");
+      p.updatedAtMs = Date.now();
       guardarLocal();
       renderSolicitudHerramientas();
       try { await sincronizarTodoConNube(true); } catch (e) {}
@@ -9932,6 +9987,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (!p) return;
       p.hora_cierre_devolucion = new Date().toLocaleString("es-PE");
       p.devolucion_aprobada_por = usuarioLogueado.nombre || usuarioLogueado.usuario;
+      p.updatedAtMs = Date.now();
       if (observada) {
         const det = prompt("Detalle de faltante o daño:", p.observacion_devolucion || "Faltante/daño en devolución");
         if (det === null) return;
