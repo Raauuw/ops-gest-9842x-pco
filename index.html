@@ -1624,6 +1624,260 @@
               </button>
             </div>
           </div>
+          <div id="sup-maestro-crud-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5">
+            <span class="font-extrabold text-amber-950 text-[11px] uppercase">🛡️ Rol Maestro — Edición Total de Supervisión & Reporte Diario</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="maestroAgregarOrdenSup()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Orden / Reporte</button>
+              <button type="button" onclick="maestroAgregarRecepcionSup()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Recepción</button>
+            </div>
+          </div>
+
+          <!-- CONSOLIDADO DEL REPORTE DIARIO PARA SUPERVISIÓN -->
+          <div class="bg-slate-50 border border-slate-300 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-blue-100 text-blue-900">Reporte Diario Generado</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">
+                  Fecha: <span id="sup-rd-fecha" class="font-mono">--</span> • Semana SPCC: <span id="sup-rd-sem" class="font-mono text-blue-800">--</span>
+                </h3>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Equipos: <b id="sup-rd-cnt-tareas">0</b></span>
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Recepciones: <b id="sup-rd-cnt-rec">0</b></span>
+                <span class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg">Sin OT: <b id="sup-rd-cnt-sinot">0</b></span>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-800 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Equipo</th>
+                    <th class="py-2 px-3">Flota</th>
+                    <th class="py-2 px-3">Descripción</th>
+                    <th class="py-2 px-3">Fecha Atención</th>
+                    <th class="py-2 px-3">Tipo Trabajo</th>
+                    <th class="py-2 px-3">KM / HR</th>
+                    <th class="py-2 px-3">Criticidad</th>
+                    <th class="py-2 px-3">Lugar Intervención</th>
+                    <th class="py-2 px-3">Descripción del Trabajo ([MEC] / [ELEC])</th>
+                    <th class="py-2 px-3">Estado Final</th>
+                    <th class="py-2 px-3">Detalle Inoperatividad</th>
+                    <th class="py-2 px-3">Técnicos</th>
+                    <th class="py-2 px-3">Técnicos Responsables</th>
+                    <th id="sup-rd-th-acciones" class="py-2 px-3 hidden">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-tbody-reporte-diario" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="py-2 px-3">Quién (Técnico)</th>
+                  <th class="py-2 px-3">Rol</th>
+                  <th class="py-2 px-3">Equipo</th>
+                  <th class="py-2 px-3">OT Asignada</th>
+                  <th class="py-2 px-3">Tareas Realizadas y H-H</th>
+                </tr>
+              </thead>
+              <tbody id="sup-tbody-recopilado" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+
+          <!-- ALERTAS OPERACIÓN SIN OT (ENVIADAS POR MECÁNICO / ELÉCTRICO) -->
+          <div id="sup-box-sin-ot" class="space-y-2"></div>
+
+          <!-- RECEPCIONES EN TIEMPO REAL DEL CAPATAZ -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="bg-slate-800 text-white px-3 py-2 font-extrabold text-[11px] uppercase flex justify-between items-center">
+              <span>Recepciones en Campo (Capataz — Tiempo Real)</span>
+              <span id="sup-count-recepciones" class="font-mono bg-amber-500 text-slate-950 px-2 py-0.5 rounded">0</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 uppercase text-[10px]">
+                    <th class="py-2 px-3">Fecha / Hora</th>
+                    <th class="py-2 px-3">Equipo</th>
+                    <th class="py-2 px-3">Medidor</th>
+                    <th class="py-2 px-3">Checklist (✔ / A / X)</th>
+                    <th class="py-2 px-3">Novedades</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-tbody-recepciones" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-800 text-white uppercase text-[10px]">
+                  <th class="py-2 px-3">Fecha</th>
+                  <th class="py-2 px-3">Equipo</th>
+                  <th class="py-2 px-3">OT SAP</th>
+                  <th class="py-2 px-3">Trabajo</th>
+                  <th class="py-2 px-3">Repuesto</th>
+                  <th class="py-2 px-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="sup-tbody-reporte" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== MÓDULO: PLANEAMIENTO & CARGAS SAP ==================== -->
+        <section id="mod-planeamiento" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Planeamiento & Cargas SAP</h2>
+              <p class="text-slate-500">Importación de archivos IH08, IK18, IP18, IW29, IW38 y seguimiento de Backlogs.</p>
+            </div>
+            <div id="plan-maestro-crud-bar" class="hidden flex flex-wrap gap-2">
+              <button type="button" onclick="maestroAgregarBacklogPlan()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Backlog</button>
+              <button type="button" onclick="maestroAgregarSolicitudAvisoPlan()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">+ Agregar Solicitud Aviso</button>
+            </div>
+          </div>
+          <div id="plan-carga-alert" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>1. IH08</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IH08')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>2. IK18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IK18')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>3. IP18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IP18')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>4. IW29</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW29')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>5. IW38</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW38')" class="block mt-1 text-[10px]" /></label>
+          </div>
+
+          <!-- SOLICITUDES DE BACKLOG ENVIADAS POR MECÁNICOS / ELÉCTRICOS -->
+          <div class="border-t border-slate-200 pt-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 uppercase">Solicitudes de Backlog (Atención Planeamiento)</h3>
+                <p class="text-[11px] text-slate-500">Revisa el motivo, los repuestos solicitados, la foto de justificación SPCC y atiende cada backlog.</p>
+              </div>
+              <span id="plan-bkl-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded-lg">0 pendientes</span>
+            </div>
+
+            <!-- Filtros de Backlog en Planeamiento -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input type="text" id="plan-bkl-filtro-eq" oninput="renderBacklogsPlaneamiento()"
+                placeholder="Filtrar por equipo..."
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase text-xs" />
+              <input type="date" id="plan-bkl-filtro-fecha" onchange="renderBacklogsPlaneamiento()"
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+              <select id="plan-bkl-filtro-estado" onchange="renderBacklogsPlaneamiento()"
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los estados</option>
+                <option value="PENDIENTE">Pendientes</option>
+                <option value="ATENDIDO">Atendidos</option>
+                <option value="RESUELTO">Resueltos</option>
+              </select>
+              <button type="button" onclick="limpiarFiltrosBacklogPlaneamiento()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg px-2.5 py-1.5 text-xs cursor-pointer">
+                Limpiar filtros
+              </button>
+            </div>
+
+            <div id="plan-lista-backlogs" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- ==================== MÓDULO: ALMACÉN & LOGÍSTICA ==================== -->
+        <section id="mod-almacen" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="border-b border-slate-200 pb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Almacén & Logística (Nuevo vs. Segundo Uso)</h2>
+            <p class="text-slate-500">Control de repuestos, insumos y herramientas por punto de entrega.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input type="text" id="alm-desc" placeholder="Descripción repuesto / herramienta *" class="bg-white border border-slate-300 rounded-lg px-3 py-2" />
+            <select id="alm-punto" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+              <option value="Punto 1">Punto 1</option>
+              <option value="Punto 2">Punto 2</option>
+              <option value="Taller Pacocha">Taller Pacocha</option>
+            </select>
+            <select id="alm-cond" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+              <option value="NUEVO">NUEVO</option>
+              <option value="SEGUNDO USO">SEGUNDO USO</option>
+            </select>
+            <button type="button" onclick="agregarItemAlmacen()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 rounded-xl cursor-pointer">+ Registrar</button>
+          </div>
+          <div id="alm-lista" class="space-y-2"></div>
+        </section>
+
+        <!-- ==================== MÓDULO: SOLICITUD HERRAMIENTAS (SIN FIRMA FÍSICA) ==================== -->
+        <section id="mod-solicitud_herramientas" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Trazabilidad Digital • Resersur SPCC Ilo</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Solicitud & Préstamo de Herramientas</h2>
+              <p class="text-slate-500">Flujo sin firma en papel: Mecánico/Eléctrico solicita → Almacén verifica y aprueba → Técnico confirma RECIBIDO → Al cierre DEVUELVE → Almacén aprueba devolución.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
+              <span class="bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg text-amber-950">Pendientes: <b id="sh-cnt-pend">0</b></span>
+              <span class="bg-blue-50 border border-blue-300 px-2.5 py-1 rounded-lg text-blue-900">En uso: <b id="sh-cnt-uso">0</b></span>
+              <span class="bg-purple-50 border border-purple-300 px-2.5 py-1 rounded-lg text-purple-900">Por aprobar dev.: <b id="sh-cnt-dev">0</b></span>
+            </div>
+          </div>
+
+          <!-- Notificaciones en tiempo real del flujo de herramientas -->
+          <div id="sh-notificaciones-box" class="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase text-blue-900">🔔 Notificaciones de Herramientas</span>
+              <span id="sh-notif-count" class="font-mono text-[10px] font-bold text-blue-900">0</span>
+            </div>
+            <div id="sh-notif-lista" class="space-y-1 text-[11px] text-slate-800"></div>
+          </div>
+
+          <!-- Formulario de solicitud (Mecánico / Eléctrico / Maestro) -->
+          <div id="sh-form-solicitud" class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900 uppercase">Nueva Solicitud de Herramientas / Kits</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="relative">
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Equipo (SAP / Placa) *</label>
+                <input type="text" id="sh-eq" oninput="shBuscarEquipo(event)" onkeyup="shBuscarEquipo(event)"
+                  placeholder="Ej: 07-419, Z3L760 o Placa..."
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase focus:outline-none focus:border-blue-700" />
+                <div id="sh-sugerencias" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-300 max-h-56 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Orden SAP (opcional)</label>
+                <input type="text" id="sh-ot" placeholder="Ej: 104050202"
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Herramienta / Kit *</label>
+                <select id="sh-item-sel" onchange="shSyncItemCustom()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+                  <option value="Juego llaves mixtas">Juego llaves mixtas</option>
+                  <option value="Torquímetro 1/2&quot; (crítico)">Torquímetro 1/2" (crítico)</option>
+                  <option value="Amoladora angular">Amoladora angular</option>
+                  <option value="Multímetro digital (crítico)">Multímetro digital (crítico)</option>
+                  <option value="Kit PM básico">Kit PM básico</option>
+                  <option value="Juego dados 3/4&quot;">Juego dados 3/4"</option>
+                  <option value="CUSTOM">Otro (escribir)...</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-6">
+                <input type="text" id="sh-item-custom" placeholder="Especificar herramienta si elegiste Otro..."
+                  class="hidden w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Cantidad</label>
+                <input type="number" min="1" id="sh-cant" value="1" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold" />
+              </div>
+              <div class="sm:col-span-4">
+                <button type="button" onclick="enviarSolicitudHerramientas()"
+                  class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2.5 rounded-xl shadow cursor-pointer uppercase tracking-wide">
+                  📤 Enviar Solicitud a Almacén
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Filtros y exportación -->
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div class="flex flex-wrap gap-2">
@@ -8189,8 +8443,9 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
     function renderHtmlAvisosControlCalidad() {
+      if (typeof window.reconciliarPendientesQcAutomatico === "function") window.reconciliarPendientesQcAutomatico();
       const pendientes = (Array.isArray(state.avisosControlCalidad) ? state.avisosControlCalidad : [])
-        .filter(a => a && a.estado !== "QC_VALIDADO");
+        .filter(a => a && a.estado !== "QC_VALIDADO" && a.estado !== "LIBERADO");
       if (pendientes.length === 0) return "";
       return `
         <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 space-y-2.5">
@@ -8205,9 +8460,9 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                   <span class="px-2 py-0.5 rounded bg-emerald-700 text-white font-extrabold text-[10px] uppercase">${a.mensaje || "Mantenimiento preventivo liberado listo para control de calidad"}</span>
                   <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
                   <span class="font-mono text-[11px] font-bold text-blue-900 ml-1.5">[${a.intervalo || "PM"}] • OT: ${a.ot || "Sin OT"}</span>
-                  <p class="text-[11px] text-slate-600 mt-0.5">Liberado por: <b>${a.tecnico}</b> (${a.rol}) • Estado: <b>${a.estadoFinal || "OPERATIVO"}</b> • ${a.fechaHora}</p>
+                  <p class="text-[11px] text-slate-600 mt-0.5">Liberado por: <b>${a.tecnico}</b> ${a.rol ? "(" + a.rol + ")" : ""} • Estado: <b>${a.estadoFinal || "OPERATIVO"}</b> • ${a.fechaHora}</p>
                 </div>
-                <button type="button" onclick="validarControlCalidadSupervisor('${a.id}')"
+                <button type="button" onclick="abrirModalQcRes11('${a.id}')"
                   class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer shadow">
                   ✔ Validar QC
                 </button>
@@ -10107,7 +10362,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v69</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v70</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10202,6 +10457,7 @@ async function restaurarCopiaTotal(input) {
   }
 
   window.asegurarBandejaQcPendiente = function asegurarBandejaQcPendiente() {
+    return; // bandeja eliminada
     const modSup = document.getElementById("mod-supervision");
     if (!modSup || document.getElementById("sup-qc-pendiente-box")) return;
     const box = document.createElement("div");
@@ -10254,7 +10510,9 @@ async function restaurarCopiaTotal(input) {
     }
   }
 
+  const respaldoModalQc = document.getElementById("modal-qc-res11")?.cloneNode(true);
   window.abrirModalQcRes11 = function(idOrEq) {
+    if (!document.getElementById("modal-qc-res11") && respaldoModalQc) document.body.appendChild(respaldoModalQc.cloneNode(true));
     if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
     let aviso = state.avisosControlCalidad.find(a => String(a.id) === String(idOrEq) || String(a.equipo) === String(idOrEq));
     if (!aviso) {
@@ -10405,8 +10663,7 @@ async function restaurarCopiaTotal(input) {
     if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
     renderBandejaQcPendiente();
     if (errores.length) alert(`Dictamen guardado (${resultado}) con avisos:
-- ` + errores.join("
-- "));
+- ` + errores.join("\n- "));
     else alert(`Dictamen ${resultado} guardado para ${aviso.equipo}.`);
   };
 
@@ -10734,99 +10991,7 @@ async function restaurarCopiaTotal(input) {
 </script>
 
 
-<script>
-(function() {
-  window.sincronizarQcDesdeBandeja = async function() {
-    const btn = document.getElementById("btn-refrescar-qc-bandeja");
-    const txtOrig = btn ? btn.textContent : "";
-    if (btn) btn.textContent = "⏳ Sincronizando...";
-    try {
-      if (typeof sincronizarTodoConNube === "function") {
-        await sincronizarTodoConNube(false);
-      } else if (typeof leerDocumentoAppwrite === "function") {
-        const rem = await leerDocumentoAppwrite();
-        if (rem && Array.isArray(rem.avisosControlCalidad)) {
-          state.avisosControlCalidad = rem.avisosControlCalidad;
-          if (typeof guardarLocal === "function") guardarLocal();
-        }
-      }
-      if (typeof window.renderBandejaQcPendiente === "function") {
-        window.renderBandejaQcPendiente();
-      }
-    } catch (e) {
-      console.error("Error sincronizando QC:", e);
-    } finally {
-      if (btn) btn.textContent = txtOrig || "🔄 Sincronizar QC";
-    }
-  };
 
-  window.enviarEquipoAQcManual = async function(equipoRaw) {
-    const eq = String(equipoRaw || "").trim().toUpperCase();
-    if (!eq) return;
-    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
-    const eqKey = typeof norm === "function" ? norm(eq) : eq;
-    const yaPend = state.avisosControlCalidad.some(a => {
-      const aKey = typeof norm === "function" ? norm(a.equipo) : String(a.equipo || "");
-      return aKey === eqKey && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC";
-    });
-    if (!yaPend) {
-      const asig = typeof obtenerAsignacionEquipoTrabajo === "function" ? obtenerAsignacionEquipoTrabajo(eq) : null;
-      const prog = typeof buscarProgParaEquipo === "function" ? buscarProgParaEquipo(eq) : null;
-      const ot = (asig && asig.otManual) || (prog && (prog.ordenSap || prog.orden_sap || prog.ot)) || "Sin OT";
-      const perfil = (typeof flota !== "undefined" && Array.isArray(flota))
-        ? ((flota.find(x => (typeof norm === "function" ? norm(x.id_equipo) : x.id_equipo) === eqKey)?.fleet_profile) || "PESADO_AUXILIAR")
-        : "PESADO_AUXILIAR";
-      state.avisosControlCalidad.unshift({
-        id: "QC-" + Date.now(),
-        equipo: eq,
-        ot,
-        tecnico: (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Supervisor",
-        fleet_profile: perfil,
-        meter_label: "NA",
-        form_version: "UI-F-RES-11-v2",
-        doc_type: "UI-F-RES-11",
-        estado: "PENDIENTE_QC",
-        fechaHora: new Date().toLocaleString("es-PE"),
-        tsQc: Date.now()
-      });
-      if (typeof guardarLocal === "function") guardarLocal();
-      if (typeof sincronizarTodoConNube === "function") {
-        try { await sincronizarTodoConNube(true); } catch (e) {}
-      }
-    }
-    if (typeof window.renderBandejaQcPendiente === "function") window.renderBandejaQcPendiente();
-    if (typeof window.abrirModalQcRes11 === "function") window.abrirModalQcRes11(eq);
-  };
-
-  function inyectarBotonesEnviarAQcEnRd() {
-    const tbody = document.getElementById("sup-tbody-reporte-diario");
-    if (!tbody) return;
-    tbody.querySelectorAll("tr").forEach(tr => {
-      if (tr.querySelector(".btn-enviar-qc-rd")) return;
-      const firstTd = tr.querySelector("td");
-      if (!firstTd) return;
-      const eqTxt = String(firstTd.textContent || "").trim().split(/\s+/)[0];
-      if (!eqTxt || eqTxt === "Sin" || eqTxt === "No") return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-enviar-qc-rd mt-1 block px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] cursor-pointer";
-      btn.textContent = "📋 Enviar a QC";
-      btn.onclick = function() { window.enviarEquipoAQcManual(eqTxt); };
-      firstTd.appendChild(btn);
-    });
-  }
-
-  const origRenderAllV64 = window.renderizarTodo;
-  if (typeof origRenderAllV64 === "function" && !window.__v64WrappedRenderAll) {
-    window.__v64WrappedRenderAll = true;
-    window.renderizarTodo = function() {
-      const res = origRenderAllV64.apply(this, arguments);
-      inyectarBotonesEnviarAQcEnRd();
-      return res;
-    };
-  }
-})();
-</script>
 
 
 <script>
@@ -10866,7 +11031,7 @@ async function restaurarCopiaTotal(input) {
         : "NA";
 
       state.avisosControlCalidad.unshift({
-        id: "QC-AUTO-" + eqKey + "-" + Date.now(),
+        id: "QC-AUTO-" + eqKey,
         equipo: eq,
         ot: otRaw || "Sin OT",
         tecnico: tecRaw || "Técnico",
@@ -10964,180 +11129,7 @@ async function restaurarCopiaTotal(input) {
 </script>
 
 
-<script>
-(function() {
-  function limpiarEncabezadoQcYBotonesManuales() {
-    const box = document.getElementById("sup-qc-pendiente-box");
-    if (box) box.remove();
-    document.querySelectorAll(".btn-enviar-qc-rd").forEach(el => el.remove());
-  }
 
-  function asegurarModalQcRes11() {
-    if (document.getElementById("modal-qc-res11")) return;
-    const div = document.createElement("div");
-    div.id = "modal-qc-res11";
-    div.className = "hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs";
-    div.innerHTML = `
-      <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 max-h-[92vh] overflow-y-auto">
-        <div class="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
-          <div>
-            <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900">UI-F-RES-11 Rev. Maestro</span>
-            <h3 id="qc11-titulo" class="text-base font-extrabold text-slate-900 mt-1">Liberación de OT</h3>
-            <p id="qc11-meta" class="text-[11px] text-slate-600 font-mono">--</p>
-          </div>
-          <button type="button" onclick="cerrarModalQcRes11()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-600">Perfil Flota</label>
-            <select id="qc11-perfil" onchange="qc11RenderBloquesCondicionales()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold">
-              <option value="LIVIANO">LIVIANO</option>
-              <option value="PESADO_AUXILIAR">PESADO_AUXILIAR</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-600">Medidor</label>
-            <input type="text" id="qc11-medidor" readonly class="w-full bg-slate-100 border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-600">Tipo PM</label>
-            <input type="text" id="qc11-tipo-pm" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" placeholder="A/B/C/D o CORRECTIVO" />
-          </div>
-        </div>
-        <div id="qc11-items-container" class="space-y-2.5"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <input type="text" id="qc11-tec" readonly placeholder="TEC" class="bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold" />
-          <input type="text" id="qc11-lav" placeholder="LAV (opcional / NA)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
-          <input type="text" id="qc11-qc" placeholder="QC (Supervisor)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold" />
-        </div>
-        <div id="qc11-err" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 font-bold"></div>
-        <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-200">
-          <button type="button" onclick="cerrarModalQcRes11()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Cancelar</button>
-          <div class="flex gap-2">
-            <button type="button" onclick="guardarDictamenQcRes11('RETENIDO / PENDIENTE_OT')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold cursor-pointer">Retener / Pendiente OT</button>
-            <button type="button" onclick="guardarDictamenQcRes11('LIBERADO')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">✔ Liberar OT</button>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(div);
-  }
-
-  window.reconciliarPendientesQcAutomatico = function() {
-    if (typeof state === "undefined" || !state) return [];
-    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
-    const normFn = (typeof norm === "function") ? norm : (v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim());
-    const yaEnQc = new Set(state.avisosControlCalidad.map(a => a && a.equipo ? normFn(a.equipo) : "").filter(Boolean));
-
-    const addIfMissing = (eqRaw, otRaw, tecRaw, fechaRaw) => {
-      const eq = String(eqRaw || "").trim().toUpperCase();
-      const key = normFn(eq);
-      if (!key || key === "SIN" || key === "NO" || key === "NINGUNO" || yaEnQc.has(key)) return;
-      state.avisosControlCalidad.unshift({
-        id: "QC-AUTO-" + key + "-" + Date.now(),
-        equipo: eq,
-        ot: otRaw || "Sin OT",
-        tecnico: tecRaw || "Técnico",
-        fleet_profile: "PESADO_AUXILIAR",
-        meter_label: "NA",
-        form_version: "UI-F-RES-11-v2",
-        doc_type: "UI-F-RES-11",
-        estado: "PENDIENTE_QC",
-        fechaHora: fechaRaw || new Date().toLocaleString("es-PE"),
-        tsQc: Date.now(),
-        autoDetectado: true
-      });
-      yaEnQc.add(key);
-    };
-
-    if (Array.isArray(state.asignacionesPersonal)) {
-      state.asignacionesPersonal.forEach(a => {
-        if (a && a.cerrado && a.equipo) addIfMissing(a.equipo, a.otManual || a.ot || "Sin OT", a.tecnicoNombre || a.usuario || "Técnico", a.cerradoEn || a.fechaHora);
-      });
-    }
-    if (state.estadosFinalesEquipos && typeof state.estadosFinalesEquipos === "object") {
-      Object.entries(state.estadosFinalesEquipos).forEach(([eqKey, info]) => {
-        if (info) addIfMissing(eqKey, info.ot || "Sin OT", info.usuario || "Técnico", info.fechaHora);
-      });
-    }
-    return state.avisosControlCalidad.filter(a => a && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC");
-  };
-
-  const origAbrirQc = window.abrirModalQcRes11;
-  window.abrirModalQcRes11 = function(idOrEq) {
-    asegurarModalQcRes11();
-    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
-    const raw = String(idOrEq || "").trim();
-    let aviso = state.avisosControlCalidad.find(a => a && (String(a.id) === raw || String(a.equipo).toUpperCase() === raw.toUpperCase()));
-    if (!aviso) {
-      aviso = {
-        id: "QC-" + Date.now(),
-        equipo: raw || "EQUIPO",
-        ot: "Sin OT",
-        tecnico: (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "",
-        estado: "PENDIENTE_QC"
-      };
-      state.avisosControlCalidad.unshift(aviso);
-    }
-    if (typeof origAbrirQc === "function") {
-      try { origAbrirQc.call(this, aviso.id); } catch (e) {}
-    }
-    const modal = document.getElementById("modal-qc-res11");
-    if (modal) {
-      const tit = document.getElementById("qc11-titulo");
-      const meta = document.getElementById("qc11-meta");
-      const qcInp = document.getElementById("qc11-qc");
-      if (tit && (!tit.textContent || tit.textContent === "Liberación de OT")) tit.textContent = `Liberación de OT — ${aviso.equipo}`;
-      if (meta && (!meta.textContent || meta.textContent === "--")) meta.textContent = `OT: ${aviso.ot || "Sin OT"} • Estado: ${aviso.estado || "PENDIENTE_QC"}`;
-      if (qcInp && !qcInp.value && typeof usuarioLogueado !== "undefined" && usuarioLogueado) {
-        qcInp.value = usuarioLogueado.nombre || usuarioLogueado.usuario || "SUPERVISION";
-      }
-      modal.classList.remove("hidden");
-      modal.style.display = "flex";
-    }
-  };
-
-  const origCerrarQc = window.cerrarModalQcRes11;
-  window.cerrarModalQcRes11 = function() {
-    if (typeof origCerrarQc === "function") {
-      try { origCerrarQc.apply(this, arguments); } catch (e) {}
-    }
-    const modal = document.getElementById("modal-qc-res11");
-    if (modal) {
-      modal.classList.add("hidden");
-      modal.style.display = "none";
-    }
-  };
-
-  document.addEventListener("click", function(ev) {
-    const target = ev.target && ev.target.closest ? ev.target.closest("button, a, [role='button']") : null;
-    if (!target) return;
-    const txt = String(target.textContent || "").trim().toUpperCase();
-    if (txt.includes("VALIDAR QC") || txt.includes("QC UI-F-RES-11")) {
-      const eqAttr = target.getAttribute("data-equipo") || target.getAttribute("data-eq") || "";
-      const row = target.closest("tr");
-      const eqRow = eqAttr || (row && row.querySelector("td") ? String(row.querySelector("td").textContent || "").trim().split(/\s+/)[0] : "");
-      window.abrirModalQcRes11(eqRow || "EQUIPO");
-    }
-  }, true);
-
-  const origRenderAll = window.renderizarTodo;
-  if (typeof origRenderAll === "function" && !window.__v69WrappedRenderAll) {
-    window.__v69WrappedRenderAll = true;
-    window.renderizarTodo = function() {
-      const res = origRenderAll.apply(this, arguments);
-      limpiarEncabezadoQcYBotonesManuales();
-      window.reconciliarPendientesQcAutomatico();
-      return res;
-    };
-  }
-
-  setTimeout(() => {
-    limpiarEncabezadoQcYBotonesManuales();
-    window.reconciliarPendientesQcAutomatico();
-  }, 300);
-})();
-</script>
 
 </body>
 </html>
