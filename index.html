@@ -1909,7 +1909,6 @@
                   <th class="py-2.5 px-3">Ítems</th>
                   <th class="py-2.5 px-3">Trazabilidad Horaria (Solic. / Aprob. / Recib. / Dev. / Cierre)</th>
                   <th class="py-2.5 px-3">Estado</th>
-                  <th class="py-2.5 px-3">Acciones</th>
                 </tr>
               </thead>
               <tbody id="sh-tbody" class="divide-y divide-slate-200"></tbody>
@@ -10128,7 +10127,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const tbody = document.getElementById("sh-tbody");
       if (!tbody) return;
       tbody.innerHTML = filtrados.length === 0
-        ? `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-400 italic">Sin solicitudes de herramientas registradas.</td></tr>`
+        ? `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400 italic">Sin solicitudes de herramientas registradas.</td></tr>`
         : filtrados.map(p => {
             const itemsTxt = (p.items || []).map(i => `${i.nombre} (x${i.cantidad})`).join(", ");
             const est = p.estado || "SOLICITADO";
@@ -10153,7 +10152,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
               acciones.push(`<button type="button" onclick="shSolicitarDevolver('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold cursor-pointer">↩ DEVOLVER</button>`);
             }
             if (est === "DEVUELTO_PENDIENTE_APROB" && shEsRolAlmacen()) {
-              acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', false)" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Aprobar Dev.</button>`);
+              acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', false)" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Confirmar Devolución</button>`);
               acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', true)" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-extrabold cursor-pointer">⚠ Observar</button>`);
               acciones.push(`<button type="button" onclick="shDenegarDevolucion('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-700 text-white font-extrabold cursor-pointer">✖ Denegar</button>`);
             }
@@ -10170,8 +10169,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                   <div>Dev. Solic.: <b>${p.hora_devolucion_solicitada || "--"}</b></div>
                   <div>Cierre: <b>${p.hora_cierre_devolucion || "--"}</b> ${p.devolucion_aprobada_por ? `(${p.devolucion_aprobada_por})` : ""}</div>
                 </td>
-                <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${badgeCls}">${est}</span></td>
-                <td class="py-2 px-3 whitespace-nowrap space-x-1">${acciones.join("") || `<span class="text-slate-400 italic">--</span>`}</td>
+                <td class="py-2 px-3 whitespace-nowrap space-x-1">${acciones.join("") || `<span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${badgeCls}">${({ APROBADO_ENTREGA: "ENTREGA APROBADA", DEVUELTO_PENDIENTE_APROB: "DEVOLUCIÓN POR CONFIRMAR", CERRADO: "DEVUELTO" })[est] || est}</span>`}</td>
               </tr>
             `;
           }).join("");
