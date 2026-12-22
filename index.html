@@ -10107,7 +10107,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v66</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v68</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10966,7 +10966,13 @@ async function restaurarCopiaTotal(input) {
 
 <script>
 (function() {
-  function asegurarModalQcExiste() {
+  function limpiarEncabezadoQcYBotonesManuales() {
+    const box = document.getElementById("sup-qc-pendiente-box");
+    if (box) box.remove();
+    document.querySelectorAll(".btn-enviar-qc-rd").forEach(el => el.remove());
+  }
+
+  function asegurarModalQcRes11() {
     if (document.getElementById("modal-qc-res11")) return;
     const div = document.createElement("div");
     div.id = "modal-qc-res11";
@@ -11017,15 +11023,52 @@ async function restaurarCopiaTotal(input) {
     document.body.appendChild(div);
   }
 
+  window.reconciliarPendientesQcAutomatico = function() {
+    if (typeof state === "undefined" || !state) return [];
+    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+    const normFn = (typeof norm === "function") ? norm : (v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim());
+    const yaEnQc = new Set(state.avisosControlCalidad.map(a => a && a.equipo ? normFn(a.equipo) : "").filter(Boolean));
+
+    const addIfMissing = (eqRaw, otRaw, tecRaw, fechaRaw) => {
+      const eq = String(eqRaw || "").trim().toUpperCase();
+      const key = normFn(eq);
+      if (!key || key === "SIN" || key === "NO" || key === "NINGUNO" || yaEnQc.has(key)) return;
+      state.avisosControlCalidad.unshift({
+        id: "QC-AUTO-" + key + "-" + Date.now(),
+        equipo: eq,
+        ot: otRaw || "Sin OT",
+        tecnico: tecRaw || "Técnico",
+        fleet_profile: "PESADO_AUXILIAR",
+        meter_label: "NA",
+        form_version: "UI-F-RES-11-v2",
+        doc_type: "UI-F-RES-11",
+        estado: "PENDIENTE_QC",
+        fechaHora: fechaRaw || new Date().toLocaleString("es-PE"),
+        tsQc: Date.now(),
+        autoDetectado: true
+      });
+      yaEnQc.add(key);
+    };
+
+    if (Array.isArray(state.asignacionesPersonal)) {
+      state.asignacionesPersonal.forEach(a => {
+        if (a && a.cerrado && a.equipo) addIfMissing(a.equipo, a.otManual || a.ot || "Sin OT", a.tecnicoNombre || a.usuario || "Técnico", a.cerradoEn || a.fechaHora);
+      });
+    }
+    if (state.estadosFinalesEquipos && typeof state.estadosFinalesEquipos === "object") {
+      Object.entries(state.estadosFinalesEquipos).forEach(([eqKey, info]) => {
+        if (info) addIfMissing(eqKey, info.ot || "Sin OT", info.usuario || "Técnico", info.fechaHora);
+      });
+    }
+    return state.avisosControlCalidad.filter(a => a && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC");
+  };
+
   const origAbrirQc = window.abrirModalQcRes11;
   window.abrirModalQcRes11 = function(idOrEq) {
-    asegurarModalQcExiste();
-    if (typeof state === "undefined" || !state) return;
+    asegurarModalQcRes11();
     if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
     const raw = String(idOrEq || "").trim();
-    let aviso = state.avisosControlCalidad.find(a =>
-      a && (String(a.id) === raw || String(a.equipo).toUpperCase() === raw.toUpperCase())
-    );
+    let aviso = state.avisosControlCalidad.find(a => a && (String(a.id) === raw || String(a.equipo).toUpperCase() === raw.toUpperCase()));
     if (!aviso) {
       aviso = {
         id: "QC-" + Date.now(),
@@ -11044,12 +11087,8 @@ async function restaurarCopiaTotal(input) {
       const tit = document.getElementById("qc11-titulo");
       const meta = document.getElementById("qc11-meta");
       const qcInp = document.getElementById("qc11-qc");
-      if (tit && (!tit.textContent || tit.textContent === "Liberación de OT")) {
-        tit.textContent = `Liberación de OT — ${aviso.equipo}`;
-      }
-      if (meta && (!meta.textContent || meta.textContent === "--")) {
-        meta.textContent = `OT: ${aviso.ot || "Sin OT"} • Estado actual: ${aviso.estado || "PENDIENTE_QC"}`;
-      }
+      if (tit && (!tit.textContent || tit.textContent === "Liberación de OT")) tit.textContent = `Liberación de OT — ${aviso.equipo}`;
+      if (meta && (!meta.textContent || meta.textContent === "--")) meta.textContent = `OT: ${aviso.ot || "Sin OT"} • Estado: ${aviso.estado || "PENDIENTE_QC"}`;
       if (qcInp && !qcInp.value && typeof usuarioLogueado !== "undefined" && usuarioLogueado) {
         qcInp.value = usuarioLogueado.nombre || usuarioLogueado.usuario || "SUPERVISION";
       }
@@ -11070,7 +11109,6 @@ async function restaurarCopiaTotal(input) {
     }
   };
 
-  // Delegación global para cualquier botón/enlace "Validar QC" que no tenga onclick directo
   document.addEventListener("click", function(ev) {
     const target = ev.target && ev.target.closest ? ev.target.closest("button, a, [role='button']") : null;
     if (!target) return;
@@ -11083,9 +11121,21 @@ async function restaurarCopiaTotal(input) {
     }
   }, true);
 
-  // Mantener oculto el encabezado eliminado en #mod-supervision
-  const box = document.getElementById("sup-qc-pendiente-box");
-  if (box) box.remove();
+  const origRenderAll = window.renderizarTodo;
+  if (typeof origRenderAll === "function" && !window.__v68WrappedRenderAll) {
+    window.__v68WrappedRenderAll = true;
+    window.renderizarTodo = function() {
+      const res = origRenderAll.apply(this, arguments);
+      limpiarEncabezadoQcYBotonesManuales();
+      window.reconciliarPendientesQcAutomatico();
+      return res;
+    };
+  }
+
+  setTimeout(() => {
+    limpiarEncabezadoQcYBotonesManuales();
+    window.reconciliarPendientesQcAutomatico();
+  }, 300);
 })();
 </script>
 
