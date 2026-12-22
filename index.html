@@ -2806,7 +2806,9 @@
         const rankCurr = __SH_ESTADO_RANK[String(it.estado || "").toUpperCase()] || 0;
         const tsPrev = __shTs(prev);
         const tsCurr = __shTs(it);
-        if (rankCurr > rankPrev || (rankCurr === rankPrev && tsCurr >= tsPrev)) {
+        const vPrev = prev.rechazos || 0;
+        const vCurr = it.rechazos || 0;
+        if (vCurr > vPrev || (vCurr === vPrev && (rankCurr > rankPrev || (rankCurr === rankPrev && tsCurr >= tsPrev)))) {
           mapa.set(key, { ...prev, ...it });
         } else {
           mapa.set(key, { ...it, ...prev });
@@ -9851,14 +9853,18 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       inp.classList.toggle("hidden", sel.value !== "CUSTOM");
     }
 
-    function shEsRolAlmacen() {
-      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
-      return r === "LOGISTICA" || r === "ROL MAESTRO" || r === "ADMINISTRADOR";
+    function shRolEfectivo() {
+      const base = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return (base === "ROL MAESTRO" && __maestroRolSimulado) ? String(__maestroRolSimulado).toUpperCase().trim() : base;
     }
 
-    function shEsRolTecnico() {
-      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
-      return r === "MECANICO" || r === "ELECTRICO" || r === "ROL MAESTRO";
+    function shEsRolAlmacen() {
+      return ["LOGISTICA", "ROL MAESTRO", "ADMINISTRADOR"].includes(shRolEfectivo());
+    }
+
+    function shEsTecnicoDe(p) {
+      if (!usuarioLogueado || !["MECANICO", "ELECTRICO"].includes(shRolEfectivo())) return false;
+      return String(p.tecnico_usuario || "").toLowerCase() === String(usuarioLogueado.usuario || "").toLowerCase();
     }
 
     function shBuscarEquipo(ev) {
@@ -9990,6 +9996,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     async function shConfirmarRecibido(id) {
       const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
       if (!p) return;
+      if (!shEsTecnicoDe(p)) return alert("Solo el mecánico o eléctrico que pidió la herramienta puede hacer esto.");
       p.estado = "RECIBIDO";
       p.hora_recibido = new Date().toLocaleString("es-PE");
       p.updatedAtMs = Date.now();
@@ -10001,10 +10008,12 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     async function shSolicitarDevolver(id) {
       const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
       if (!p) return;
+      if (!shEsTecnicoDe(p)) return alert("Solo el mecánico o eléctrico que pidió la herramienta puede hacer esto.");
       const obs = prompt("Observación al devolver (dejar vacío si vuelve completo):", p.observacion_devolucion || "");
       if (obs === null) return;
       p.observacion_devolucion = obs.trim();
       p.estado = "DEVUELTO_PENDIENTE_APROB";
+      p.motivo_rechazo = "";
       p.hora_devolucion_solicitada = new Date().toLocaleString("es-PE");
       p.updatedAtMs = Date.now();
       guardarLocal();
@@ -10041,6 +10050,21 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       } else {
         p.estado = "CERRADO";
       }
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    async function shDenegarDevolucion(id) {
+      if (!shEsRolAlmacen()) return alert("Solo Logística puede denegar la devolución.");
+      const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
+      if (!p || p.estado !== "DEVUELTO_PENDIENTE_APROB") return;
+      const motivo = prompt("Motivo por el que se deniega la devolución:", "");
+      if (motivo === null) return;
+      p.estado = "RECIBIDO";
+      p.rechazos = (p.rechazos || 0) + 1;
+      p.motivo_rechazo = motivo.trim() || "Devolución denegada";
+      p.updatedAtMs = Date.now();
       guardarLocal();
       renderSolicitudHerramientas();
       try { await sincronizarTodoConNube(true); } catch (e) {}
@@ -10122,22 +10146,23 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             if (est === "SOLICITADO" && shEsRolAlmacen()) {
               acciones.push(`<button type="button" onclick="shAprobarEntrega('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Aprobar Entrega</button>`);
             }
-            if (est === "APROBADO_ENTREGA" && shEsRolTecnico()) {
+            if (est === "APROBADO_ENTREGA" && shEsTecnicoDe(p)) {
               acciones.push(`<button type="button" onclick="shConfirmarRecibido('${p.id}')" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-extrabold cursor-pointer">📥 RECIBIDO</button>`);
             }
-            if (est === "RECIBIDO" && shEsRolTecnico()) {
+            if (est === "RECIBIDO" && shEsTecnicoDe(p)) {
               acciones.push(`<button type="button" onclick="shSolicitarDevolver('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold cursor-pointer">↩ DEVOLVER</button>`);
             }
             if (est === "DEVUELTO_PENDIENTE_APROB" && shEsRolAlmacen()) {
               acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', false)" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Aprobar Dev.</button>`);
               acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', true)" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-extrabold cursor-pointer">⚠ Observar</button>`);
+              acciones.push(`<button type="button" onclick="shDenegarDevolucion('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-700 text-white font-extrabold cursor-pointer">✖ Denegar</button>`);
             }
 
             return `
               <tr class="hover:bg-slate-50">
                 <td class="py-2 px-3 font-mono"><b>${p.equipo}</b><div class="text-[10px] text-slate-500">OT: ${p.orden_sap || "--"}</div></td>
                 <td class="py-2 px-3 font-bold text-slate-900">${p.tecnico_receptor}<div class="text-[10px] font-mono text-slate-500">${p.tecnico_usuario || ""}</div></td>
-                <td class="py-2 px-3 text-slate-800">${itemsTxt}${p.observacion_devolucion ? `<div class="text-[10px] text-rose-700 font-bold">Obs: ${p.observacion_devolucion}</div>` : ""}</td>
+                <td class="py-2 px-3 text-slate-800">${itemsTxt}${p.observacion_devolucion ? `<div class="text-[10px] text-rose-700 font-bold">Obs: ${p.observacion_devolucion}</div>` : ""}${p.motivo_rechazo ? `<div class="text-[10px] text-rose-700 font-bold">Devolución denegada: ${p.motivo_rechazo}</div>` : ""}</td>
                 <td class="py-2 px-3 font-mono text-[10px] space-y-0.5">
                   <div>Solic.: <b>${p.hora_solicitud || "--"}</b></div>
                   <div>Aprob. Ent.: <b>${p.hora_aprobacion_entrega || "--"}</b> ${p.aprobado_por ? `(${p.aprobado_por})` : ""}</div>
