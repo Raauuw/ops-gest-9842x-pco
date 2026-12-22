@@ -2386,6 +2386,9 @@
                   <h3 class="text-base font-extrabold text-slate-900">2. Gestión de Usuarios y Roles (Sesión Maestra: gmanrique)</h3>
                   <p class="text-slate-500">Crea usuarios, asigna su contraseña y define qué pestañas verá cada uno en el menú izquierdo al iniciar sesión.</p>
                 </div>
+                <button type="button" onclick="crearCopiaTotal()" class="bg-blue-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">💾 Copia total</button>
+                <button type="button" onclick="document.getElementById('input-restaurar-copia').click()" class="bg-rose-700 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">♻ Restaurar copia</button>
+                <input type="file" id="input-restaurar-copia" accept=".json,application/json" class="hidden" onchange="restaurarCopiaTotal(this)" />
                 <button type="button" onclick="descargarBackupUsuariosExcel()"
                   class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">
                   📥 Backup Usuarios (Excel)
@@ -2681,9 +2684,10 @@
     function prepararPayloadSeguroAppwrite(dataObj) {
       return JSON.stringify(dataObj || {});
     }
-    async function escribirDocumentoAppwrite(dataObj, sobrescribirTodo = false) {
+    async function escribirDocumentoAppwrite(dataObj, sobrescribirTodo = false, cambiaUsuarios = false) {
       if (!sobrescribirTodo) {
         const rem = await leerDocumentoAppwrite().catch(() => null);
+        if (!cambiaUsuarios && rem && Array.isArray(rem.usuarios) && rem.usuarios.length) dataObj.usuarios = rem.usuarios;
         if (rem && Array.isArray(rem.prestamosHerramientas)) {
           dataObj.prestamosHerramientas = fusionarPrestamosHerramientas(dataObj.prestamosHerramientas, rem.prestamosHerramientas);
         }
@@ -3020,6 +3024,7 @@
 
       aplicarPermisosMenuIzquierdo(usrObj.rol);
       aplicarRestriccionesRolesTecnicos();
+      if (usrObj.debeCambiarClave) abrirModalCambiarClave();
     }
 
     async function intentarRestaurarSesionGuardada() {
@@ -3040,7 +3045,7 @@
       if (vigente) {
         activarSesionUsuario(vigente, true);
       } else {
-        activarSesionUsuario(guardada, true);
+        cerrarSesionApp();
       }
     }
 
@@ -3758,7 +3763,8 @@
                 nombre: String(u.nombre || key).trim(),
                 clave: String(u.clave ?? u.password ?? u.pass ?? "").trim(),
                 rol: String(u.rol || "MECANICO").trim().toUpperCase(),
-                activo: u.activo !== false
+                activo: u.activo !== false,
+                debeCambiarClave: u.debeCambiarClave === true
               });
             }
           });
@@ -3783,13 +3789,14 @@
             nombre: String(u.nombre || k).trim(),
             clave: String(u.clave ?? u.password ?? u.pass ?? "").trim(),
             rol: String(u.rol || "MECANICO").trim().toUpperCase(),
-            activo: u.activo !== false
+            activo: u.activo !== false,
+                debeCambiarClave: u.debeCambiarClave === true
           };
         }
       });
       state.usuarios = Object.values(objMapa);
       guardarLocal();
-      await escribirDocumentoAppwrite(state);
+      await escribirDocumentoAppwrite(state, false, true);
     }
 
     async function crearUsuarioEnFirebase() {
@@ -3867,6 +3874,7 @@
             </span>
           </td>
           <td class="py-2 px-3 text-right space-x-2">
+            <button type="button" onclick="resetearClaveUsuario('${u.usuario}')" class="text-blue-700 font-bold hover:underline cursor-pointer">🔑 Clave temporal</button>
             ${u.usuario !== "gmanrique" ? `
               <button type="button" onclick="toggleActivoUsuario('${u.usuario}')" class="text-amber-700 font-bold hover:underline cursor-pointer">
                 ${u.activo !== false ? "Dar baja" : "Activar"}
@@ -5843,6 +5851,7 @@
     }
 
     function cerrarModalCambiarClave() {
+      if (usuarioLogueado && usuarioLogueado.debeCambiarClave) return alert("Debes cambiar la clave temporal para continuar.");
       document.getElementById("modal-cambiar-clave")?.classList.add("hidden");
     }
 
@@ -5868,7 +5877,9 @@
         return alert("La nueva contraseña y su confirmación no coinciden.");
       }
 
-      if (u) u.clave = nueva;
+      if (nueva === actual) return alert("La nueva contraseña debe ser distinta.");
+      if (u) { u.clave = nueva; u.debeCambiarClave = false; }
+      usuarioLogueado.debeCambiarClave = false;
       usuarioLogueado.clave = nueva;
       try {
         sessionStorage.setItem("cmms_v5_sesion_activa", JSON.stringify(usuarioLogueado));
@@ -6963,6 +6974,7 @@
     }
 
     function renderizarTodo() {
+      if (typeof verificarSesionVigente === "function" && !verificarSesionVigente()) return;
       if (typeof renderSolicitudHerramientas === "function") renderSolicitudHerramientas();
       renderControlGuardias();
       renderCapatazControlPersonal();
@@ -10267,6 +10279,84 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     })();
 
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v56</div>
+<script>
+function verificarSesionVigente() {
+  if (!usuarioLogueado) return true;
+  const k = String(usuarioLogueado.usuario || "").toLowerCase();
+  const u = (state.usuarios || []).find(x => String(x.usuario || "").toLowerCase() === k);
+  if (u && u.activo !== false && !(u.debeCambiarClave && !usuarioLogueado.debeCambiarClave)) return true;
+  cerrarSesionApp();
+  document.getElementById("modal-cambiar-clave")?.classList.add("hidden");
+  const err = document.getElementById("login-err");
+  if (err) { err.textContent = "Tu sesión se cerró: cuenta desactivada o contraseña restablecida."; err.classList.remove("hidden"); }
+  return false;
+}
+
+async function resetearClaveUsuario(login) {
+  const rol = String(usuarioLogueado?.rol || "").toUpperCase();
+  const u = (state.usuarios || []).find(x => x.usuario === login);
+  if (!u) return;
+  if (rol !== "ROL MAESTRO" && !(rol === "ADMINISTRADOR" && u.rol !== "ROL MAESTRO")) return alert("No tienes permiso para restablecer esta clave.");
+  if (!confirm(`¿Generar una clave temporal para "${login}"?`)) return;
+  const temporal = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  u.clave = temporal;
+  u.debeCambiarClave = true;
+  try {
+    await guardarListaUsuariosEnFirebase();
+    renderTablaUsuarios();
+    alert(`Clave temporal de ${login}: ${temporal}\nAnótala y entrégasela. Deberá cambiarla al entrar.`);
+  } catch (e) {
+    alert("No se pudo guardar en la nube. La clave NO se cambió, reintenta con internet. " + e.message);
+    await sincronizarTodoConNube(false);
+    renderTablaUsuarios();
+  }
+}
+
+function descargarArchivoCopia(datos, prefijo) {
+  const copia = { tipo: "CMMS_RESERSUR_COPIA", formato: 1, fecha: new Date().toISOString(), datos, flota: localStorage.getItem("cmms_flota_v5") };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(copia)], { type: "application/json" }));
+  a.download = `${prefijo}_${copia.fecha.slice(0, 19).replace(/:/g, "-")}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function crearCopiaTotal(prefijo = "copia_cmms") {
+  if (String(usuarioLogueado?.rol || "").toUpperCase() !== "ROL MAESTRO") return alert("Solo ROL MAESTRO puede crear copias.");
+  let nube = null;
+  try { nube = await leerDocumentoAppwrite(); } catch (e) {}
+  if (!nube && !confirm("No se pudo leer la nube. ¿Crear la copia solo con los datos de este equipo?")) return false;
+  descargarArchivoCopia({ ...state, ...(nube || {}) }, prefijo);
+  return true;
+}
+
+async function restaurarCopiaTotal(input) {
+  const archivo = input.files && input.files[0];
+  input.value = "";
+  if (!archivo) return;
+  if (String(usuarioLogueado?.rol || "").toUpperCase() !== "ROL MAESTRO") return alert("Solo ROL MAESTRO puede restaurar.");
+  let copia;
+  try { copia = JSON.parse(await archivo.text()); } catch (e) { return alert("El archivo está dañado o no es JSON."); }
+  const d = copia && copia.datos;
+  if (copia?.tipo !== "CMMS_RESERSUR_COPIA" || !d || !Array.isArray(d.usuarios) || !d.usuarios.length) return alert("No es una copia completa del CMMS.");
+  const resumen = ["usuarios", "programa", "ordenes", "backlogs", "recepciones", "tareasTrabajo", "almacen", "aceite", "aceiteHistorial", "prestamosHerramientas"]
+    .map(k => `${k}: ${(d[k] || []).length}`).join("\n");
+  if (prompt(`Copia del ${copia.fecha}\n${resumen}\n\nSE REEMPLAZARÁ TODO. Cierra la app en los demás equipos.\nEscribe RESTAURAR para continuar:`) !== "RESTAURAR") return;
+  if (!(await crearCopiaTotal("antes_de_restaurar"))) return;
+  __cmmsSyncEnCurso = true;
+  try {
+    await escribirDocumentoAppwrite(d, true);
+  } catch (e) {
+    __cmmsSyncEnCurso = false;
+    return alert("No se restauró nada: " + e.message);
+  }
+  localStorage.setItem("cmms_v5_state", JSON.stringify(d));
+  if (copia.flota) localStorage.setItem("cmms_flota_v5", copia.flota);
+  alert("Copia restaurada. La app se recargará.");
+  location.reload();
+}
+</script>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v58</div>
 </body>
 </html>
