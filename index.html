@@ -1255,30 +1255,7 @@
             <!-- Sub-sección inferior para agregar repuestos y su foto de justificación SPCC -->
             <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 space-y-2.5">
               <p class="text-[11px] font-extrabold text-slate-800 uppercase">Repuestos y Foto de Justificación SPCC</p>
-              <div id="aa-reciente-banner" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-300 text-indigo-950 font-bold text-[11px] flex flex-wrap items-center justify-between gap-2"></div>
-            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
-              <select id="aa-ref-temp" onchange="recalcularYRenderNoriaPautaUnica()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
-                <option value="40">Temp. Ensayo: 40 °C</option>
-                <option value="100">Temp. Ensayo: 100 °C</option>
-              </select>
-              <select id="aa-ref-grado" onchange="recalcularYRenderNoriaPautaUnica()" class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
-                <option value="AUTO">Grado Ref.: Auto / Excel</option>
-                <option value="SAE 15W-40">SAE 15W-40</option>
-                <option value="SAE 5W-40">SAE 5W-40</option>
-                <option value="SAE 5W-30">SAE 5W-30</option>
-                <option value="ATF 220">ATF 220</option>
-                <option value="HD 10W">HD 10W</option>
-                <option value="85W-140">85W-140</option>
-                <option value="ISO VG 46">ISO VG 46</option>
-                <option value="ISO VG 68">ISO VG 68</option>
-              </select>
-              <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 px-1">
-                <input type="checkbox" id="aa-solo-reciente" onchange="renderHistorialDiagnosticoAceite()" class="accent-indigo-700" />
-                Solo lote reciente
-              </label>
-              <span id="aa-lote-reciente-lbl" class="sm:col-span-2 font-mono text-[10px] text-slate-600 flex items-center justify-end">Lote reciente: todos los registros</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input type="text" id="mb-rep-nombre" placeholder="Repuesto / material *"
                   class="sm:col-span-2 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
                 <input type="number" min="1" step="1" id="mb-rep-cant" value="1" placeholder="Cant."
@@ -3437,8 +3414,11 @@
 
     function mbAgregarRepuestoALista() {
       const nomRep = String(document.getElementById("mb-rep-nombre")?.value || "").trim();
-      const cantVal = Math.max(1, parseInt(document.getElementById("mb-rep-cant")?.value || "1", 10) || 1);
+      const cantRaw = parseInt(document.getElementById("mb-rep-cant")?.value || "0", 10);
+      const cantVal = (!isNaN(cantRaw) && cantRaw > 0) ? cantRaw : 0;
       if (!nomRep) return alert("Escribe el nombre o código del repuesto.");
+      if (!cantVal) return alert("Ingresa una cantidad válida mayor a 0.");
+      if (!__mbFotoTemp) return alert("Adjunta la foto de justificación SPCC del repuesto antes de agregarlo.");
       __mbRepuestosTemp.push({
         id: "REP-" + Date.now() + "-" + __mbRepuestosTemp.length,
         repuesto: nomRep,
@@ -3484,17 +3464,23 @@
       const motivo = String(document.getElementById("mb-motivo")?.value || "").trim();
       if (!motivo) return alert("Ingresa el motivo del backlog.");
 
-      // Si el técnico escribió un repuesto o adjuntó foto en la caja y no pulsó "+ Agregar Repuesto", lo agregamos automáticamente
       const repPendiente = String(document.getElementById("mb-rep-nombre")?.value || "").trim();
-      if (repPendiente || __mbFotoTemp) {
-        const cantPend = Math.max(1, parseInt(document.getElementById("mb-rep-cant")?.value || "1", 10) || 1);
+      const cantPendRaw = parseInt(document.getElementById("mb-rep-cant")?.value || "0", 10);
+      if (__mbRepuestosTemp.length === 0) {
+        if (!repPendiente) return alert("Debes ingresar el nombre del repuesto / material.");
+        if (isNaN(cantPendRaw) || cantPendRaw <= 0) return alert("Debes ingresar una cantidad válida mayor a 0.");
+        if (!__mbFotoTemp) return alert("Debes adjuntar la foto de justificación SPCC antes de enviar el backlog.");
         __mbRepuestosTemp.push({
-          id: "REP-" + Date.now() + "-" + __mbRepuestosTemp.length,
-          repuesto: repPendiente || "Repuesto adjunto con foto SPCC",
-          cantidad: cantPend,
-          foto: __mbFotoTemp || ""
+          id: "REP-" + Date.now() + "-0",
+          repuesto: repPendiente,
+          cantidad: cantPendRaw,
+          foto: __mbFotoTemp
         });
         __mbFotoTemp = "";
+      }
+      const repInvalido = __mbRepuestosTemp.find(r => !r || !String(r.repuesto || "").trim() || !(Number(r.cantidad) > 0) || !String(r.foto || "").trim());
+      if (repInvalido) {
+        return alert("Cada repuesto del backlog debe tener nombre, cantidad mayor a 0 y foto de justificación SPCC.");
       }
 
       const prog = buscarProgParaEquipo(trabEquipoSeleccionado);
@@ -10402,7 +10388,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v70</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Version v71 Lanzamiento Oficial Muy pronto</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
