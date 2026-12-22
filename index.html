@@ -10375,7 +10375,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v62</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v63</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10875,6 +10875,127 @@ async function restaurarCopiaTotal(input) {
       const res = origAbrir.apply(this, arguments);
       ocultarGridTecnicoParaSupervisor();
       return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  // Asegurar que avisosControlCalidad no se pierda al sincronizar con Appwrite
+  function fusionarAvisosQc(localArr, remoteArr) {
+    const mapa = new Map();
+    const put = (a) => {
+      if (!a || !a.equipo) return;
+      const key = String(a.id || (norm(a.equipo) + "_" + (a.ot || ""))).trim();
+      const prev = mapa.get(key);
+      if (!prev) {
+        mapa.set(key, { ...a });
+        return;
+      }
+      const prevEst = String(prev.estado || "PENDIENTE_QC").toUpperCase();
+      const currEst = String(a.estado || "PENDIENTE_QC").toUpperCase();
+      if (prevEst !== "PENDIENTE_QC" && currEst === "PENDIENTE_QC") {
+        mapa.set(key, { ...a, ...prev });
+      } else {
+        mapa.set(key, { ...prev, ...a });
+      }
+    };
+    (Array.isArray(remoteArr) ? remoteArr : []).forEach(put);
+    (Array.isArray(localArr) ? localArr : []).forEach(put);
+    return Array.from(mapa.values());
+  }
+
+  const origEscribir = window.escribirDocumentoAppwrite;
+  if (typeof origEscribir === "function" && !window.__v63WrappedEscribir) {
+    window.__v63WrappedEscribir = true;
+    window.escribirDocumentoAppwrite = async function(dataObj, sobrescribirTodo = false, cambiaUsuarios = false) {
+      if (!sobrescribirTodo && typeof leerDocumentoAppwrite === "function" && dataObj) {
+        try {
+          const rem = await leerDocumentoAppwrite();
+          if (rem && Array.isArray(rem.avisosControlCalidad)) {
+            dataObj.avisosControlCalidad = fusionarAvisosQc(dataObj.avisosControlCalidad, rem.avisosControlCalidad);
+          }
+        } catch (e) {}
+      }
+      return await origEscribir.apply(this, arguments);
+    };
+  }
+
+  // Garantizar que al cerrar un mantenimiento en Trabajo siempre quede un PENDIENTE_QC
+  function registrarPendienteQcSeguro(eqRaw) {
+    const eq = String(eqRaw || (typeof trabEquipoSeleccionado !== "undefined" ? trabEquipoSeleccionado : "") || "").trim().toUpperCase();
+    if (!eq) return;
+    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+    const asig = typeof obtenerAsignacionEquipoTrabajo === "function" ? obtenerAsignacionEquipoTrabajo(eq) : null;
+    const prog = typeof buscarProgParaEquipo === "function" ? buscarProgParaEquipo(eq) : null;
+    const ot = (asig && asig.otManual) || (prog && (prog.ordenSap || prog.orden_sap || prog.ot)) || "Sin OT";
+    const eqKey = typeof norm === "function" ? norm(eq) : eq;
+    const yaPend = state.avisosControlCalidad.some(a => {
+      const aKey = typeof norm === "function" ? norm(a.equipo) : String(a.equipo || "");
+      return aKey === eqKey && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC";
+    });
+    if (!yaPend) {
+      const perfil = (typeof flota !== "undefined" && Array.isArray(flota))
+        ? ((flota.find(x => (typeof norm === "function" ? norm(x.id_equipo) : x.id_equipo) === eqKey)?.fleet_profile) || "PESADO_AUXILIAR")
+        : "PESADO_AUXILIAR";
+      state.avisosControlCalidad.unshift({
+        id: "QC-" + Date.now(),
+        equipo: eq,
+        ot,
+        tecnico: (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico",
+        fleet_profile: perfil,
+        meter_label: "NA",
+        form_version: "UI-F-RES-11-v2",
+        doc_type: "UI-F-RES-11",
+        estado: "PENDIENTE_QC",
+        fechaHora: new Date().toLocaleString("es-PE"),
+        tsQc: Date.now()
+      });
+    }
+    if (typeof guardarLocal === "function") guardarLocal();
+    if (typeof window.renderBandejaQcPendiente === "function") window.renderBandejaQcPendiente();
+  }
+
+  const origConfirmar = window.confirmarCierreRegistroEquipoTrabajo;
+  if (typeof origConfirmar === "function" && !window.__v63WrappedConfirmar) {
+    window.__v63WrappedConfirmar = true;
+    window.confirmarCierreRegistroEquipoTrabajo = async function() {
+      const eqAntes = typeof trabEquipoSeleccionado !== "undefined" ? trabEquipoSeleccionado : "";
+      const res = await origConfirmar.apply(this, arguments);
+      registrarPendienteQcSeguro(eqAntes);
+      if (typeof sincronizarTodoConNube === "function") {
+        try { await sincronizarTodoConNube(true); } catch (e) {}
+      }
+      return res;
+    };
+  }
+
+  // Botón de refresco rápido dentro de la Bandeja Pendiente QC
+  function asegurarBotonRefrescoQc() {
+    const box = document.getElementById("sup-qc-pendiente-box");
+    if (!box || document.getElementById("btn-refrescar-qc-bandeja")) return;
+    const header = box.querySelector(".flex.flex-wrap");
+    if (!header) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btn-refrescar-qc-bandeja";
+    btn.textContent = "🔄 Sincronizar QC";
+    btn.className = "px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] cursor-pointer";
+    btn.onclick = async function() {
+      if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(false);
+      if (typeof window.renderBandejaQcPendiente === "function") window.renderBandejaQcPendiente();
+    };
+    header.appendChild(btn);
+  }
+
+  const origRenderBandeja = window.renderBandejaQcPendiente;
+  if (typeof origRenderBandeja === "function" && !window.__v63WrappedBandeja) {
+    window.__v63WrappedBandeja = true;
+    window.renderBandejaQcPendiente = function() {
+      asegurarBotonRefrescoQc();
+      return origRenderBandeja.apply(this, arguments);
     };
   }
 })();
