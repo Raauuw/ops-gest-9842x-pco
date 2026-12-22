@@ -1624,6 +1624,20 @@
               </button>
             </div>
           </div>
+          <!-- BANDEJA PENDIENTE QC (UI-F-RES-11) -->
+          <div id="sup-qc-pendiente-box" class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-950">Liberación UI-F-RES-11</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">Bandeja Pendiente QC</h3>
+              </div>
+              <span id="sup-qc-pend-count" class="font-mono text-[11px] font-black bg-white border border-amber-300 px-2.5 py-1 rounded-lg">0 pendientes</span>
+            </div>
+            <div id="sup-qc-pend-lista" class="flex flex-wrap gap-2">
+              <span class="text-slate-500 italic">No hay equipos en Pendiente QC.</span>
+            </div>
+          </div>
+
           <div id="sup-maestro-crud-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5">
             <span class="font-extrabold text-amber-950 text-[11px] uppercase">🛡️ Rol Maestro — Edición Total de Supervisión & Reporte Diario</span>
             <div class="flex flex-wrap gap-2">
@@ -10361,7 +10375,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v60</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v61</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10455,7 +10469,7 @@ async function restaurarCopiaTotal(input) {
     return eq.medidor === "KM" ? `${eq.lectura || 0} KM` : (eq.medidor === "HR" ? `${eq.lectura || 0} HR` : "NA");
   }
 
-  function asegurarBandejaQcPendiente() {
+  window.asegurarBandejaQcPendiente = function asegurarBandejaQcPendiente() {
     const modSup = document.getElementById("mod-supervision");
     if (!modSup || document.getElementById("sup-qc-pendiente-box")) return;
     const box = document.createElement("div");
@@ -10475,7 +10489,7 @@ async function restaurarCopiaTotal(input) {
     modSup.insertBefore(box, firstChild);
   }
 
-  function renderBandejaQcPendiente() {
+  window.renderBandejaQcPendiente = function renderBandejaQcPendiente() {
     asegurarBandejaQcPendiente();
     const avisos = Array.isArray(state.avisosControlCalidad) ? state.avisosControlCalidad : [];
     const pendientes = avisos.filter(a => a && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC");
@@ -10786,7 +10800,7 @@ async function restaurarCopiaTotal(input) {
       sanitizarPermisosSupervision();
       const res = origRenderAll.apply(this, arguments);
       if (typeof renderPanelSupervisorCorrectivos === "function") renderPanelSupervisorCorrectivos();
-      if (typeof asegurarBandejaQcPendiente === "function") {
+      if (typeof window.renderBandejaQcPendiente === "function") { window.renderBandejaQcPendiente(); } if (typeof window.asegurarBandejaQcPendiente === "function") {
         const modSup = document.getElementById("mod-supervision");
         const box = document.getElementById("sup-qc-pendiente-box");
         if (modSup && box && box.parentElement !== modSup) {
