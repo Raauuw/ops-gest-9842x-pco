@@ -3931,9 +3931,13 @@
                   else critVal = "BAJA";
                 }
 
+                const flotaRaw = String(r[2] || "").trim().toUpperCase();
+                const fleetProfile = flotaRaw.includes("LIV") ? "LIVIANO" : "PESADO_AUXILIAR";
                 lista.push({
                   id_equipo: c0,
                   placa: String(r[1] || c0).trim().toUpperCase(),
+                  flota: flotaRaw || (med === "KM" ? "LIVIANA" : "AUXILIAR"),
+                  fleet_profile: fleetProfile,
                   coloquial: String(r[15] || r[1] || c0).trim().toUpperCase(),
                   clase: String(r[3] || "VEHICULO").trim().toUpperCase(),
                   criticidad: critVal,
@@ -10357,6 +10361,355 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v58</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v59</div>
+
+  <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
+  <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900">UI-F-RES-11 Rev. Maestro</span>
+          <h3 id="qc11-titulo" class="text-base font-extrabold text-slate-900 mt-1">Liberación de OT</h3>
+          <p id="qc11-meta" class="text-[11px] text-slate-600 font-mono">--</p>
+        </div>
+        <button type="button" onclick="cerrarModalQcRes11()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-600">Perfil Flota</label>
+          <select id="qc11-perfil" onchange="qc11RenderBloquesCondicionales()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold">
+            <option value="LIVIANO">LIVIANO</option>
+            <option value="PESADO_AUXILIAR">PESADO_AUXILIAR</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-600">Medidor Único</label>
+          <input type="text" id="qc11-medidor" readonly class="w-full bg-slate-100 border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-600">Tipo PM / OT</label>
+          <input type="text" id="qc11-tipo-pm" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold" placeholder="A/B/C/D o CORRECTIVO" />
+        </div>
+      </div>
+
+      <div id="qc11-items-container" class="space-y-2.5"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <input type="text" id="qc11-tec" readonly placeholder="TEC" class="bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold" />
+        <input type="text" id="qc11-lav" placeholder="LAV (opcional / NA)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        <input type="text" id="qc11-qc" placeholder="QC (Supervisor)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold" />
+      </div>
+
+      <div id="qc11-err" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 font-bold"></div>
+
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="cerrarModalQcRes11()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Cancelar</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="guardarDictamenQcRes11('RETENIDO / PENDIENTE_OT')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold cursor-pointer">
+            Retener / Pendiente OT
+          </button>
+          <button type="button" onclick="guardarDictamenQcRes11('LIBERADO')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">
+            ✔ Liberar OT
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+<script>
+(function() {
+  const QC11_BASE_ITEMS = [
+    { id: "A1", section: "A", label: "Sin fugas activas, pernos/tapones torqueados, limpieza de zona/vanos", unit: "" },
+    { id: "A2", section: "A", label: "Freno de servicio y estacionamiento operativos; luces, alarmas y testigos OK", unit: "" },
+    { id: "A3", section: "A", label: "Niveles de fluidos en rango (aceite, refrigerante, frenos/hidráulico)", unit: "" },
+    { id: "B1", section: "LIVIANO", label: "Cocada de neumáticos (rango ref. 3-12 mm)", unit: "mm", min: 1.6, max: 15 },
+    { id: "B2", section: "LIVIANO", label: "Espesor pastillas/zapatas/discos", unit: "mm", min: 2, max: 30 },
+    { id: "B3", section: "LIVIANO", label: "Presión de inflado (incl. repuesto)", unit: "PSI", min: 15, max: 80 },
+    { id: "B4", section: "LIVIANO", label: "Batería (MANTENIMIENTO: bornes/nivel | SELLADA: NA en electrolito)", unit: "V", min: 11.5, max: 14.8, hasBatteryType: true },
+    { id: "B5", section: "LIVIANO", label: "Climatización / AC (temp. salida si aplica)", unit: "°C", min: 2, max: 25 },
+    { id: "C1", section: "PESADO_AUXILIAR", label: "Sistema neumático de frenos (compresor, pulmones, tanques, purgadores, válvulas)", unit: "PSI", min: 60, max: 150 },
+    { id: "C2", section: "PESADO_AUXILIAR", label: "Electrónica/energía crítica (ECM, switch de corte, arneses, alarma retroceso)", unit: "" }
+  ];
+
+  let __qc11ActualId = null;
+
+  function detectarPerfilFlotaEquipo(codEq) {
+    const q = typeof norm === "function" ? norm(codEq) : String(codEq || "").toUpperCase();
+    const eq = (typeof flota !== "undefined" && Array.isArray(flota))
+      ? flota.find(x => norm(x.id_equipo) === q || norm(x.placa) === q || norm(x.coloquial) === q)
+      : null;
+    if (eq && eq.fleet_profile) return eq.fleet_profile;
+    const fTxt = String(eq?.flota || "").toUpperCase();
+    if (fTxt.includes("LIV")) return "LIVIANO";
+    return "PESADO_AUXILIAR";
+  }
+
+  function obtenerMedidorEquipo(codEq) {
+    const q = typeof norm === "function" ? norm(codEq) : String(codEq || "").toUpperCase();
+    const eq = (typeof flota !== "undefined" && Array.isArray(flota))
+      ? flota.find(x => norm(x.id_equipo) === q || norm(x.placa) === q || norm(x.coloquial) === q)
+      : null;
+    if (!eq) return "NA";
+    return eq.medidor === "KM" ? `${eq.lectura || 0} KM` : (eq.medidor === "HR" ? `${eq.lectura || 0} HR` : "NA");
+  }
+
+  function asegurarBandejaQcPendiente() {
+    const modSup = document.getElementById("mod-supervision");
+    if (!modSup || document.getElementById("sup-qc-pendiente-box")) return;
+    const box = document.createElement("div");
+    box.id = "sup-qc-pendiente-box";
+    box.className = "bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 space-y-2.5";
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-950">Liberación UI-F-RES-11</span>
+          <h3 class="text-sm font-extrabold text-slate-900 mt-1">Bandeja Pendiente QC</h3>
+        </div>
+        <span id="sup-qc-pend-count" class="font-mono text-[11px] font-black bg-white border border-amber-300 px-2.5 py-1 rounded-lg">0</span>
+      </div>
+      <div id="sup-qc-pend-lista" class="flex flex-wrap gap-2"></div>
+    `;
+    const firstChild = modSup.children[1] || modSup.firstChild;
+    modSup.insertBefore(box, firstChild);
+  }
+
+  function renderBandejaQcPendiente() {
+    asegurarBandejaQcPendiente();
+    const avisos = Array.isArray(state.avisosControlCalidad) ? state.avisosControlCalidad : [];
+    const pendientes = avisos.filter(a => a && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC");
+    const cnt = document.getElementById("sup-qc-pend-count");
+    if (cnt) cnt.textContent = `${pendientes.length} pendiente${pendientes.length === 1 ? "" : "s"}`;
+    const lista = document.getElementById("sup-qc-pend-lista");
+    if (!lista) return;
+    lista.innerHTML = pendientes.length === 0
+      ? `<span class="text-slate-500 italic">No hay equipos en Pendiente QC.</span>`
+      : pendientes.map(a => `
+          <button type="button" onclick="abrirModalQcRes11('${String(a.id || a.equipo)}')"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border-2 border-indigo-600 text-indigo-950 font-extrabold cursor-pointer shadow-sm flex items-center gap-2">
+            <span>🔔 Pendiente QC</span>
+            <span class="font-mono text-blue-900">${a.equipo}</span>
+            <span class="text-[10px] text-slate-500">OT: ${a.ot || "--"}</span>
+          </button>
+        `).join("");
+
+    // Badge en menú de Supervisión si hay pendientes
+    const navSup = document.querySelector('.nav-btn[data-nav="supervision"]');
+    if (navSup) {
+      let badge = navSup.querySelector(".qc-nav-badge");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "qc-nav-badge ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-black flex items-center justify-center";
+        navSup.appendChild(badge);
+      }
+      badge.textContent = String(pendientes.length);
+      badge.classList.toggle("hidden", pendientes.length === 0);
+    }
+  }
+
+  window.abrirModalQcRes11 = function(idOrEq) {
+    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+    let aviso = state.avisosControlCalidad.find(a => String(a.id) === String(idOrEq) || String(a.equipo) === String(idOrEq));
+    if (!aviso) {
+      aviso = { id: "QC-" + Date.now(), equipo: String(idOrEq || "").toUpperCase(), ot: "Sin OT", tecnico: usuarioLogueado?.nombre || "", estado: "PENDIENTE_QC" };
+      state.avisosControlCalidad.unshift(aviso);
+    }
+    __qc11ActualId = aviso.id;
+    const perfil = aviso.fleet_profile || detectarPerfilFlotaEquipo(aviso.equipo);
+    document.getElementById("qc11-titulo").textContent = `Liberación de OT — ${aviso.equipo}`;
+    document.getElementById("qc11-meta").textContent = `OT: ${aviso.ot || "Sin OT"} • Estado actual: ${aviso.estado || "PENDIENTE_QC"}`;
+    document.getElementById("qc11-perfil").value = perfil;
+    document.getElementById("qc11-medidor").value = aviso.meter_label || obtenerMedidorEquipo(aviso.equipo);
+    document.getElementById("qc11-tipo-pm").value = aviso.tipo_pm || "CORRECTIVO";
+    document.getElementById("qc11-tec").value = aviso.tecnico || "";
+    document.getElementById("qc11-lav").value = aviso.lav || "";
+    document.getElementById("qc11-qc").value = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SUPERVISION";
+    document.getElementById("qc11-err").classList.add("hidden");
+    qc11RenderBloquesCondicionales(aviso.items || []);
+    document.getElementById("modal-qc-res11")?.classList.remove("hidden");
+  };
+
+  window.cerrarModalQcRes11 = function() {
+    document.getElementById("modal-qc-res11")?.classList.add("hidden");
+    __qc11ActualId = null;
+  };
+
+  window.qc11RenderBloquesCondicionales = function(itemsPrevios = []) {
+    const perfil = document.getElementById("qc11-perfil")?.value || "PESADO_AUXILIAR";
+    const cont = document.getElementById("qc11-items-container");
+    if (!cont) return;
+    const prevMap = new Map((Array.isArray(itemsPrevios) ? itemsPrevios : []).map(it => [it.id, it]));
+    const visibles = QC11_BASE_ITEMS.filter(it => it.section === "A" || it.section === perfil);
+
+    cont.innerHTML = visibles.map(it => {
+      const prev = prevMap.get(it.id) || { status: "OK", value_num: "", note: "", linked_ot_backlog: "", battery_type: "MANTENIMIENTO" };
+      const isNa = prev.status === "NA";
+      const showNum = Boolean(it.unit);
+      const secBadge = it.section === "A" ? "COMÚN (A)" : (it.section === "LIVIANO" ? "LIVIANO (B)" : "PESADO/AUX (C)");
+      return `
+        <div class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2" data-qc11-row="${it.id}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-900"><span class="text-[10px] font-mono bg-slate-200 px-1.5 py-0.5 rounded mr-1">${secBadge}</span>${it.label}</span>
+            <select data-qc11-status="${it.id}" onchange="qc11OnStatusChange('${it.id}', this.value, ${showNum})"
+              class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-[11px]">
+              <option value="OK" ${prev.status === "OK" ? "selected" : ""}>OK</option>
+              <option value="NO_OK" ${prev.status === "NO_OK" ? "selected" : ""}>NO_OK</option>
+              <option value="NA" ${prev.status === "NA" ? "selected" : ""}>NA</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${it.hasBatteryType ? `
+              <select data-qc11-bat="${it.id}" onchange="qc11OnBatChange('${it.id}', this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold">
+                <option value="MANTENIMIENTO" ${prev.battery_type === "MANTENIMIENTO" ? "selected" : ""}>Batería: MANTENIMIENTO</option>
+                <option value="SELLADA" ${prev.battery_type === "SELLADA" ? "selected" : ""}>Batería: SELLADA</option>
+              </select>
+            ` : ""}
+            ${showNum ? `
+              <input type="number" step="0.1" data-qc11-val="${it.id}" value="${prev.value_num ?? ""}" ${isNa ? "disabled" : ""}
+                placeholder="Valor (${it.unit})" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono disabled:bg-slate-200" />
+            ` : ""}
+            <input type="text" data-qc11-note="${it.id}" value="${prev.note || ""}" placeholder="Motivo (obligatorio en NO_OK)"
+              class="bg-white border border-slate-300 rounded-lg px-2 py-1" />
+            <input type="text" data-qc11-bkl="${it.id}" value="${prev.linked_ot_backlog || ""}" placeholder="OT / Backlog vinculado"
+              class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono" />
+          </div>
+        </div>
+      `;
+    }).join("");
+  };
+
+  window.qc11OnStatusChange = function(id, status, showNum) {
+    const valInp = document.querySelector(`[data-qc11-val="${id}"]`);
+    if (valInp && showNum) {
+      valInp.disabled = (status === "NA");
+      if (status === "NA") valInp.value = "";
+    }
+  };
+
+  window.qc11OnBatChange = function(id, batType) {
+    if (id === "B4" && batType === "SELLADA") {
+      const stSel = document.querySelector(`[data-qc11-status="B4"]`);
+      if (stSel && stSel.value === "NA") {
+        const valInp = document.querySelector(`[data-qc11-val="B4"]`);
+        if (valInp) valInp.disabled = true;
+      }
+    }
+  };
+
+  window.guardarDictamenQcRes11 = async function(resultado) {
+    const aviso = (state.avisosControlCalidad || []).find(a => String(a.id) === String(__qc11ActualId));
+    if (!aviso) return;
+    const perfil = document.getElementById("qc11-perfil")?.value || "PESADO_AUXILIAR";
+    const visibles = QC11_BASE_ITEMS.filter(it => it.section === "A" || it.section === perfil);
+    const items = [];
+    const errores = [];
+
+    for (const it of visibles) {
+      const status = document.querySelector(`[data-qc11-status="${it.id}"]`)?.value || "OK";
+      const valRaw = document.querySelector(`[data-qc11-val="${it.id}"]`)?.value ?? "";
+      const note = String(document.querySelector(`[data-qc11-note="${it.id}"]`)?.value || "").trim();
+      const bkl = String(document.querySelector(`[data-qc11-bkl="${it.id}"]`)?.value || "").trim();
+      const bat = document.querySelector(`[data-qc11-bat="${it.id}"]`)?.value || "";
+      const value_num = (status === "NA" || valRaw === "") ? null : Number(valRaw);
+
+      if (status === "NO_OK" && !note && !bkl) {
+        errores.push(`Ítem ${it.id} en NO_OK requiere motivo o OT/backlog vinculado.`);
+      }
+      if (value_num !== null && ((it.min !== undefined && value_num < it.min) || (it.max !== undefined && value_num > it.max))) {
+        errores.push(`Aviso: ${it.id} (${value_num} ${it.unit}) fuera de rango referencial [${it.min ?? "-"}..${it.max ?? "-"}].`);
+      }
+      items.push({ id: it.id, section: it.section, status, value_num, unit: it.unit || "", note, linked_ot_backlog: bkl, battery_type: bat || undefined });
+    }
+
+    const tieneNoOkSinCierre = items.some(x => x.status === "NO_OK" && !x.note && !x.linked_ot_backlog);
+    const errEl = document.getElementById("qc11-err");
+    if (resultado === "LIBERADO" && tieneNoOkSinCierre) {
+      if (errEl) {
+        errEl.textContent = "Bloqueado: no se puede marcar LIBERADO si hay algún NO_OK sin motivo ni OT/backlog vinculado.";
+        errEl.classList.remove("hidden");
+      }
+      return;
+    }
+    if (errEl) errEl.classList.add("hidden");
+
+    aviso.form_version = "UI-F-RES-11-v2";
+    aviso.doc_type = "UI-F-RES-11";
+    aviso.fleet_profile = perfil;
+    aviso.tipo_pm = document.getElementById("qc11-tipo-pm")?.value || "CORRECTIVO";
+    aviso.lav = document.getElementById("qc11-lav")?.value || "";
+    aviso.qc_por = document.getElementById("qc11-qc")?.value || "";
+    aviso.items = items;
+    aviso.resultado = resultado;
+    aviso.estado = resultado === "LIBERADO" ? "LIBERADO" : "RETENIDO / PENDIENTE_OT";
+    aviso.fechaHoraQc = new Date().toLocaleString("es-PE");
+
+    if (!state.estadosFinalesEquipos || typeof state.estadosFinalesEquipos !== "object") state.estadosFinalesEquipos = {};
+    const eqKey = typeof norm === "function" ? norm(aviso.equipo) : aviso.equipo;
+    state.estadosFinalesEquipos[eqKey] = {
+      ...(state.estadosFinalesEquipos[eqKey] || {}),
+      qc_resultado: resultado,
+      qc_form: "UI-F-RES-11-v2",
+      qc_fechaHora: aviso.fechaHoraQc,
+      estado: resultado === "LIBERADO" ? "OPERATIVO" : "INOPERATIVO",
+      motivoInoperatividad: resultado === "LIBERADO" ? "" : (items.find(x => x.status === "NO_OK")?.note || "Retenido en QC")
+    };
+
+    cerrarModalQcRes11();
+    if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
+    renderBandejaQcPendiente();
+    if (errores.length) alert(`Dictamen guardado (${resultado}) con avisos:
+- ` + errores.join("
+- "));
+    else alert(`Dictamen ${resultado} guardado para ${aviso.equipo}.`);
+  };
+
+  // Hook cerrarRegistroEquipoTrabajo para disparar notificación Pendiente QC
+  const origCerrar = window.confirmarCierreRegistroEquipoTrabajo;
+  if (typeof origCerrar === "function" && !window.__qc11WrappedCerrar) {
+    window.__qc11WrappedCerrar = true;
+    window.confirmarCierreRegistroEquipoTrabajo = async function() {
+      const eq = typeof trabEquipoSeleccionado !== "undefined" ? trabEquipoSeleccionado : "";
+      const res = await origCerrar.apply(this, arguments);
+      if (eq) {
+        if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+        const asig = typeof obtenerAsignacionEquipoTrabajo === "function" ? obtenerAsignacionEquipoTrabajo(eq) : null;
+        const prog = typeof buscarProgParaEquipo === "function" ? buscarProgParaEquipo(eq) : null;
+        const ot = (asig && asig.otManual) || (prog && (prog.ordenSap || prog.ot)) || "Sin OT";
+        const yaPend = state.avisosControlCalidad.some(a => norm(a.equipo) === norm(eq) && String(a.estado || "").toUpperCase() === "PENDIENTE_QC");
+        if (!yaPend) {
+          state.avisosControlCalidad.unshift({
+            id: "QC-" + Date.now(),
+            equipo: eq,
+            ot,
+            tecnico: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico",
+            fleet_profile: detectarPerfilFlotaEquipo(eq),
+            meter_label: obtenerMedidorEquipo(eq),
+            form_version: "UI-F-RES-11-v2",
+            doc_type: "UI-F-RES-11",
+            estado: "PENDIENTE_QC",
+            fechaHora: new Date().toLocaleString("es-PE")
+          });
+          if (typeof guardarLocal === "function") guardarLocal();
+          if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
+        }
+        renderBandejaQcPendiente();
+      }
+      return res;
+    };
+  }
+
+  const origRender = window.renderizarTodo;
+  if (typeof origRender === "function" && !window.__qc11WrappedRender) {
+    window.__qc11WrappedRender = true;
+    window.renderizarTodo = function() {
+      const res = origRender.apply(this, arguments);
+      renderBandejaQcPendiente();
+      return res;
+    };
+  }
+})();
+</script>
+
 </body>
 </html>
