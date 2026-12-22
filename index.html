@@ -3673,15 +3673,26 @@
       if (img) img.src = "";
     }
 
-    function descargarBacklogsExcel() {
+    async function descargarBacklogsExcel() {
       const todos = Array.isArray(state.backlogs) ? state.backlogs : [];
       if (todos.length === 0) {
         return alert("No hay solicitudes de backlog registradas para descargar.");
       }
+
       const filas = [];
+      const fotosParaDescargar = [];
+
       todos.forEach(b => {
+        const fechaCorta = String(b.fechaIso || obtenerFechaIsoDeBacklog(b) || new Date().toISOString().slice(0, 10)).replace(/-/g, "");
+        const eqTag = String(b.equipo || "EQ").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
         const reps = Array.isArray(b.repuestos) && b.repuestos.length > 0 ? b.repuestos : [null];
-        reps.forEach(r => {
+        reps.forEach((r, idx) => {
+          const nombreFoto = r
+            ? (r.fotoNombre || (r.foto ? `${eqTag}_${b.id || "BKL"}_${fechaCorta}_${idx + 1}.jpg` : ""))
+            : "";
+          if (r && r.foto && String(r.foto).startsWith("data:image")) {
+            fotosParaDescargar.push({ b, r, nombre: nombreFoto, src: r.foto });
+          }
           filas.push({
             "ID Backlog": b.id || "",
             "Fecha ISO": b.fechaIso || obtenerFechaIsoDeBacklog(b) || "",
@@ -3694,7 +3705,7 @@
             "Repuesto / Material": r ? (r.repuesto || "") : "",
             "Cantidad": r ? (r.cantidad ?? "") : "",
             "Tiene Foto SPCC": r ? ((r.foto || r.fotoNombre) ? "SÍ" : "NO") : "NO",
-            "Archivo Foto": r ? (r.fotoNombre || (r.foto ? "Adjunta en app" : "")) : "",
+            "Archivo Foto": nombreFoto,
             "Estado": b.estado || "PENDIENTE",
             "Nota Planeamiento": b.notaPlaneamiento || "",
             "Atendido Por": b.atendidoPor || "",
@@ -3721,6 +3732,39 @@
         a.href = URL.createObjectURL(blob);
         a.download = `Backlogs_CMMS_${fecha}.csv`;
         a.click();
+      }
+
+      if (fotosParaDescargar.length > 0) {
+        for (let i = 0; i < fotosParaDescargar.length; i++) {
+          const item = fotosParaDescargar[i];
+          const aImg = document.createElement("a");
+          aImg.href = item.src;
+          aImg.download = item.nombre;
+          document.body.appendChild(aImg);
+          aImg.click();
+          document.body.removeChild(aImg);
+          if (i < fotosParaDescargar.length - 1) {
+            await new Promise(res => setTimeout(res, 180));
+          }
+        }
+
+        const limpiar = confirm(
+          `Se descargó el Excel y ${fotosParaDescargar.length} foto(s) de justificación SPCC.\n\n¿Deseas borrar estas fotos de Appwrite ahora para evitar saturar la base de datos?\n(El registro del backlog y el nombre de archivo de cada foto se conservarán intactos.)`
+        );
+        if (limpiar) {
+          fotosParaDescargar.forEach(item => {
+            if (!item.r.fotoNombre) item.r.fotoNombre = item.nombre;
+            item.r.foto = "";
+          });
+          guardarLocal();
+          renderBacklogsPlaneamiento();
+          try {
+            await sincronizarTodoConNube(true);
+            alert("Fotos eliminadas de Appwrite correctamente. El espacio quedó liberado y los nombres de archivo se conservan en cada backlog.");
+          } catch (e) {
+            alert("Fotos limpiadas en local. Pulsa Sync cuando tengas conexión para actualizar Appwrite.");
+          }
+        }
       }
     }
 
