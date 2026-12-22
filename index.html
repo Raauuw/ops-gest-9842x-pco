@@ -2557,7 +2557,7 @@
       "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
       "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
-      "PLANNER": ["consulta", "historial_clinico", "programa", "planeamiento", "pendiente_ot", "aceite"],
+      "PLANNER": ["consulta", "historial_clinico", "programa", "supervision", "planeamiento", "pendiente_ot", "almacen", "kpis"],
       "LOGISTICA": ["consulta", "almacen", "solicitud_herramientas"],
 "MECANICO": ["taller", "solicitud_herramientas"],
       "ELECTRICO": ["taller", "solicitud_herramientas"],
@@ -3319,7 +3319,10 @@
       if (destino === "historial_clinico" && !puedeVerHistorialClinico()) {
         destino = (rolAbr === "CLIENTE") ? "cliente" : ((rolAbr === "MECANICO" || rolAbr === "ELECTRICO") ? "taller" : "consulta");
       }
-      if (destino === "kpis" && rolAbr !== "ROL MAESTRO" && rolAbr !== "ADMINISTRADOR") {
+      if (destino === "aceite" && rolAbr === "PLANNER") {
+        destino = "consulta";
+      }
+      if (destino === "kpis" && rolAbr !== "ROL MAESTRO" && rolAbr !== "ADMINISTRADOR" && rolAbr !== "PLANNER") {
         destino = (rolAbr === "CLIENTE") ? "cliente" : ((rolAbr === "MECANICO" || rolAbr === "ELECTRICO") ? "taller" : "consulta");
       }
       document.querySelectorAll(".mod-panel").forEach(p => p.classList.add("hidden"));
