@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>CMMS Resersur | SPCC Ilo — Taller Pacocha</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=wmUR9PKQ1MxQlBZoANeAa04B3UpOn4KuvH3GQWxxyt6MGS3FvWP6oDxKMDgjyO5WNHKAyfIzlbS-gayvMhPjcgD60O3a_Uzfox5Yj2N7v26qCRF4y9oXYKtx2Y5rfC8bXWyGOZ_9vji0gMS29VdCpHXXxMlQTBruzfLW6fdi7RV9kGra17qWGo1zBtxGmrCxpqckTFzJW944uUf4eYfLdv-ZzE4GPxZxm_rMIndY2GqGytdDhOV5zMz3aqJp9aNAan4vyPjIZE0_HyJ3JVDXh89H2Av3lSkIvY6fm8W_hYsw_-AnHlySMklXsLPWMIClQr6AKvz7GwZa1C47tcQyKPNUsQDpTewP-Pxx7LOj6Uc" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
@@ -2525,7 +2525,7 @@
 
     <!-- Aviso al final de la página -->
     <footer id="footer-version-temprana" class="pt-4 pb-2 text-center">
-      <p class="text-xs font-medium text-slate-500">Esta es una version temprana de la app. Puede contener errores. No te confies</p>
+      <p class="text-xs font-medium text-slate-500">Esta es una version temprana de la app. Asegurate de tomar nota de los errores</p>
     </footer>
 
       </div>
@@ -2665,8 +2665,12 @@
       }
       const doc = await resp.json();
       if (!doc) return null;
-      if (typeof doc.payload === "string" && doc.payload.trim()) {
-        return JSON.parse(doc.payload);
+      const texto = (typeof doc.payload_v2 === "string" && doc.payload_v2.trim()) ? doc.payload_v2 : doc.payload;
+      if (typeof texto === "string" && texto.trim()) {
+        return JSON.parse(texto);
+      }
+      if (doc.payload_v2 && typeof doc.payload_v2 === "object") {
+        return doc.payload_v2;
       }
       if (doc.payload && typeof doc.payload === "object") {
         return doc.payload;
@@ -2675,33 +2679,7 @@
     }
 
     function prepararPayloadSeguroAppwrite(dataObj) {
-      const clon = JSON.parse(JSON.stringify(dataObj || {}));
-      // Mantener siempre los préstamos de herramientas más recientes y completos
-      if (Array.isArray(clon.prestamosHerramientas)) {
-        clon.prestamosHerramientas = clon.prestamosHerramientas.slice(0, 80);
-      }
-      // Limpiar fotos base64 de backlogs antiguos para no reventar el límite de Appwrite
-      if (Array.isArray(clon.backlogs)) {
-        clon.backlogs.forEach((b, idx) => {
-          if (idx > 2 && b && Array.isArray(b.repuestos)) {
-            b.repuestos.forEach(r => { if (r && r.foto) r.foto = ""; });
-          }
-        });
-      }
-      let str = JSON.stringify(clon);
-      if (str.length <= 250000) return str;
-
-      // Recorte progresivo conservando prestamosHerramientas intactos
-      if (Array.isArray(clon.aceiteHistorial) && clon.aceiteHistorial.length > 60) {
-        clon.aceiteHistorial = clon.aceiteHistorial.slice(-60);
-      }
-      if (Array.isArray(clon.recepciones) && clon.recepciones.length > 40) {
-        clon.recepciones = clon.recepciones.slice(0, 40);
-      }
-      if (Array.isArray(clon.tareasTrabajo) && clon.tareasTrabajo.length > 80) {
-        clon.tareasTrabajo = clon.tareasTrabajo.slice(0, 80);
-      }
-      return JSON.stringify(clon);
+      return JSON.stringify(dataObj || {});
     }
     async function escribirDocumentoAppwrite(dataObj, sobrescribirTodo = false) {
       if (!sobrescribirTodo) {
@@ -2719,7 +2697,7 @@
         method: "PATCH",
         headers: appwriteHeaders(true),
         body: JSON.stringify({
-          data: { payload: payloadStr }
+          data: { payload_v2: payloadStr }
         })
       });
 
@@ -2738,7 +2716,7 @@
         headers: appwriteHeaders(true),
         body: JSON.stringify({
           documentId: APPWRITE_DOC_ID,
-          data: { payload: payloadStr }
+          data: { payload_v2: payloadStr }
         })
       });
 
@@ -10289,6 +10267,6 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     })();
 
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v55</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v56</div>
 </body>
 </html>
