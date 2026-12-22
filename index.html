@@ -2556,7 +2556,7 @@
       "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
-      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias", "solicitud_herramientas"],
+      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
       "PLANNER": ["consulta", "historial_clinico", "programa", "planeamiento", "pendiente_ot", "aceite"],
       "LOGISTICA": ["consulta", "almacen", "solicitud_herramientas"],
 "MECANICO": ["taller", "solicitud_herramientas"],
@@ -10361,7 +10361,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v59</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v60</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10705,6 +10705,111 @@ async function restaurarCopiaTotal(input) {
     window.renderizarTodo = function() {
       const res = origRender.apply(this, arguments);
       renderBandejaQcPendiente();
+      return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  // Enforce SUPERVISION cannot see solicitud_herramientas even if saved in permisosPorRol
+  function sanitizarPermisosSupervision() {
+    if (state && state.permisosPorRol && Array.isArray(state.permisosPorRol["SUPERVISION"])) {
+      state.permisosPorRol["SUPERVISION"] = state.permisosPorRol["SUPERVISION"].filter(x => x !== "solicitud_herramientas");
+    }
+    const rolBase = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+    const rolAct = (typeof __maestroRolSimulado !== "undefined" && __maestroRolSimulado && rolBase === "ROL MAESTRO")
+      ? __maestroRolSimulado
+      : rolBase;
+    if (rolAct === "SUPERVISION") {
+      const btnSh = document.querySelector('.nav-btn[data-nav="solicitud_herramientas"]');
+      if (btnSh) {
+        btnSh.classList.add("hidden");
+        btnSh.style.display = "none";
+      }
+      const modSh = document.getElementById("mod-solicitud_herramientas");
+      if (modSh && !modSh.classList.contains("hidden") && typeof abrirModulo === "function") {
+        abrirModulo("supervision");
+      }
+    }
+  }
+
+  // Ensure supervisor panel in Trabajo is visible when renderPanelSupervisorCorrectivos runs
+  const origRenderSupPanel = window.renderPanelSupervisorCorrectivos;
+  if (typeof origRenderSupPanel === "function" && !window.__v60WrappedSupPanel) {
+    window.__v60WrappedSupPanel = true;
+    window.renderPanelSupervisorCorrectivos = function() {
+      const res = origRenderSupPanel.apply(this, arguments);
+      const rolBase = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const rolAct = (typeof __maestroRolSimulado !== "undefined" && __maestroRolSimulado && rolBase === "ROL MAESTRO")
+        ? __maestroRolSimulado
+        : rolBase;
+      const panel = document.getElementById("trab-supervisor-correctivos-panel");
+      if (panel) {
+        const mostrar = (rolAct === "SUPERVISION" || rolAct === "ROL MAESTRO");
+        panel.classList.toggle("hidden", !mostrar);
+        panel.style.display = mostrar ? "" : "none";
+      }
+      return res;
+    };
+  }
+
+  // Wrap aplicarPermisosMenuIzquierdo & forzarOcultamientoTecnico
+  const origPerm = window.aplicarPermisosMenuIzquierdo;
+  if (typeof origPerm === "function" && !window.__v60WrappedPerm) {
+    window.__v60WrappedPerm = true;
+    window.aplicarPermisosMenuIzquierdo = function(rol) {
+      sanitizarPermisosSupervision();
+      const res = origPerm.apply(this, arguments);
+      sanitizarPermisosSupervision();
+      return res;
+    };
+  }
+
+  const origForzar = window.forzarOcultamientoTecnico;
+  if (typeof origForzar === "function" && !window.__v60WrappedForzar) {
+    window.__v60WrappedForzar = true;
+    window.forzarOcultamientoTecnico = function() {
+      const res = origForzar.apply(this, arguments);
+      sanitizarPermisosSupervision();
+      return res;
+    };
+  }
+
+  // Ensure QC pending tray is rendered inside mod-supervision even if renderizarTodo has a layout order
+  const origRenderAll = window.renderizarTodo;
+  if (typeof origRenderAll === "function" && !window.__v60WrappedRenderAll) {
+    window.__v60WrappedRenderAll = true;
+    window.renderizarTodo = function() {
+      sanitizarPermisosSupervision();
+      const res = origRenderAll.apply(this, arguments);
+      if (typeof renderPanelSupervisorCorrectivos === "function") renderPanelSupervisorCorrectivos();
+      if (typeof asegurarBandejaQcPendiente === "function") {
+        const modSup = document.getElementById("mod-supervision");
+        const box = document.getElementById("sup-qc-pendiente-box");
+        if (modSup && box && box.parentElement !== modSup) {
+          modSup.insertBefore(box, modSup.children[1] || modSup.firstChild);
+        }
+        const cnt = document.getElementById("sup-qc-pend-count");
+        const lista = document.getElementById("sup-qc-pend-lista");
+        const avisos = Array.isArray(state.avisosControlCalidad) ? state.avisosControlCalidad : [];
+        const pendientes = avisos.filter(a => a && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC");
+        if (cnt) cnt.textContent = `${pendientes.length} pendiente${pendientes.length === 1 ? "" : "s"}`;
+        if (lista) {
+          lista.innerHTML = pendientes.length === 0
+            ? `<span class="text-slate-500 italic">No hay equipos en Pendiente QC.</span>`
+            : pendientes.map(a => `
+                <button type="button" onclick="abrirModalQcRes11('${String(a.id || a.equipo)}')"
+                  class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border-2 border-indigo-600 text-indigo-950 font-extrabold cursor-pointer shadow-sm flex items-center gap-2">
+                  <span>🔔 Pendiente QC</span>
+                  <span class="font-mono text-blue-900">${a.equipo}</span>
+                  <span class="text-[10px] text-slate-500">OT: ${a.ot || "--"}</span>
+                </button>
+              `).join("");
+        }
+      }
       return res;
     };
   }
