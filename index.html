@@ -1631,7 +1631,13 @@
                 <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-950">Liberación UI-F-RES-11</span>
                 <h3 class="text-sm font-extrabold text-slate-900 mt-1">Bandeja Pendiente QC</h3>
               </div>
-              <span id="sup-qc-pend-count" class="font-mono text-[11px] font-black bg-white border border-amber-300 px-2.5 py-1 rounded-lg">0 pendientes</span>
+              <div class="flex items-center gap-2">
+                <span id="sup-qc-pend-count" class="font-mono text-[11px] font-black bg-white border border-amber-300 px-2.5 py-1 rounded-lg">0 pendientes</span>
+                <button type="button" id="btn-refrescar-qc-bandeja" onclick="sincronizarQcDesdeBandeja()"
+                  class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-[11px] cursor-pointer shadow-sm">
+                  🔄 Sincronizar QC
+                </button>
+              </div>
             </div>
             <div id="sup-qc-pend-lista" class="flex flex-wrap gap-2">
               <span class="text-slate-500 italic">No hay equipos en Pendiente QC.</span>
@@ -10375,7 +10381,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v63</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v64</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10996,6 +11002,101 @@ async function restaurarCopiaTotal(input) {
     window.renderBandejaQcPendiente = function() {
       asegurarBotonRefrescoQc();
       return origRenderBandeja.apply(this, arguments);
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  window.sincronizarQcDesdeBandeja = async function() {
+    const btn = document.getElementById("btn-refrescar-qc-bandeja");
+    const txtOrig = btn ? btn.textContent : "";
+    if (btn) btn.textContent = "⏳ Sincronizando...";
+    try {
+      if (typeof sincronizarTodoConNube === "function") {
+        await sincronizarTodoConNube(false);
+      } else if (typeof leerDocumentoAppwrite === "function") {
+        const rem = await leerDocumentoAppwrite();
+        if (rem && Array.isArray(rem.avisosControlCalidad)) {
+          state.avisosControlCalidad = rem.avisosControlCalidad;
+          if (typeof guardarLocal === "function") guardarLocal();
+        }
+      }
+      if (typeof window.renderBandejaQcPendiente === "function") {
+        window.renderBandejaQcPendiente();
+      }
+    } catch (e) {
+      console.error("Error sincronizando QC:", e);
+    } finally {
+      if (btn) btn.textContent = txtOrig || "🔄 Sincronizar QC";
+    }
+  };
+
+  window.enviarEquipoAQcManual = async function(equipoRaw) {
+    const eq = String(equipoRaw || "").trim().toUpperCase();
+    if (!eq) return;
+    if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+    const eqKey = typeof norm === "function" ? norm(eq) : eq;
+    const yaPend = state.avisosControlCalidad.some(a => {
+      const aKey = typeof norm === "function" ? norm(a.equipo) : String(a.equipo || "");
+      return aKey === eqKey && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC";
+    });
+    if (!yaPend) {
+      const asig = typeof obtenerAsignacionEquipoTrabajo === "function" ? obtenerAsignacionEquipoTrabajo(eq) : null;
+      const prog = typeof buscarProgParaEquipo === "function" ? buscarProgParaEquipo(eq) : null;
+      const ot = (asig && asig.otManual) || (prog && (prog.ordenSap || prog.orden_sap || prog.ot)) || "Sin OT";
+      const perfil = (typeof flota !== "undefined" && Array.isArray(flota))
+        ? ((flota.find(x => (typeof norm === "function" ? norm(x.id_equipo) : x.id_equipo) === eqKey)?.fleet_profile) || "PESADO_AUXILIAR")
+        : "PESADO_AUXILIAR";
+      state.avisosControlCalidad.unshift({
+        id: "QC-" + Date.now(),
+        equipo: eq,
+        ot,
+        tecnico: (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Supervisor",
+        fleet_profile: perfil,
+        meter_label: "NA",
+        form_version: "UI-F-RES-11-v2",
+        doc_type: "UI-F-RES-11",
+        estado: "PENDIENTE_QC",
+        fechaHora: new Date().toLocaleString("es-PE"),
+        tsQc: Date.now()
+      });
+      if (typeof guardarLocal === "function") guardarLocal();
+      if (typeof sincronizarTodoConNube === "function") {
+        try { await sincronizarTodoConNube(true); } catch (e) {}
+      }
+    }
+    if (typeof window.renderBandejaQcPendiente === "function") window.renderBandejaQcPendiente();
+    if (typeof window.abrirModalQcRes11 === "function") window.abrirModalQcRes11(eq);
+  };
+
+  function inyectarBotonesEnviarAQcEnRd() {
+    const tbody = document.getElementById("sup-tbody-reporte-diario");
+    if (!tbody) return;
+    tbody.querySelectorAll("tr").forEach(tr => {
+      if (tr.querySelector(".btn-enviar-qc-rd")) return;
+      const firstTd = tr.querySelector("td");
+      if (!firstTd) return;
+      const eqTxt = String(firstTd.textContent || "").trim().split(/\s+/)[0];
+      if (!eqTxt || eqTxt === "Sin" || eqTxt === "No") return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-enviar-qc-rd mt-1 block px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10px] cursor-pointer";
+      btn.textContent = "📋 Enviar a QC";
+      btn.onclick = function() { window.enviarEquipoAQcManual(eqTxt); };
+      firstTd.appendChild(btn);
+    });
+  }
+
+  const origRenderAllV64 = window.renderizarTodo;
+  if (typeof origRenderAllV64 === "function" && !window.__v64WrappedRenderAll) {
+    window.__v64WrappedRenderAll = true;
+    window.renderizarTodo = function() {
+      const res = origRenderAllV64.apply(this, arguments);
+      inyectarBotonesEnviarAQcEnRd();
+      return res;
     };
   }
 })();
