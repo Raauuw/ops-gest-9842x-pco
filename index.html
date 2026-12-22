@@ -1420,7 +1420,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="trab-tecnico-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <!-- Equipos asignados al técnico -->
             <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
               <div class="flex justify-between items-center">
@@ -10375,7 +10375,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v61</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v62</div>
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -10824,6 +10824,56 @@ async function restaurarCopiaTotal(input) {
               `).join("");
         }
       }
+      return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  function ocultarGridTecnicoParaSupervisor() {
+    const rolBase = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+      ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+      : "";
+    const rolAct = (typeof __maestroRolSimulado !== "undefined" && __maestroRolSimulado && rolBase === "ROL MAESTRO")
+      ? String(__maestroRolSimulado).toUpperCase().trim()
+      : rolBase;
+    const grid = document.getElementById("trab-tecnico-grid");
+    if (grid) {
+      const esSup = (rolAct === "SUPERVISION");
+      grid.classList.toggle("hidden", esSup);
+      grid.style.display = esSup ? "none" : "";
+    }
+  }
+
+  const origRenderSup = window.renderPanelSupervisorCorrectivos;
+  if (typeof origRenderSup === "function" && !window.__v62WrappedSup) {
+    window.__v62WrappedSup = true;
+    window.renderPanelSupervisorCorrectivos = function() {
+      const res = origRenderSup.apply(this, arguments);
+      ocultarGridTecnicoParaSupervisor();
+      return res;
+    };
+  }
+
+  const origRenderAll = window.renderizarTodo;
+  if (typeof origRenderAll === "function" && !window.__v62WrappedAll) {
+    window.__v62WrappedAll = true;
+    window.renderizarTodo = function() {
+      const res = origRenderAll.apply(this, arguments);
+      ocultarGridTecnicoParaSupervisor();
+      return res;
+    };
+  }
+
+  const origAbrir = window.abrirModulo;
+  if (typeof origAbrir === "function" && !window.__v62WrappedAbrir) {
+    window.__v62WrappedAbrir = true;
+    window.abrirModulo = function() {
+      const res = origAbrir.apply(this, arguments);
+      ocultarGridTecnicoParaSupervisor();
       return res;
     };
   }
