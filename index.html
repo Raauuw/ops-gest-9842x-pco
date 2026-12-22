@@ -1380,8 +1380,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                 <div class="sm:col-span-3 space-y-1">
                   <label class="block text-[10px] font-extrabold text-slate-700 uppercase">Código de Equipo *</label>
-                  <input type="text" id="sup-corr-eq" list="mbah-flota-datalist" oninput="verificarEquipoCorrectivoBd()" placeholder="Ej: Z3L760 o 07-582"
-                    class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase text-xs" />
+                  <div class="relative">
+                    <input type="text" id="sup-corr-eq" autocomplete="off" oninput="buscarEquipoCorrectivoSup(event); verificarEquipoCorrectivoBd()" onkeyup="buscarEquipoCorrectivoSup(event)" placeholder="Ej: Z3L760 o 07-582"
+                      class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold uppercase text-xs focus:outline-none focus:border-blue-700" />
+                    <div id="sup-corr-sugerencias" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-300 max-h-64 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+                  </div>
                   <div id="sup-corr-eq-status" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-lg"></div>
                 </div>
                 <div id="sup-corr-crit-wrap" class="hidden sm:col-span-2">
@@ -8493,6 +8496,39 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
 
+    function buscarEquipoCorrectivoSup(ev) {
+      const inp = document.getElementById("sup-corr-eq");
+      const box = document.getElementById("sup-corr-sugerencias");
+      if (!inp || !box) return;
+      const q = norm(inp.value);
+      if (!q) { box.classList.add("hidden"); return; }
+      const matches = (Array.isArray(flota) ? flota : []).filter(e =>
+        norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q)
+      ).slice(0, 12);
+      if (ev && ev.key === "Enter" && matches.length > 0) {
+        if (ev.preventDefault) ev.preventDefault();
+        seleccionarEquipoCorrectivoSup(matches[0].id_equipo);
+        return;
+      }
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-3 text-xs text-slate-500">Sin coincidencias</div>`
+        : matches.map(e => `
+            <div onclick="seleccionarEquipoCorrectivoSup('${e.id_equipo}')" class="p-3 hover:bg-sky-50 cursor-pointer flex justify-between items-center text-xs gap-2">
+              <span><b>SAP: ${e.id_equipo}</b> (${e.coloquial}) • Placa: ${e.placa}</span>
+              <span class="bg-slate-200 px-2 py-0.5 rounded font-bold shrink-0">${e.clase}</span>
+            </div>
+          `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function seleccionarEquipoCorrectivoSup(idEq) {
+      const inp = document.getElementById("sup-corr-eq");
+      const box = document.getElementById("sup-corr-sugerencias");
+      if (inp) inp.value = String(idEq || "").trim().toUpperCase();
+      if (box) box.classList.add("hidden");
+      if (typeof verificarEquipoCorrectivoBd === "function") verificarEquipoCorrectivoBd();
+    }
+
     function verificarEquipoCorrectivoBd() {
       const eq = String(document.getElementById("sup-corr-eq")?.value || "").trim().toUpperCase();
       const stEl = document.getElementById("sup-corr-eq-status");
@@ -8568,6 +8604,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const elMot = document.getElementById("sup-corr-motivo");
       const elCrit = document.getElementById("sup-corr-crit");
       if (elEq) elEq.value = "";
+      document.getElementById("sup-corr-sugerencias")?.classList.add("hidden");
       if (elMot) elMot.value = "";
       if (elCrit) elCrit.value = "";
       verificarEquipoCorrectivoBd();
