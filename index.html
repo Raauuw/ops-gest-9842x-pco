@@ -1288,6 +1288,28 @@
           </div>
         </div>
 
+        
+        <!-- ==================== MODAL VISOR DE FOTO GRANDE (BACKLOG) ==================== -->
+        <div id="modal-foto-backlog-grande" onclick="if(event.target===this) cerrarModalFotoBacklogGrande()" class="hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border-2 border-slate-700 space-y-3 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2 shrink-0 gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-900">Foto de Justificación SPCC</span>
+                <h3 id="mfbg-titulo" class="text-sm font-extrabold text-slate-900 mt-1 truncate">Vista ampliada</h3>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a id="mfbg-descargar" href="#" download="justificacion_backlog.jpg" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">
+                  💾 Descargar foto
+                </a>
+                <button type="button" onclick="cerrarModalFotoBacklogGrande()" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-black px-2.5 py-1.5 rounded-lg cursor-pointer">✕</button>
+              </div>
+            </div>
+            <div class="flex-1 overflow-auto flex items-center justify-center bg-slate-900 rounded-xl p-2">
+              <img id="mfbg-img" src="" alt="Foto ampliada" class="max-w-full max-h-[72vh] object-contain rounded-lg shadow-lg" />
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL CIERRE DE TRABAJO (ESTADO FINAL: OPERATIVO / INOPERATIVO) ==================== -->
         <div id="modal-cierre-trabajo" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-4">
@@ -1738,7 +1760,13 @@
                 <h3 class="text-sm font-extrabold text-slate-900 uppercase">Solicitudes de Backlog (Atención Planeamiento)</h3>
                 <p class="text-[11px] text-slate-500">Revisa el motivo, los repuestos solicitados, la foto de justificación SPCC y atiende cada backlog.</p>
               </div>
-              <span id="plan-bkl-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded-lg">0 pendientes</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="plan-bkl-count" class="font-mono text-[11px] font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded-lg">0 pendientes</span>
+                <button type="button" onclick="descargarBacklogsExcel()"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] shadow cursor-pointer transition">
+                  📥 Descargar Backlog
+                </button>
+              </div>
             </div>
 
             <!-- Filtros de Backlog en Planeamiento -->
@@ -3622,6 +3650,81 @@
       return "";
     }
 
+    function abrirModalFotoBacklogGrande(src, titulo) {
+      const modal = document.getElementById("modal-foto-backlog-grande");
+      const img = document.getElementById("mfbg-img");
+      const tit = document.getElementById("mfbg-titulo");
+      const dl = document.getElementById("mfbg-descargar");
+      if (!modal || !img || !src) return;
+      img.src = src;
+      if (tit) tit.textContent = titulo || "Vista ampliada";
+      if (dl) {
+        dl.href = src;
+        const safeName = String(titulo || "justificacion_backlog").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 60);
+        dl.download = `${safeName}.jpg`;
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function cerrarModalFotoBacklogGrande() {
+      const modal = document.getElementById("modal-foto-backlog-grande");
+      const img = document.getElementById("mfbg-img");
+      if (modal) modal.classList.add("hidden");
+      if (img) img.src = "";
+    }
+
+    function descargarBacklogsExcel() {
+      const todos = Array.isArray(state.backlogs) ? state.backlogs : [];
+      if (todos.length === 0) {
+        return alert("No hay solicitudes de backlog registradas para descargar.");
+      }
+      const filas = [];
+      todos.forEach(b => {
+        const reps = Array.isArray(b.repuestos) && b.repuestos.length > 0 ? b.repuestos : [null];
+        reps.forEach(r => {
+          filas.push({
+            "ID Backlog": b.id || "",
+            "Fecha ISO": b.fechaIso || obtenerFechaIsoDeBacklog(b) || "",
+            "Fecha / Hora": b.fechaHora || "",
+            "Equipo": b.equipo || "",
+            "OT / Aviso": b.ot || "",
+            "Técnico": b.tecnico || "",
+            "Rol": b.rol || "",
+            "Motivo": b.motivo || "",
+            "Repuesto / Material": r ? (r.repuesto || "") : "",
+            "Cantidad": r ? (r.cantidad ?? "") : "",
+            "Tiene Foto SPCC": r ? ((r.foto || r.fotoNombre) ? "SÍ" : "NO") : "NO",
+            "Archivo Foto": r ? (r.fotoNombre || (r.foto ? "Adjunta en app" : "")) : "",
+            "Estado": b.estado || "PENDIENTE",
+            "Nota Planeamiento": b.notaPlaneamiento || "",
+            "Atendido Por": b.atendidoPor || "",
+            "Atendido En": b.atendidoEn || "",
+            "Nota Resolución": b.notaResuelto || "",
+            "Resuelto Por": b.resueltoPor || "",
+            "Resuelto En": b.resueltoEn || ""
+          });
+        });
+      });
+
+      const fecha = new Date().toISOString().slice(0, 10);
+      if (typeof window.XLSX !== "undefined") {
+        const ws = XLSX.utils.json_to_sheet(filas);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Backlogs");
+        XLSX.writeFile(wb, `Backlogs_CMMS_${fecha}.xlsx`);
+      } else {
+        const headers = Object.keys(filas[0]);
+        const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csv = [headers.map(esc).join(","), ...filas.map(f => headers.map(h => esc(f[h])).join(","))].join("
+");
+        const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Backlogs_CMMS_${fecha}.csv`;
+        a.click();
+      }
+    }
+
     function renderBacklogsPlaneamiento() {
       const cont = document.getElementById("plan-lista-backlogs");
       const cnt = document.getElementById("plan-bkl-count");
@@ -3664,7 +3767,7 @@
               ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                   ${b.repuestos.map(r => `
                     <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center gap-2.5">
-                      ${r.foto ? `<img src="${r.foto}" alt="Justificación SPCC" class="w-14 h-14 object-cover rounded border border-slate-300 shrink-0" />` : `<span class="text-[10px] font-mono bg-slate-200 px-2 py-1 rounded text-slate-700 shrink-0">${r.fotoNombre ? r.fotoNombre : "Sin foto"}</span>`}
+                      ${r.foto ? `<img src="${r.foto}" alt="Justificación SPCC" title="Haz clic para ampliar" onclick="abrirModalFotoBacklogGrande(this.src, '${(b.equipo || '').replace(/'/g, '')} • ${(r.repuesto || '').replace(/'/g, '')} (x${r.cantidad})')" class="w-14 h-14 object-cover rounded border border-slate-300 shrink-0 cursor-zoom-in hover:ring-2 hover:ring-blue-600 transition" />` : `<span class="text-[10px] font-mono bg-slate-200 px-2 py-1 rounded text-slate-700 shrink-0">${r.fotoNombre ? r.fotoNombre : "Sin foto"}</span>`}
                       <div class="text-[11px]">
                         <p class="font-bold text-slate-900">${r.repuesto} <span class="font-mono text-blue-800">(Cant: ${r.cantidad})</span></p>
                         <p class="text-[10px] text-slate-500">Justificación SPCC</p>
