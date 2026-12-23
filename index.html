@@ -12049,5 +12049,144 @@ async function restaurarCopiaTotal(input) {
 })();
 </script>
 <div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v82</div>
+
+<script>
+(function() {
+  function __esRolTecnicoHerramientas() {
+    if (!usuarioLogueado) return false;
+    var r = String(usuarioLogueado.rol || "").toUpperCase().trim();
+    return r === "MECANICO" || r === "ELECTRICO";
+  }
+
+  function __ocultarControlesFiltroHerramientasParaTecnico() {
+    var esTec = __esRolTecnicoHerramientas();
+    var selEst = document.getElementById("sh-filtro-estado");
+    var inpQ = document.getElementById("sh-filtro-q");
+    var btnCsv = document.getElementById("sh-btn-export-csv");
+    [selEst, inpQ].forEach(function(el) {
+      if (!el) return;
+      var wrap = el.closest("div.flex, div.grid") || el.parentElement;
+      if (esTec) {
+        el.classList.add("hidden");
+        el.style.display = "none";
+        if (wrap && wrap.id !== "mod-solicitud_herramientas" && wrap.id !== "sh-form-solicitud") {
+          var visibles = Array.from(wrap.querySelectorAll("input, select, button")).filter(function(c) {
+            return c.offsetParent !== null || (c.style.display !== "none" && !c.classList.contains("hidden"));
+          });
+          if (visibles.length === 0) {
+            wrap.classList.add("hidden");
+            wrap.style.display = "none";
+          }
+        }
+      } else {
+        el.classList.remove("hidden");
+        el.style.display = "";
+        if (wrap) {
+          wrap.classList.remove("hidden");
+          wrap.style.display = "";
+        }
+      }
+    });
+    if (btnCsv && esTec) {
+      btnCsv.classList.add("hidden");
+      btnCsv.style.display = "none";
+    }
+  }
+
+  function __filtrarPrestamosPorSesionTecnico(arr) {
+    if (!__esRolTecnicoHerramientas()) return arr;
+    var u = usuarioLogueado || {};
+    var claves = [u.usuario, u.nombre]
+      .map(function(v) { return String(v || "").trim().toLowerCase(); })
+      .filter(Boolean);
+    if (!claves.length) return [];
+    return (Array.isArray(arr) ? arr : []).filter(function(item) {
+      if (!item || typeof item !== "object") return false;
+      var campos = [
+        item.solicitanteUsuario,
+        item.usuario,
+        item.solicitante,
+        item.tecnico,
+        item.creadoPor
+      ].map(function(v) { return String(v || "").trim().toLowerCase(); }).filter(Boolean);
+      return campos.some(function(c) {
+        return claves.indexOf(c) !== -1;
+      });
+    });
+  }
+
+  function __aplicarFiltroEnTablaHerramientas() {
+    __ocultarControlesFiltroHerramientasParaTecnico();
+    if (!__esRolTecnicoHerramientas()) return;
+    var tbody = document.getElementById("sh-tbody");
+    if (!tbody) return;
+    var u = usuarioLogueado || {};
+    var claves = [u.usuario, u.nombre]
+      .map(function(v) { return String(v || "").trim().toLowerCase(); })
+      .filter(Boolean);
+    var lista = Array.isArray(state && state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+    var permitidos = new Set();
+    lista.forEach(function(item) {
+      if (!item || !item.id) return;
+      var campos = [
+        item.solicitanteUsuario,
+        item.usuario,
+        item.solicitante,
+        item.tecnico,
+        item.creadoPor
+      ].map(function(v) { return String(v || "").trim().toLowerCase(); }).filter(Boolean);
+      if (campos.some(function(c) { return claves.indexOf(c) !== -1; })) {
+        permitidos.add(String(item.id).trim());
+      }
+    });
+    // Si el tbody tiene filas renderizadas por la función original, ocultar las que no pertenecen al técnico
+    var filas = Array.from(tbody.querySelectorAll("tr"));
+    if (filas.length > 0 && lista.length > 0) {
+      var visiblesCount = 0;
+      filas.forEach(function(tr) {
+        var txt = (tr.textContent || "").toLowerCase();
+        var pertenece = claves.some(function(k) { return k && txt.indexOf(k) !== -1; });
+        var dataId = tr.getAttribute("data-id") || tr.getAttribute("data-prestamo-id") || "";
+        if (dataId) pertenece = permitidos.has(String(dataId).trim());
+        tr.style.display = pertenece ? "" : "none";
+        if (pertenece) visiblesCount++;
+      });
+      if (visiblesCount === 0 && !tbody.querySelector("tr[data-vacio-tec='1']")) {
+        var trV = document.createElement("tr");
+        trV.setAttribute("data-vacio-tec", "1");
+        trV.innerHTML = '<td colspan="5" class="py-4 px-3 text-center text-slate-400 italic">No tienes solicitudes de herramientas registradas en esta sesión.</td>';
+        tbody.appendChild(trV);
+      }
+    }
+  }
+
+  var origRenderSh = window.renderSolicitudHerramientas;
+  if (typeof origRenderSh === "function" && !window.__shTecWrapped) {
+    window.__shTecWrapped = true;
+    window.renderSolicitudHerramientas = function() {
+      var res = origRenderSh.apply(this, arguments);
+      __aplicarFiltroEnTablaHerramientas();
+      return res;
+    };
+  }
+
+  var origRestr = window.aplicarRestriccionesRolesTecnicos;
+  if (typeof origRestr === "function" && !window.__restrTecShWrapped) {
+    window.__restrTecShWrapped = true;
+    window.aplicarRestriccionesRolesTecnicos = function() {
+      var res = origRestr.apply(this, arguments);
+      __aplicarFiltroEnTablaHerramientas();
+      return res;
+    };
+  }
+
+  setInterval(function() {
+    if (document.getElementById("mod-solicitud_herramientas") && !document.getElementById("mod-solicitud_herramientas").classList.contains("hidden")) {
+      __aplicarFiltroEnTablaHerramientas();
+    }
+  }, 600);
+})();
+</script>
+
 </body>
 </html>
