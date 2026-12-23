@@ -11167,6 +11167,65 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       try { await sincronizarTodoConNube(true); } catch (e) {}
     }
 
+
+    async function maestroEditarPrestamoHerramienta(id) {
+      const esMaestro = typeof esRolMaestroActual === "function"
+        ? esRolMaestroActual()
+        : (usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO");
+      if (!esMaestro) return alert("Acción exclusiva de ROL MAESTRO.");
+      const lista = Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const item = lista.find(x => x && String(x.id) === String(id));
+      if (!item) return;
+
+      const nuevoEquipo = prompt("Equipo (SAP / Placa):", item.equipo || "");
+      if (nuevoEquipo === null) return;
+      const nuevaOt = prompt("OT / Orden SAP:", item.orden_sap || "");
+      if (nuevaOt === null) return;
+      const estadosValidos = ["SOLICITADO", "APROBADO_ENTREGA", "RECIBIDO", "DEVUELTO_PENDIENTE_APROB", "OBSERVADO", "CERRADO"];
+      const nuevoEstado = prompt("Estado (" + estadosValidos.join(" | ") + "):", item.estado || "SOLICITADO");
+      if (nuevoEstado === null) return;
+      const nuevaObs = prompt("Observación de devolución / nota:", item.observacion_devolucion || "");
+      if (nuevaObs === null) return;
+
+      const eqLimpio = String(nuevoEquipo).trim().toUpperCase();
+      if (eqLimpio) item.equipo = eqLimpio;
+      item.orden_sap = String(nuevaOt).trim();
+      const estUp = String(nuevoEstado).trim().toUpperCase();
+      if (estadosValidos.includes(estUp)) item.estado = estUp;
+      item.observacion_devolucion = String(nuevaObs).trim();
+      item.updatedAtMs = Date.now();
+
+      if (typeof registrarLogAuditoria === "function") {
+        registrarLogAuditoria("EDICION", `Préstamo de herramienta editado (${item.id}): ${item.equipo} -> ${item.estado}`, "solicitud_herramientas");
+      }
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try {
+        await sincronizarTodoConNube(true);
+      } catch (e) {}
+    }
+
+    async function maestroEliminarPrestamoHerramienta(id) {
+      const esMaestro = typeof esRolMaestroActual === "function"
+        ? esRolMaestroActual()
+        : (usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO");
+      if (!esMaestro) return alert("Acción exclusiva de ROL MAESTRO.");
+      const lista = Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const item = lista.find(x => x && String(x.id) === String(id));
+      if (!item) return;
+      if (!confirm(`¿Eliminar definitivamente la solicitud de herramientas ${item.id} (${item.equipo})?`)) return;
+
+      state.prestamosHerramientas = lista.filter(x => x && String(x.id) !== String(id));
+      if (typeof registrarLogAuditoria === "function") {
+        registrarLogAuditoria("EDICION", `Préstamo de herramienta eliminado (${item.id}): ${item.equipo}`, "solicitud_herramientas");
+      }
+      guardarLocal();
+      renderSolicitudHerramientas();
+      try {
+        await sincronizarTodoConNube(true);
+      } catch (e) {}
+    }
+
     function renderSolicitudHerramientas() {
       const formSol = document.getElementById("sh-form-solicitud");
       const rAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
@@ -11253,6 +11312,10 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
               acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', false)" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold cursor-pointer">✔ Confirmar Devolución</button>`);
               acciones.push(`<button type="button" onclick="shAprobarDevolucion('${p.id}', true)" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-extrabold cursor-pointer">⚠ Observar</button>`);
               acciones.push(`<button type="button" onclick="shDenegarDevolucion('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-700 text-white font-extrabold cursor-pointer">✖ Denegar</button>`);
+            }
+            if (typeof esRolMaestroActual === "function" ? esRolMaestroActual() : (usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "ROL MAESTRO")) {
+              acciones.push(`<button type="button" onclick="maestroEditarPrestamoHerramienta('${p.id}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[10px] cursor-pointer">✏️ Editar</button>`);
+              acciones.push(`<button type="button" onclick="maestroEliminarPrestamoHerramienta('${p.id}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-[10px] cursor-pointer">🗑️ Eliminar</button>`);
             }
 
             return `
