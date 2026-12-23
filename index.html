@@ -546,6 +546,7 @@
                 <option value="BACKLOG">Backlog</option>
                 <option value="QC">Control de Calidad</option>
                 <option value="SEGURIDAD">Seguridad & Checklist Herramientas</option>
+                <option value="STT">Documentos de STT</option>
               </select>
               <input type="number" id="mexp-anio" oninput="renderExpedienteEquipo()" placeholder="Año (ej: 2026)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
               <input type="number" min="1" max="12" id="mexp-mes" oninput="renderExpedienteEquipo()" placeholder="Mes (1-12)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
@@ -1431,6 +1432,55 @@
           </div>
         </div>
 
+        <!-- ==================== MODAL INTERACTIVO: CHECKLISTS PRE-USO (DOCUMENTOS DE STT) ==================== -->
+        <div id="modal-stt-checklists" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+              <div>
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Documentos de STT • Pre-Uso</span>
+                <h3 class="font-extrabold text-base text-slate-900 mt-1">Seleccionar Checklists de Herramientas / Equipos</h3>
+                <p id="mstt-sub" class="text-[11px] text-slate-500">Equipo: -- | Se guardará en el expediente bajo "Documentos de STT".</p>
+              </div>
+              <button type="button" onclick="cerrarModalSttChecklists()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Paso A: Selección interactiva de checklists -->
+            <div id="mstt-paso-seleccion" class="space-y-3 overflow-y-auto pr-1 flex-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="mstt-opciones-grid"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="omitirSttYContinuar()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                  Continuar sin STT
+                </button>
+                <button type="button" onclick="abrirEjecucionSttSeleccionados()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+                  ✔ Iniciar Checklists Seleccionados →
+                </button>
+              </div>
+            </div>
+
+            <!-- Paso B: Diligenciamiento interactivo de checklists seleccionados -->
+            <div id="mstt-paso-ejecucion" class="hidden space-y-3 overflow-y-auto pr-1 flex-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                <div class="flex flex-wrap gap-1.5" id="mstt-tabs-activos"></div>
+                <button type="button" onclick="volverSeleccionStt()" class="text-[11px] font-bold text-blue-800 hover:underline cursor-pointer">
+                  ← Cambiar selección
+                </button>
+              </div>
+              <div id="mstt-items-lista" class="space-y-2"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <span id="mstt-resumen-lbl" class="font-mono text-[11px] font-bold text-slate-700">0 / 0 evaluados</span>
+                <div class="flex gap-2">
+                  <button type="button" onclick="cerrarModalSttChecklists()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                    Cerrar
+                  </button>
+                  <button type="button" onclick="guardarDocumentosSttExpediente()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+                    💾 Guardar en Expediente (Documentos de STT)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL VISOR DE FOTO GRANDE (BACKLOG) ==================== -->
         <div id="modal-foto-backlog-grande" onclick="if(event.target===this) cerrarModalFotoBacklogGrande()" class="hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-4xl w-full p-4 shadow-2xl border-2 border-slate-700 space-y-3 max-h-[92vh] flex flex-col">
@@ -1735,6 +1785,10 @@
                     <button type="button" id="btn-repuestos-usados-trab" onclick="abrirModalRepuestosUsadosTrabajo()"
                       class="bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer">
                       🔩 Registrar Repuestos Usados
+                    </button>
+                    <button type="button" id="btn-stt-checklists-trab" onclick="abrirModalSttChecklists()"
+                      class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer">
+                      📋 Checklists STT
                     </button>
                     <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
                       class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl cursor-pointer">
@@ -2564,6 +2618,7 @@
                 <option value="PLANNER">PLANNER</option>
                 <option value="LOGISTICA">LOGISTICA</option>
                 <option value="CLIENTE">CLIENTE / SPCC</option>
+                <option value="SSOMA">SSOMA</option>
               </select>
               <button type="button" onclick="crearUsuarioEnFirebase()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2 rounded-xl cursor-pointer">
                 + Guardar Usuario
@@ -2647,6 +2702,7 @@
                 <option value="ELECTRICO">ELECTRICO</option>
                 <option value="LOGISTICA">LOGISTICA</option>
                 <option value="CLIENTE">CLIENTE</option>
+                <option value="SSOMA">SSOMA</option>
               </select>
               <button type="button" onclick="simularMenuPorRolMaestro()"
                 class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer text-xs">
@@ -2767,7 +2823,8 @@
       "LOGISTICA": ["consulta", "almacen", "solicitud_herramientas"],
 "MECANICO": ["taller", "solicitud_herramientas"],
       "ELECTRICO": ["taller", "solicitud_herramientas"],
-      "CLIENTE": ["cliente"]
+      "CLIENTE": ["cliente"],
+      "SSOMA": ["consulta", "historial_clinico", "guardias"]
     };
 
     let state = {
@@ -2789,7 +2846,8 @@
       guardiasBase: [],
       guardiasMeta: {},
       logsAuditoria: [],
-      repuestosUsados: []
+      repuestosUsados: [],
+      documentosSTT: []
     };
 
     let usuarioLogueado = null;
@@ -3090,6 +3148,9 @@
           }
           if (Array.isArray(remote.repuestosUsados)) {
             state.repuestosUsados = fusionarArregloPorId(state.repuestosUsados, remote.repuestosUsados);
+          }
+          if (Array.isArray(remote.documentosSTT)) {
+            state.documentosSTT = fusionarArregloPorId(state.documentosSTT, remote.documentosSTT);
           }
           if (Array.isArray(remote.guardiasBase)) state.guardiasBase = remote.guardiasBase;
           if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
@@ -4496,7 +4557,7 @@
       const tbody = document.getElementById("usr-tabla-tbody");
       try { renderLogsAuditoria(); } catch (e) {}
       if (!tbody) return;
-      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "CLIENTE"];
+      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "CLIENTE", "SSOMA"];
       tbody.innerHTML = state.usuarios.map(u => `
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-mono font-bold text-blue-900">${u.usuario}</td>
@@ -12185,6 +12246,269 @@ async function restaurarCopiaTotal(input) {
       __aplicarFiltroEnTablaHerramientas();
     }
   }, 600);
+})();
+</script>
+
+
+<script>
+(function() {
+  var STT_CATALOGO = {
+    AMOLADORA: {
+      id: "AMOLADORA",
+      titulo: "PRE USO DE AMOLADORA ANGULAR",
+      items: [
+        "Guarda protectora fija y sin fisuras",
+        "Disco adecuado a RPM y sin trizaduras",
+        "Mango auxiliar firme y cable sin cortes",
+        "Interruptor con bloqueo operativo"
+      ]
+    },
+    SOLDADORA: {
+      id: "SOLDADORA",
+      titulo: "PRE USO MAQUINA DE SOLDAR",
+      items: [
+        "Puesta a tierra y pinza de masa firmes",
+        "Cables porta-electrodo sin aislante dañado",
+        "Ventilación libre y bornes protegidos",
+        "Conexión eléctrica sin recalentamiento"
+      ]
+    },
+    GATA: {
+      id: "GATA",
+      titulo: "PRE USO GATA HIDRAULICA",
+      items: [
+        "Sin fugas de aceite en cilindro o válvula",
+        "Base estable y uña/cabezal sin deformación",
+        "Palanca de accionamiento completa",
+        "Capacidad nominal visible y legible"
+      ]
+    },
+    MANUALES: {
+      id: "MANUALES",
+      titulo: "PRE USO HERRAMIENTAS MANUALES",
+      items: [
+        "Mangos sin rajaduras ni astillas",
+        "Dados, llaves y puntas sin rebabas ni grietas",
+        "Sin herramientas hechizas o modificadas",
+        "Orden y limpieza del kit completo"
+      ]
+    },
+    OXICORTE: {
+      id: "OXICORTE",
+      titulo: "INSPECCION DE EQUIPO OXICORTE",
+      items: [
+        "Manómetros legibles y válvulas antirretorno",
+        "Mangueras codificadas sin grietas ni fugas",
+        "Boquilla limpia y encendedor adecuado",
+        "Cilindros asegurados en carro porta-botellas"
+      ]
+    },
+    IMPACTO: {
+      id: "IMPACTO",
+      titulo: "INSPECCION DE LLAVE DE IMPACTO DE ALTO ESFUERZO DE TORSION INALAMBRICA",
+      items: [
+        "Batería sin golpes, hinchazón ni sulfatación",
+        "Encastre/cuadrante con pin y anillo retenedor",
+        "Selector de torque y giro operativo",
+        "Carcasa íntegra y etiqueta de capacidad"
+      ]
+    }
+  };
+
+  var __sttSeleccionados = [];
+  var __sttTabActiva = "";
+  var __sttRespuestas = {}; // { [catId]: { [idx]: "OK" | "OBS" } }
+
+  function __sttKeyEquipo(eq) {
+    return String(eq || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+  }
+
+  function abrirModalSttChecklists() {
+    var eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "SIN-EQUIPO";
+    var sub = document.getElementById("mstt-sub");
+    if (sub) sub.textContent = "Equipo: " + eq + ' • Se guardará en el expediente bajo "Documentos de STT".';
+
+    __sttSeleccionados = [];
+    __sttRespuestas = {};
+    var grid = document.getElementById("mstt-opciones-grid");
+    if (grid) {
+      grid.innerHTML = Object.keys(STT_CATALOGO).map(function(k) {
+        var cat = STT_CATALOGO[k];
+        return (
+          '<label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 hover:border-indigo-600 bg-slate-50 cursor-pointer transition">' +
+            '<input type="checkbox" data-stt-id="' + cat.id + '" onchange="toggleSeleccionStt('' + cat.id + '', this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-700 cursor-pointer" />' +
+            '<div class="min-w-0">' +
+              '<p class="font-extrabold text-slate-900 text-xs leading-snug">' + cat.titulo + '</p>' +
+              '<span class="text-[10px] font-mono text-slate-500">' + cat.items.length + ' puntos de control</span>' +
+            '</div>' +
+          '</label>'
+        );
+      }).join("");
+    }
+
+    document.getElementById("mstt-paso-seleccion")?.classList.remove("hidden");
+    document.getElementById("mstt-paso-ejecucion")?.classList.add("hidden");
+    document.getElementById("modal-stt-checklists")?.classList.remove("hidden");
+  }
+
+  function cerrarModalSttChecklists() {
+    document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+  }
+
+  function omitirSttYContinuar() {
+    cerrarModalSttChecklists();
+  }
+
+  function toggleSeleccionStt(id, checked) {
+    if (checked) {
+      if (__sttSeleccionados.indexOf(id) === -1) __sttSeleccionados.push(id);
+    } else {
+      __sttSeleccionados = __sttSeleccionados.filter(function(x) { return x !== id; });
+    }
+  }
+
+  function abrirEjecucionSttSeleccionados() {
+    if (!__sttSeleccionados.length) {
+      return alert("Selecciona al menos un checklist de pre-uso o pulsa 'Continuar sin STT'.");
+    }
+    __sttSeleccionados.forEach(function(id) {
+      if (!__sttRespuestas[id]) __sttRespuestas[id] = {};
+    });
+    __sttTabActiva = __sttSeleccionados[0];
+    document.getElementById("mstt-paso-seleccion")?.classList.add("hidden");
+    document.getElementById("mstt-paso-ejecucion")?.classList.remove("hidden");
+    renderEjecucionStt();
+  }
+
+  function volverSeleccionStt() {
+    document.getElementById("mstt-paso-ejecucion")?.classList.add("hidden");
+    document.getElementById("mstt-paso-seleccion")?.classList.remove("hidden");
+  }
+
+  function seleccionarTabStt(id) {
+    __sttTabActiva = id;
+    renderEjecucionStt();
+  }
+
+  function marcarItemStt(catId, idx, estado) {
+    if (!__sttRespuestas[catId]) __sttRespuestas[catId] = {};
+    __sttRespuestas[catId][idx] = estado;
+    renderEjecucionStt();
+  }
+
+  function renderEjecucionStt() {
+    var tabsEl = document.getElementById("mstt-tabs-activos");
+    var listEl = document.getElementById("mstt-items-lista");
+    var resLbl = document.getElementById("mstt-resumen-lbl");
+
+    if (tabsEl) {
+      tabsEl.innerHTML = __sttSeleccionados.map(function(id) {
+        var cat = STT_CATALOGO[id];
+        var act = id === __sttTabActiva;
+        return (
+          '<button type="button" onclick="seleccionarTabStt('' + id + '')" class="px-3 py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
+          (act ? "bg-slate-900 text-amber-400" : "bg-white border border-slate-300 text-slate-700") + '">' +
+          cat.titulo.replace(/^PRE USO (DE )?/, "").slice(0, 28) +
+          '</button>'
+        );
+      }).join("");
+    }
+
+    var catAct = STT_CATALOGO[__sttTabActiva];
+    if (listEl && catAct) {
+      var respCat = __sttRespuestas[catAct.id] || {};
+      listEl.innerHTML = catAct.items.map(function(txt, idx) {
+        var st = respCat[idx] || "";
+        return (
+          '<div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">' +
+            '<span class="font-semibold text-slate-900 flex-1 min-w-[200px]">' + (idx + 1) + ". " + txt + '</span>' +
+            '<div class="flex gap-1.5 shrink-0">' +
+              '<button type="button" onclick="marcarItemStt('' + catAct.id + '',' + idx + ','OK')" class="px-3 py-1 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
+              (st === "OK" ? "bg-emerald-700 text-white" : "bg-emerald-50 text-emerald-900 border border-emerald-300") + '">✔ OK</button>' +
+              '<button type="button" onclick="marcarItemStt('' + catAct.id + '',' + idx + ','OBS')" class="px-3 py-1 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
+              (st === "OBS" ? "bg-rose-600 text-white" : "bg-rose-50 text-rose-900 border border-rose-300") + '">⚠ OBS</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    var tot = 0, evalCount = 0;
+    __sttSeleccionados.forEach(function(id) {
+      var c = STT_CATALOGO[id];
+      if (!c) return;
+      tot += c.items.length;
+      var r = __sttRespuestas[id] || {};
+      Object.keys(r).forEach(function(k) { if (r[k]) evalCount++; });
+    });
+    if (resLbl) resLbl.textContent = evalCount + " / " + tot + " evaluados";
+  }
+
+  async function guardarDocumentosSttExpediente() {
+    if (!__sttSeleccionados.length) return;
+    var eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "SIN-EQUIPO";
+    var quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+    var ahora = new Date();
+
+    if (!Array.isArray(state.documentosSTT)) state.documentosSTT = [];
+    __sttSeleccionados.forEach(function(id) {
+      var cat = STT_CATALOGO[id];
+      if (!cat) return;
+      var resp = __sttRespuestas[id] || {};
+      var okCnt = 0, obsCnt = 0;
+      var detalle = cat.items.map(function(txt, idx) {
+        var st = resp[idx] || "PENDIENTE";
+        if (st === "OK") okCnt++;
+        else if (st === "OBS") obsCnt++;
+        return { item: txt, estado: st };
+      });
+      state.documentosSTT.unshift({
+        id: "STT-" + ahora.getTime() + "-" + id,
+        categoriaExpediente: "Documentos de STT",
+        fechaIso: ahora.toISOString().slice(0, 10),
+        fechaHora: ahora.toLocaleString("es-PE"),
+        equipo: eq,
+        formato: cat.titulo,
+        tecnico: quien,
+        resumen: "OK " + okCnt + " • OBS " + obsCnt,
+        detalle: detalle
+      });
+    });
+
+    if (typeof registrarLogAuditoria === "function") {
+      registrarLogAuditoria("GUARDADO", "Documentos de STT (" + __sttSeleccionados.length + " checklists) en " + eq, "taller");
+    }
+    if (typeof guardarLocal === "function") guardarLocal();
+    cerrarModalSttChecklists();
+    try {
+      if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
+    } catch (e) {}
+    alert('Checklists guardados en el expediente bajo "Documentos de STT".');
+  }
+
+  window.abrirModalSttChecklists = abrirModalSttChecklists;
+  window.cerrarModalSttChecklists = cerrarModalSttChecklists;
+  window.omitirSttYContinuar = omitirSttYContinuar;
+  window.toggleSeleccionStt = toggleSeleccionStt;
+  window.abrirEjecucionSttSeleccionados = abrirEjecucionSttSeleccionados;
+  window.volverSeleccionStt = volverSeleccionStt;
+  window.seleccionarTabStt = seleccionarTabStt;
+  window.marcarItemStt = marcarItemStt;
+  window.guardarDocumentosSttExpediente = guardarDocumentosSttExpediente;
+
+  var origIniciar = window.iniciarTrabajoEquipo;
+  if (typeof origIniciar === "function" && !window.__sttWrappedIniciar) {
+    window.__sttWrappedIniciar = true;
+    window.iniciarTrabajoEquipo = function() {
+      var res = origIniciar.apply(this, arguments);
+      setTimeout(function() {
+        if (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) {
+          abrirModalSttChecklists();
+        }
+      }, 120);
+      return res;
+    };
+  }
 })();
 </script>
 
