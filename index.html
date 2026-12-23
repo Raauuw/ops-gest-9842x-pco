@@ -827,6 +827,14 @@
           </div>
 
           <!-- Historial de recepciones registradas -->
+          <div id="ssoma-notif-box" class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase text-amber-950">🔔 Notificaciones de Entrega Física de Documentos (Pendientes de Recepción)</span>
+              <span id="ssoma-notif-count" class="font-mono text-[10px] font-black bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="ssoma-notif-lista" class="space-y-1.5"></div>
+          </div>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
@@ -1480,6 +1488,36 @@
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== MODAL: CONFIRMACIÓN DE ENTREGA FÍSICA DE DOCUMENTOS SSOMA ==================== -->
+        <div id="modal-ssoma-entrega-docs" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">SSOMA • Custodia Física</span>
+                <h3 class="font-extrabold text-base text-slate-900 mt-1">¿Entregaste tus documentos de seguridad?</h3>
+                <p id="mssoma-sub" class="text-[11px] text-slate-600 mt-0.5">Equipo: -- | OT: --</p>
+              </div>
+              <button type="button" onclick="cerrarModalEntregaDocumentosSsoma()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-[11px] text-slate-700">
+              <p>Por temas legales, la entrega sigue siendo física y se notifica a <b>SSOMA</b> para que confirme la recepción.</p>
+              <p class="font-mono text-[10px] text-slate-500">Incluye: IPERC Continuo, Guía de Riesgos para Manos y adicionales.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="responderEntregaDocumentosSsoma(false)"
+                class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold cursor-pointer">
+                Aún no / Continuar
+              </button>
+              <button type="button" onclick="responderEntregaDocumentosSsoma(true)"
+                class="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+                ✔ Sí, notificar a SSOMA
+              </button>
             </div>
           </div>
         </div>
@@ -2906,7 +2944,8 @@
       logsAuditoria: [],
       repuestosUsados: [],
       documentosSTT: [],
-      cumplimientoSsoma: {}
+      cumplimientoSsoma: {},
+      entregasDocumentosSsoma: []
     };
 
     let usuarioLogueado = null;
@@ -3210,6 +3249,9 @@
           }
           if (Array.isArray(remote.documentosSTT)) {
             state.documentosSTT = fusionarArregloPorId(state.documentosSTT, remote.documentosSTT);
+          }
+          if (Array.isArray(remote.entregasDocumentosSsoma)) {
+            state.entregasDocumentosSsoma = fusionarArregloPorId(state.entregasDocumentosSsoma, remote.entregasDocumentosSsoma);
           }
           if (Array.isArray(remote.guardiasBase)) state.guardiasBase = remote.guardiasBase;
           if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
@@ -12717,6 +12759,162 @@ async function restaurarCopiaTotal(input) {
     window.renderizarTodo = function() {
       var res = origRender.apply(this, arguments);
       renderSsomaCumplimiento();
+      return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  function __obtenerOtAsignadaActual() {
+    if (typeof trabEquipoSeleccionado === "undefined" || !trabEquipoSeleccionado) return "";
+    var lbl = document.getElementById("trab-ot-asignada-lbl");
+    var txt = lbl ? String(lbl.textContent || "").trim() : "";
+    if (!txt || txt === "--" || /^sin\s*ot$/i.test(txt) || /pendiente/i.test(txt)) {
+      if (typeof obtenerAsignacionEquipoTrabajo === "function") {
+        var asig = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
+        if (asig && asig.otManual && String(asig.otManual).trim()) {
+          return String(asig.otManual).trim();
+        }
+      }
+      if (typeof buscarProgParaEquipo === "function") {
+        var prog = buscarProgParaEquipo(trabEquipoSeleccionado);
+        var otP = prog && (prog.ordenSap || prog.orden_sap || prog.ot);
+        if (otP && String(otP).trim() && !/^sin\s*ot$/i.test(String(otP).trim())) {
+          return String(otP).trim();
+        }
+      }
+      return "";
+    }
+    return txt;
+  }
+
+  function abrirModalEntregaDocumentosSsoma() {
+    var eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "--";
+    var ot = __obtenerOtAsignadaActual();
+    var sub = document.getElementById("mssoma-sub");
+    if (sub) sub.textContent = "Equipo: " + eq + " | OT asignada: " + (ot || "--");
+    document.getElementById("modal-ssoma-entrega-docs")?.classList.remove("hidden");
+  }
+
+  function cerrarModalEntregaDocumentosSsoma() {
+    document.getElementById("modal-ssoma-entrega-docs")?.classList.add("hidden");
+  }
+
+  async function responderEntregaDocumentosSsoma(entrego) {
+    cerrarModalEntregaDocumentosSsoma();
+    if (!entrego) return;
+    var eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "--";
+    var ot = __obtenerOtAsignadaActual() || "--";
+    var quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Trabajador";
+    var usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.usuario || quien) : "trabajador";
+    var rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.rol || "MECANICO") : "MECANICO";
+    var ahora = new Date();
+
+    if (!Array.isArray(state.entregasDocumentosSsoma)) state.entregasDocumentosSsoma = [];
+    state.entregasDocumentosSsoma.unshift({
+      id: "DOCSSOMA-" + ahora.getTime(),
+      fechaHora: ahora.toLocaleString("es-PE"),
+      fechaIso: ahora.toISOString().slice(0, 10),
+      equipo: eq,
+      ot: ot,
+      trabajador: quien,
+      usuario: usr,
+      rol: rol,
+      estado: "PENDIENTE_RECEPCION",
+      confirmadoPor: "",
+      confirmadoEn: ""
+    });
+
+    if (typeof registrarLogAuditoria === "function") {
+      registrarLogAuditoria("GUARDADO", "Entrega física documentos SSOMA notificada: " + eq + " (OT " + ot + ")", "ssoma_cumplimiento");
+    }
+    if (typeof guardarLocal === "function") guardarLocal();
+    renderNotificacionesDocumentosSsoma();
+    try {
+      if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
+    } catch (e) {}
+    alert("Notificación enviada al menú SSOMA. Pendiente de Confirmar Recepcion de documentos.");
+  }
+
+  async function confirmarRecepcionDocumentosSsoma(id) {
+    if (!Array.isArray(state.entregasDocumentosSsoma)) return;
+    var item = state.entregasDocumentosSsoma.find(function(x) { return String(x.id) === String(id); });
+    if (!item) return;
+    var quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
+    item.estado = "CONFIRMADO";
+    item.confirmadoPor = quien;
+    item.confirmadoEn = new Date().toLocaleString("es-PE");
+
+    if (typeof registrarLogAuditoria === "function") {
+      registrarLogAuditoria("EDICION", "Recepción física confirmada SSOMA: " + item.equipo + " (" + item.id + ")", "ssoma_cumplimiento");
+    }
+    if (typeof guardarLocal === "function") guardarLocal();
+    renderNotificacionesDocumentosSsoma();
+    try {
+      if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
+    } catch (e) {}
+  }
+
+  function renderNotificacionesDocumentosSsoma() {
+    var listaEl = document.getElementById("ssoma-notif-lista");
+    var cntEl = document.getElementById("ssoma-notif-count");
+    var arr = Array.isArray(state && state.entregasDocumentosSsoma) ? state.entregasDocumentosSsoma : [];
+    var pendientes = arr.filter(function(x) { return x && String(x.estado || "PENDIENTE_RECEPCION") !== "CONFIRMADO"; });
+    if (cntEl) cntEl.textContent = String(pendientes.length);
+    if (!listaEl) return;
+
+    if (!pendientes.length) {
+      listaEl.innerHTML = '<p class="text-slate-500 italic text-[11px]">No hay entregas físicas pendientes de confirmación.</p>';
+      return;
+    }
+
+    listaEl.innerHTML = pendientes.map(function(x) {
+      return (
+        '<div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-amber-300 rounded-lg px-3 py-2">' +
+          '<div class="text-[11px]">' +
+            '<b class="text-slate-900">' + (x.trabajador || x.usuario || "Trabajador") + '</b> ' +
+            '<span class="text-slate-600">• Equipo <b class="font-mono text-blue-900">' + (x.equipo || "--") + '</b> • OT <b class="font-mono">' + (x.ot || "--") + '</b></span>' +
+            '<span class="block text-[10px] text-slate-500 font-mono">Notificado: ' + (x.fechaHora || "--") + '</span>' +
+          '</div>' +
+          '<button type="button" onclick="confirmarRecepcionDocumentosSsoma('' + String(x.id).replace(/'/g, "") + '')" ' +
+            'class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg text-[10px] cursor-pointer shadow">' +
+            'Confirmar Recepcion de documentos' +
+          '</button>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  window.abrirModalEntregaDocumentosSsoma = abrirModalEntregaDocumentosSsoma;
+  window.cerrarModalEntregaDocumentosSsoma = cerrarModalEntregaDocumentosSsoma;
+  window.responderEntregaDocumentosSsoma = responderEntregaDocumentosSsoma;
+  window.confirmarRecepcionDocumentosSsoma = confirmarRecepcionDocumentosSsoma;
+  window.renderNotificacionesDocumentosSsoma = renderNotificacionesDocumentosSsoma;
+
+  var origIniciar = window.iniciarTrabajoEquipo;
+  if (typeof origIniciar === "function" && !window.__ssomaEntregaWrapped) {
+    window.__ssomaEntregaWrapped = true;
+    window.iniciarTrabajoEquipo = function() {
+      var res = origIniciar.apply(this, arguments);
+      setTimeout(function() {
+        var ot = __obtenerOtAsignadaActual();
+        if (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado && ot) {
+          abrirModalEntregaDocumentosSsoma();
+        }
+      }, 160);
+      return res;
+    };
+  }
+
+  var origRenderSsoma = window.renderSsomaCumplimiento;
+  if (typeof origRenderSsoma === "function" && !window.__ssomaNotifWrapped) {
+    window.__ssomaNotifWrapped = true;
+    window.renderSsomaCumplimiento = function() {
+      var res = origRenderSsoma.apply(this, arguments);
+      renderNotificacionesDocumentosSsoma();
       return res;
     };
   }
