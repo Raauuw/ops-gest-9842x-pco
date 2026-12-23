@@ -2573,6 +2573,58 @@
 <div id="maestro-permisos-matriz" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
           </div>
 
+          <!-- LOGS DE AUDITORÍA (EXCLUSIVO ROL MAESTRO) -->
+          <div class="bg-white p-5 rounded-2xl border-2 border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="bg-slate-900 text-amber-400 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Auditoría • Exclusivo Rol Maestro</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Logs del Sistema (Sesiones, Guardado y Edición)</h3>
+                <p class="text-slate-500">Registro automático de quién inició o cerró sesión, y quién guardó o editó datos, con fecha y hora.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="logs-count-lbl" class="font-mono text-[11px] font-bold bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg">0 eventos</span>
+                <button type="button" onclick="descargarLogsAuditoriaExcel()"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg text-xs cursor-pointer shadow">
+                  📥 Descargar Logs (.xlsx)
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input type="text" id="logs-filtro-q" oninput="renderLogsAuditoria()" placeholder="Buscar usuario o detalle..."
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
+              <select id="logs-filtro-tipo" onchange="renderLogsAuditoria()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los eventos</option>
+                <option value="SESION">Inicios y Cierres de sesión</option>
+                <option value="GUARDADO_EDICION">Guardado / Edición de datos</option>
+                <option value="LOGIN">Solo Login</option>
+                <option value="LOGOUT">Solo Logout</option>
+              </select>
+              <input type="date" id="logs-filtro-fecha" onchange="renderLogsAuditoria()"
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+              <button type="button" onclick="limpiarFiltrosLogs()"
+                class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg px-2.5 py-1.5 text-xs cursor-pointer">
+                Limpiar filtros
+              </button>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-96 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead class="sticky top-0 z-10">
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2.5 px-3">Fecha y Hora</th>
+                    <th class="py-2.5 px-3">Tipo</th>
+                    <th class="py-2.5 px-3">Usuario</th>
+                    <th class="py-2.5 px-3">Rol</th>
+                    <th class="py-2.5 px-3">Módulo</th>
+                    <th class="py-2.5 px-3">Detalle de la Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="logs-auditoria-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- PASO 3: COPIA DE SEGURIDAD Y GO-LIVE -->
           <div class="bg-indigo-950 text-white p-5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
             <div>
@@ -2646,7 +2698,8 @@
       backlogs: [],
       historialBahias: [],
       guardiasBase: [],
-      guardiasMeta: {}
+      guardiasMeta: {},
+      logsAuditoria: []
     };
 
     let usuarioLogueado = null;
@@ -2941,6 +2994,9 @@
           if (Array.isArray(remote.historialBahias)) {
             state.historialBahias = fusionarArregloPorId(state.historialBahias, remote.historialBahias);
           }
+          if (Array.isArray(remote.logsAuditoria)) {
+            state.logsAuditoria = fusionarArregloPorId(state.logsAuditoria, remote.logsAuditoria).slice(0, 500);
+          }
           if (Array.isArray(remote.guardiasBase)) state.guardiasBase = remote.guardiasBase;
           if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
@@ -3014,6 +3070,7 @@
         await guardarListaUsuariosEnFirebase();
       } catch (e) {}
       renderTablaUsuarios();
+      renderLogsAuditoria();
       alert("Base de usuarios limpiada. Solo queda activa la cuenta maestra gmanrique.");
     }
 
@@ -3087,6 +3144,8 @@
       document.getElementById("sidebar-rol-badge").textContent = usrObj.rol;
       document.getElementById("sidebar-user-name").textContent = `${usrObj.nombre || usrObj.usuario} (${usrObj.usuario})`;
 
+      registrarLogAuditoria("LOGIN", `Inicio de sesión de ${usrObj.nombre || usrObj.usuario}`, "login");
+      sincronizarTodoConNube(true).catch(() => {});
       aplicarPermisosMenuIzquierdo(usrObj.rol);
       aplicarRestriccionesRolesTecnicos();
       if (usrObj.debeCambiarClave) abrirModalCambiarClave();
@@ -3115,6 +3174,10 @@
     }
 
     function cerrarSesionApp() {
+      if (usuarioLogueado) {
+        registrarLogAuditoria("LOGOUT", `Cierre de sesión de ${usuarioLogueado.nombre || usuarioLogueado.usuario}`, "login");
+        sincronizarTodoConNube(true).catch(() => {});
+      }
       usuarioLogueado = null;
       try {
         localStorage.removeItem("cmms_v5_sesion_guardada");
@@ -3269,6 +3332,7 @@
       });
       mapaNuevo["ROL MAESTRO"] = MODULOS_CATALOGO_MENU.map(m => m.id);
       state.permisosPorRol = mapaNuevo;
+      registrarLogAuditoria("EDICION", "Actualización de matriz de permisos por rol", "usuarios_maestro");
       guardarLocal();
       try {
         await sincronizarTodoConNube(true);
@@ -3573,6 +3637,7 @@
 
       if (!Array.isArray(state.backlogs)) state.backlogs = [];
       const hoyIso = new Date().toISOString().slice(0, 10);
+      registrarLogAuditoria("GUARDADO", `Backlog creado: ${trabEquipoSeleccionado} (${motivo.slice(0, 60)})`, "taller");
       state.backlogs.unshift({
         id: "BKL-" + Date.now(),
         fechaIso: hoyIso,
@@ -3645,6 +3710,7 @@
       const notaTxt = notaInp ? String(notaInp.value || "").trim() : "";
 
       bkl.estado = "ATENDIDO";
+      registrarLogAuditoria("EDICION", `Backlog atendido: ${bkl.equipo} (${bkl.id})`, "planeamiento");
       bkl.notaPlaneamiento = notaTxt || "Atendido por Planeamiento";
       bkl.atendidoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "PLANNER";
       bkl.atendidoEn = new Date().toLocaleString("es-PE");
@@ -3671,6 +3737,7 @@
       const resTxt = resInp ? String(resInp.value || "").trim() : "";
 
       bkl.estado = "RESUELTO";
+      registrarLogAuditoria("EDICION", `Backlog resuelto: ${bkl.equipo} (${bkl.id})`, "planeamiento");
       bkl.notaResuelto = resTxt || "Resuelto y cerrado";
       bkl.resueltoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "PLANNER";
       bkl.resueltoEn = new Date().toLocaleString("es-PE");
@@ -3967,6 +4034,7 @@
         state.usuarios = Array.from(mapa.values());
       }
       asegurarCuentaMaestra();
+      registrarLogAuditoria("EDICION", "Borrado total (Go-Live) de datos operativos", "usuarios_maestro");
       guardarLocal();
     }
 
@@ -4002,7 +4070,8 @@
       const idx = state.usuarios.findIndex(u => String(u.usuario).toLowerCase() === login);
       const reg = { usuario: login, nombre, clave, rol, activo: true };
       if (idx >= 0) state.usuarios[idx] = reg;
-      else state.usuarios.push(reg);
+      registrarLogAuditoria("EDICION", `Usuario actualizado: ${login} (${rol})`, "usuarios_maestro");
+      else { state.usuarios.push(reg); registrarLogAuditoria("GUARDADO", `Usuario creado: ${login} (${rol})`, "usuarios_maestro"); }
 
       document.getElementById("usr-nuevo-login").value = "";
       document.getElementById("usr-nuevo-nombre").value = "";
@@ -4025,6 +4094,7 @@
         return alert("La cuenta maestra gmanrique debe conservar el ROL MAESTRO.");
       }
       u.rol = nuevoRol;
+      registrarLogAuditoria("EDICION", `Cambio de rol de ${login} -> ${nuevoRol}`, "usuarios_maestro");
       await guardarListaUsuariosEnFirebase();
       await sincronizarTodoConNube(true);
     }
@@ -4042,12 +4112,138 @@
       if (login === "gmanrique") return alert("No se puede eliminar la cuenta maestra gmanrique.");
       if (!confirm(`¿Eliminar usuario "${login}"?`)) return;
       state.usuarios = state.usuarios.filter(x => x.usuario !== login);
+      registrarLogAuditoria("EDICION", `Usuario eliminado: ${login}`, "usuarios_maestro");
       await guardarListaUsuariosEnFirebase();
       await sincronizarTodoConNube(true);
     }
 
+
+    // ==================== LOGS DE AUDITORÍA (EXCLUSIVO ROL MAESTRO) ====================
+    function registrarLogAuditoria(tipo, detalle, modulo = "sistema") {
+      try {
+        if (!Array.isArray(state.logsAuditoria)) state.logsAuditoria = [];
+        const ahora = new Date();
+        const usr = usuarioLogueado ? (usuarioLogueado.usuario || "anon") : "sistema";
+        const nom = usuarioLogueado ? (usuarioLogueado.nombre || usr) : "Sistema";
+        const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "-";
+        const item = {
+          id: "LOG-" + ahora.getTime() + "-" + Math.floor(Math.random() * 1000),
+          ts: ahora.getTime(),
+          fechaIso: ahora.toISOString().slice(0, 10),
+          fechaHora: ahora.toLocaleString("es-PE"),
+          tipo: String(tipo || "ACCION").toUpperCase(),
+          usuario: usr,
+          nombre: nom,
+          rol: rol,
+          modulo: String(modulo || "sistema"),
+          detalle: String(detalle || "")
+        };
+        state.logsAuditoria.unshift(item);
+        if (state.logsAuditoria.length > 500) {
+          state.logsAuditoria = state.logsAuditoria.slice(0, 500);
+        }
+        guardarLocal();
+      } catch (e) {}
+    }
+
+    function limpiarFiltrosLogs() {
+      const q = document.getElementById("logs-filtro-q");
+      const t = document.getElementById("logs-filtro-tipo");
+      const f = document.getElementById("logs-filtro-fecha");
+      if (q) q.value = "";
+      if (t) t.value = "TODOS";
+      if (f) f.value = "";
+      renderLogsAuditoria();
+    }
+
+    function renderLogsAuditoria() {
+      const tbody = document.getElementById("logs-auditoria-tbody");
+      const cnt = document.getElementById("logs-count-lbl");
+      if (!tbody) return;
+      if (!esRolMaestroActual()) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-center text-rose-700 font-bold">Acceso exclusivo de ROL MAESTRO.</td></tr>`;
+        return;
+      }
+      const todos = Array.isArray(state.logsAuditoria) ? state.logsAuditoria : [];
+      const q = String(document.getElementById("logs-filtro-q")?.value || "").trim().toLowerCase();
+      const fTipo = String(document.getElementById("logs-filtro-tipo")?.value || "TODOS").toUpperCase();
+      const fFec = String(document.getElementById("logs-filtro-fecha")?.value || "").trim();
+
+      const filtrados = todos.filter(l => {
+        if (!l) return false;
+        const tUp = String(l.tipo || "").toUpperCase();
+        if (fTipo === "SESION" && tUp !== "LOGIN" && tUp !== "LOGOUT") return false;
+        if (fTipo === "GUARDADO_EDICION" && tUp !== "GUARDADO" && tUp !== "EDICION") return false;
+        if (fTipo === "LOGIN" && tUp !== "LOGIN") return false;
+        if (fTipo === "LOGOUT" && tUp !== "LOGOUT") return false;
+        if (fFec && String(l.fechaIso || "").slice(0, 10) !== fFec) return false;
+        if (q) {
+          const hay = `${l.usuario || ""} ${l.nombre || ""} ${l.detalle || ""} ${l.modulo || ""} ${l.rol || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (cnt) cnt.textContent = `${filtrados.length} evento${filtrados.length === 1 ? "" : "s"}`;
+      tbody.innerHTML = filtrados.length === 0
+        ? `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-400 italic">No hay logs registrados para este filtro.</td></tr>`
+        : filtrados.map(l => {
+            const tUp = String(l.tipo || "").toUpperCase();
+            const badgeCls = tUp === "LOGIN"
+              ? "bg-emerald-100 text-emerald-900"
+              : (tUp === "LOGOUT"
+                ? "bg-rose-100 text-rose-900"
+                : (tUp === "GUARDADO"
+                  ? "bg-blue-100 text-blue-900"
+                  : "bg-amber-100 text-amber-950"));
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">${l.fechaHora || "--"}</td>
+                <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badgeCls}">${tUp}</span></td>
+                <td class="py-2 px-3 font-semibold text-blue-900">${l.nombre || l.usuario || "--"} <span class="font-mono text-[10px] text-slate-500">(${l.usuario || ""})</span></td>
+                <td class="py-2 px-3 font-bold text-slate-700">${l.rol || "--"}</td>
+                <td class="py-2 px-3 font-mono text-slate-600">${l.modulo || "--"}</td>
+                <td class="py-2 px-3 text-slate-800">${l.detalle || "--"}</td>
+              </tr>
+            `;
+          }).join("");
+    }
+
+    function descargarLogsAuditoriaExcel() {
+      if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede descargar los logs.");
+      const todos = Array.isArray(state.logsAuditoria) ? state.logsAuditoria : [];
+      if (todos.length === 0) return alert("No hay logs para descargar.");
+      const filas = todos.map(l => ({
+        "Fecha / Hora": l.fechaHora || "",
+        "Fecha ISO": l.fechaIso || "",
+        "Tipo": l.tipo || "",
+        "Usuario": l.usuario || "",
+        "Nombre": l.nombre || "",
+        "Rol": l.rol || "",
+        "Módulo": l.modulo || "",
+        "Detalle": l.detalle || ""
+      }));
+      const fecha = new Date().toISOString().slice(0, 10);
+      if (typeof window.XLSX !== "undefined") {
+        const ws = XLSX.utils.json_to_sheet(filas);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Logs_Auditoria");
+        XLSX.writeFile(wb, `Logs_Auditoria_CMMS_${fecha}.xlsx`);
+      } else {
+        const headers = Object.keys(filas[0]);
+        const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csv = [headers.map(esc).join(","), ...filas.map(f => headers.map(h => esc(f[h])).join(","))].join("\r\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Logs_Auditoria_CMMS_${fecha}.csv`;
+        a.click();
+      }
+    }
+
     function renderTablaUsuarios() {
       const tbody = document.getElementById("usr-tabla-tbody");
+      try { renderLogsAuditoria(); } catch (e) {}
       if (!tbody) return;
       const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "CLIENTE"];
       tbody.innerHTML = state.usuarios.map(u => `
@@ -5330,6 +5526,7 @@
       } catch (e) {}
 
       state.recepciones.unshift(nuevoRegCap);
+      registrarLogAuditoria("GUARDADO", `Recepción registrada: ${eq.id_equipo} (${capMedidorConfirmadoTxt})`, "recepcion_capataz");
       guardarLocal();
       capReiniciarFlujoCompleto();
       await sincronizarTodoConNube(true);
@@ -5430,6 +5627,7 @@
       const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
       if (rolAct === "SUPERVISION") return;
       it.estado = est;
+      registrarLogAuditoria("EDICION", `Programa semanal: ${it.equipo} (${it.dia}) -> ${est}`, "programa");
       if (est !== "FUERA_DE_FECHA") {
         delete it.fechaIngresoFueraFecha;
       }
@@ -5456,6 +5654,7 @@
       const limpia = String(fechaVal || "").trim();
       if (limpia) {
         it.fechaIngresoFueraFecha = limpia;
+        registrarLogAuditoria("EDICION", `Fecha real llegada ${it.equipo}: ${limpia}`, "programa");
       } else {
         delete it.fechaIngresoFueraFecha;
       }
@@ -5540,6 +5739,7 @@
         zona: "",
         estado: "PROGRAMADO"
       });
+      registrarLogAuditoria("GUARDADO", `Unidad programada: ${eqRaw} (${dia}) - ${motivo}`, "programa");
       cerrarModalProgramarUnidad();
       guardarLocal();
       renderizarTodo();
