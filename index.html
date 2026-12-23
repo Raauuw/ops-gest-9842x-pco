@@ -2806,6 +2806,7 @@
       if (!sobrescribirTodo) {
         const rem = await leerDocumentoAppwrite().catch(() => null);
         if (!cambiaUsuarios && rem && Array.isArray(rem.usuarios) && rem.usuarios.length) dataObj.usuarios = rem.usuarios;
+        if (rem && Array.isArray(rem.logsAuditoria)) dataObj.logsAuditoria = unirLogs(dataObj.logsAuditoria, rem.logsAuditoria);
         if (rem && Array.isArray(rem.prestamosHerramientas)) {
           dataObj.prestamosHerramientas = fusionarPrestamosHerramientas(dataObj.prestamosHerramientas, rem.prestamosHerramientas);
         }
@@ -3127,7 +3128,7 @@
       activarSesionUsuario(encontrado, recordar);
     }
 
-    function activarSesionUsuario(usrObj, recordar = true) {
+    function activarSesionUsuario(usrObj, recordar = true, reanudada = false) {
       if (!usrObj || !usrObj.usuario) return;
       usuarioLogueado = usrObj;
       try {
@@ -3144,8 +3145,8 @@
       document.getElementById("sidebar-rol-badge").textContent = usrObj.rol;
       document.getElementById("sidebar-user-name").textContent = `${usrObj.nombre || usrObj.usuario} (${usrObj.usuario})`;
 
-      registrarLogAuditoria("LOGIN", `Inicio de sesión de ${usrObj.nombre || usrObj.usuario}`, "login");
-      sincronizarTodoConNube(true).catch(() => {});
+      registrarLogAuditoria("LOGIN", `${reanudada ? "Sesión reanudada" : "Inicio de sesión"} de ${usrObj.nombre || usrObj.usuario}`, "login");
+      subirLogsNube();
       aplicarPermisosMenuIzquierdo(usrObj.rol);
       aplicarRestriccionesRolesTecnicos();
       if (usrObj.debeCambiarClave) abrirModalCambiarClave();
@@ -3167,7 +3168,7 @@
         String(u.usuario || "").toLowerCase() === String(guardada.usuario || "").toLowerCase()
       );
       if (vigente) {
-        activarSesionUsuario(vigente, true);
+        activarSesionUsuario(vigente, true, true);
       } else {
         cerrarSesionApp();
       }
@@ -3176,7 +3177,7 @@
     function cerrarSesionApp() {
       if (usuarioLogueado) {
         registrarLogAuditoria("LOGOUT", `Cierre de sesión de ${usuarioLogueado.nombre || usuarioLogueado.usuario}`, "login");
-        sincronizarTodoConNube(true).catch(() => {});
+        subirLogsNube();
       }
       usuarioLogueado = null;
       try {
@@ -4034,7 +4035,6 @@
         state.usuarios = Array.from(mapa.values());
       }
       asegurarCuentaMaestra();
-      registrarLogAuditoria("EDICION", "Borrado total (Go-Live) de datos operativos", "usuarios_maestro");
       guardarLocal();
     }
 
@@ -4069,8 +4069,7 @@
 
       const idx = state.usuarios.findIndex(u => String(u.usuario).toLowerCase() === login);
       const reg = { usuario: login, nombre, clave, rol, activo: true };
-      if (idx >= 0) state.usuarios[idx] = reg;
-      registrarLogAuditoria("EDICION", `Usuario actualizado: ${login} (${rol})`, "usuarios_maestro");
+      if (idx >= 0) { state.usuarios[idx] = reg; registrarLogAuditoria("EDICION", `Usuario actualizado: ${login} (${rol})`, "usuarios_maestro"); }
       else { state.usuarios.push(reg); registrarLogAuditoria("GUARDADO", `Usuario creado: ${login} (${rol})`, "usuarios_maestro"); }
 
       document.getElementById("usr-nuevo-login").value = "";
@@ -4119,6 +4118,21 @@
 
 
     // ==================== LOGS DE AUDITORÍA (EXCLUSIVO ROL MAESTRO) ====================
+    function unirLogs(a, b) {
+      return fusionarArregloPorId(a, b).sort((x, y) => (y.ts || 0) - (x.ts || 0)).slice(0, 500);
+    }
+
+    let __colaLogs = Promise.resolve();
+    function subirLogsNube() {
+      __colaLogs = __colaLogs.then(async () => {
+        const rem = await leerDocumentoAppwrite();
+        if (!rem) return;
+        rem.logsAuditoria = unirLogs(state.logsAuditoria, rem.logsAuditoria);
+        await escribirDocumentoAppwrite(rem, true);
+      }).catch(() => {});
+      return __colaLogs;
+    }
+
     function registrarLogAuditoria(tipo, detalle, modulo = "sistema") {
       try {
         if (!Array.isArray(state.logsAuditoria)) state.logsAuditoria = [];
@@ -9898,32 +9912,14 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       } catch (e) {}
     }
 
-    // Inicialización segura con watchdog anti-"Conectando..."
-    const __loginWatchdog = setTimeout(() => {
-      const b = document.getElementById("login-cloud-status");
-      if (b && /conectando/i.test(b.textContent || "")) {
-        b.textContent = "Modo local";
-        b.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
-      }
-    }, 5000);
-
-    try { actualizarRelojSemana(); } catch (e) {}
-    try { cargarLocal(); } catch (e) {}
-    try { cargarFlotaExcel(); } catch (e) {}
-    Promise.resolve()
-      .then(() => sincronizarTodoConNube(false))
-      .catch(() => {
-        const b = document.getElementById("login-cloud-status");
-        if (b) {
-          b.textContent = "Modo local";
-          b.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
-        }
-      })
-      .finally(() => {
-        clearTimeout(__loginWatchdog);
-        try { intentarRestaurarSesionGuardada(); } catch (e) {}
-        try { comprobarActualizacionCodigoSinRecargar(false); } catch (e) {}
-      });
+    // Inicialización
+    actualizarRelojSemana();
+    cargarLocal();
+    cargarFlotaExcel();
+    sincronizarTodoConNube(false).then(() => {
+      intentarRestaurarSesionGuardada();
+      comprobarActualizacionCodigoSinRecargar(false);
+    });
     setInterval(() => {
       if (trabEquipoSeleccionado) {
         const durLbl = document.getElementById("trab-tiempo-auto-lbl");
@@ -11773,5 +11769,48 @@ async function restaurarCopiaTotal(input) {
 
 
 
+<script>
+// Registro de las demás acciones que guardan o editan datos (solo si algo cambió)
+(function () {
+  const ACCIONES = {
+    confirmarCierreRegistroEquipoTrabajo: ["GUARDADO", "Cierre de registro de trabajo", "taller"],
+    guardarOrdenTaller: ["GUARDADO", "Orden de taller guardada", "taller"],
+    guardarLecturaConsulta: ["GUARDADO", "Lectura de medidor guardada", "consulta"],
+    enviarSolicitudHerramientas: ["GUARDADO", "Solicitud de herramientas creada", "herramientas"],
+    shAprobarEntrega: ["EDICION", "Entrega de herramientas aprobada", "herramientas"],
+    shConfirmarRecibido: ["EDICION", "Herramientas recibidas", "herramientas"],
+    shSolicitarDevolver: ["EDICION", "Devolución de herramientas enviada", "herramientas"],
+    shAprobarDevolucion: ["EDICION", "Devolución confirmada u observada", "herramientas"],
+    shDenegarDevolucion: ["EDICION", "Devolución denegada", "herramientas"],
+    guardarDictamenQcRes11: ["GUARDADO", "Dictamen QC guardado", "supervision"],
+    agregarItemAlmacen: ["GUARDADO", "Ítem de almacén agregado", "almacen"],
+    registrarMuestraAceite: ["GUARDADO", "Muestra de aceite registrada", "aceite"],
+    guardarCambioClaveUsuario: ["EDICION", "Cambio de contraseña", "usuarios_maestro"],
+    resetearClaveUsuario: ["EDICION", "Clave temporal generada", "usuarios_maestro"],
+    ejecutarGoLiveTotal: ["EDICION", "Borrado total (Go-Live) de datos operativos", "usuarios_maestro"]
+  };
+  ["EditarRecepcionSup", "EliminarRecepcionSup", "EditarTareaRecopilada", "EliminarTareaRecopilada", "EditarEstadoEquipoRd",
+   "EliminarTareasEquipoRd", "AgregarOrdenSup", "EditarOrdenSup", "EliminarOrdenSup", "AgregarRecepcionSup",
+   "AgregarBacklogPlan", "EditarBacklogPlan", "EliminarBacklogPlan", "AgregarSolicitudAvisoPlan"].forEach(n => {
+    ACCIONES["maestro" + n] = ["EDICION", "Rol Maestro: " + n.replace(/([A-Z])/g, " $1").trim(), "maestro"];
+  });
+  const foto = () => JSON.stringify({ ...state, logsAuditoria: undefined });
+  Object.entries(ACCIONES).forEach(([nombre, [tipo, texto, modulo]]) => {
+    const original = window[nombre];
+    if (typeof original !== "function") return;
+    window[nombre] = async function (...args) {
+      const antes = foto();
+      const res = await original.apply(this, args);
+      if (foto() !== antes) {
+        const ref = typeof args[0] === "string" ? ` (${args[0]})` : "";
+        registrarLogAuditoria(tipo, texto + ref, modulo);
+        subirLogsNube();
+      }
+      return res;
+    };
+  });
+})();
+</script>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v82</div>
 </body>
 </html>
