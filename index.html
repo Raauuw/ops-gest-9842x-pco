@@ -233,6 +233,9 @@
           <button type="button" data-nav="guardias" onclick="abrirModulo('guardias')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>🛡️</span> <span>Control de Guardias</span>
           </button>
+          <button type="button" data-nav="ssoma_cumplimiento" onclick="abrirModulo('ssoma_cumplimiento')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span>🦺</span> <span>SSOMA • Cumplimiento</span>
+          </button>
           <button type="button" data-nav="planeamiento" onclick="abrirModulo('planeamiento')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>📅</span> <span>Planeamiento & Cargas SAP</span>
           </button>
@@ -2572,6 +2575,61 @@
           </div>
         </section>
 
+        <!-- ==================== MÓDULO: SSOMA CUMPLIMIENTO DE DOCUMENTOS ==================== -->
+        <section id="mod-ssoma_cumplimiento" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">SSOMA • Control de Seguridad</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Cumplimiento de Documentos de Seguridad — Mecánicos Asignados</h2>
+              <p class="text-slate-500">Verifica quiénes de los mecánicos asignados cumplieron sus documentos principales (IPERC Continuo, Guía de Identificación y Control de Riesgos para Manos) y adicionales.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="renderSsomaCumplimiento()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
+                🔄 Actualizar Vista
+              </button>
+              <button type="button" onclick="exportarSsomaCumplimientoCsv()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
+                📥 Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="bg-slate-50 border border-slate-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-slate-600 uppercase">Asignados Activos</span>
+              <b id="ssoma-kpi-total" class="text-xl font-black font-mono text-slate-950">0</b>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-emerald-900 uppercase">Principales OK</span>
+              <b id="ssoma-kpi-ok" class="text-xl font-black font-mono text-emerald-950">0</b>
+            </div>
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-amber-900 uppercase">Incompletos</span>
+              <b id="ssoma-kpi-inc" class="text-xl font-black font-mono text-amber-950">0</b>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-300 rounded-xl p-3">
+              <span class="block text-[10px] font-extrabold text-indigo-900 uppercase">Con Adicionales</span>
+              <b id="ssoma-kpi-add" class="text-xl font-black font-mono text-indigo-950">0</b>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="py-2.5 px-3">Mecánico</th>
+                  <th class="py-2.5 px-3">Equipo Asignado</th>
+                  <th class="py-2.5 px-3 text-center">IPERC Continuo</th>
+                  <th class="py-2.5 px-3 text-center">Guía Riesgos Manos</th>
+                  <th class="py-2.5 px-3">Documentos Adicionales</th>
+                  <th class="py-2.5 px-3 text-center">Estado General</th>
+                  <th class="py-2.5 px-3 text-right">Registro SSOMA</th>
+                </tr>
+              </thead>
+              <tbody id="ssoma-cumpl-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- ==================== MÓDULO: GESTIÓN DE USUARIOS, LIMPIEZA BD Y GO-LIVE (gmanrique) ==================== -->
         <section id="mod-usuarios_maestro" class="mod-panel hidden space-y-4 text-xs">
           <!-- PASO 1 SIMPLE: LIMPIAR BASE DE DATOS DE USUARIOS ANTIGUOS -->
@@ -2815,7 +2873,7 @@
 
     // Permisos de pestañas en el menú lateral izquierdo por cada rol
     const PERMISOS_MENU_POR_ROL = {
-      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "pendiente_ot", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "ssoma_cumplimiento", "planeamiento", "pendiente_ot", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
       "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
@@ -2824,7 +2882,7 @@
 "MECANICO": ["taller", "solicitud_herramientas"],
       "ELECTRICO": ["taller", "solicitud_herramientas"],
       "CLIENTE": ["cliente"],
-      "SSOMA": ["consulta", "historial_clinico", "guardias"]
+      "SSOMA": ["ssoma_cumplimiento", "consulta", "historial_clinico", "guardias"]
     };
 
     let state = {
@@ -2847,7 +2905,8 @@
       guardiasMeta: {},
       logsAuditoria: [],
       repuestosUsados: [],
-      documentosSTT: []
+      documentosSTT: [],
+      cumplimientoSsoma: {}
     };
 
     let usuarioLogueado = null;
@@ -3387,6 +3446,7 @@
       { id: "taller", label: "Trabajo" },
       { id: "supervision", label: "Supervisión & Reporte Diario" },
       { id: "guardias", label: "Control de Guardias" },
+      { id: "ssoma_cumplimiento", label: "SSOMA • Cumplimiento" },
       { id: "planeamiento", label: "Planeamiento & Cargas SAP" },
       { id: "pendiente_ot", label: "Pendiente de OT" },
       { id: "almacen", label: "Almacén & Logística" },
@@ -12506,6 +12566,157 @@ async function restaurarCopiaTotal(input) {
           abrirModalSttChecklists();
         }
       }, 120);
+      return res;
+    };
+  }
+})();
+</script>
+
+
+<script>
+(function() {
+  function __ssomaKey(asig, idx) {
+    var tec = String((asig && (asig.tecnicoUsuario || asig.tecnicoNombre || asig.tecnico)) || "").trim().toLowerCase();
+    var eq = String((asig && asig.equipo) || "").trim().toUpperCase();
+    return (tec || "tec_" + idx) + "__" + (eq || "eq");
+  }
+
+  function __ssomaGetMap() {
+    if (!state.cumplimientoSsoma || typeof state.cumplimientoSsoma !== "object") {
+      state.cumplimientoSsoma = {};
+    }
+    return state.cumplimientoSsoma;
+  }
+
+  function __ssomaGetAsignacionesMecanicos() {
+    var arr = Array.isArray(state && state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+    var activas = arr.filter(function(a) {
+      if (!a || a.cerrado) return false;
+      var esp = String(a.especialidad || a.rol || "").toUpperCase();
+      return !esp || esp.indexOf("ELEC") === -1;
+    });
+    return activas;
+  }
+
+  function renderSsomaCumplimiento() {
+    var tbody = document.getElementById("ssoma-cumpl-tbody");
+    if (!tbody) return;
+    var asigs = __ssomaGetAsignacionesMecanicos();
+    var mapa = __ssomaGetMap();
+
+    var total = asigs.length;
+    var okMain = 0;
+    var incMain = 0;
+    var conAdd = 0;
+
+    if (!total) {
+      tbody.innerHTML = '<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No hay mecánicos asignados activos en este momento.</td></tr>';
+    } else {
+      tbody.innerHTML = asigs.map(function(a, idx) {
+        var key = __ssomaKey(a, idx);
+        var reg = mapa[key] || { iperc: false, manos: false, adicionales: "" };
+        var mainOk = Boolean(reg.iperc && reg.manos);
+        if (mainOk) okMain++;
+        else incMain++;
+        if (String(reg.adicionales || "").trim()) conAdd++;
+
+        var mecNombre = a.tecnicoNombre || a.tecnico || a.tecnicoUsuario || "Mecánico";
+        var eqCode = String(a.equipo || "--").toUpperCase();
+        var badge = mainOk
+          ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">CUMPLE</span>'
+          : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900 font-extrabold text-[10px]">PENDIENTE</span>';
+
+        return (
+          '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2 px-3 font-bold text-slate-900">' + mecNombre + '</td>' +
+            '<td class="py-2 px-3 font-mono font-extrabold text-blue-900">' + eqCode + '</td>' +
+            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.iperc ? "checked " : "") + 'onchange="toggleDocSsoma('' + key.replace(/'/g, "") + '', 'iperc', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
+            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.manos ? "checked " : "") + 'onchange="toggleDocSsoma('' + key.replace(/'/g, "") + '', 'manos', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
+            '<td class="py-2 px-3 text-slate-700">' + (reg.adicionales ? reg.adicionales : '<span class="text-slate-400 italic">Sin adicionales</span>') + '</td>' +
+            '<td class="py-2 px-3 text-center">' + badge + '</td>' +
+            '<td class="py-2 px-3 text-right"><button type="button" onclick="editarAdicionalesSsoma('' + key.replace(/'/g, "") + '')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[10px] cursor-pointer">✏️ Adicionales</button></td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+
+    var elTot = document.getElementById("ssoma-kpi-total");
+    var elOk = document.getElementById("ssoma-kpi-ok");
+    var elInc = document.getElementById("ssoma-kpi-inc");
+    var elAdd = document.getElementById("ssoma-kpi-add");
+    if (elTot) elTot.textContent = String(total);
+    if (elOk) elOk.textContent = String(okMain);
+    if (elInc) elInc.textContent = String(incMain);
+    if (elAdd) elAdd.textContent = String(conAdd);
+  }
+
+  async function toggleDocSsoma(key, campo, checked) {
+    var mapa = __ssomaGetMap();
+    var actual = mapa[key] || { iperc: false, manos: false, adicionales: "" };
+    actual[campo] = Boolean(checked);
+    actual.actualizadoEn = new Date().toLocaleString("es-PE");
+    actual.actualizadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
+    mapa[key] = actual;
+    if (typeof registrarLogAuditoria === "function") {
+      registrarLogAuditoria("EDICION", "SSOMA " + campo + "=" + (checked ? "OK" : "NO") + " en " + key, "ssoma_cumplimiento");
+    }
+    if (typeof guardarLocal === "function") guardarLocal();
+    renderSsomaCumplimiento();
+    try { if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true); } catch (e) {}
+  }
+
+  async function editarAdicionalesSsoma(key) {
+    var mapa = __ssomaGetMap();
+    var actual = mapa[key] || { iperc: false, manos: false, adicionales: "" };
+    var nuevo = prompt("Documentos adicionales de seguridad (ej: PETAR altura, bloqueo LOTO, permiso caliente):", actual.adicionales || "");
+    if (nuevo === null) return;
+    actual.adicionales = String(nuevo).trim();
+    actual.actualizadoEn = new Date().toLocaleString("es-PE");
+    actual.actualizadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
+    mapa[key] = actual;
+    if (typeof guardarLocal === "function") guardarLocal();
+    renderSsomaCumplimiento();
+    try { if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true); } catch (e) {}
+  }
+
+  function exportarSsomaCumplimientoCsv() {
+    var asigs = __ssomaGetAsignacionesMecanicos();
+    var mapa = __ssomaGetMap();
+    if (!asigs.length) return alert("No hay mecánicos asignados para exportar.");
+    var filas = asigs.map(function(a, idx) {
+      var key = __ssomaKey(a, idx);
+      var reg = mapa[key] || { iperc: false, manos: false, adicionales: "" };
+      return [
+        a.tecnicoNombre || a.tecnico || a.tecnicoUsuario || "Mecánico",
+        String(a.equipo || "--").toUpperCase(),
+        reg.iperc ? "CUMPLIO" : "PENDIENTE",
+        reg.manos ? "CUMPLIO" : "PENDIENTE",
+        reg.adicionales || "",
+        (reg.iperc && reg.manos) ? "CUMPLE" : "PENDIENTE"
+      ];
+    });
+    var headers = ["Mecanico", "Equipo", "IPERC Continuo", "Guia Riesgos Manos", "Adicionales", "Estado General"];
+    var esc = function(v) { return '"' + String(v ?? "").replace(/"/g, '""') + '"'; };
+    var csv = [headers.map(esc).join(",")].concat(filas.map(function(f) { return f.map(esc).join(","); })).join("
+");
+    var blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "SSOMA_Cumplimiento_" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.click();
+  }
+
+  window.renderSsomaCumplimiento = renderSsomaCumplimiento;
+  window.toggleDocSsoma = toggleDocSsoma;
+  window.editarAdicionalesSsoma = editarAdicionalesSsoma;
+  window.exportarSsomaCumplimientoCsv = exportarSsomaCumplimientoCsv;
+
+  var origRender = window.renderizarTodo;
+  if (typeof origRender === "function" && !window.__ssomaRenderWrapped) {
+    window.__ssomaRenderWrapped = true;
+    window.renderizarTodo = function() {
+      var res = origRender.apply(this, arguments);
+      renderSsomaCumplimiento();
       return res;
     };
   }
