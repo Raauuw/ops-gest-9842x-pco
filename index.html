@@ -9898,14 +9898,32 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       } catch (e) {}
     }
 
-    // Inicialización
-    actualizarRelojSemana();
-    cargarLocal();
-    cargarFlotaExcel();
-    sincronizarTodoConNube(false).then(() => {
-      intentarRestaurarSesionGuardada();
-      comprobarActualizacionCodigoSinRecargar(false);
-    });
+    // Inicialización segura con watchdog anti-"Conectando..."
+    const __loginWatchdog = setTimeout(() => {
+      const b = document.getElementById("login-cloud-status");
+      if (b && /conectando/i.test(b.textContent || "")) {
+        b.textContent = "Modo local";
+        b.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
+      }
+    }, 5000);
+
+    try { actualizarRelojSemana(); } catch (e) {}
+    try { cargarLocal(); } catch (e) {}
+    try { cargarFlotaExcel(); } catch (e) {}
+    Promise.resolve()
+      .then(() => sincronizarTodoConNube(false))
+      .catch(() => {
+        const b = document.getElementById("login-cloud-status");
+        if (b) {
+          b.textContent = "Modo local";
+          b.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
+        }
+      })
+      .finally(() => {
+        clearTimeout(__loginWatchdog);
+        try { intentarRestaurarSesionGuardada(); } catch (e) {}
+        try { comprobarActualizacionCodigoSinRecargar(false); } catch (e) {}
+      });
     setInterval(() => {
       if (trabEquipoSeleccionado) {
         const durLbl = document.getElementById("trab-tiempo-auto-lbl");
