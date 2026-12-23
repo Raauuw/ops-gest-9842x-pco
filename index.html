@@ -7285,6 +7285,12 @@
     const ROLES_EDICION_AP = ["ROL MAESTRO", "SUPERVISION"];
 
     function actualizarVisibilidadBotonAsignarConsulta() {
+      const __rolBtn = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (__rolBtn === "PLANNER") {
+        const btnP = document.getElementById("btn-asignar-personal-consulta");
+        if (btnP) { btnP.classList.add("hidden"); btnP.style.display = "none"; }
+        return;
+      }
       const btn = document.getElementById("btn-asignar-personal-consulta");
       if (!btn) return;
       const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
@@ -7494,6 +7500,18 @@
     }
 
     function aplicarRestriccionesRolesTecnicos() {
+      const __esPlannerAct = usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "PLANNER";
+      ["con-box-actualizar-lectura", "btn-ir-bahias-consulta", "btn-asignar-personal-consulta"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (__esPlannerAct) {
+          el.classList.add("hidden");
+          el.style.display = "none";
+        } else if (id !== "btn-asignar-personal-consulta") {
+          el.style.display = "";
+        }
+      });
+
       const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "ROL MAESTRO";
       const esTec = esRolTecnicoEspecialidad(rol);
 
@@ -9082,7 +9100,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                   <td class="py-2 px-2.5 min-w-[160px]">
                     ${esInop
                       ? `<input type="text" value="${String(f.Detalle_Inoperatividad || "").replace(/"/g, "&quot;")}"
-                           onchange="cambiarDetalleInoperatividadEquipo('${f.Equipo_Norm}', this.value)"
+                           ${(usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "PLANNER" && esInop) ? "disabled readonly" : ""} onchange="cambiarDetalleInoperatividadEquipo('${f.Equipo_Norm}', this.value)"
                            placeholder="Motivo de inoperatividad..."
                            class="w-full bg-white border border-rose-300 rounded px-2 py-1 text-[10px] font-semibold text-rose-950" />`
                       : `<span class="inline-block px-2 py-1 rounded bg-slate-100 text-slate-600 font-mono font-bold text-[10px] select-none">N/A</span>`
@@ -9115,6 +9133,10 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         state.estadosFinalesEquipos = {};
       }
       const prev = state.estadosFinalesEquipos[eqNorm] || { estado: "OPERATIVO", detalle: "" };
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "PLANNER" && String(prev.estado || "").toUpperCase() === "INOPERATIVO") {
+        return alert("El rol PLANNER no puede modificar un equipo declarado INOPERATIVO en el Reporte Diario.");
+      }
       state.estadosFinalesEquipos[eqNorm] = {
         estado: nuevoEstado === "INOPERATIVO" ? "INOPERATIVO" : "OPERATIVO",
         detalle: nuevoEstado === "INOPERATIVO" ? (prev.detalle || "") : ""
@@ -9127,6 +9149,10 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         state.estadosFinalesEquipos = {};
       }
       const prev = state.estadosFinalesEquipos[eqNorm] || { estado: "INOPERATIVO", detalle: "" };
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "PLANNER" && String(prev.estado || "").toUpperCase() === "INOPERATIVO") {
+        return alert("El rol PLANNER no puede modificar el motivo de un equipo declarado INOPERATIVO.");
+      }
       state.estadosFinalesEquipos[eqNorm] = {
         estado: prev.estado || "INOPERATIVO",
         detalle: String(detalleTxt || "").trim()
