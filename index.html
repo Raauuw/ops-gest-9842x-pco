@@ -3132,28 +3132,6 @@
         return r !== "CLIENTE" && r !== "CAPATAZ" && r !== "LOGISTICA";
       }
     }
-    function actualizarTrazabilidadConsulta(eq) {
-      if (!eq) return;
-      const eqNorm = norm(eq.id_equipo || eq.placa || eq.coloquial);
-      const prog = Array.isArray(state.programa) ? state.programa : [];
-      const regProg = prog.find(p => {
-        const pn = norm(p.equipo || p.id_equipo || p.placa);
-        return pn && (pn === norm(eq.id_equipo) || pn === norm(eq.placa) || pn === norm(eq.coloquial));
-      });
-      const salEl = document.getElementById("con-traz-salida");
-      const badgeEl = document.getElementById("con-traz-estado-badge");
-      if (salEl) {
-        if (regProg && String(regProg.estado || "").toUpperCase() === "LIBERADA" && regProg.liberadaEn) {
-          salEl.textContent = regProg.liberadaEn;
-        } else {
-          salEl.textContent = "Pendiente";
-        }
-      }
-      if (badgeEl && regProg) {
-        const eUp = String(regProg.estado || "PROGRAMADO").toUpperCase();
-        badgeEl.textContent = eUp === "LIBERADA" ? "LIBERADA" : (eUp === "EN_FECHA" ? "EN FECHA" : (eUp === "FUERA_DE_FECHA" ? "FUERA DE FECHA" : (eUp === "NO_INGRESO" ? "NO INGRESÓ" : "EN PROCESO")));
-      }
-    }
     if (typeof renderModuloTrabajo !== "function") {
       function renderModuloTrabajo() {}
     }
@@ -9190,8 +9168,13 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         ? `${bkls.length} (${bkls[0].estado || "PENDIENTE"})`
         : "No";
 
+      const progMatches = (Array.isArray(state.programa) ? state.programa : []).filter(p => matchClave(p.equipo || p.id_equipo || p.placa || p.coloquial));
+      const progLiberada = progMatches.find(p => String(p.estado || "").toUpperCase() === "LIBERADA" && p.liberadaEn);
       const histB = (Array.isArray(state.historialBahias) ? state.historialBahias : []).filter(h => matchClave(h.equipo) && String(h.movimiento || "").toUpperCase().includes("LIBER"));
-      const salidaTxt = histB.length > 0 ? (histB[0].fechaHora || "--") : "Aún en taller / sin salida";
+
+      const salidaTxt = progLiberada
+        ? (progLiberada.liberadaEn || "--")
+        : (histB.length > 0 ? (histB[0].fechaHora || "--") : "Aún en taller / sin salida");
 
       const elIng = document.getElementById("con-traz-ingreso");
       const elIni = document.getElementById("con-traz-inicio");
@@ -9206,10 +9189,15 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (elBkl) elBkl.textContent = backlogTxt;
       if (elSal) elSal.textContent = salidaTxt;
       if (elBadge) {
-        elBadge.textContent = estFinal === "OPERATIVO" ? "DECLARADA OPERATIVA" : estFinal;
-        elBadge.className = estFinal === "OPERATIVO"
-          ? "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300"
-          : "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300";
+        if (progLiberada) {
+          elBadge.textContent = "LIBERADA";
+          elBadge.className = "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 border border-sky-300";
+        } else {
+          elBadge.textContent = estFinal === "OPERATIVO" ? "DECLARADA OPERATIVA" : estFinal;
+          elBadge.className = estFinal === "OPERATIVO"
+            ? "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300"
+            : "font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300";
+        }
       }
     }
 
