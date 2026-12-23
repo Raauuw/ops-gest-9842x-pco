@@ -12674,20 +12674,71 @@ async function restaurarCopiaTotal(input) {
     return state.cumplimientoSsoma;
   }
 
-  function __ssomaGetAsignacionesMecanicos() {
+  function __ssomaNorm(v) {
+    return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+  }
+
+  function __ssomaGetAsignacionesOcupados() {
     var arr = Array.isArray(state && state.asignacionesPersonal) ? state.asignacionesPersonal : [];
     var activas = arr.filter(function(a) {
       if (!a || a.cerrado) return false;
       var esp = String(a.especialidad || a.rol || "").toUpperCase();
-      return !esp || esp.indexOf("ELEC") === -1;
+      if (!esp) return true;
+      return esp.indexOf("MEC") !== -1 || esp.indexOf("ELEC") !== -1;
+    });
+
+    var entregas = Array.isArray(state && state.entregasDocumentosSsoma) ? state.entregasDocumentosSsoma : [];
+    var vistos = new Set(activas.map(function(a) {
+      return __ssomaNorm(a.tecnicoNombre || a.usuario) + "|" + __ssomaNorm(a.equipo);
+    }));
+    entregas.forEach(function(e) {
+      if (!e) return;
+      var rolE = String(e.rol || "").toUpperCase();
+      var k = __ssomaNorm(e.trabajador || e.usuario) + "|" + __ssomaNorm(e.equipo);
+      if (!vistos.has(k) && (rolE.indexOf("MEC") !== -1 || rolE.indexOf("ELEC") !== -1 || !rolE)) {
+        vistos.add(k);
+        activas.push({
+          id: e.id || ("ENT-" + k),
+          tecnicoNombre: e.trabajador || e.usuario || "Trabajador",
+          usuario: e.usuario || "",
+          especialidad: rolE.indexOf("ELEC") !== -1 ? "ELECTRICO" : "MECANICO",
+          equipo: e.equipo || "--",
+          otManual: e.ot || "--",
+          _desdeNotif: true
+        });
+      }
     });
     return activas;
+  }
+
+  function __ssomaBuscarEntrega(a) {
+    var entregas = Array.isArray(state && state.entregasDocumentosSsoma) ? state.entregasDocumentosSsoma : [];
+    var nomN = __ssomaNorm(a.tecnicoNombre || "");
+    var usrN = __ssomaNorm(a.usuario || "");
+    var eqN = __ssomaNorm(a.equipo || "");
+    var matches = entregas.filter(function(e) {
+      if (!e) return false;
+      var eNom = __ssomaNorm(e.trabajador || "");
+      var eUsr = __ssomaNorm(e.usuario || "");
+      var eEq = __ssomaNorm(e.equipo || "");
+      var matchPersona = (nomN && (eNom === nomN || eUsr === nomN)) || (usrN && (eUsr === usrN || eNom === usrN));
+      var matchEq = !eqN || !eEq || eqN === eEq;
+      return matchPersona && matchEq;
+    });
+    if (!matches.length && eqN) {
+      matches = entregas.filter(function(e) {
+        return e && __ssomaNorm(e.equipo) === eqN;
+      });
+    }
+    if (!matches.length) return null;
+    var conf = matches.find(function(x) { return String(x.estado || "").toUpperCase() === "CONFIRMADO"; });
+    return conf || matches[0];
   }
 
   function renderSsomaCumplimiento() {
     var tbody = document.getElementById("ssoma-cumpl-tbody");
     if (!tbody) return;
-    var asigs = __ssomaGetAsignacionesMecanicos();
+    var asigs = __ssomaGetAsignacionesOcupados();
     var mapa = __ssomaGetMap();
 
     var total = asigs.length;
@@ -12696,31 +12747,48 @@ async function restaurarCopiaTotal(input) {
     var conAdd = 0;
 
     if (!total) {
-      tbody.innerHTML = '<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No hay mecánicos asignados activos en este momento.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">No hay mecánicos ni eléctricos ocupados/asignados en este momento.</td></tr>';
     } else {
       tbody.innerHTML = asigs.map(function(a, idx) {
         var key = __ssomaKey(a, idx);
         var reg = mapa[key] || { iperc: false, manos: false, adicionales: "" };
-        var mainOk = Boolean(reg.iperc && reg.manos);
+        var entrega = __ssomaBuscarEntrega(a);
+        var estadoEntrega = entrega ? String(entrega.estado || "PENDIENTE_RECEPCION").toUpperCase() : "SIN_NOTIFICAR";
+        var confirmadoSst = estadoEntrega === "CONFIRMADO";
+        var pendienteSst = estadoEntrega === "PENDIENTE_RECEPCION";
+
+        var mainOk = Boolean(reg.iperc && reg.manos) || confirmadoSst;
         if (mainOk) okMain++;
         else incMain++;
         if (String(reg.adicionales || "").trim()) conAdd++;
 
-        var mecNombre = a.tecnicoNombre || a.tecnico || a.tecnicoUsuario || "Mecánico";
-        var eqCode = String(a.equipo || "--").toUpperCase();
-        var badge = mainOk
-          ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">CUMPLE</span>'
-          : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900 font-extrabold text-[10px]">PENDIENTE</span>';
+        var rolLbl = String(a.especialidad || a.rol || "MECANICO").toUpperCase().indexOf("ELEC") !== -1 ? "ELÉCTRICO" : "MECÁNICO";
+        var estadoBadge = confirmadoSst
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">DOCS SST CONFIRMADOS</span>'
+          : (pendienteSst
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 font-extrabold text-[10px]">PENDIENTE RECEPCIÓN</span>'
+            : (mainOk
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">COMPLETO</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 font-extrabold text-[10px]">SIN DOCS SST</span>'));
+
+        var regHtml = "";
+        if (pendienteSst && entrega) {
+          regHtml = '<button type="button" onclick="confirmarRecepcionDocumentosSsoma(\'' + String(entrega.id).replace(/'/g, "") + '\')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-2.5 py-1 rounded-lg text-[10px] cursor-pointer shadow">Confirmar Recepcion de documentos</button>';
+        } else if (confirmadoSst && entrega) {
+          regHtml = '<span class="text-emerald-800 font-bold">✔ ' + (entrega.confirmadoPor || "SSOMA") + ' • ' + (entrega.confirmadoEn || "") + '</span>';
+        } else {
+          regHtml = reg.actualizadoEn ? (reg.actualizadoPor + " • " + reg.actualizadoEn) : "Sin notificación SST";
+        }
 
         return (
           '<tr class="hover:bg-slate-50">' +
-            '<td class="py-2 px-3 font-bold text-slate-900">' + mecNombre + '</td>' +
-            '<td class="py-2 px-3 font-mono font-extrabold text-blue-900">' + eqCode + '</td>' +
-            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.iperc ? "checked " : "") + 'onchange="toggleDocSsoma(\'' + key.replace(/'/g, "") + '\', \'iperc\', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
-            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.manos ? "checked " : "") + 'onchange="toggleDocSsoma(\'' + key.replace(/'/g, "") + '\', \'manos\', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
-            '<td class="py-2 px-3 text-slate-700">' + (reg.adicionales ? reg.adicionales : '<span class="text-slate-400 italic">Sin adicionales</span>') + '</td>' +
-            '<td class="py-2 px-3 text-center">' + badge + '</td>' +
-            '<td class="py-2 px-3 text-right"><button type="button" onclick="editarAdicionalesSsoma(\'' + key.replace(/'/g, "") + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[10px] cursor-pointer">✏️ Adicionales</button></td>' +
+            '<td class="py-2 px-3 font-bold text-slate-900">' + (a.tecnicoNombre || a.usuario || "Trabajador") + ' <span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-mono">' + rolLbl + '</span></td>' +
+            '<td class="py-2 px-3 font-mono font-bold text-blue-900">' + (a.equipo || "--") + '</td>' +
+            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + ((reg.iperc || confirmadoSst) ? "checked" : "") + ' onchange="__ssomaToggleDoc(\'' + key + '\', \'iperc\', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
+            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + ((reg.manos || confirmadoSst) ? "checked" : "") + ' onchange="__ssomaToggleDoc(\'' + key + '\', \'manos\', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
+            '<td class="py-2 px-3"><input type="text" value="' + String(reg.adicionales || "").replace(/"/g, "&quot;") + '" placeholder="Ej: PETAR, ATS..." onchange="__ssomaGuardarAdicionales(\'' + key + '\', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px]" /></td>' +
+            '<td class="py-2 px-3 text-center">' + estadoBadge + '</td>' +
+            '<td class="py-2 px-3 text-right font-mono text-[10px] text-slate-600">' + regHtml + '</td>' +
           '</tr>'
         );
       }).join("");
@@ -12734,35 +12802,6 @@ async function restaurarCopiaTotal(input) {
     if (elOk) elOk.textContent = String(okMain);
     if (elInc) elInc.textContent = String(incMain);
     if (elAdd) elAdd.textContent = String(conAdd);
-  }
-
-  async function toggleDocSsoma(key, campo, checked) {
-    var mapa = __ssomaGetMap();
-    var actual = mapa[key] || { iperc: false, manos: false, adicionales: "" };
-    actual[campo] = Boolean(checked);
-    actual.actualizadoEn = new Date().toLocaleString("es-PE");
-    actual.actualizadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
-    mapa[key] = actual;
-    if (typeof registrarLogAuditoria === "function") {
-      registrarLogAuditoria("EDICION", "SSOMA " + campo + "=" + (checked ? "OK" : "NO") + " en " + key, "ssoma_cumplimiento");
-    }
-    if (typeof guardarLocal === "function") guardarLocal();
-    renderSsomaCumplimiento();
-    try { if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true); } catch (e) {}
-  }
-
-  async function editarAdicionalesSsoma(key) {
-    var mapa = __ssomaGetMap();
-    var actual = mapa[key] || { iperc: false, manos: false, adicionales: "" };
-    var nuevo = prompt("Documentos adicionales de seguridad (ej: PETAR altura, bloqueo LOTO, permiso caliente):", actual.adicionales || "");
-    if (nuevo === null) return;
-    actual.adicionales = String(nuevo).trim();
-    actual.actualizadoEn = new Date().toLocaleString("es-PE");
-    actual.actualizadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
-    mapa[key] = actual;
-    if (typeof guardarLocal === "function") guardarLocal();
-    renderSsomaCumplimiento();
-    try { if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true); } catch (e) {}
   }
 
   function exportarSsomaCumplimientoCsv() {
@@ -12934,6 +12973,7 @@ async function restaurarCopiaTotal(input) {
     }
     if (typeof guardarLocal === "function") guardarLocal();
     renderNotificacionesDocumentosSsoma();
+    if (typeof renderSsomaCumplimiento === "function") renderSsomaCumplimiento();
     __verificarSiSsomaConfirmo();
     try {
       if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
