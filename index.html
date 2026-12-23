@@ -1498,20 +1498,34 @@
               <button type="button" onclick="cerrarModalEntregaDocumentosSsoma()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
             </div>
 
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-[11px] text-slate-700">
-              <p>Por temas legales, la entrega sigue siendo física y se notifica a <b>SSOMA</b> para que confirme la recepción.</p>
-              <p class="font-mono text-[10px] text-slate-500">Incluye: IPERC Continuo, Guía de Riesgos para Manos y adicionales.</p>
+            <div id="mssoma-paso-pregunta" class="space-y-4">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-[11px] text-slate-700">
+                <p>Por temas legales, la entrega sigue siendo física y se notifica a <b>SSOMA</b> para que confirme la recepción.</p>
+                <p class="font-mono text-[10px] text-slate-500">Incluye: IPERC Continuo, Guía de Riesgos para Manos y adicionales.</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="responderEntregaDocumentosSsoma(false)"
+                  class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold cursor-pointer">
+                  Aún no / Continuar
+                </button>
+                <button type="button" onclick="responderEntregaDocumentosSsoma(true)"
+                  class="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+                  ✔ Sí, notificar a SSOMA
+                </button>
+              </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5 pt-1">
-              <button type="button" onclick="responderEntregaDocumentosSsoma(false)"
-                class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold cursor-pointer">
-                Aún no / Continuar
-              </button>
-              <button type="button" onclick="responderEntregaDocumentosSsoma(true)"
-                class="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
-                ✔ Sí, notificar a SSOMA
-              </button>
+            <div id="mssoma-paso-espera" class="hidden space-y-4 text-center py-2">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-black text-[11px] uppercase tracking-wide">
+                <span class="animate-pulse">⏳</span>
+                <span>EN ESPERA DE CONFIRMACIÓN</span>
+              </div>
+              <p class="text-[11px] text-slate-700 font-semibold leading-relaxed">
+                Tu notificación ya fue enviada a <b>SSOMA</b>.<br/>
+                Esta ventana se cerrará automáticamente apenas SSOMA confirme la recepción de tus documentos físicos, mostrando los checklists que están detrás.
+              </p>
+              <p id="mssoma-espera-hora" class="text-[10px] font-mono text-slate-500">Esperando respuesta en tiempo real...</p>
             </div>
           </div>
         </div>
@@ -9295,18 +9309,32 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         const bloquearTareas = cerrado || !iniciado;
         if (cierreBanner) cierreBanner.classList.toggle("hidden", !cerrado);
         const btnBkl = document.getElementById("btn-agregar-backlog-trab");
+        const btnRepUs = document.getElementById("btn-repuestos-usados-trab");
+        const btnSttChk = document.getElementById("btn-stt-checklists-trab");
         if (btnAdd) {
           btnAdd.disabled = bloquearTareas;
           btnAdd.classList.toggle("opacity-50", bloquearTareas);
+          btnAdd.classList.toggle("cursor-not-allowed", bloquearTareas);
         }
         if (btnBkl) {
           btnBkl.disabled = bloquearTareas;
           btnBkl.classList.toggle("opacity-50", bloquearTareas);
           btnBkl.classList.toggle("cursor-not-allowed", bloquearTareas);
         }
+        if (btnRepUs) {
+          btnRepUs.disabled = bloquearTareas;
+          btnRepUs.classList.toggle("opacity-50", bloquearTareas);
+          btnRepUs.classList.toggle("cursor-not-allowed", bloquearTareas);
+        }
+        if (btnSttChk) {
+          btnSttChk.disabled = bloquearTareas;
+          btnSttChk.classList.toggle("opacity-50", bloquearTareas);
+          btnSttChk.classList.toggle("cursor-not-allowed", bloquearTareas);
+        }
         if (btnCerrar) {
           btnCerrar.disabled = bloquearTareas;
           btnCerrar.classList.toggle("opacity-50", bloquearTareas);
+          btnCerrar.classList.toggle("cursor-not-allowed", bloquearTareas);
         }
         if (inpTarea) {
           inpTarea.disabled = bloquearTareas;
@@ -12806,11 +12834,36 @@ async function restaurarCopiaTotal(input) {
     return txt;
   }
 
+  var __ssomaEsperaDocId = "";
+  var __ssomaEsperaTimer = null;
+
+  function __mostrarEstadoEsperaSsoma(enEspera, subHora) {
+    var pPreg = document.getElementById("mssoma-paso-pregunta");
+    var pEsp = document.getElementById("mssoma-paso-espera");
+    var hEl = document.getElementById("mssoma-espera-hora");
+    if (pPreg) pPreg.classList.toggle("hidden", enEspera);
+    if (pEsp) pEsp.classList.toggle("hidden", !enEspera);
+    if (hEl && subHora) hEl.textContent = subHora;
+  }
+
+  function __verificarSiSsomaConfirmo() {
+    if (!__ssomaEsperaDocId) return;
+    var arr = Array.isArray(state && state.entregasDocumentosSsoma) ? state.entregasDocumentosSsoma : [];
+    var item = arr.find(function(x) { return x && String(x.id) === String(__ssomaEsperaDocId); });
+    if (item && String(item.estado || "").toUpperCase() === "CONFIRMADO") {
+      __ssomaEsperaDocId = "";
+      if (__ssomaEsperaTimer) { clearInterval(__ssomaEsperaTimer); __ssomaEsperaTimer = null; }
+      cerrarModalEntregaDocumentosSsoma();
+      __mostrarEstadoEsperaSsoma(false);
+    }
+  }
+
   function abrirModalEntregaDocumentosSsoma() {
     var eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "--";
     var ot = __obtenerOtAsignadaActual();
     var sub = document.getElementById("mssoma-sub");
     if (sub) sub.textContent = "Equipo: " + eq + " | OT asignada: " + (ot || "--");
+    __mostrarEstadoEsperaSsoma(false);
     document.getElementById("modal-ssoma-entrega-docs")?.classList.remove("hidden");
   }
 
@@ -12819,8 +12872,10 @@ async function restaurarCopiaTotal(input) {
   }
 
   async function responderEntregaDocumentosSsoma(entrego) {
-    cerrarModalEntregaDocumentosSsoma();
-    if (!entrego) return;
+    if (!entrego) {
+      cerrarModalEntregaDocumentosSsoma();
+      return;
+    }
     var eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "--";
     var ot = __obtenerOtAsignadaActual() || "--";
     var quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Trabajador";
@@ -12853,7 +12908,10 @@ async function restaurarCopiaTotal(input) {
     try {
       if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
     } catch (e) {}
-    alert("Notificación enviada al menú SSOMA. Pendiente de Confirmar Recepcion de documentos.");
+    __ssomaEsperaDocId = "DOCSSOMA-" + ahora.getTime();
+    __mostrarEstadoEsperaSsoma(true, "Notificado a las " + ahora.toLocaleTimeString("es-PE") + " • Esperando confirmación de SSOMA...");
+    if (__ssomaEsperaTimer) clearInterval(__ssomaEsperaTimer);
+    __ssomaEsperaTimer = setInterval(__verificarSiSsomaConfirmo, 2000);
   }
 
   async function confirmarRecepcionDocumentosSsoma(id) {
@@ -12870,6 +12928,7 @@ async function restaurarCopiaTotal(input) {
     }
     if (typeof guardarLocal === "function") guardarLocal();
     renderNotificacionesDocumentosSsoma();
+    __verificarSiSsomaConfirmo();
     try {
       if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
     } catch (e) {}
