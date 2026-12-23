@@ -890,21 +890,78 @@
           <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Programa Semanal SPCC — Semana <span id="prog-sem-lbl" class="text-blue-700">3333</span></h2>
-              <p class="text-slate-500">Distribución de Lunes a Domingo con control de asistencia (Programado, Ingresó, No ingresó, Ingresó fuera de fecha).</p>
+              <p class="text-slate-500">Distribución de Lunes a Domingo con control de estado (Programado, En fecha, Fuera de fecha, No ingresó, Liberada).</p>
             </div>
             <div id="prog-acciones-edicion" class="flex flex-wrap gap-2">
-              <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+              <label id="prog-btn-cargar-excel" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
                 Cargar Excel Semanal
                 <input type="file" accept=".xlsx,.xls,.xlsb" onchange="cargarExcelProgramaSemanal(event)" class="hidden" />
               </label>
-              <button type="button" onclick="agregarManualProgramaSemanal()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+              <button type="button" id="prog-btn-agregar-modal" onclick="abrirModalProgramarUnidad()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3.5 py-2 rounded-xl cursor-pointer">
                 + Programar Unidad
+              </button>
+              <button type="button" id="prog-btn-descargar-excel" onclick="descargarProgramaSemanalExcel()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+                📥 Descargar Excel
               </button>
             </div>
           </div>
 
           <div id="prog-grid-dias" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3"></div>
         </section>
+
+
+        <!-- ==================== MODAL INTERACTIVO: PROGRAMAR UNIDAD (PROGRAMA SEMANAL) ==================== -->
+        <div id="modal-programar-unidad" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-blue-100 text-blue-900">Programa Semanal SPCC</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Programar Nueva Unidad</h3>
+              </div>
+              <button type="button" onclick="cerrarModalProgramarUnidad()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-3">
+              <div class="relative">
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Código de Equipo (SAP, Placa o Coloquial) *</label>
+                <input type="text" id="mprog-buscar-eq" autocomplete="off"
+                  oninput="mprogBuscarEquipo(event)" onkeyup="mprogBuscarEquipo(event)"
+                  placeholder="Ej: Z3L760, 07-429 o Placa..."
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-300 focus:border-blue-700 font-bold text-sm uppercase focus:bg-white focus:outline-none" />
+                <div id="mprog-sugerencias" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border-2 border-slate-300 max-h-56 overflow-y-auto z-40 divide-y divide-slate-100"></div>
+                <p id="mprog-eq-elegido-lbl" class="text-[10px] font-mono font-bold text-blue-900 mt-1">Equipo seleccionado: ninguno</p>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Día de la Semana *</label>
+                <select id="mprog-dia" class="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2.5 font-bold text-xs">
+                  <option value="LUNES">LUNES</option>
+                  <option value="MARTES">MARTES</option>
+                  <option value="MIÉRCOLES">MIÉRCOLES</option>
+                  <option value="JUEVES">JUEVES</option>
+                  <option value="VIERNES">VIERNES</option>
+                  <option value="SÁBADO">SÁBADO</option>
+                  <option value="DOMINGO">DOMINGO</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Motivo de Programación *</label>
+                <textarea id="mprog-motivo" rows="2" placeholder="Ej: Mantenimiento Preventivo 250HR, Revisión frenos, etc."
+                  class="w-full bg-slate-50 border-2 border-slate-300 rounded-xl px-3 py-2 font-semibold text-xs focus:bg-white focus:outline-none focus:border-blue-700"></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <button type="button" onclick="cerrarModalProgramarUnidad()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="guardarProgramacionUnidadModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow cursor-pointer">
+                ✔ Agregar al Programa
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- ==================== MÓDULO: CONTROL DE BAHÍAS & MAPA ==================== -->
         
@@ -3075,8 +3132,27 @@
         return r !== "CLIENTE" && r !== "CAPATAZ" && r !== "LOGISTICA";
       }
     }
-    if (typeof actualizarTrazabilidadConsulta !== "function") {
-      function actualizarTrazabilidadConsulta() {}
+    function actualizarTrazabilidadConsulta(eq) {
+      if (!eq) return;
+      const eqNorm = norm(eq.id_equipo || eq.placa || eq.coloquial);
+      const prog = Array.isArray(state.programa) ? state.programa : [];
+      const regProg = prog.find(p => {
+        const pn = norm(p.equipo || p.id_equipo || p.placa);
+        return pn && (pn === norm(eq.id_equipo) || pn === norm(eq.placa) || pn === norm(eq.coloquial));
+      });
+      const salEl = document.getElementById("con-traz-salida");
+      const badgeEl = document.getElementById("con-traz-estado-badge");
+      if (salEl) {
+        if (regProg && String(regProg.estado || "").toUpperCase() === "LIBERADA" && regProg.liberadaEn) {
+          salEl.textContent = regProg.liberadaEn;
+        } else {
+          salEl.textContent = "Pendiente";
+        }
+      }
+      if (badgeEl && regProg) {
+        const eUp = String(regProg.estado || "PROGRAMADO").toUpperCase();
+        badgeEl.textContent = eUp === "LIBERADA" ? "LIBERADA" : (eUp === "EN_FECHA" ? "EN FECHA" : (eUp === "FUERA_DE_FECHA" ? "FUERA DE FECHA" : (eUp === "NO_INGRESO" ? "NO INGRESÓ" : "EN PROCESO")));
+      }
     }
     if (typeof renderModuloTrabajo !== "function") {
       function renderModuloTrabajo() {}
@@ -5371,20 +5447,34 @@
     }
 
     async function cambiarEstadoProg(uid, est) {
-      const it = state.programa.find(x => x.uid === uid);
+      const it = (Array.isArray(state.programa) ? state.programa : []).find(x => x.uid === uid);
       if (!it) return;
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "SUPERVISION") return;
       it.estado = est;
       if (est !== "FUERA_DE_FECHA") {
         delete it.fechaIngresoFueraFecha;
       }
-      await sincronizarTodoConNube(true);
+      if (est === "LIBERADA") {
+        it.liberadaEn = new Date().toLocaleString("es-PE");
+        it.liberadaIso = new Date().toISOString();
+      } else {
+        delete it.liberadaEn;
+        delete it.liberadaIso;
+      }
+      guardarLocal();
       renderizarTodo();
+      if (equipoConsultaActual && norm(equipoConsultaActual.id_equipo) === norm(it.equipo)) {
+        actualizarTrazabilidadConsulta(equipoConsultaActual);
+      }
+      try { await sincronizarTodoConNube(true); } catch (e) {}
     }
 
     async function guardarFechaIngresoFueraFecha(uid, fechaVal) {
-      const it = state.programa.find(x => x.uid === uid);
-      if (!it) return;
-      if (it.estado !== "FUERA_DE_FECHA") return;
+      const it = (Array.isArray(state.programa) ? state.programa : []).find(x => x.uid === uid);
+      if (!it || it.estado !== "FUERA_DE_FECHA") return;
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "SUPERVISION") return;
       const limpia = String(fechaVal || "").trim();
       if (limpia) {
         it.fechaIngresoFueraFecha = limpia;
@@ -5392,7 +5482,133 @@
         delete it.fechaIngresoFueraFecha;
       }
       guardarLocal();
-      await sincronizarTodoConNube(true);
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    let __mprogEquipoSeleccionado = "";
+
+    function abrirModalProgramarUnidad() {
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "SUPERVISION") return;
+      __mprogEquipoSeleccionado = "";
+      const inp = document.getElementById("mprog-buscar-eq");
+      const mot = document.getElementById("mprog-motivo");
+      const lbl = document.getElementById("mprog-eq-elegido-lbl");
+      const sug = document.getElementById("mprog-sugerencias");
+      if (inp) inp.value = "";
+      if (mot) mot.value = "";
+      if (lbl) lbl.textContent = "Equipo seleccionado: ninguno";
+      if (sug) sug.classList.add("hidden");
+      document.getElementById("modal-programar-unidad")?.classList.remove("hidden");
+    }
+
+    function cerrarModalProgramarUnidad() {
+      document.getElementById("modal-programar-unidad")?.classList.add("hidden");
+      document.getElementById("mprog-sugerencias")?.classList.add("hidden");
+    }
+
+    function mprogBuscarEquipo(ev) {
+      const q = norm(document.getElementById("mprog-buscar-eq")?.value || "");
+      const box = document.getElementById("mprog-sugerencias");
+      if (!box) return;
+      if (!q) {
+        box.classList.add("hidden");
+        return;
+      }
+      const matches = (Array.isArray(flota) ? flota : []).filter(e =>
+        norm(e.id_equipo).includes(q) || norm(e.placa).includes(q) || norm(e.coloquial).includes(q)
+      ).slice(0, 12);
+      if (ev && ev.key === "Enter" && matches.length > 0) {
+        mprogSeleccionarEquipo(matches[0].id_equipo);
+        return;
+      }
+      box.innerHTML = matches.length === 0
+        ? `<div class="p-3 text-xs text-slate-500">Sin coincidencias en flota (se usará el código escrito)</div>`
+        : matches.map(e => `
+            <div onclick="mprogSeleccionarEquipo('${e.id_equipo}')" class="p-2.5 hover:bg-sky-50 cursor-pointer flex justify-between items-center text-xs">
+              <span><b class="text-blue-900">SAP: ${e.id_equipo}</b> (${e.coloquial || "-"}) • Placa: ${e.placa || "-"}</span>
+              <span class="bg-slate-200 px-2 py-0.5 rounded font-bold text-[10px]">${e.clase || "UNIDAD"}</span>
+            </div>
+          `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function mprogSeleccionarEquipo(idEq) {
+      __mprogEquipoSeleccionado = String(idEq || "").trim().toUpperCase();
+      const inp = document.getElementById("mprog-buscar-eq");
+      const lbl = document.getElementById("mprog-eq-elegido-lbl");
+      if (inp) inp.value = __mprogEquipoSeleccionado;
+      if (lbl) lbl.textContent = `Equipo seleccionado: ${__mprogEquipoSeleccionado}`;
+      document.getElementById("mprog-sugerencias")?.classList.add("hidden");
+    }
+
+    async function guardarProgramacionUnidadModal() {
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "SUPERVISION") return;
+      const eqRaw = String(__mprogEquipoSeleccionado || document.getElementById("mprog-buscar-eq")?.value || "").trim().toUpperCase();
+      const dia = String(document.getElementById("mprog-dia")?.value || "LUNES").trim().toUpperCase();
+      const motivo = String(document.getElementById("mprog-motivo")?.value || "").trim();
+      if (!eqRaw) return alert("Ingresa o selecciona el código del equipo.");
+      if (!motivo) return alert("Ingresa el motivo de programación.");
+
+      if (!Array.isArray(state.programa)) state.programa = [];
+      state.programa.push({
+        uid: "P-" + Date.now(),
+        equipo: eqRaw,
+        fecha: new Date().toISOString().slice(0, 10),
+        dia,
+        detalle: motivo,
+        motivo,
+        zona: "",
+        estado: "PROGRAMADO"
+      });
+      cerrarModalProgramarUnidad();
+      guardarLocal();
+      renderizarTodo();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    function descargarProgramaSemanalExcel() {
+      const lista = Array.isArray(state.programa) ? state.programa : [];
+      if (lista.length === 0) {
+        return alert("No hay unidades en el Programa Semanal para descargar.");
+      }
+      const sem = calcularSemanaSpcc();
+      const filas = lista.map(it => {
+        const estUp = String(it.estado || "PROGRAMADO").toUpperCase();
+        const estLbl = estUp === "EN_FECHA" || estUp === "INGRESO"
+          ? "En fecha"
+          : (estUp === "FUERA_DE_FECHA"
+            ? "Fuera de fecha"
+            : (estUp === "NO_INGRESO"
+              ? "No ingresó"
+              : (estUp === "LIBERADA" ? "Liberada" : "Programado")));
+        return {
+          "Semana SPCC": sem,
+          "Día": it.dia || "",
+          "Equipo": it.equipo || "",
+          "Motivo de Programación": it.detalle || it.motivo || "",
+          "Estado": estLbl,
+          "Fecha Llegada (Fuera de fecha)": it.fechaIngresoFueraFecha || "",
+          "Fecha / Hora Liberada (Salida Taller)": it.liberadaEn || ""
+        };
+      });
+      const fecha = new Date().toISOString().slice(0, 10);
+      if (typeof window.XLSX !== "undefined") {
+        const ws = XLSX.utils.json_to_sheet(filas);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `Sem_${sem}`);
+        XLSX.writeFile(wb, `Programa_Semanal_SPCC_${sem}_${fecha}.xlsx`);
+      } else {
+        const headers = Object.keys(filas[0]);
+        const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csv = [headers.map(esc).join(","), ...filas.map(f => headers.map(h => esc(f[h])).join(","))].join("\r\n");
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `Programa_Semanal_SPCC_${sem}_${fecha}.csv`;
+        a.click();
+      }
     }
 
     function puedeVerHistorialBahias() {
@@ -7156,57 +7372,75 @@
         }).join("") || `<tr><td colspan="${esM ? 6 : 5}" class="py-3 px-3 text-center text-slate-400 italic">Sin recepciones</td></tr>`;
       }
 
-      // Programa semanal sin límites de alto ni recortes
+      // Programa semanal sin límites de alto ni recortes (sin Mnto. 1; Supervisor solo lectura; Planner con auto-guardado)
       const gridDias = document.getElementById("prog-grid-dias");
       if (gridDias) {
         gridDias.className = "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3 items-start";
         const dias = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
+        const rolActProg = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const soloLecturaProg = rolActProg === "SUPERVISION";
+
+        const badgeColorEstado = (estRaw) => {
+          const e = String(estRaw || "PROGRAMADO").toUpperCase();
+          if (e === "EN_FECHA" || e === "INGRESO") return { lbl: "En fecha", cls: "bg-emerald-100 text-emerald-900 border-emerald-400" };
+          if (e === "NO_INGRESO") return { lbl: "No ingresó", cls: "bg-rose-100 text-rose-900 border-rose-400" };
+          if (e === "FUERA_DE_FECHA") return { lbl: "Fuera de fecha", cls: "bg-amber-100 text-amber-950 border-amber-400" };
+          if (e === "LIBERADA") return { lbl: "Liberada", cls: "bg-sky-100 text-sky-900 border-sky-400" };
+          return { lbl: "Programado", cls: "bg-slate-100 text-slate-800 border-slate-300" };
+        };
+
+        const cardBgEstado = (estRaw) => {
+          const e = String(estRaw || "PROGRAMADO").toUpperCase();
+          if (e === "EN_FECHA" || e === "INGRESO") return "border-emerald-400 bg-emerald-50/70";
+          if (e === "NO_INGRESO") return "border-rose-400 bg-rose-50/70";
+          if (e === "FUERA_DE_FECHA") return "border-amber-400 bg-amber-50/70";
+          if (e === "LIBERADA") return "border-sky-400 bg-sky-50/70";
+          return "border-slate-200 bg-slate-50";
+        };
+
         gridDias.innerHTML = dias.map(d => {
-          const items = state.programa.filter(x => x.dia === d);
+          const items = (Array.isArray(state.programa) ? state.programa : []).filter(x => x.dia === d);
           return `
             <div class="border border-slate-300 rounded-xl bg-white flex flex-col">
               <div class="bg-slate-800 text-white px-3 py-2 text-center font-bold rounded-t-xl">${d} (${items.length})</div>
               <div class="p-2.5 space-y-2">
-                ${items.length === 0 ? `<p class="text-slate-400 italic text-center py-3">Sin unidades</p>` : items.map(it => `
-                  <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+                ${items.length === 0 ? `<p class="text-slate-400 italic text-center py-3">Sin unidades</p>` : items.map(it => {
+                  const estNorm = String(it.estado || "PROGRAMADO").toUpperCase();
+                  const infoB = badgeColorEstado(estNorm);
+                  const bgCard = cardBgEstado(estNorm);
+                  return `
+                  <div class="p-2.5 rounded-lg border ${bgCard} space-y-1.5">
                     <div class="flex justify-between items-start font-bold gap-1.5">
-                      <span class="text-blue-800 font-mono">${it.equipo}</span>
-                      <span class="text-slate-700 text-right">${it.zona}</span>
+                      <span class="text-blue-900 font-mono text-xs">${it.equipo}</span>
+                      <span class="px-1.5 py-0.5 rounded border text-[9px] font-extrabold ${infoB.cls}">${infoB.lbl}</span>
                     </div>
-                    <p class="text-[11px] text-slate-800 leading-snug">${it.detalle}</p>
-                    ${(() => {
-                      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
-                      if (rolAct === "SUPERVISION") {
-                        const valSup = (it.estado === "ATENDIDO" || it.estado === "NO_ATENDIDO" || it.estado === "EN_MANTENIMIENTO")
-                          ? it.estado
-                          : "NO_ATENDIDO";
-                        return `
-                          <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white">
-                            <option value="ATENDIDO" ${valSup === "ATENDIDO" ? "selected" : ""}>Atendido</option>
-                            <option value="NO_ATENDIDO" ${valSup === "NO_ATENDIDO" ? "selected" : ""}>No Atendido</option>
-                            <option value="EN_MANTENIMIENTO" ${valSup === "EN_MANTENIMIENTO" ? "selected" : ""}>En mantenimiento</option>
-                          </select>
-                        `;
-                      }
-                      return `
-                        <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white">
-                          <option value="PROGRAMADO" ${it.estado==="PROGRAMADO"?"selected":""}>Programado</option>
-                          <option value="INGRESO" ${it.estado==="INGRESO"?"selected":""}>Ingresó</option>
-                          <option value="NO_INGRESO" ${it.estado==="NO_INGRESO"?"selected":""}>No ingresó</option>
-                          <option value="FUERA_DE_FECHA" ${it.estado==="FUERA_DE_FECHA"?"selected":""}>Ingresó fuera de fecha</option>
-                        </select>
-                        ${it.estado === "FUERA_DE_FECHA" ? `
-                          <div class="mt-1.5 bg-amber-50 border border-amber-300 rounded-lg p-1.5 space-y-1">
-                            <label class="block text-[9px] font-extrabold text-amber-950 uppercase">Fecha real de ingreso *</label>
-                            <input type="date" value="${it.fechaIngresoFueraFecha || ""}"
-                              onchange="guardarFechaIngresoFueraFecha('${it.uid}', this.value)"
-                              class="w-full border border-amber-400 rounded px-1.5 py-1 text-[10px] font-mono font-bold bg-white text-slate-900" />
-                          </div>
-                        ` : ""}
-                      `;
-                    })()}
+                    <p class="text-[11px] text-slate-800 leading-snug">${it.detalle || it.motivo || "PROGRAMADO"}</p>
+                    ${soloLecturaProg ? `
+                      ${estNorm === "FUERA_DE_FECHA" && it.fechaIngresoFueraFecha ? `<p class="text-[10px] font-mono font-bold text-amber-950">Llegada: ${it.fechaIngresoFueraFecha}</p>` : ""}
+                      ${estNorm === "LIBERADA" && it.liberadaEn ? `<p class="text-[10px] font-mono font-bold text-sky-900">Salida: ${it.liberadaEn}</p>` : ""}
+                    ` : `
+                      <select onchange="cambiarEstadoProg('${it.uid}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-[10px] font-bold bg-white cursor-pointer">
+                        <option value="PROGRAMADO" ${estNorm==="PROGRAMADO"?"selected":""}>Programado</option>
+                        <option value="EN_FECHA" ${(estNorm==="EN_FECHA"||estNorm==="INGRESO")?"selected":""}>En fecha</option>
+                        <option value="FUERA_DE_FECHA" ${estNorm==="FUERA_DE_FECHA"?"selected":""}>Fuera de fecha</option>
+                        <option value="NO_INGRESO" ${estNorm==="NO_INGRESO"?"selected":""}>No ingresó</option>
+                        <option value="LIBERADA" ${estNorm==="LIBERADA"?"selected":""}>Liberada</option>
+                      </select>
+                      ${estNorm === "FUERA_DE_FECHA" ? `
+                        <div class="mt-1.5 bg-amber-50 border border-amber-300 rounded-lg p-1.5 space-y-1">
+                          <label class="block text-[9px] font-extrabold text-amber-950 uppercase">Fecha real de llegada *</label>
+                          <input type="date" value="${it.fechaIngresoFueraFecha || ""}"
+                            onchange="guardarFechaIngresoFueraFecha('${it.uid}', this.value)"
+                            class="w-full border border-amber-400 rounded px-1.5 py-1 text-[10px] font-mono font-bold bg-white text-slate-900" />
+                        </div>
+                      ` : ""}
+                      ${estNorm === "LIBERADA" && it.liberadaEn ? `
+                        <p class="text-[9px] font-mono font-bold text-sky-900">Liberada: ${it.liberadaEn}</p>
+                      ` : ""}
+                    `}
                   </div>
-                `).join("")}
+                `;
+                }).join("")}
               </div>
             </div>
           `;
@@ -7528,6 +7762,10 @@
 
       const progAcc = document.getElementById("prog-acciones-edicion");
       if (progAcc) progAcc.classList.toggle("hidden", esTec);
+      const btnCargarProg = document.getElementById("prog-btn-cargar-excel");
+      const btnAgregarProg = document.getElementById("prog-btn-agregar-modal");
+      if (btnCargarProg) btnCargarProg.classList.toggle("hidden", esTec || esSup);
+      if (btnAgregarProg) btnAgregarProg.classList.toggle("hidden", esTec || esSup);
     }
 
     function obtenerEspecialidadUsuarioActual() {
