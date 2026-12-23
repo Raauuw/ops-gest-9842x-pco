@@ -827,13 +827,7 @@
           </div>
 
           <!-- Historial de recepciones registradas -->
-          <div id="ssoma-notif-box" class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3.5 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11px] font-extrabold uppercase text-amber-950">🔔 Notificaciones de Entrega Física de Documentos (Pendientes de Recepción)</span>
-              <span id="ssoma-notif-count" class="font-mono text-[10px] font-black bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">0</span>
-            </div>
-            <div id="ssoma-notif-lista" class="space-y-1.5"></div>
-          </div>
+          
 
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-xs">
@@ -2629,6 +2623,14 @@
                 📥 Exportar CSV
               </button>
             </div>
+          </div>
+
+          <div id="ssoma-notif-box" class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase text-amber-950">🔔 Notificaciones de Entrega Física de Documentos (Pendientes de Recepción)</span>
+              <span id="ssoma-notif-count" class="font-mono text-[10px] font-black bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="ssoma-notif-lista" class="space-y-1.5"></div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
@@ -9288,6 +9290,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             iniLbl.textContent = "OT lista. Presiona 'Iniciar Trabajo' para arrancar el contador de H-H.";
           }
         }
+        if (window.actualizarCajaDocsSsoma) window.actualizarCajaDocsSsoma();
 
         const bloquearTareas = cerrado || !iniciado;
         if (cierreBanner) cierreBanner.classList.toggle("hidden", !cerrado);
@@ -12224,7 +12227,7 @@ async function restaurarCopiaTotal(input) {
   });
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v90</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v91</div>
 
 <script>
 (function() {
@@ -12836,6 +12839,7 @@ async function restaurarCopiaTotal(input) {
       usuario: usr,
       rol: rol,
       estado: "PENDIENTE_RECEPCION",
+      inicioTs: ((state.asignacionesPersonal || []).find(function(a) { return a && norm(a.equipo) === norm(eq) && a.inicioTrabajoTs && !a.cerrado; }) || {}).inicioTrabajoTs || 0,
       confirmadoPor: "",
       confirmadoEn: ""
     });
@@ -12845,6 +12849,7 @@ async function restaurarCopiaTotal(input) {
     }
     if (typeof guardarLocal === "function") guardarLocal();
     renderNotificacionesDocumentosSsoma();
+    actualizarCajaDocsSsoma();
     try {
       if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true);
     } catch (e) {}
@@ -12911,6 +12916,40 @@ async function restaurarCopiaTotal(input) {
       );
     }).join("");
   }
+
+  // Documentos pendientes del usuario actual en el equipo seleccionado (trabajo ya iniciado)
+  var yaPreguntado = new Set();
+  function actualizarCajaDocsSsoma() {
+    var barra = document.getElementById("trab-inicio-bar");
+    if (!barra) return;
+    var caja = document.getElementById("trab-docs-ssoma");
+    if (!caja) {
+      caja = document.createElement("div");
+      caja.id = "trab-docs-ssoma";
+      caja.className = "hidden bg-amber-50 border-2 border-amber-400 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2";
+      caja.innerHTML = '<span class="text-xs font-extrabold text-amber-950">⚠ Falta registrar la entrega de tus documentos de seguridad.</span>' +
+        '<button type="button" id="btn-docs-ssoma" onclick="abrirModalEntregaDocumentosSsoma()" class="bg-amber-500 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs cursor-pointer">📄 Entregar documentos</button>';
+      barra.insertAdjacentElement("afterend", caja);
+    }
+    var rol = String((usuarioLogueado && usuarioLogueado.rol) || "").toUpperCase();
+    var eq = trabEquipoSeleccionado || "";
+    var iniciadas = (state.asignacionesPersonal || []).filter(function(a) { return a && eq && norm(a.equipo) === norm(eq) && a.inicioTrabajoTs && !a.cerrado; });
+    var ot = eq ? __obtenerOtAsignadaActual() : "";
+    var yo = String((usuarioLogueado && usuarioLogueado.usuario) || "").toLowerCase();
+    var entregado = (state.entregasDocumentosSsoma || []).some(function(x) {
+      if (norm(x.equipo) !== norm(eq) || String(x.usuario || "").toLowerCase() !== yo) return false;
+      return x.inicioTs ? iniciadas.some(function(a) { return a.inicioTrabajoTs === x.inicioTs; }) : x.ot === ot;
+    });
+    var pendiente = ["MECANICO", "ELECTRICO", "ROL MAESTRO"].indexOf(rol) !== -1 && iniciadas.length > 0 && Boolean(ot) && !entregado;
+    caja.classList.toggle("hidden", !pendiente);
+    var clave = yo + "|" + eq + "|" + (iniciadas[0] && iniciadas[0].inicioTrabajoTs);
+    var enTrabajo = !document.getElementById("mod-taller")?.classList.contains("hidden");
+    if (pendiente && enTrabajo && rol !== "ROL MAESTRO" && !yaPreguntado.has(clave)) {
+      yaPreguntado.add(clave);
+      abrirModalEntregaDocumentosSsoma();
+    }
+  }
+  window.actualizarCajaDocsSsoma = actualizarCajaDocsSsoma;
 
   window.abrirModalEntregaDocumentosSsoma = abrirModalEntregaDocumentosSsoma;
   window.cerrarModalEntregaDocumentosSsoma = cerrarModalEntregaDocumentosSsoma;
