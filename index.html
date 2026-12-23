@@ -1495,7 +1495,7 @@
                 <h3 class="font-extrabold text-base text-slate-900 mt-1">¿Entregaste tus documentos de seguridad?</h3>
                 <p id="mssoma-sub" class="text-[11px] text-slate-600 mt-0.5">Equipo: -- | OT: --</p>
               </div>
-              <button type="button" onclick="cerrarModalEntregaDocumentosSsoma()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
+              <button type="button" id="mssoma-btn-cerrar" onclick="cerrarModalEntregaDocumentosSsoma()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>
             </div>
 
             <div id="mssoma-paso-pregunta" class="space-y-4">
@@ -11444,7 +11444,7 @@ async function restaurarCopiaTotal(input) {
   location.reload();
 }
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Version v71 Lanzamiento Oficial Muy pronto</div>
+
 
   <!-- ==================== MODAL QC: UI-F-RES-11 REV. MAESTRO ==================== -->
   <div id="modal-qc-res11" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
@@ -12255,7 +12255,7 @@ async function restaurarCopiaTotal(input) {
   });
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v91</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Version Prelanzamiento</div>
 
 <script>
 (function() {
@@ -12841,8 +12841,13 @@ async function restaurarCopiaTotal(input) {
     var pPreg = document.getElementById("mssoma-paso-pregunta");
     var pEsp = document.getElementById("mssoma-paso-espera");
     var hEl = document.getElementById("mssoma-espera-hora");
+    var btnCerrar = document.getElementById("mssoma-btn-cerrar");
     if (pPreg) pPreg.classList.toggle("hidden", enEspera);
     if (pEsp) pEsp.classList.toggle("hidden", !enEspera);
+    if (btnCerrar) {
+      btnCerrar.classList.toggle("hidden", Boolean(enEspera));
+      btnCerrar.disabled = Boolean(enEspera);
+    }
     if (hEl && subHora) hEl.textContent = subHora;
   }
 
@@ -12853,7 +12858,7 @@ async function restaurarCopiaTotal(input) {
     if (item && String(item.estado || "").toUpperCase() === "CONFIRMADO") {
       __ssomaEsperaDocId = "";
       if (__ssomaEsperaTimer) { clearInterval(__ssomaEsperaTimer); __ssomaEsperaTimer = null; }
-      cerrarModalEntregaDocumentosSsoma();
+      cerrarModalEntregaDocumentosSsoma(true);
       __mostrarEstadoEsperaSsoma(false);
     }
   }
@@ -12867,7 +12872,8 @@ async function restaurarCopiaTotal(input) {
     document.getElementById("modal-ssoma-entrega-docs")?.classList.remove("hidden");
   }
 
-  function cerrarModalEntregaDocumentosSsoma() {
+  function cerrarModalEntregaDocumentosSsoma(forzar) {
+    if (!forzar && __ssomaEsperaDocId) return;
     document.getElementById("modal-ssoma-entrega-docs")?.classList.add("hidden");
   }
 
