@@ -3053,6 +3053,7 @@
         const rem = await leerDocumentoAppwrite().catch(() => null);
         if (!cambiaUsuarios && rem && Array.isArray(rem.usuarios) && rem.usuarios.length) dataObj.usuarios = rem.usuarios;
         if (rem && Array.isArray(rem.logsAuditoria)) dataObj.logsAuditoria = unirLogs(dataObj.logsAuditoria, rem.logsAuditoria);
+        if (rem && Array.isArray(rem.entregasDocumentosSsoma)) dataObj.entregasDocumentosSsoma = fusionarEntregasSsoma(dataObj.entregasDocumentosSsoma, rem.entregasDocumentosSsoma);
         if (rem && Array.isArray(rem.prestamosHerramientas)) {
           dataObj.prestamosHerramientas = fusionarPrestamosHerramientas(dataObj.prestamosHerramientas, rem.prestamosHerramientas);
         }
@@ -3100,6 +3101,16 @@
     let __cmmsSyncEnCurso = false;
 
     let __cmmsHayCambiosPendientesSubir = false;
+
+    function fusionarEntregasSsoma(a, b) {
+      const mapa = new Map();
+      [...(a || []), ...(b || [])].forEach(x => {
+        if (!x || !x.id) return;
+        const previo = mapa.get(x.id);
+        if (!previo || x.estado === "CONFIRMADO") mapa.set(x.id, x);
+      });
+      return [...mapa.values()].sort((x, y) => String(y.id).localeCompare(String(x.id)));
+    }
 
     function fusionarArregloPorId(localArr, remoteArr) {
       const res = [];
@@ -3251,8 +3262,9 @@
             state.documentosSTT = fusionarArregloPorId(state.documentosSTT, remote.documentosSTT);
           }
           if (Array.isArray(remote.entregasDocumentosSsoma)) {
-            state.entregasDocumentosSsoma = fusionarArregloPorId(state.entregasDocumentosSsoma, remote.entregasDocumentosSsoma);
+            state.entregasDocumentosSsoma = fusionarEntregasSsoma(state.entregasDocumentosSsoma, remote.entregasDocumentosSsoma);
           }
+          if (remote.cumplimientoSsoma && typeof remote.cumplimientoSsoma === "object") state.cumplimientoSsoma = { ...(state.cumplimientoSsoma || {}), ...remote.cumplimientoSsoma };
           if (Array.isArray(remote.guardiasBase)) state.guardiasBase = remote.guardiasBase;
           if (remote.guardiasMeta && typeof remote.guardiasMeta === "object") state.guardiasMeta = remote.guardiasMeta;
           if (remote.estadosFinalesEquipos && typeof remote.estadosFinalesEquipos === "object") state.estadosFinalesEquipos = remote.estadosFinalesEquipos;
@@ -8743,6 +8755,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       asig.inicioTrabajoHora = new Date(ahora).toLocaleString("es-PE");
       asig.iniciadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
 
+      if (window.abrirModalEntregaDocumentosSsoma) window.abrirModalEntregaDocumentosSsoma();
       await sincronizarTodoConNube(true);
     }
 
@@ -12211,7 +12224,7 @@ async function restaurarCopiaTotal(input) {
   });
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v82</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Versión v90</div>
 
 <script>
 (function() {
@@ -12438,7 +12451,7 @@ async function restaurarCopiaTotal(input) {
         var cat = STT_CATALOGO[k];
         return (
           '<label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 hover:border-indigo-600 bg-slate-50 cursor-pointer transition">' +
-            '<input type="checkbox" data-stt-id="' + cat.id + '" onchange="toggleSeleccionStt('' + cat.id + '', this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-700 cursor-pointer" />' +
+            '<input type="checkbox" data-stt-id="' + cat.id + '" onchange="toggleSeleccionStt(\'' + cat.id + '\', this.checked)" class="mt-0.5 w-4 h-4 accent-indigo-700 cursor-pointer" />' +
             '<div class="min-w-0">' +
               '<p class="font-extrabold text-slate-900 text-xs leading-snug">' + cat.titulo + '</p>' +
               '<span class="text-[10px] font-mono text-slate-500">' + cat.items.length + ' puntos de control</span>' +
@@ -12508,7 +12521,7 @@ async function restaurarCopiaTotal(input) {
         var cat = STT_CATALOGO[id];
         var act = id === __sttTabActiva;
         return (
-          '<button type="button" onclick="seleccionarTabStt('' + id + '')" class="px-3 py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
+          '<button type="button" onclick="seleccionarTabStt(\'' + id + '\')" class="px-3 py-1.5 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
           (act ? "bg-slate-900 text-amber-400" : "bg-white border border-slate-300 text-slate-700") + '">' +
           cat.titulo.replace(/^PRE USO (DE )?/, "").slice(0, 28) +
           '</button>'
@@ -12525,9 +12538,9 @@ async function restaurarCopiaTotal(input) {
           '<div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">' +
             '<span class="font-semibold text-slate-900 flex-1 min-w-[200px]">' + (idx + 1) + ". " + txt + '</span>' +
             '<div class="flex gap-1.5 shrink-0">' +
-              '<button type="button" onclick="marcarItemStt('' + catAct.id + '',' + idx + ','OK')" class="px-3 py-1 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
+              '<button type="button" onclick="marcarItemStt(\'' + catAct.id + '\',' + idx + ',\'OK\')" class="px-3 py-1 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
               (st === "OK" ? "bg-emerald-700 text-white" : "bg-emerald-50 text-emerald-900 border border-emerald-300") + '">✔ OK</button>' +
-              '<button type="button" onclick="marcarItemStt('' + catAct.id + '',' + idx + ','OBS')" class="px-3 py-1 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
+              '<button type="button" onclick="marcarItemStt(\'' + catAct.id + '\',' + idx + ',\'OBS\')" class="px-3 py-1 rounded-lg font-extrabold text-[10px] cursor-pointer ' +
               (st === "OBS" ? "bg-rose-600 text-white" : "bg-rose-50 text-rose-900 border border-rose-300") + '">⚠ OBS</button>' +
             '</div>' +
           '</div>'
@@ -12604,7 +12617,7 @@ async function restaurarCopiaTotal(input) {
     window.iniciarTrabajoEquipo = function() {
       var res = origIniciar.apply(this, arguments);
       setTimeout(function() {
-        if (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) {
+        if (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado && obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado)?.inicioTrabajoTs) {
           abrirModalSttChecklists();
         }
       }, 120);
@@ -12672,11 +12685,11 @@ async function restaurarCopiaTotal(input) {
           '<tr class="hover:bg-slate-50">' +
             '<td class="py-2 px-3 font-bold text-slate-900">' + mecNombre + '</td>' +
             '<td class="py-2 px-3 font-mono font-extrabold text-blue-900">' + eqCode + '</td>' +
-            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.iperc ? "checked " : "") + 'onchange="toggleDocSsoma('' + key.replace(/'/g, "") + '', 'iperc', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
-            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.manos ? "checked " : "") + 'onchange="toggleDocSsoma('' + key.replace(/'/g, "") + '', 'manos', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
+            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.iperc ? "checked " : "") + 'onchange="toggleDocSsoma(\'' + key.replace(/'/g, "") + '\', \'iperc\', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
+            '<td class="py-2 px-3 text-center"><input type="checkbox" ' + (reg.manos ? "checked " : "") + 'onchange="toggleDocSsoma(\'' + key.replace(/'/g, "") + '\', \'manos\', this.checked)" class="w-4 h-4 accent-emerald-700 cursor-pointer" /></td>' +
             '<td class="py-2 px-3 text-slate-700">' + (reg.adicionales ? reg.adicionales : '<span class="text-slate-400 italic">Sin adicionales</span>') + '</td>' +
             '<td class="py-2 px-3 text-center">' + badge + '</td>' +
-            '<td class="py-2 px-3 text-right"><button type="button" onclick="editarAdicionalesSsoma('' + key.replace(/'/g, "") + '')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[10px] cursor-pointer">✏️ Adicionales</button></td>' +
+            '<td class="py-2 px-3 text-right"><button type="button" onclick="editarAdicionalesSsoma(\'' + key.replace(/'/g, "") + '\')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-[10px] cursor-pointer">✏️ Adicionales</button></td>' +
           '</tr>'
         );
       }).join("");
@@ -12739,8 +12752,7 @@ async function restaurarCopiaTotal(input) {
     });
     var headers = ["Mecanico", "Equipo", "IPERC Continuo", "Guia Riesgos Manos", "Adicionales", "Estado General"];
     var esc = function(v) { return '"' + String(v ?? "").replace(/"/g, '""') + '"'; };
-    var csv = [headers.map(esc).join(",")].concat(filas.map(function(f) { return f.map(esc).join(","); })).join("
-");
+    var csv = [headers.map(esc).join(",")].concat(filas.map(function(f) { return f.map(esc).join(","); })).join("\n");
     var blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -12758,7 +12770,7 @@ async function restaurarCopiaTotal(input) {
     window.__ssomaRenderWrapped = true;
     window.renderizarTodo = function() {
       var res = origRender.apply(this, arguments);
-      renderSsomaCumplimiento();
+      window.renderSsomaCumplimiento();
       return res;
     };
   }
@@ -12864,6 +12876,18 @@ async function restaurarCopiaTotal(input) {
     var arr = Array.isArray(state && state.entregasDocumentosSsoma) ? state.entregasDocumentosSsoma : [];
     var pendientes = arr.filter(function(x) { return x && String(x.estado || "PENDIENTE_RECEPCION") !== "CONFIRMADO"; });
     if (cntEl) cntEl.textContent = String(pendientes.length);
+    var boton = document.querySelector('.nav-btn[data-nav="ssoma_cumplimiento"]');
+    if (boton) {
+      var badge = document.getElementById("nav-badge-ssoma");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.id = "nav-badge-ssoma";
+        badge.className = "ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-black flex items-center justify-center";
+        boton.appendChild(badge);
+      }
+      badge.textContent = String(pendientes.length);
+      badge.classList.toggle("hidden", !pendientes.length);
+    }
     if (!listaEl) return;
 
     if (!pendientes.length) {
@@ -12879,7 +12903,7 @@ async function restaurarCopiaTotal(input) {
             '<span class="text-slate-600">• Equipo <b class="font-mono text-blue-900">' + (x.equipo || "--") + '</b> • OT <b class="font-mono">' + (x.ot || "--") + '</b></span>' +
             '<span class="block text-[10px] text-slate-500 font-mono">Notificado: ' + (x.fechaHora || "--") + '</span>' +
           '</div>' +
-          '<button type="button" onclick="confirmarRecepcionDocumentosSsoma('' + String(x.id).replace(/'/g, "") + '')" ' +
+          '<button type="button" onclick="confirmarRecepcionDocumentosSsoma(\'' + String(x.id).replace(/'/g, "") + '\')" ' +
             'class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg text-[10px] cursor-pointer shadow">' +
             'Confirmar Recepcion de documentos' +
           '</button>' +
@@ -12893,21 +12917,6 @@ async function restaurarCopiaTotal(input) {
   window.responderEntregaDocumentosSsoma = responderEntregaDocumentosSsoma;
   window.confirmarRecepcionDocumentosSsoma = confirmarRecepcionDocumentosSsoma;
   window.renderNotificacionesDocumentosSsoma = renderNotificacionesDocumentosSsoma;
-
-  var origIniciar = window.iniciarTrabajoEquipo;
-  if (typeof origIniciar === "function" && !window.__ssomaEntregaWrapped) {
-    window.__ssomaEntregaWrapped = true;
-    window.iniciarTrabajoEquipo = function() {
-      var res = origIniciar.apply(this, arguments);
-      setTimeout(function() {
-        var ot = __obtenerOtAsignadaActual();
-        if (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado && ot) {
-          abrirModalEntregaDocumentosSsoma();
-        }
-      }, 160);
-      return res;
-    };
-  }
 
   var origRenderSsoma = window.renderSsomaCumplimiento;
   if (typeof origRenderSsoma === "function" && !window.__ssomaNotifWrapped) {
