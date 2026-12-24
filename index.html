@@ -14071,6 +14071,58 @@ async function restaurarCopiaTotal(input) {
       if (panel) panel.classList.add("hidden");
     }
 
+  
+    // ==================== VERIFICACIÓN & CANDADO ESTRICTO QC UI-F-RES-11 v4 ====================
+    function qcV4ValidarCierreEstricto(registro) {
+      const reg = registro || __qcV4Actual;
+      if (!reg) return { ok: false, motivo: "No hay registro QC activo." };
+      const items = Array.isArray(reg.items) ? reg.items : [];
+      const noOkSinRef = items.filter(it =>
+        String(it.qc_estado || "").toUpperCase() === "NO_OK" &&
+        (!String(it.observacion || "").trim() || !String(it.ot_backlog_ref || "").trim())
+      );
+      if (noOkSinRef.length > 0) {
+        return {
+          ok: false,
+          codigo: "BLOQUEO_NO_OK_SIN_SUSTENTO",
+          ids: noOkSinRef.map(x => x.id),
+          motivo: `Bloqueado: ${noOkSinRef.map(x => x.id).join(", ")} en NO_OK requiere Motivo y OT / Backlog vinculado.`
+        };
+      }
+      const reqCcub = ["CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(String(reg.qc_profile || "").toUpperCase());
+      if (reqCcub && !["VIGENTE", "VENCIDO"].includes(String(reg.ccub_status || "").toUpperCase())) {
+        return {
+          ok: false,
+          codigo: "BLOQUEO_CCUB_REQUERIDO",
+          motivo: "Bloqueado: unidad cisterna exige estado CCUB registrado (VIGENTE o VENCIDO)."
+        };
+      }
+      return { ok: true, codigo: "APTO_LIBERACION", ids: [] };
+    }
+
+    function qcV4AuditarMatrizPerfiles() {
+      const perfiles = ["LIVIANO", "PESADO_CARGA", "CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS", "LUBRICADOR_MIXTO"];
+      const reporte = {};
+      perfiles.forEach(p => {
+        const meta = {
+          codigo_equipo: p === "CISTERNA_COMBUSTIBLE" ? "4COM" : (p === "CISTERNA_FLUIDOS" ? "8AGU" : (p === "LUBRICADOR_MIXTO" ? "LUB1" : "07-588")),
+          qc_profile: p,
+          default_meter: p === "LIVIANO" ? "KM" : "HR",
+          require_ccub: ["CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(p),
+          eval_ccub_lub: p === "LUBRICADOR_MIXTO"
+        };
+        const items = qcV4ConstruirItems(meta, []);
+        reporte[p] = {
+          total_items: items.length,
+          bloques: [...new Set(items.map(i => i.bloque))],
+          tiene_mm_b: items.some(i => i.id === "B01" && i.unidad === "mm"),
+          tiene_ccub_d: items.some(i => i.id === "D01"),
+          tiene_psi_ref_c: items.some(i => i.id === "C02" && String(i.criterio).includes("PSI"))
+        };
+      });
+      return reporte;
+    }
+
   </script>
 
 </body>
