@@ -467,10 +467,6 @@
                 <p id="hc-sub-eq" class="text-xs text-slate-600">--</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="abrirModalExpedienteEquipo('TODOS')"
-                  class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2.5 rounded-xl shadow cursor-pointer">
-                  📁 Expediente (Todos los Documentos)
-                </button>
                 <button type="button" onclick="abrirModalExpedienteEquipo('RECEPCION')"
                   class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
                   🚛 Recepción
@@ -490,6 +486,10 @@
                 <button type="button" onclick="abrirModalExpedienteEquipo('SEGURIDAD')"
                   class="bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
                   🛡️ Seguridad & Herramientas
+                </button>
+                <button type="button" onclick="abrirModalExpedienteEquipo('STT')"
+                  class="bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-bold px-3 py-2.5 rounded-xl cursor-pointer">
+                  📋 Docs STT
                 </button>
               </div>
             </div>
@@ -526,6 +526,18 @@
               </div>
               <div id="hc-pm-breakdown" class="flex flex-wrap gap-2"></div>
             </div>
+
+            <!-- Historial completo de todas las intervenciones (Control de Ciclo en Taller) -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900">Control de Ciclo en Taller</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">Historial de Intervenciones de la Unidad</h4>
+                </div>
+                <span id="hc-interv-count" class="font-mono text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-300 px-2.5 py-1 rounded-lg">0 intervenciones</span>
+              </div>
+              <div id="hc-intervenciones-lista" class="space-y-3"></div>
+            </div>
           </div>
         </section>
 
@@ -556,6 +568,13 @@
               <input type="number" min="1" max="31" id="mexp-dia" oninput="renderExpedienteEquipo()" placeholder="Día (1-31)" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
             </div>
 
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+              <span id="mexp-count-lbl" class="font-mono font-bold text-slate-600">0 documentos</span>
+              <button type="button" onclick="exportarExpedienteEquipoCsv()"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1 rounded-lg cursor-pointer text-[11px]">
+                📥 Exportar Expediente (CSV)
+              </button>
+            </div>
             <div id="mexp-lista" class="overflow-y-auto space-y-2.5 pr-1 flex-1"></div>
           </div>
         </div>
@@ -10684,7 +10703,172 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         }
       });
 
+      (state.repuestosUsados || []).forEach(ru => {
+        if (coincidenClavesEquipoHc(eq, ru.equipo)) {
+          const itemsTxt = Array.isArray(ru.items)
+            ? ru.items.map(it => `${it.nombre} x${it.cantidad} [${it.condicion || "NUEVO"}]`).join(", ")
+            : "";
+          pushDoc("OT", `Vale Almacén ${ru.vale || "--"} • OT ${ru.ot || "--"}`, ru.fechaHora || ru.fechaIso, itemsTxt || "Repuestos usados", `Técnico: ${ru.tecnico || "--"}${ru.obs ? " • " + ru.obs : ""}`);
+        }
+      });
+
+      (state.documentosSTT || []).forEach(st => {
+        if (coincidenClavesEquipoHc(eq, st.equipo)) {
+          const tipos = Array.isArray(st.checklists) ? st.checklists.join(", ") : (st.tipo || "STT");
+          pushDoc("STT", `Documento STT (${tipos})`, st.fechaHora || st.fechaIso, st.resumen || "Checklist pre-uso guardado", `Por: ${st.tecnico || "--"}`);
+        }
+      });
+
+      (state.entregasDocumentosSsoma || []).forEach(ed => {
+        if (coincidenClavesEquipoHc(eq, ed.equipo)) {
+          const est = String(ed.estado || "PENDIENTE_RECEPCION").toUpperCase();
+          pushDoc("SEGURIDAD", `Custodia Física SSOMA [${est}] • OT ${ed.ot || "--"}`, ed.fechaHora || ed.fechaIso, `Trabajador: ${ed.trabajador || ed.usuario || "--"}`, est === "CONFIRMADO" ? `Confirmado por ${ed.confirmadoPor || "SSOMA"} • ${ed.confirmadoEn || ""}` : "Pendiente de confirmación SSOMA");
+        }
+      });
+
       return docs.sort((a, b) => b.ts - a.ts);
+    }
+
+    
+    function renderIntervencionesHistorialClinico(eq) {
+      const cont = document.getElementById("hc-intervenciones-lista");
+      const cntLbl = document.getElementById("hc-interv-count");
+      if (!cont || !eq) return;
+
+      const recs = (state.recepciones || []).filter(r => coincidenClavesEquipoHc(eq, r.equipo));
+      const asigs = (state.asignacionesPersonal || []).filter(a => coincidenClavesEquipoHc(eq, a.equipo));
+      const tareas = (state.tareasTrabajo || []).filter(t => coincidenClavesEquipoHc(eq, t.equipo));
+      const ordenes = (state.ordenes || []).filter(o => coincidenClavesEquipoHc(eq, o.equipo));
+      const backlogs = (state.backlogs || []).filter(b => coincidenClavesEquipoHc(eq, b.equipo));
+      const progs = (state.programa || []).filter(p => coincidenClavesEquipoHc(eq, p.equipo || p.id_equipo || p.placa));
+
+      const kEq = norm(eq.id_equipo);
+      const estFinal = (state.estadosFinalesEquipos || {})[kEq] || (state.estadosFinalesEquipos || {})[eq.id_equipo] || null;
+
+      const grupos = new Map();
+      const getGrupoKey = (ot, fechaRaw) => {
+        const otClean = String(ot || "").trim();
+        if (otClean && otClean !== "--" && !/^sin\s*ot/i.test(otClean)) return "OT:" + otClean;
+        const dt = parsearFechaRegistroHc(fechaRaw);
+        const fKey = dt ? `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}` : "SIN_FECHA";
+        return "FEC:" + fKey;
+      };
+      const ensureGrupo = (key, fechaRaw, otLabel) => {
+        const dt = parsearFechaRegistroHc(fechaRaw);
+        if (!grupos.has(key)) {
+          grupos.set(key, {
+            key,
+            ot: otLabel || "--",
+            ts: dt ? dt.getTime() : 0,
+            ingreso: "",
+            inicio: "",
+            cierre: "",
+            estadoFinal: "",
+            backlog: "No",
+            salida: ""
+          });
+        } else if (dt && dt.getTime() > grupos.get(key).ts) {
+          grupos.get(key).ts = dt.getTime();
+        }
+        return grupos.get(key);
+      };
+
+      recs.forEach(r => {
+        const g = ensureGrupo(getGrupoKey(null, r.fecha), r.fecha, "--");
+        if (!g.ingreso) g.ingreso = r.fecha || "";
+      });
+      asigs.forEach(a => {
+        const g = ensureGrupo(getGrupoKey(a.otManual, a.inicioTrabajoHora || a.fechaHora), a.inicioTrabajoHora || a.fechaHora, a.otManual);
+        if (a.inicioTrabajoHora) g.inicio = a.inicioTrabajoHora;
+        if (a.cerrado && a.cerradoEn) g.cierre = a.cerradoEn;
+        if (a.estadoFinal) g.estadoFinal = a.estadoFinal;
+      });
+      tareas.forEach(t => {
+        const g = ensureGrupo(getGrupoKey(t.ot, t.fechaHora), t.fechaHora, t.ot);
+        if (!g.inicio) g.inicio = t.fechaHora || "";
+      });
+      ordenes.forEach(o => {
+        const g = ensureGrupo(getGrupoKey(o.ot, o.fecha), o.fecha, o.ot);
+        if (!g.inicio) g.inicio = o.fecha || "";
+        if (o.aprobado && !g.cierre) { g.cierre = o.fecha || ""; g.estadoFinal = "OPERATIVO"; }
+      });
+      backlogs.forEach(b => {
+        const g = ensureGrupo(getGrupoKey(b.ot, b.fechaHora || b.fechaIso), b.fechaHora || b.fechaIso, b.ot);
+        g.backlog = `Sí (${b.estado || "PENDIENTE"})`;
+      });
+      progs.forEach(p => {
+        if (p.estado === "LIBERADA" || p.liberadaEn) {
+          const g = ensureGrupo(getGrupoKey(p.ordenSap || p.ot, p.liberadaEn || p.fecha), p.liberadaEn || p.fecha, p.ordenSap || p.ot);
+          g.salida = p.liberadaEn || p.fecha || "Liberada";
+        }
+      });
+
+      let lista = Array.from(grupos.values()).sort((a, b) => b.ts - a.ts);
+      if (lista.length === 0 && estFinal && estFinal.estado) {
+        lista.push({
+          key: "EST_FINAL",
+          ot: "--",
+          ts: Date.now(),
+          ingreso: "Sin ingreso registrado",
+          inicio: "--",
+          cierre: `${estFinal.fechaHora || ""} (${estFinal.estado})`,
+          estadoFinal: estFinal.estado,
+          backlog: backlogs.length ? "Sí" : "No",
+          salida: "Aún en taller / sin salida"
+        });
+      } else if (lista.length > 0 && estFinal && estFinal.estado) {
+        if (!lista[0].cierre) lista[0].cierre = `${estFinal.fechaHora || ""} (${estFinal.estado})`;
+        if (!lista[0].estadoFinal) lista[0].estadoFinal = estFinal.estado;
+      }
+
+      if (cntLbl) cntLbl.textContent = `${lista.length} intervención${lista.length === 1 ? "" : "es"}`;
+
+      if (lista.length === 0) {
+        cont.innerHTML = `<p class="text-slate-400 italic py-3 text-center">Sin intervenciones registradas para este equipo.</p>`;
+        return;
+      }
+
+      cont.innerHTML = lista.map((g, i) => {
+        const estUp = String(g.estadoFinal || "").toUpperCase();
+        const badgeTxt = estUp === "OPERATIVO"
+          ? "DECLARADA OPERATIVA"
+          : (estUp === "INOPERATIVO" ? "INOPERATIVO" : (g.salida ? "LIBERADA" : "EN TALLER"));
+        const badgeCls = estUp === "OPERATIVO" || g.salida
+          ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+          : (estUp === "INOPERATIVO"
+            ? "bg-rose-50 text-rose-800 border-rose-300"
+            : "bg-amber-50 text-amber-900 border-amber-300");
+        return `
+          <div class="border border-slate-200 rounded-2xl p-4 bg-white space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <span class="font-extrabold text-slate-900 text-xs">Intervención #${lista.length - i}${g.ot && g.ot !== "--" ? ` • OT: <span class="font-mono text-blue-900">${g.ot}</span>` : ""}</span>
+              <span class="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-lg border ${badgeCls}">${badgeTxt}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Ingreso a Taller</span>
+                <b class="font-mono text-slate-900 text-[11px]">${g.ingreso || "Sin ingreso registrado"}</b>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Inicio Mantenimiento</span>
+                <b class="font-mono text-slate-900 text-[11px]">${g.inicio || "--"}</b>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Cierre / Declarada Operativa</span>
+                <b class="font-mono text-slate-900 text-[11px]">${g.cierre || "--"}${g.estadoFinal && !String(g.cierre).includes(g.estadoFinal) ? ` (${g.estadoFinal})` : ""}</b>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Backlog Asociado</span>
+                <b class="text-slate-900 text-[11px]">${g.backlog || "No"}</b>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <span class="text-[10px] font-extrabold uppercase text-slate-500 block">Salida de Taller</span>
+                <b class="font-mono text-slate-900 text-[11px]">${g.salida || "Aún en taller / sin salida"}</b>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function abrirEquipoHistorialClinico(idEq) {
@@ -10792,14 +10976,28 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             `).join("");
       }
 
+      renderIntervencionesHistorialClinico(eq);
       document.getElementById("hc-ficha")?.classList.remove("hidden");
     }
 
     function abrirModalExpedienteEquipo(catInicial = "TODOS") {
       if (!equipoHistorialActual) return alert("Primero busca y selecciona un equipo.");
+      const catEfectiva = catInicial || "TODOS";
       const sel = document.getElementById("mexp-cat");
-      if (sel) sel.value = catInicial;
-      document.getElementById("mexp-titulo").textContent = `Expediente — ${equipoHistorialActual.id_equipo} (${equipoHistorialActual.placa})`;
+      if (sel) {
+        sel.value = catEfectiva;
+        sel.classList.toggle("hidden", catEfectiva !== "TODOS");
+      }
+      const labelsCat = {
+        TODOS: "Expediente Completo",
+        RECEPCION: "Recepción / Formatos",
+        OT: "OTs & Tareas",
+        BACKLOG: "Backlog",
+        QC: "Control de Calidad",
+        SEGURIDAD: "Seguridad & Herramientas",
+        STT: "Documentos de STT"
+      };
+      document.getElementById("mexp-titulo").textContent = `${labelsCat[catEfectiva] || "Expediente"} — ${equipoHistorialActual.id_equipo} (${equipoHistorialActual.placa})`;
       renderExpedienteEquipo();
       document.getElementById("modal-expediente-equipo")?.classList.remove("hidden");
     }
@@ -10867,6 +11065,9 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         return true;
       });
 
+      const cntLbl = document.getElementById("mexp-count-lbl");
+      if (cntLbl) cntLbl.textContent = `${docs.length} documento${docs.length === 1 ? "" : "s"}`;
+
       cont.innerHTML = docs.length === 0
         ? `<p class="text-slate-400 italic py-6 text-center">No hay documentos en este expediente con los filtros seleccionados.</p>`
         : docs.map(d => `
@@ -10880,6 +11081,33 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
               ${d.extra ? `<p class="text-[11px] font-mono text-slate-500">${d.extra}</p>` : ""}
             </div>
           `).join("");
+    }
+
+    function exportarExpedienteEquipoCsv() {
+      if (!equipoHistorialActual) return alert("Selecciona primero un equipo en Historial Clínico.");
+      const cat = document.getElementById("mexp-cat")?.value || "TODOS";
+      const docs = recolectarDocumentosExpedienteHc(equipoHistorialActual).filter(d => cat === "TODOS" || d.cat === cat);
+      if (!docs.length) return alert("No hay documentos para exportar.");
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const headers = ["Equipo", "Placa", "Categoria", "Fecha", "Titulo", "Detalle", "Extra"];
+      const lines = [
+        headers.map(esc).join(","),
+        ...docs.map(d => [
+          equipoHistorialActual.id_equipo,
+          equipoHistorialActual.placa,
+          d.cat,
+          d.fechaTxt,
+          d.titulo,
+          d.detalle,
+          d.extra
+        ].map(esc).join(","))
+      ];
+      const blob = new Blob(["﻿" + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Expediente_${equipoHistorialActual.id_equipo}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
     }
   </script>
 
