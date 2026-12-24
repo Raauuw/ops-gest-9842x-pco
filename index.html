@@ -8630,6 +8630,8 @@
       const esPlanner = rol === "PLANNER";
       const esSup = rol === "SUPERVISION";
       const btnBahiasCon = document.getElementById("btn-ir-bahias-consulta");
+      const btnValQcPlan = document.getElementById("btn-validar-qc-v4");
+      if (btnValQcPlan) btnValQcPlan.classList.toggle("hidden", esPlanner);
       if (btnBahiasCon) btnBahiasCon.classList.toggle("hidden", esTec || esPlanner || esSup);
 
       const boxLecturaCon = document.getElementById("con-box-actualizar-lectura");
@@ -10227,8 +10229,8 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
             .filter(r => r && (r.locked || r.firmado || /LIBER|LISTO|APROB|CERR/i.test(String(r.dictamen || r.estado || ""))))
             .map(r => norm(r.codigo_equipo || r.equipo || "")));
           filasRd = filasRd.filter(f => {
-            const est = String((f && (f.estadoFinal || f.estado || f.qcEstado)) || "").toUpperCase();
-            const eqN = norm((f && (f.equipo || f.codigo_equipo)) || "");
+            const est = String((f && (f.Estado_Final || f.estadoFinal || f.estado || f.qcEstado)) || "").toUpperCase();
+            const eqN = norm((f && (f.Equipo_Norm || f.Equipo_Codigo || f.equipo || f.codigo_equipo)) || "");
             return (eqN && qcFirmados.has(eqN)) || /OPERATIV|LIBER|LISTO|VALIDAD|CERRAD/.test(est);
           });
         }
