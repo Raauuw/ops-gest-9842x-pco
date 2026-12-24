@@ -10777,7 +10777,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
     async function verificarActualizacionGithub(esInicial = false) {
       try {
-        const resp = await fetch(`./index.html?_gh=${Date.now()}`, { cache: "no-store" });
+        const resp = await fetch(`./index.html?_gh=${Date.now()}`, { method: "GET", cache: "no-store", headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" } });
         if (!resp.ok) return;
         const htmlTxt = await resp.text();
         const etag = resp.headers.get("etag") || resp.headers.get("last-modified") || "";
@@ -10809,7 +10809,9 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
     setTimeout(() => verificarActualizacionGithub(true), 2500);
-    setInterval(() => verificarActualizacionGithub(false), 300000);
+    setInterval(() => verificarActualizacionGithub(false), 30000);
+    window.addEventListener("focus", () => verificarActualizacionGithub(false));
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) verificarActualizacionGithub(false); });
 
   
     // ==================== HISTORIAL CL\u00cdNICO & EXPEDIENTE ====================
