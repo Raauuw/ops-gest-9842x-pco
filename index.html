@@ -9752,10 +9752,10 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
                   <span class="font-mono text-[11px] font-bold text-blue-900 ml-1.5">[${a.intervalo || "PM"}] \u2022 OT: ${a.ot || "Sin OT"}</span>
                   <p class="text-[11px] text-slate-600 mt-0.5">Liberado por: <b>${a.tecnico}</b> ${a.rol ? "(" + a.rol + ")" : ""} \u2022 Estado: <b>${a.estadoFinal || "OPERATIVO"}</b> \u2022 ${a.fechaHora}</p>
                 </div>
-                <button type="button" onclick="abrirModalQcRes11('${a.id}')"
+                ${(usuarioLogueado && String(usuarioLogueado.rol || "").toUpperCase().trim() === "PLANNER") ? "" : `<button type="button" onclick="abrirModalQcRes11('${a.id}')"
                   class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs cursor-pointer shadow">
                   \u2714 Validar QC
-                </button>
+                </button>`}
               </div>
             `).join("")}
           </div>
