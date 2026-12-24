@@ -1956,7 +1956,16 @@
               </div>
               <div>
                 <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Perfil QC Resuelto</label>
-                <div id="qc-v4-profile-lbl" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-extrabold text-blue-900">LIVIANO</div>
+                <select id="qc-v4-profile-sel" onchange="qcV4CambiarPerfil(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-extrabold text-blue-900">
+                  <option value="LIVIANO">LIVIANO</option>
+                  <option value="PESADO_CARGA">PESADO_CARGA</option>
+                  <option value="BUS_PASAJEROS">BUS_PASAJEROS</option>
+                  <option value="LUBRICADOR_MIXTO">LUBRICADOR_MIXTO</option>
+                  <option value="CISTERNA_COMBUSTIBLE">CISTERNA_COMBUSTIBLE</option>
+                  <option value="CISTERNA_FLUIDOS">CISTERNA_FLUIDOS</option>
+                  <option value="AUXILIAR_EQUIPO">AUXILIAR_EQUIPO</option>
+                  <option value="REMOLQUE_ESTATICO">REMOLQUE_ESTATICO</option>
+                </select>
               </div>
               <div>
                 <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Medidor (HR | KM | NA)</label>
@@ -2036,7 +2045,23 @@
               </table>
             </div>
 
-            <!-- Checklists de pre-uso / herramientas (cero autoauditoría) -->
+            <!-- Pie de auditoría sin autoauditoría ni dato basura (aa) -->
+            <div id="qc-v4-audit-footer" class="bg-slate-900 text-slate-100 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono">
+              <div class="space-y-0.5">
+                <p><b>RESPONSABLE QC:</b> <span id="qc-v4-auditor-lbl">Gianfranco Manrique</span> • <b>usuario_id:</b> <span id="qc-v4-uid-lbl">gmanrique</span> • <b>ROL:</b> <span id="qc-v4-rol-lbl">ROL MAESTRO</span></p>
+                <p><b>FECHA_HORA_SERVIDOR:</b> <span id="qc-v4-ts-lbl">--</span> • <b>HASH:</b> <span id="qc-v4-hash-lbl">PENDIENTE</span></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 font-sans">
+                <button type="button" onclick="qcV4RetenerPendienteOt()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-3 py-2 rounded-xl cursor-pointer">
+                  ⏸ Retener / Pendiente OT
+                </button>
+                <button type="button" onclick="qcV4LiberarOt()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-3 py-2 rounded-xl cursor-pointer">
+                  ✔ Liberar OT
+                </button>
+              </div>
+            </div>
+
+                        <!-- Checklists de pre-uso / herramientas (cero autoauditoría) -->
             <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -13604,28 +13629,29 @@ async function restaurarCopiaTotal(input) {
 })();
 
     // ==================== QC UNIFICADO UI-F-RES-11 v4 & PRE-USO ====================
-    const QC_V4_CISTERNAS = new Set(["4COM", "8AGU", "CIST4", "CIST8"]);
+    const QC_V4_CISTERNAS_COMB = new Set(["4COM", "CIST4"]);
+    const QC_V4_CISTERNAS_FLUID = new Set(["8AGU", "CIST8"]);
     const QC_V4_LUBRICADORES = new Set(["LUB1", "LUB2"]);
     const QC_V4_BLOQUE_A = [
-      ["A01", "Cierre de OT en sistema", "OT cerrada", ""],
-      ["A02", "Limpieza general de unidad", "Sin lodo/grasa", ""],
-      ["A03", "Nivel aceite motor", "Entre marcas", "mm"],
-      ["A04", "Nivel refrigerante", "Normal", "°C"],
-      ["A05", "Fugas externas visibles", "Cero fugas", ""],
-      ["A06", "Freno de servicio", "Respuesta firme", ""],
-      ["A07", "Freno de parqueo", "Retención OK", ""],
-      ["A08", "Elementos de seguridad / extintor", "Vigente/fijo", ""],
-      ["A09", "Luces y alarmas audibles", "Operativas", ""],
-      ["A10", "Torque ruedas / pernos críticos", "Según tabla", "N·m"],
-      ["A11", "Prueba operativa final", "Sin códigos", ""]
+      ["A01", "Cierre de OT en sistema", "OT cerrada sin pendientes", ""],
+      ["A02", "Limpieza de zona y vanos", "Sin lodo, grasa ni restos", ""],
+      ["A03", "Torque de pernos y tapones", "Según tabla de torque", "N·m"],
+      ["A04", "Nivel aceite motor", "Entre marcas MIN/MAX", "mm"],
+      ["A05", "Nivel refrigerante", "Normal en depósito", "°C"],
+      ["A06", "Nivel frenos / hidráulico", "En rango operativo", ""],
+      ["A07", "Fugas activas visibles", "Cero fugas externas", ""],
+      ["A08", "Freno de servicio", "Respuesta firme y simétrica", ""],
+      ["A09", "Freno de parqueo", "Retención en pendiente OK", ""],
+      ["A10", "Luces, alarmas y testigos", "Operativos sin alertas", ""],
+      ["A11", "Prueba operativa final", "Sin códigos activos", ""]
     ];
     const QC_V4_BLOQUE_B = [
-      ["B01", "Cocada LH delantero", ">= 3.0 mm", "mm"],
-      ["B02", "Cocada RH delantero", ">= 3.0 mm", "mm"],
-      ["B03", "Cocada posterior", ">= 3.0 mm", "mm"],
-      ["B04", "Presión neumáticos", "Según placa", "PSI"],
-      ["B05", "Pastillas freno delanteras", ">= 3.0 mm", "mm"],
-      ["B06", "Discos / zapatas posteriores", "Sin fisuras", "mm"],
+      ["B01", "Cocada LH delantero (mm)", ">= 3.0 mm", "mm"],
+      ["B02", "Cocada RH delantero (mm)", ">= 3.0 mm", "mm"],
+      ["B03", "Cocada posterior (mm)", ">= 3.0 mm", "mm"],
+      ["B04", "Presión neumáticos", "Rango 32-40 PSI", "PSI"],
+      ["B05", "Pastillas freno delanteras (mm)", ">= 3.0 mm", "mm"],
+      ["B06", "Discos / zapatas posteriores (mm)", "Sin fisuras ni desgaste", "mm"],
       ["B07", "Voltaje batería en reposo", ">= 12.4 V", "V"],
       ["B08", "Carga alternador", "13.8-14.6 V", "V"],
       ["B09", "Sistema A/C cabina", "Enfriamiento OK", "°C"],
@@ -13635,7 +13661,7 @@ async function restaurarCopiaTotal(input) {
     ];
     const QC_V4_BLOQUE_C = [
       ["C01", "Compresor de aire", "Carga normal", "PSI"],
-      ["C02", "Presión sistema neumático", "90-120 PSI", "PSI"],
+      ["C02", "Presión sistema neumático", "Rango 90-120 PSI", "PSI"],
       ["C03", "Pulmones de aire", "Sin corrosión", ""],
       ["C04", "Tanques y purgadores", "Drenados", ""],
       ["C05", "Alternador pesado", "Carga OK", "V"],
@@ -13668,6 +13694,16 @@ async function restaurarCopiaTotal(input) {
     let __qcV4Actual = null;
     let __preusoState = {};
 
+    function qcV4HashSimple(str) {
+      let h = 2166136261;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "FNV1A-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
+    }
+
     function qcV4ResolverActivo(codOrPlaca) {
       const q = norm(codOrPlaca);
       const eq = (Array.isArray(flota) ? flota : []).find(e =>
@@ -13676,25 +13712,27 @@ async function restaurarCopiaTotal(input) {
       const cod = eq ? eq.id_equipo : String(codOrPlaca || "").trim().toUpperCase();
       const clase = String((eq && (eq.clase || eq.flota)) || "").toUpperCase();
       let qc_profile = "PESADO_CARGA";
-      if (/LIV|CAMIONETA|VAN|AUTO/.test(clase)) qc_profile = "LIVIANO";
+      if (QC_V4_CISTERNAS_COMB.has(q) || /COMBUSTIBLE/.test(clase)) qc_profile = "CISTERNA_COMBUSTIBLE";
+      else if (QC_V4_CISTERNAS_FLUID.has(q) || /CISTERNA|AGUA|SALMUERA|DESMIN/.test(clase)) qc_profile = "CISTERNA_FLUIDOS";
+      else if (QC_V4_LUBRICADORES.has(q) || /LUBRIC/.test(clase)) qc_profile = "LUBRICADOR_MIXTO";
+      else if (/LIV|CAMIONETA|VAN|AUTO/.test(clase)) qc_profile = "LIVIANO";
       else if (/BUS|OMNIBUS|PASAJ/.test(clase)) qc_profile = "BUS_PASAJEROS";
-      else if (/LUBRIC/.test(clase)) qc_profile = "LUBRICADOR_MIXTO";
-      else if (/CISTERNA|COMBUSTIBLE|AGUA|SALMUERA/.test(clase)) qc_profile = "CISTERNA";
-      else if (/AUX|GRUA|MONTACARG|REMOLQUE|IZAJ/.test(clase)) qc_profile = "AUXILIAR_REMOLQUE";
+      else if (/REMOLQUE/.test(clase)) qc_profile = "REMOLQUE_ESTATICO";
+      else if (/AUX|GRUA|MONTACARG|IZAJ/.test(clase)) qc_profile = "AUXILIAR_EQUIPO";
 
       const medRaw = String((eq && eq.medidor) || "").toUpperCase();
       const default_meter = (medRaw === "HR" || medRaw === "KM" || medRaw === "NA") ? medRaw : "REVISAR_MEDIDOR";
-      const esCisterna = qc_profile === "CISTERNA" || QC_V4_CISTERNAS.has(norm(cod));
-      const esLub = qc_profile === "LUBRICADOR_MIXTO" || QC_V4_LUBRICADORES.has(norm(cod));
+      const require_ccub = ["CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(qc_profile);
+      const eval_ccub_lub = qc_profile === "LUBRICADOR_MIXTO";
       return {
         codigo_equipo: cod || "SIN_CODIGO",
         placa: (eq && eq.placa) || cod || "--",
         qc_profile,
         default_meter,
-        meter_type: default_meter === "REVISAR_MEDIDOR" ? "NA" : default_meter,
+        meter_type: default_meter === "REVISAR_MEDIDOR" ? "HR" : default_meter,
         meter_value: (eq && eq.lectura) || 0,
-        require_ccub: esCisterna,
-        eval_ccub_lub: esLub
+        require_ccub,
+        eval_ccub_lub
       };
     }
 
@@ -13724,11 +13762,13 @@ async function restaurarCopiaTotal(input) {
 
       addRows("A", QC_V4_BLOQUE_A);
       if (meta.qc_profile === "LIVIANO") addRows("B", QC_V4_BLOQUE_B);
-      if (["PESADO_CARGA", "BUS_PASAJEROS", "LUBRICADOR_MIXTO", "CISTERNA"].includes(meta.qc_profile)) {
+      if (["PESADO_CARGA", "BUS_PASAJEROS", "LUBRICADOR_MIXTO", "CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(meta.qc_profile)) {
         addRows("C", QC_V4_BLOQUE_C);
       }
-      if (meta.qc_profile === "CISTERNA" || meta.require_ccub) addRows("D", QC_V4_BLOQUE_D_CISTERNA);
-      if (["AUXILIAR_REMOLQUE", "CISTERNA"].includes(meta.qc_profile)) addRows("D", QC_V4_BLOQUE_D_AUX);
+      if (["CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(meta.qc_profile) || meta.require_ccub) addRows("D", QC_V4_BLOQUE_D_CISTERNA);
+      if (["AUXILIAR_EQUIPO", "REMOLQUE_ESTATICO", "LUBRICADOR_MIXTO", "CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(meta.qc_profile)) {
+        addRows("D", QC_V4_BLOQUE_D_AUX);
+      }
       return filas;
     }
 
@@ -13740,6 +13780,21 @@ async function restaurarCopiaTotal(input) {
     function qcV4RolPuedeQc() {
       const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
       return ["SUPERVISION", "ROL MAESTRO"].includes(r);
+    }
+
+    function qcV4CambiarPerfil(nuevoPerfil) {
+      if (!__qcV4Actual || __qcV4Actual.locked) return;
+      __qcV4Actual.qc_profile = nuevoPerfil;
+      __qcV4Actual.require_ccub = ["CISTERNA_COMBUSTIBLE", "CISTERNA_FLUIDOS"].includes(nuevoPerfil);
+      __qcV4Actual.eval_ccub_lub = nuevoPerfil === "LUBRICADOR_MIXTO";
+      if (__qcV4Actual.require_ccub && __qcV4Actual.ccub_status === "NA") {
+        __qcV4Actual.ccub_status = "SIN_REGISTRO";
+      }
+      const batWrap = document.getElementById("qc-v4-bat-wrap");
+      if (batWrap) batWrap.classList.toggle("hidden", nuevoPerfil !== "LIVIANO");
+      const ccubSel = document.getElementById("qc-v4-ccub");
+      if (ccubSel) ccubSel.value = __qcV4Actual.ccub_status;
+      qcV4RenderItems();
     }
 
     function qcV4CargarActivo(val) {
@@ -13764,9 +13819,11 @@ async function restaurarCopiaTotal(input) {
       };
       __qcV4Actual.default_meter = res.default_meter;
       __qcV4Actual.require_ccub = res.require_ccub;
-      __qcV4Actual.items = qcV4ConstruirItems(res, __qcV4Actual.items);
+      __qcV4Actual.eval_ccub_lub = res.eval_ccub_lub;
+      __qcV4Actual.items = qcV4ConstruirItems(__qcV4Actual, __qcV4Actual.items);
 
-      document.getElementById("qc-v4-profile-lbl").textContent = __qcV4Actual.qc_profile;
+      const pSel = document.getElementById("qc-v4-profile-sel");
+      if (pSel) pSel.value = __qcV4Actual.qc_profile;
       document.getElementById("qc-v4-meter-type").value = __qcV4Actual.meter_type;
       document.getElementById("qc-v4-meter-val").value = __qcV4Actual.meter_value;
       document.getElementById("qc-v4-ccub").value = __qcV4Actual.ccub_status;
@@ -13834,7 +13891,7 @@ async function restaurarCopiaTotal(input) {
         `;
       }).join("");
 
-      const dictamen = noOkCnt > 0 ? "RETENIDO / BACKLOG" : (evalCnt > 0 ? "LIBERADO" : "PENDIENTE");
+      const dictamen = noOkCnt > 0 ? "RETENIDO / BACKLOG" : (locked && evalCnt > 0 ? "LIBERADO" : (evalCnt > 0 ? "PENDIENTE" : "PENDIENTE"));
       document.getElementById("qc-kpi-eval").textContent = String(evalCnt);
       document.getElementById("qc-kpi-ok").textContent = String(okCnt);
       document.getElementById("qc-kpi-nook").textContent = String(noOkCnt);
@@ -13849,6 +13906,18 @@ async function restaurarCopiaTotal(input) {
         lBadge.textContent = locked ? "CERRADO (INMUTABLE)" : "BORRADOR";
         lBadge.className = `font-mono text-[10px] font-black px-2.5 py-1 rounded-lg ${locked ? "bg-slate-900 text-amber-400" : "bg-emerald-100 text-emerald-900"}`;
       }
+
+      const uid = usuarioLogueado ? (usuarioLogueado.usuario || "gmanrique") : "gmanrique";
+      const nom = usuarioLogueado ? (usuarioLogueado.nombre || uid) : "Gianfranco Manrique";
+      const rol = usuarioLogueado ? String(usuarioLogueado.rol || "ROL MAESTRO").toUpperCase() : "ROL MAESTRO";
+      const tsSrv = __qcV4Actual.fecha_hora_servidor || new Date().toISOString();
+      const hashTxt = __qcV4Actual.hash_sha256_sim || qcV4HashSimple(`${__qcV4Actual.codigo_equipo}|${uid}|${dictamen}|${noOkCnt}`);
+      const setLbl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setLbl("qc-v4-auditor-lbl", nom);
+      setLbl("qc-v4-uid-lbl", uid);
+      setLbl("qc-v4-rol-lbl", rol);
+      setLbl("qc-v4-ts-lbl", tsSrv);
+      setLbl("qc-v4-hash-lbl", locked ? hashTxt : `BORRADOR-${hashTxt}`);
     }
 
     function qcV4SetFila(idx, campo, valor) {
@@ -13872,16 +13941,50 @@ async function restaurarCopiaTotal(input) {
       alert("QC UI-F-RES-11 v4 guardado en payload_v2 (históricos v1/v2 intactos).");
     }
 
+    async function qcV4RetenerPendienteOt() {
+      if (!qcV4RolPuedeQc()) return alert("Solo SUPERVISION o ROL MAESTRO pueden retener OT.");
+      if (!__qcV4Actual) return;
+      qcV4SyncHeader();
+      const sinRef = __qcV4Actual.items.filter(i => i.qc_estado === "NO_OK" && (!String(i.observacion || "").trim() || !String(i.ot_backlog_ref || "").trim()));
+      if (sinRef.length > 0) {
+        return alert("En todo ítem NO_OK debes registrar Motivo y OT / Backlog vinculado antes de retener.");
+      }
+      __qcV4Actual.dictamen_final = "RETENIDO / BACKLOG";
+      __qcV4Actual.usuario_id = usuarioLogueado ? usuarioLogueado.usuario : "gmanrique";
+      __qcV4Actual.rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      __qcV4Actual.fecha_hora_servidor = new Date().toISOString();
+      await qcV4GuardarBorrador();
+    }
+
+    async function qcV4LiberarOt() {
+      if (!qcV4RolPuedeQc()) return alert("Solo SUPERVISION o ROL MAESTRO pueden liberar OT.");
+      if (!__qcV4Actual) return;
+      qcV4SyncHeader();
+      const hayNoOk = __qcV4Actual.items.some(i => i.qc_estado === "NO_OK");
+      if (hayNoOk) {
+        return alert("Bloqueo de liberación: existe al menos un NO_OK. Debe quedar en RETENIDO / BACKLOG con Motivo y OT / Backlog vinculado.");
+      }
+      await qcV4FirmarYCerrar();
+    }
+
     async function qcV4FirmarYCerrar() {
       if (!qcV4RolPuedeQc()) return alert("Solo SUPERVISION o ROL MAESTRO pueden firmar qc_estado.");
       if (!__qcV4Actual) return;
       qcV4SyncHeader();
-      const fallas = __qcV4Actual.items.filter(i => i.qc_estado === "NO_OK" && (!i.observacion.trim() || !i.ot_backlog_ref.trim()));
+      const fallas = __qcV4Actual.items.filter(i => i.qc_estado === "NO_OK" && (!String(i.observacion || "").trim() || !String(i.ot_backlog_ref || "").trim()));
       if (fallas.length > 0) {
         return alert("Bloqueo de liberación: todo NO_OK exige observacion y ot_backlog_ref.");
       }
+      const uid = usuarioLogueado ? usuarioLogueado.usuario : "gmanrique";
+      const rol = usuarioLogueado ? usuarioLogueado.rol : "ROL MAESTRO";
+      const tsSrv = new Date().toISOString();
       __qcV4Actual.locked = true;
-      __qcV4Actual.firmado_en = new Date().toISOString();
+      __qcV4Actual.dictamen_final = __qcV4Actual.items.some(i => i.qc_estado === "NO_OK") ? "RETENIDO / BACKLOG" : "LIBERADO";
+      __qcV4Actual.usuario_id = uid;
+      __qcV4Actual.rol = rol;
+      __qcV4Actual.fecha_hora_servidor = tsSrv;
+      __qcV4Actual.firmado_en = tsSrv;
+      __qcV4Actual.hash_sha256_sim = qcV4HashSimple(`${__qcV4Actual.codigo_equipo}|${uid}|${rol}|${tsSrv}|${__qcV4Actual.dictamen_final}`);
       await qcV4GuardarBorrador();
     }
 
@@ -13944,7 +14047,6 @@ async function restaurarCopiaTotal(input) {
       preusoRender();
     });
 
-  
     function abrirModalValidarQcV4(codigoInicial) {
       const modal = document.getElementById("modal-validar-qc-v4");
       const host = document.getElementById("modal-validar-qc-v4-host");
