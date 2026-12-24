@@ -1626,9 +1626,15 @@
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Trabajo</h2>
               <p id="trab-subtitulo-rol" class="text-slate-500">Equipos asignados, OT, cartilla preventiva (si aplica) y tareas realizadas.</p>
             </div>
-            <span id="trab-badge-esp" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">
-              ESPECIALIDAD
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-ir-solicitar-herramienta-trab" onclick="abrirModulo('solicitud_herramientas')"
+                class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">
+                🧰 Solicitar Herramienta
+              </button>
+              <span id="trab-badge-esp" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">
+                ESPECIALIDAD
+              </span>
+            </div>
           </div>
 
           <!-- PANEL SUPERVISOR: CORRECTIVOS IMPREVISTOS (FUERA DE PROGRAMACIÓN) Y EQUIPOS CON AVISO -->
@@ -2097,7 +2103,11 @@
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Solicitud & Préstamo de Herramientas</h2>
               <p class="text-slate-500">Flujo sin firma en papel: Mecánico/Eléctrico solicita → Almacén verifica y aprueba → Técnico confirma RECIBIDO → Al cierre DEVUELVE → Almacén aprueba devolución.</p>
             </div>
-            <div class="flex flex-wrap gap-2 text-[11px] font-mono font-bold">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold">
+              <button type="button" id="btn-volver-trabajo-sh" onclick="abrirModulo('taller')"
+                class="hidden font-sans bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">
+                ← Volver a Trabajo
+              </button>
               <span class="bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg text-amber-950">Pendientes: <b id="sh-cnt-pend">0</b></span>
               <span class="bg-blue-50 border border-blue-300 px-2.5 py-1 rounded-lg text-blue-900">En uso: <b id="sh-cnt-uso">0</b></span>
               <span class="bg-purple-50 border border-purple-300 px-2.5 py-1 rounded-lg text-purple-900">Por aprobar dev.: <b id="sh-cnt-dev">0</b></span>
@@ -3743,6 +3753,16 @@
       }
     }
 
+
+    function actualizarBotonesHerramientasTecnico() {
+      const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const esTec = rol === "MECANICO" || rol === "ELECTRICO";
+      const btnIr = document.getElementById("btn-ir-solicitar-herramienta-trab");
+      const btnVolver = document.getElementById("btn-volver-trabajo-sh");
+      if (btnIr) btnIr.classList.toggle("hidden", !esTec);
+      if (btnVolver) btnVolver.classList.toggle("hidden", !esTec);
+    }
+
     function abrirModulo(nombreMod) {
       let destino = nombreMod;
       if (esRolTecnicoSinProgramaNiBahias() && (destino === "consulta" || destino === "programa" || destino === "bahias")) {
@@ -3774,6 +3794,7 @@
         actualizarBannerProgramaSemanalConsulta(equipoConsultaActual, calcularSemanaSpcc());
       }
       renderBacklogsPlaneamiento();
+      actualizarBotonesHerramientasTecnico();
       forzarOcultamientoTecnico();
       if (destino === "solicitud_herramientas") {
         sincronizarTodoConNube(false, false).catch(() => {});
