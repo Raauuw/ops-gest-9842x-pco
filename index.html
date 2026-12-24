@@ -10218,7 +10218,20 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const thAcc = document.getElementById("sup-rd-th-acciones");
       if (thAcc) thAcc.classList.toggle("hidden", !esRolMaestroActual());
       if (tbRd) {
-        const filasRd = construirFilasReporteDiario();
+        const rolSupAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const btnValQc = document.getElementById("btn-validar-qc-v4");
+        if (btnValQc) btnValQc.classList.toggle("hidden", rolSupAct === "PLANNER");
+        let filasRd = construirFilasReporteDiario();
+        if (rolSupAct === "PLANNER") {
+          const qcFirmados = new Set((Array.isArray(state.qcRegistrosV4) ? state.qcRegistrosV4 : [])
+            .filter(r => r && (r.locked || r.firmado || /LIBER|LISTO|APROB|CERR/i.test(String(r.dictamen || r.estado || ""))))
+            .map(r => norm(r.codigo_equipo || r.equipo || "")));
+          filasRd = filasRd.filter(f => {
+            const est = String((f && (f.estadoFinal || f.estado || f.qcEstado)) || "").toUpperCase();
+            const eqN = norm((f && (f.equipo || f.codigo_equipo)) || "");
+            return (eqN && qcFirmados.has(eqN)) || /OPERATIV|LIBER|LISTO|VALIDAD|CERRAD/.test(est);
+          });
+        }
         tbRd.innerHTML = filasRd.length === 0
           ? `<tr><td colspan="13" class="py-3 px-3 text-center text-slate-400 italic">A\u00fan no hay registros para el Reporte Diario de hoy.</td></tr>`
           : filasRd.map(f => {
@@ -14014,6 +14027,9 @@ async function restaurarCopiaTotal(input) {
     });
 
     function abrirModalValidarQcV4(codigoInicial) {
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      if (rolAct === "PLANNER") return alert("Solo Supervisi\u00f3n o Rol Maestro pueden validar QC.");
+
       const modal = document.getElementById("modal-validar-qc-v4");
       const host = document.getElementById("modal-validar-qc-v4-host");
       const panel = document.getElementById("qc-res11-v4-panel");
@@ -14267,4 +14283,3 @@ async function restaurarCopiaTotal(input) {
 
 </body>
 </html>
-
