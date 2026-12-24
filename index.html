@@ -3506,7 +3506,7 @@
           if (Array.isArray(remote.programa)) state.programa = remote.programa;
           if (remote.bahias && typeof remote.bahias === "object") state.bahias = remote.bahias;
           if (Array.isArray(remote.ordenes)) state.ordenes = remote.ordenes;
-          if (Array.isArray(remote.almacen)) state.almacen = remote.almacen;
+          if (Array.isArray(remote.almacen)) state.almacen = (typeof fusionarListaConEliminados === 'function' ? fusionarListaConEliminados(state.almacen, remote.almacen) : fusionarArregloPorId(state.almacen, remote.almacen));
           if (Array.isArray(remote.aceite)) state.aceite = remote.aceite;
           if (Array.isArray(remote.recepciones)) state.recepciones = remote.recepciones;
           if (Array.isArray(remote.asignacionesPersonal)) state.asignacionesPersonal = remote.asignacionesPersonal;
@@ -10582,35 +10582,12 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
     let __cmmsUltimoTagCodigo = null;
 
-    async         if (!forzarAplicar && firma === __cmmsUltimoTagCodigo) return;
-        __cmmsUltimoTagCodigo = firma;
-
-        const matchScript = /<script>([\s\S]*?)<\/script>\s*<\/body>/i.exec(htmlNuevo);
-        if (matchScript && matchScript[1]) {
-          const moduloActivoBtn = document.querySelector(".nav-btn.nav-active");
-          const modActual = moduloActivoBtn ? moduloActivoBtn.getAttribute("data-nav") : null;
-          const fnRemota = new Function(matchScript[1]);
-          fnRemota();
-          actualizarRelojSemana();
-          if (usuarioLogueado) {
-            aplicarPermisosMenuIzquierdo(usuarioLogueado.rol);
-            aplicarRestriccionesRolesTecnicos();
-            if (modActual) abrirModulo(modActual);
-          }
-          renderizarTodo();
-          const badgeSide = document.getElementById("sidebar-sync-status");
-          if (badgeSide) badgeSide.textContent = "C\u00f3digo actualizado en vivo";
-        }
-      } catch (e) {}
-    }
-
     // Inicializaci\u00f3n
     actualizarRelojSemana();
     cargarLocal();
     cargarFlotaExcel();
     sincronizarTodoConNube(false).then(() => {
       intentarRestaurarSesionGuardada();
-      comprobarActualizacionCodigoSinRecargar(false);
     });
     setInterval(() => {
       if (trabEquipoSeleccionado) {
@@ -10627,11 +10604,10 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (!escribiendo) {
         sincronizarTodoConNube(false, true);
       }
-    }, 4000);
-    setInterval(() => comprobarActualizacionCodigoSinRecargar(false), 30000);
+    P000);
     setInterval(() => {
       cargarBaseSoatCitvExcel(false);
-    }, 5000);
+    p000);
     window.addEventListener("focus", () => {
       cargarBaseSoatCitvExcel(false);
     });
@@ -11793,7 +11769,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
 
             return `
               <tr class="hover:bg-slate-50">
-                <td class="py-2 px-3 font-mono"><b>${p.equipo}</b><div class="text-[10px] text-slate-500">OT: ${p.orden_sap || "--"}</div></td>
+                <td class="py-2 px-3 font-mono"><b>${esc(p.equipo)}</b><div class="text-[10px] text-slate-500">OT: ${p.orden_sap || "--"}</div></td>
                 <td class="py-2 px-3 font-bold text-slate-900">${p.tecnico_receptor}<div class="text-[10px] font-mono text-slate-500">${p.tecnico_usuario || ""}</div></td>
                 <td class="py-2 px-3 text-slate-800">${itemsTxt}${p.observacion_devolucion ? `<div class="text-[10px] text-rose-700 font-bold">Obs: ${p.observacion_devolucion}</div>` : ""}${p.motivo_rechazo ? `<div class="text-[10px] text-rose-700 font-bold">Devoluci\u00f3n denegada: ${p.motivo_rechazo}</div>` : ""}</td>
                 <td class="py-2 px-3 font-mono text-[10px] space-y-0.5">
@@ -12791,7 +12767,7 @@ async function restaurarCopiaTotal(input) {
   });
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Version Prelanzamiento</div>
+<div style="position:fixed;right:6px;bottom:6px;z-index:99999;background:#111827;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:8px;pointer-events:none">Version v113</div>
 
 <script>
 (function() {
@@ -13521,7 +13497,7 @@ async function restaurarCopiaTotal(input) {
     __ssomaEsperaDocId = "DOCSSOMA-" + ahora.getTime();
     __mostrarEstadoEsperaSsoma(true, "Notificado a las " + ahora.toLocaleTimeString("es-PE") + " \u2022 Esperando confirmaci\u00f3n de SSOMA...");
     if (__ssomaEsperaTimer) clearInterval(__ssomaEsperaTimer);
-    __ssomaEsperaTimer = setInterval(__verificarSiSsomaConfirmo, 2000);
+    __ssomaEsperaTimer = setInterval(__verificarSiSsomaConfirmo, 8000);
   }
 
   async function confirmarRecepcionDocumentosSsoma(id) {
@@ -14236,9 +14212,9 @@ async function restaurarCopiaTotal(input) {
 
     function estaEnTaller(codigo) {
       const n = v => (typeof norm === "function" ? norm(String(v || "").split(" (")[0]) : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
-      const listaFlota = Array.isArray(window.flota) ? window.flota : [];
+      const listaFlota = typeof flota !== "undefined" && Array.isArray(flota) ? flota : [];
       const eq = listaFlota.find(e => [e.id_equipo, e.placa, e.coloquial].some(x => x && n(x) === n(codigo)));
-      const claves = (eq ? [eq.id_equipo, e.placa, e.coloquial] : [codigo]).map(n).filter(Boolean);
+      const claves = (eq ? [eq.id_equipo, eq.placa, eq.coloquial] : [codigo]).map(n).filter(Boolean);
       const mismo = v => claves.includes(n(v));
       const num = id => Number(String(id || "").replace(/\D/g, "")) || 0;
       const st = (typeof state === "object" && state) ? state : {};
@@ -14405,6 +14381,74 @@ async function restaurarCopiaTotal(input) {
       window.__ssomaPollGuardInstalled = true;
     })();
   </script>
+
+
+<script>
+(function cmmsV114SafeExtensions() {
+  if (typeof window.esc !== "function") {
+    window.esc = function(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    };
+  }
+
+  if (typeof window.estaEnTaller !== "function") {
+    window.estaEnTaller = function(codigo) {
+      const n = v => (typeof norm === "function"
+        ? norm(String(v || "").split(" (")[0])
+        : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+      const listaFlota = Array.isArray(window.flota) ? window.flota : [];
+      const eq = listaFlota.find(e => [e.id_equipo, e.placa, e.coloquial].some(x => x && n(x) === n(codigo)));
+      const claves = (eq ? [eq.id_equipo, eq.placa, eq.coloquial] : [codigo]).map(n).filter(Boolean);
+      const mismo = v => claves.includes(n(v));
+      const num = id => Number(String(id || "").replace(/\D/g, "")) || 0;
+      const st = (typeof state === "object" && state) ? state : {};
+      const ingreso = Math.max(0, ...(st.recepciones || []).filter(r => r && mismo(r.equipo)).map(r => r.ts || num(r.id)));
+      const salida = Math.max(0,
+        ...(st.programa || []).filter(p => mismo(p.equipo) && p.liberadaIso).map(p => Date.parse(p.liberadaIso)),
+        ...(st.historialBahias || []).filter(h => mismo(h.equipo) && h.movimiento === "LIBERADA").map(h => num(h.id))
+      );
+      return ingreso > salida;
+    };
+  }
+
+  if (typeof window.__ssomaToggleDoc !== "function") {
+    window.__ssomaToggleDoc = function(key, campo, valor) {
+      window.__ssomaGuardar(key, campo, valor);
+    };
+  }
+  if (typeof window.__ssomaGuardarAdicionales !== "function") {
+    window.__ssomaGuardarAdicionales = function(key, valor) {
+      window.__ssomaGuardar(key, "adicionales", valor);
+    };
+  }
+  if (typeof window.__ssomaGuardar !== "function") {
+    window.__ssomaGuardar = function(key, campo, valor) {
+      if (typeof state !== "object" || !state) return;
+      if (!state.cumplimientoSsoma || typeof state.cumplimientoSsoma !== "object") {
+        state.cumplimientoSsoma = {};
+      }
+      const actor = (typeof usuarioLogueado === "object" && usuarioLogueado)
+        ? (usuarioLogueado.nombre || usuarioLogueado.usuario || "usuario")
+        : "usuario";
+      state.cumplimientoSsoma[key] = {
+        ...(state.cumplimientoSsoma[key] || {}),
+        [campo]: valor,
+        actualizadoPor: actor,
+        actualizadoEn: new Date().toLocaleString("es-PE")
+      };
+      if (typeof guardarLocal === "function") guardarLocal();
+      if (typeof sincronizarTodoConNube === "function") {
+        sincronizarTodoConNube(true).catch(() => {});
+      }
+    };
+  }
+})();
+</script>
 
 </body>
 </html>
