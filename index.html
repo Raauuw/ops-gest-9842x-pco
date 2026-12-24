@@ -128,6 +128,12 @@
     @media (min-width: 768px) {
       #sidebar-nav.hidden { display: flex !important; }
     }
+  
+    /* Optimización móvil pestaña Trabajo (anti-desborde horizontal) */
+    #mod-taller, #mod-taller * { box-sizing: border-box; max-width: 100%; }
+    #mod-taller { overflow-x: hidden; }
+    #trab-inicio-bar span, #trab-tiempo-auto-lbl { overflow-wrap: anywhere; }
+
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
@@ -1684,7 +1690,7 @@
 
           <div id="trab-tecnico-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <!-- Equipos asignados al técnico -->
-            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div class="lg:col-span-5 min-w-0 bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-3.5 space-y-2.5">
               <div class="flex justify-between items-center">
                 <h3 class="font-extrabold text-slate-900 uppercase text-[11px]">Equipos Asignados</h3>
                 <span id="trab-count-eq" class="font-mono text-[10px] font-bold bg-slate-200 px-2 py-0.5 rounded">0</span>
@@ -1693,7 +1699,7 @@
             </div>
 
             <!-- Ventana derecha: se habilita recién al hacer clic en un equipo asignado -->
-            <div id="trab-panel-derecho" class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 opacity-50 pointer-events-none">
+            <div id="trab-panel-derecho" class="lg:col-span-7 min-w-0 bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3 opacity-50 pointer-events-none">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                 <div class="space-y-1">
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase">Equipo Seleccionado</span>
@@ -1719,7 +1725,7 @@
               </div>
 
               <!-- Barra de control de Inicio de Trabajo (H-H) -->
-              <div id="trab-inicio-bar" class="bg-white border border-slate-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div id="trab-inicio-bar" class="bg-white border border-slate-300 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div>
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Control de Tiempo (H-H)</span>
                   <span id="trab-inicio-estado-lbl" class="text-xs font-extrabold text-slate-800">
@@ -1727,7 +1733,7 @@
                   </span>
                 </div>
                 <button type="button" id="btn-iniciar-trabajo-trab" onclick="iniciarTrabajoEquipo()"
-                  class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow cursor-pointer transition">
+                  class="w-full sm:w-auto shrink-0 bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs shadow cursor-pointer transition">
                   ▶ Iniciar Trabajo
                 </button>
               </div>
@@ -1841,25 +1847,25 @@
                   <span id="trab-tiempo-auto-lbl" class="font-mono text-[11px] font-bold text-slate-600">
                     Tiempo H-H (desde Iniciar Trabajo): 0 min (0.00 h)
                   </span>
-                  <div class="flex gap-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
                     <button type="button" id="btn-agregar-tarea-trab" onclick="agregarTareaRealizadaTrabajo()"
-                      class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                      class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-3 rounded-xl cursor-pointer text-center leading-tight">
                       + Agregar Tarea Realizada
                     </button>
                     <button type="button" id="btn-agregar-backlog-trab" onclick="abrirModalBacklogTrabajo()"
-                      class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer">
+                      class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       + Agregar Backlog
                     </button>
                     <button type="button" id="btn-repuestos-usados-trab" onclick="abrirModalRepuestosUsadosTrabajo()"
-                      class="bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer">
+                      class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       🔩 Registrar Repuestos Usados
                     </button>
                     <button type="button" id="btn-stt-checklists-trab" onclick="abrirModalSttChecklists()"
-                      class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-4 py-2 rounded-xl shadow cursor-pointer">
+                      class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       📋 Checklists STT
                     </button>
                     <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
-                      class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl cursor-pointer">
+                      class="sm:col-span-2 lg:col-span-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       Guardar y Cerrar Registro
                     </button>
                   </div>
