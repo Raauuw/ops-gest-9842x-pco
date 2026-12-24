@@ -1219,7 +1219,7 @@
 
         
         <!-- ==================== MODAL: NO SE HA REGISTRADO EN EL TALLER ==================== -->
-        <div id="modal-no-registrado-taller" onclick="if(event.target===this) cerrarModalNoRegistradoTaller()" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 text-xs">
+        <div id="modal-no-registrado-taller" onclick="if(event.target===this) cerrarModalNoRegistradoTaller()" class="hidden fixed inset-0 bg-slate-950/75 flex items-center justify-center p-4 text-xs" style="z-index: 2147483647;">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-rose-700 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <div>
@@ -14179,7 +14179,13 @@ async function restaurarCopiaTotal(input) {
       if (det) {
         det.textContent = `No se ha Registrado en el Taller: la unidad ${limpio} no cuenta con su checklist de entrada registrado en Recepci\u00f3n.`;
       }
-      if (modal) modal.classList.remove("hidden");
+      if (modal) {
+        if (modal.parentElement !== document.body && document.body) {
+          document.body.appendChild(modal);
+        }
+        modal.style.zIndex = "2147483647";
+        modal.classList.remove("hidden");
+      }
     }
 
     function cerrarModalNoRegistradoTaller() {
