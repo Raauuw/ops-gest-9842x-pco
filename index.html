@@ -10604,10 +10604,10 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (!escribiendo) {
         sincronizarTodoConNube(false, true);
       }
-    P000);
+    }, 20000);
     setInterval(() => {
       cargarBaseSoatCitvExcel(false);
-    p000);
+    }, 60000);
     window.addEventListener("focus", () => {
       cargarBaseSoatCitvExcel(false);
     });
@@ -14381,74 +14381,6 @@ async function restaurarCopiaTotal(input) {
       window.__ssomaPollGuardInstalled = true;
     })();
   </script>
-
-
-<script>
-(function cmmsV114SafeExtensions() {
-  if (typeof window.esc !== "function") {
-    window.esc = function(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    };
-  }
-
-  if (typeof window.estaEnTaller !== "function") {
-    window.estaEnTaller = function(codigo) {
-      const n = v => (typeof norm === "function"
-        ? norm(String(v || "").split(" (")[0])
-        : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
-      const listaFlota = Array.isArray(window.flota) ? window.flota : [];
-      const eq = listaFlota.find(e => [e.id_equipo, e.placa, e.coloquial].some(x => x && n(x) === n(codigo)));
-      const claves = (eq ? [eq.id_equipo, eq.placa, eq.coloquial] : [codigo]).map(n).filter(Boolean);
-      const mismo = v => claves.includes(n(v));
-      const num = id => Number(String(id || "").replace(/\D/g, "")) || 0;
-      const st = (typeof state === "object" && state) ? state : {};
-      const ingreso = Math.max(0, ...(st.recepciones || []).filter(r => r && mismo(r.equipo)).map(r => r.ts || num(r.id)));
-      const salida = Math.max(0,
-        ...(st.programa || []).filter(p => mismo(p.equipo) && p.liberadaIso).map(p => Date.parse(p.liberadaIso)),
-        ...(st.historialBahias || []).filter(h => mismo(h.equipo) && h.movimiento === "LIBERADA").map(h => num(h.id))
-      );
-      return ingreso > salida;
-    };
-  }
-
-  if (typeof window.__ssomaToggleDoc !== "function") {
-    window.__ssomaToggleDoc = function(key, campo, valor) {
-      window.__ssomaGuardar(key, campo, valor);
-    };
-  }
-  if (typeof window.__ssomaGuardarAdicionales !== "function") {
-    window.__ssomaGuardarAdicionales = function(key, valor) {
-      window.__ssomaGuardar(key, "adicionales", valor);
-    };
-  }
-  if (typeof window.__ssomaGuardar !== "function") {
-    window.__ssomaGuardar = function(key, campo, valor) {
-      if (typeof state !== "object" || !state) return;
-      if (!state.cumplimientoSsoma || typeof state.cumplimientoSsoma !== "object") {
-        state.cumplimientoSsoma = {};
-      }
-      const actor = (typeof usuarioLogueado === "object" && usuarioLogueado)
-        ? (usuarioLogueado.nombre || usuarioLogueado.usuario || "usuario")
-        : "usuario";
-      state.cumplimientoSsoma[key] = {
-        ...(state.cumplimientoSsoma[key] || {}),
-        [campo]: valor,
-        actualizadoPor: actor,
-        actualizadoEn: new Date().toLocaleString("es-PE")
-      };
-      if (typeof guardarLocal === "function") guardarLocal();
-      if (typeof sincronizarTodoConNube === "function") {
-        sincronizarTodoConNube(true).catch(() => {});
-      }
-    };
-  }
-})();
-</script>
 
 </body>
 </html>
