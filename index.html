@@ -1901,6 +1901,9 @@
               <button type="button" onclick="descargarTodoSupervisorExcel()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer">
                 📊 Exportar Todo a Excel (.xlsx)
               </button>
+              <button type="button" id="btn-validar-qc-v4" onclick="abrirModalValidarQcV4()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-3.5 py-2 rounded-xl shadow cursor-pointer">
+                ✅ Validar QC
+              </button>
               <button type="button" onclick="copiarReporteDiarioSupervision()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
                 Copiar Resumen
               </button>
@@ -1908,7 +1911,7 @@
           </div>
           
           <!-- ==================== CONTROL DE CALIDAD UNIFICADO UI-F-RES-11 v4 & PRE-USO ==================== -->
-          <div id="qc-res11-v4-panel" class="bg-white border-2 border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+          <div id="qc-res11-v4-panel" class="hidden bg-white border-2 border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
                 <span class="bg-slate-900 text-amber-400 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">UI-F-RES-11 v4 • Cero Autoauditoría</span>
@@ -2160,6 +2163,21 @@
             </table>
           </div>
         </section>
+
+        
+        <!-- ==================== MODAL VALIDAR QC (UI-F-RES-11 v4 ESPECIALIZADO) ==================== -->
+        <div id="modal-validar-qc-v4" onclick="if(event.target===this) cerrarModalValidarQcV4()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3 sm:p-5 text-xs">
+          <div class="bg-slate-100 rounded-2xl max-w-6xl w-full p-4 sm:p-5 shadow-2xl border-2 border-slate-900 max-h-[94vh] overflow-y-auto space-y-3">
+            <div class="flex items-center justify-between bg-slate-900 text-white px-4 py-3 rounded-xl">
+              <div>
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase">Validar QC • UI-F-RES-11 v4</span>
+                <h3 class="text-sm sm:text-base font-extrabold mt-0.5">Formato Especializado por Unidad</h3>
+              </div>
+              <button type="button" onclick="cerrarModalValidarQcV4()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 font-black px-3 py-1.5 rounded-lg cursor-pointer">✕ Cerrar</button>
+            </div>
+            <div id="modal-validar-qc-v4-host"></div>
+          </div>
+        </div>
 
         <!-- ==================== MÓDULO: PLANEAMIENTO & CARGAS SAP ==================== -->
         <section id="mod-planeamiento" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
@@ -13925,6 +13943,31 @@ async function restaurarCopiaTotal(input) {
       qcV4CargarActivo("Z3L760");
       preusoRender();
     });
+
+  
+    function abrirModalValidarQcV4(codigoInicial) {
+      const modal = document.getElementById("modal-validar-qc-v4");
+      const host = document.getElementById("modal-validar-qc-v4-host");
+      const panel = document.getElementById("qc-res11-v4-panel");
+      if (!modal || !host || !panel) return;
+      if (panel.parentElement !== host) {
+        host.appendChild(panel);
+      }
+      panel.classList.remove("hidden");
+      modal.classList.remove("hidden");
+      const eqInp = document.getElementById("qc-v4-eq");
+      const targetEq = String(codigoInicial || (eqInp && eqInp.value) || (equipoConsultaActual && equipoConsultaActual.id_equipo) || "Z3L760").trim().toUpperCase();
+      if (eqInp && targetEq) eqInp.value = targetEq;
+      if (typeof qcV4CargarActivo === "function") qcV4CargarActivo(targetEq);
+      if (typeof preusoRender === "function") preusoRender();
+    }
+
+    function cerrarModalValidarQcV4() {
+      const modal = document.getElementById("modal-validar-qc-v4");
+      const panel = document.getElementById("qc-res11-v4-panel");
+      if (modal) modal.classList.add("hidden");
+      if (panel) panel.classList.add("hidden");
+    }
 
   </script>
 
