@@ -10803,6 +10803,23 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         }
       });
 
+      // Unir el ingreso (y registros sin OT del mismo día) con su intervención
+      const soloIngreso = g => g.ingreso && !g.inicio && !g.cierre;
+      const asc = Array.from(grupos.values()).sort((x, y) => (x.ts - y.ts) || (soloIngreso(y) - soloIngreso(x)));
+      asc.forEach(g => {
+        if (!g.key.startsWith("FEC:") || soloIngreso(g)) return;
+        const conOt = asc.find(o => o.key.startsWith("OT:") && o.ts === g.ts && grupos.has(o.key));
+        if (!conOt) return;
+        ["ingreso", "inicio", "cierre", "estadoFinal", "salida"].forEach(c => { if (!conOt[c]) conOt[c] = g[c]; });
+        grupos.delete(g.key);
+      });
+      let pendiente = null;
+      asc.filter(g => grupos.has(g.key)).forEach(g => {
+        if (soloIngreso(g)) { pendiente = g; return; }
+        if (pendiente && !g.ingreso) { g.ingreso = pendiente.ingreso; grupos.delete(pendiente.key); }
+        pendiente = null;
+      });
+
       let lista = Array.from(grupos.values()).sort((a, b) => b.ts - a.ts);
       if (lista.length === 0 && estFinal && estFinal.estado) {
         lista.push({
@@ -10821,7 +10838,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         if (!lista[0].estadoFinal) lista[0].estadoFinal = estFinal.estado;
       }
 
-      if (cntLbl) cntLbl.textContent = `${lista.length} intervención${lista.length === 1 ? "" : "es"}`;
+      if (cntLbl) cntLbl.textContent = `${lista.length} ${lista.length === 1 ? "intervención" : "intervenciones"}`;
 
       if (lista.length === 0) {
         cont.innerHTML = `<p class="text-slate-400 italic py-3 text-center">Sin intervenciones registradas para este equipo.</p>`;
@@ -11102,8 +11119,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
           d.extra
         ].map(esc).join(","))
       ];
-      const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `Expediente_${equipoHistorialActual.id_equipo}_${new Date().toISOString().slice(0, 10)}.csv`;
@@ -13093,6 +13109,35 @@ async function restaurarCopiaTotal(input) {
     if (elOk) elOk.textContent = String(okMain);
     if (elInc) elInc.textContent = String(incMain);
     if (elAdd) elAdd.textContent = String(conAdd);
+  }
+
+  async function toggleDocSsoma(key, campo, checked) {
+    var mapa = __ssomaGetMap();
+    var actual = mapa[key] || { iperc: false, manos: false, adicionales: "" };
+    actual[campo] = Boolean(checked);
+    actual.actualizadoEn = new Date().toLocaleString("es-PE");
+    actual.actualizadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
+    mapa[key] = actual;
+    if (typeof registrarLogAuditoria === "function") {
+      registrarLogAuditoria("EDICION", "SSOMA " + campo + "=" + (checked ? "OK" : "NO") + " en " + key, "ssoma_cumplimiento");
+    }
+    if (typeof guardarLocal === "function") guardarLocal();
+    renderSsomaCumplimiento();
+    try { if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true); } catch (e) {}
+  }
+
+  async function editarAdicionalesSsoma(key) {
+    var mapa = __ssomaGetMap();
+    var actual = mapa[key] || { iperc: false, manos: false, adicionales: "" };
+    var nuevo = prompt("Documentos adicionales de seguridad (ej: PETAR altura, bloqueo LOTO, permiso caliente):", actual.adicionales || "");
+    if (nuevo === null) return;
+    actual.adicionales = String(nuevo).trim();
+    actual.actualizadoEn = new Date().toLocaleString("es-PE");
+    actual.actualizadoPor = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "SSOMA";
+    mapa[key] = actual;
+    if (typeof guardarLocal === "function") guardarLocal();
+    renderSsomaCumplimiento();
+    try { if (typeof sincronizarTodoConNube === "function") await sincronizarTodoConNube(true); } catch (e) {}
   }
 
   function exportarSsomaCumplimientoCsv() {
