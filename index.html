@@ -1906,6 +1906,155 @@
               </button>
             </div>
           </div>
+          
+          <!-- ==================== CONTROL DE CALIDAD UNIFICADO UI-F-RES-11 v4 & PRE-USO ==================== -->
+          <div id="qc-res11-v4-panel" class="bg-white border-2 border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="bg-slate-900 text-amber-400 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">UI-F-RES-11 v4 • Cero Autoauditoría</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">Control de Calidad (QC) Unificado & Pre-Uso por Herramienta</h3>
+                <p id="qc-v4-fleet-meta" class="text-[11px] text-slate-500">Pre-limpieza flota.xlsx: excluye 11 filas residuales • marca REVISAR_MEDIDOR en 28 activos sin PTO MEDIDA.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="qc-v4-lock-badge" class="font-mono text-[10px] font-black px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900">BORRADOR</span>
+                <button type="button" onclick="qcV4GuardarBorrador()" class="bg-blue-700 hover:bg-blue-800 text-white font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+                  💾 Guardar QC v4
+                </button>
+                <button type="button" onclick="qcV4FirmarYCerrar()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">
+                  🔒 Firmar y Cerrar (Inmutable)
+                </button>
+              </div>
+            </div>
+
+            <!-- Encabezado único (sin duplicar KM y HR) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">OT / OR</label>
+                <input type="text" id="qc-v4-ot" placeholder="Ej: OT-40501" oninput="qcV4SyncHeader()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Código Equipo / Placa</label>
+                <input type="text" id="qc-v4-eq" list="qc-v4-eq-list" placeholder="Ej: Z3L760" oninput="qcV4CargarActivo(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase" />
+                <datalist id="qc-v4-eq-list"></datalist>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Fecha Cierre</label>
+                <input type="date" id="qc-v4-fecha" onchange="qcV4SyncHeader()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tipo Servicio</label>
+                <select id="qc-v4-servicio" onchange="qcV4SyncHeader()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                  <option value="PM-A">PM-A</option>
+                  <option value="PM-B">PM-B</option>
+                  <option value="PM-C">PM-C</option>
+                  <option value="PM-D">PM-D</option>
+                  <option value="CORRECTIVO">CORRECTIVO</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Perfil QC Resuelto</label>
+                <div id="qc-v4-profile-lbl" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-extrabold text-blue-900">LIVIANO</div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Medidor (HR | KM | NA)</label>
+                <div class="flex gap-1.5">
+                  <select id="qc-v4-meter-type" onchange="qcV4SyncHeader()" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold">
+                    <option value="HR">HR</option>
+                    <option value="KM">KM</option>
+                    <option value="NA">NA</option>
+                  </select>
+                  <input type="number" step="0.1" id="qc-v4-meter-val" placeholder="Lectura" oninput="qcV4SyncHeader()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-mono font-bold" />
+                </div>
+              </div>
+              <div id="qc-v4-bat-wrap">
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Batería (Livianos)</label>
+                <select id="qc-v4-battery" onchange="qcV4RenderItems()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                  <option value="SELLADA">SELLADA</option>
+                  <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+                  <option value="NA">NA</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Estado CCUB</label>
+                <select id="qc-v4-ccub" onchange="qcV4SyncHeader()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                  <option value="NA">NA</option>
+                  <option value="VIGENTE">VIGENTE</option>
+                  <option value="VENCIDO">VENCIDO</option>
+                  <option value="SIN_REGISTRO">SIN_REGISTRO</option>
+                </select>
+              </div>
+              <div class="lg:col-span-2 flex items-end">
+                <div id="qc-v4-meter-alert" class="w-full text-[11px] font-mono font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
+                  Placa: -- • CCUB req: NO
+                </div>
+              </div>
+            </div>
+
+            <!-- KPIs superiores (solo sobre ítems renderizados) -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+              <div class="bg-slate-50 border border-slate-300 rounded-xl p-2.5">
+                <span class="block text-[10px] font-extrabold text-slate-500 uppercase">Evaluados</span>
+                <b id="qc-kpi-eval" class="text-xl font-black font-mono text-slate-900">0</b>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5">
+                <span class="block text-[10px] font-extrabold text-emerald-800 uppercase">Conformes OK</span>
+                <b id="qc-kpi-ok" class="text-xl font-black font-mono text-emerald-900">0</b>
+              </div>
+              <div class="bg-rose-50 border border-rose-300 rounded-xl p-2.5">
+                <span class="block text-[10px] font-extrabold text-rose-800 uppercase">No Conformes</span>
+                <b id="qc-kpi-nook" class="text-xl font-black font-mono text-rose-900">0</b>
+              </div>
+              <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5">
+                <span class="block text-[10px] font-extrabold text-amber-900 uppercase">Excepciones NA</span>
+                <b id="qc-kpi-na" class="text-xl font-black font-mono text-amber-950">0</b>
+              </div>
+              <div class="bg-indigo-50 border border-indigo-300 rounded-xl p-2.5">
+                <span class="block text-[10px] font-extrabold text-indigo-900 uppercase">Dictamen Final</span>
+                <b id="qc-kpi-dictamen" class="text-xs font-black font-mono text-indigo-950 block mt-1.5">PENDIENTE</b>
+              </div>
+            </div>
+
+            <!-- Tabla de ítems condicionales -->
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2 px-2.5">ID / Bloque</th>
+                    <th class="py-2 px-2.5">Ítem / Criterio</th>
+                    <th class="py-2 px-2.5">Valor / Unidad</th>
+                    <th class="py-2 px-2.5">tec_ejecucion (RO)</th>
+                    <th class="py-2 px-2.5">lav_estado</th>
+                    <th class="py-2 px-2.5">qc_estado</th>
+                    <th class="py-2 px-2.5">Observación</th>
+                    <th class="py-2 px-2.5">OT Backlog Ref</th>
+                  </tr>
+                </thead>
+                <tbody id="qc-v4-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+
+            <!-- Checklists de pre-uso / herramientas (cero autoauditoría) -->
+            <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-950">Pre-Uso Herramientas</span>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1">Inspección SST por Herramienta (Sin NA de relleno)</h4>
+                </div>
+                <select id="preuso-formato-sel" onchange="preusoRender()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
+                  <option value="UI-RE-RES-21">UI-RE-RES-21 v2 (Gata hidráulica)</option>
+                  <option value="UI-RE-RES-02">UI-RE-RES-02 (Manuales)</option>
+                  <option value="UI-RE-RES-26">UI-RE-RES-26 (Oxicorte + PETAR)</option>
+                  <option value="UI-RE-RES-04">UI-RE-RES-04 (Soldadora + PETAR)</option>
+                  <option value="UI-RE-RES-03">UI-RE-RES-03 (Amoladora)</option>
+                  <option value="UI-RE-RES-25">UI-RE-RES-25 (Impacto + Serie)</option>
+                </select>
+              </div>
+              <div id="preuso-meta-inputs" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+              <div id="preuso-estado-banner" class="text-[11px] font-extrabold px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900">HABILITADO</div>
+              <div id="preuso-items-box" class="space-y-1.5"></div>
+            </div>
+          </div>
+
           <div id="sup-maestro-crud-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5">
             <span class="font-extrabold text-amber-950 text-[11px] uppercase">🛡️ Rol Maestro — Edición Total de Supervisión & Reporte Diario</span>
             <div class="flex flex-wrap gap-2">
@@ -13435,7 +13584,349 @@ async function restaurarCopiaTotal(input) {
     };
   }
 })();
-</script>
+
+    // ==================== QC UNIFICADO UI-F-RES-11 v4 & PRE-USO ====================
+    const QC_V4_CISTERNAS = new Set(["4COM", "8AGU", "CIST4", "CIST8"]);
+    const QC_V4_LUBRICADORES = new Set(["LUB1", "LUB2"]);
+    const QC_V4_BLOQUE_A = [
+      ["A01", "Cierre de OT en sistema", "OT cerrada", ""],
+      ["A02", "Limpieza general de unidad", "Sin lodo/grasa", ""],
+      ["A03", "Nivel aceite motor", "Entre marcas", "mm"],
+      ["A04", "Nivel refrigerante", "Normal", "°C"],
+      ["A05", "Fugas externas visibles", "Cero fugas", ""],
+      ["A06", "Freno de servicio", "Respuesta firme", ""],
+      ["A07", "Freno de parqueo", "Retención OK", ""],
+      ["A08", "Elementos de seguridad / extintor", "Vigente/fijo", ""],
+      ["A09", "Luces y alarmas audibles", "Operativas", ""],
+      ["A10", "Torque ruedas / pernos críticos", "Según tabla", "N·m"],
+      ["A11", "Prueba operativa final", "Sin códigos", ""]
+    ];
+    const QC_V4_BLOQUE_B = [
+      ["B01", "Cocada LH delantero", ">= 3.0 mm", "mm"],
+      ["B02", "Cocada RH delantero", ">= 3.0 mm", "mm"],
+      ["B03", "Cocada posterior", ">= 3.0 mm", "mm"],
+      ["B04", "Presión neumáticos", "Según placa", "PSI"],
+      ["B05", "Pastillas freno delanteras", ">= 3.0 mm", "mm"],
+      ["B06", "Discos / zapatas posteriores", "Sin fisuras", "mm"],
+      ["B07", "Voltaje batería en reposo", ">= 12.4 V", "V"],
+      ["B08", "Carga alternador", "13.8-14.6 V", "V"],
+      ["B09", "Sistema A/C cabina", "Enfriamiento OK", "°C"],
+      ["B10", "Electrolito batería (solo MANTENIMIENTO)", "Sobre placas", ""],
+      ["B11", "Tren delantero / rótulas", "Sin juego", ""],
+      ["B12", "Bajo vehículo / escape", "Sin golpes", ""]
+    ];
+    const QC_V4_BLOQUE_C = [
+      ["C01", "Compresor de aire", "Carga normal", "PSI"],
+      ["C02", "Presión sistema neumático", "90-120 PSI", "PSI"],
+      ["C03", "Pulmones de aire", "Sin corrosión", ""],
+      ["C04", "Tanques y purgadores", "Drenados", ""],
+      ["C05", "Alternador pesado", "Carga OK", "V"],
+      ["C06", "ECM / diagnóstico electrónico", "Sin fallas", ""],
+      ["C07", "Corte master / desconectador", "Operativo", ""],
+      ["C08", "Transmisión, dirección y carrocería", "Sin holguras", ""]
+    ];
+    const QC_V4_BLOQUE_D_CISTERNA = [
+      ["D01", "Certificado CCUB", "Vigente", ""],
+      ["D02", "Estanqueidad compartimentos", "Sin fugas", ""],
+      ["D03", "Precintos y válvulas de descarga", "Íntegros", ""]
+    ];
+    const QC_V4_BLOQUE_D_AUX = [
+      ["D04", "Componentes específicos izaje / remolque", "Inspección OK", ""]
+    ];
+    const PREUSO_FORMATS = {
+      "UI-RE-RES-21": {
+        titulo: "Gata hidráulica (UI-RE-RES-21 v2)",
+        campos: ["capacidad_t", "vencimiento_prueba"],
+        criticos: ["GH-01","GH-02","GH-03","GH-04","GH-05","GH-06","GH-07","GH-08"],
+        items: ["GH-01 Estructura","GH-02 Pistón","GH-03 Válvula alivio","GH-04 Estanqueidad (0 fugas)","GH-05 Base apoyo","GH-06 Palanca","GH-07 Seguro mecánico","GH-08 Etiqueta capacidad","GH-09 Limpieza","GH-10 Pintura/ID"]
+      },
+      "UI-RE-RES-02": { titulo: "Herramientas manuales (UI-RE-RES-02)", campos: ["inventario_id"], criticos: [], items: ["Mango sin fisuras","Bocas sin rebabas","Aislamiento íntegro","Orden en tablero"] },
+      "UI-RE-RES-26": { titulo: "Equipo oxicorte (UI-RE-RES-26)", campos: ["petar_ref"], criticos: [], items: ["Mangueras sin grietas","Arrestallamas OK","Manómetros legibles","Cilindros asegurados"] },
+      "UI-RE-RES-04": { titulo: "Soldadora (UI-RE-RES-04)", campos: ["petar_ref"], criticos: [], items: ["Cable tierra OK","Porta electrodo sano","Puesta a tierra","Ventilación libre"] },
+      "UI-RE-RES-03": { titulo: "Amoladora angular (UI-RE-RES-03)", campos: ["serie_id"], criticos: [], items: ["Guarda instalada","Disco sin fisuras","Mango auxiliar","Interruptor hombre muerto"] },
+      "UI-RE-RES-25": { titulo: "Llave de impacto (UI-RE-RES-25)", campos: ["codigo_equipo", "serie_id"], criticos: [], items: ["Acople seguro","Selector torque","Carcasa íntegra","Cable/batería OK"] }
+    };
+
+    let __qcV4Actual = null;
+    let __preusoState = {};
+
+    function qcV4ResolverActivo(codOrPlaca) {
+      const q = norm(codOrPlaca);
+      const eq = (Array.isArray(flota) ? flota : []).find(e =>
+        norm(e.id_equipo) === q || norm(e.placa) === q || norm(e.coloquial) === q
+      );
+      const cod = eq ? eq.id_equipo : String(codOrPlaca || "").trim().toUpperCase();
+      const clase = String((eq && (eq.clase || eq.flota)) || "").toUpperCase();
+      let qc_profile = "PESADO_CARGA";
+      if (/LIV|CAMIONETA|VAN|AUTO/.test(clase)) qc_profile = "LIVIANO";
+      else if (/BUS|OMNIBUS|PASAJ/.test(clase)) qc_profile = "BUS_PASAJEROS";
+      else if (/LUBRIC/.test(clase)) qc_profile = "LUBRICADOR_MIXTO";
+      else if (/CISTERNA|COMBUSTIBLE|AGUA|SALMUERA/.test(clase)) qc_profile = "CISTERNA";
+      else if (/AUX|GRUA|MONTACARG|REMOLQUE|IZAJ/.test(clase)) qc_profile = "AUXILIAR_REMOLQUE";
+
+      const medRaw = String((eq && eq.medidor) || "").toUpperCase();
+      const default_meter = (medRaw === "HR" || medRaw === "KM" || medRaw === "NA") ? medRaw : "REVISAR_MEDIDOR";
+      const esCisterna = qc_profile === "CISTERNA" || QC_V4_CISTERNAS.has(norm(cod));
+      const esLub = qc_profile === "LUBRICADOR_MIXTO" || QC_V4_LUBRICADORES.has(norm(cod));
+      return {
+        codigo_equipo: cod || "SIN_CODIGO",
+        placa: (eq && eq.placa) || cod || "--",
+        qc_profile,
+        default_meter,
+        meter_type: default_meter === "REVISAR_MEDIDOR" ? "NA" : default_meter,
+        meter_value: (eq && eq.lectura) || 0,
+        require_ccub: esCisterna,
+        eval_ccub_lub: esLub
+      };
+    }
+
+    function qcV4ConstruirItems(meta, prevItems) {
+      const prevMap = new Map((Array.isArray(prevItems) ? prevItems : []).map(x => [x.id, x]));
+      const bat = document.getElementById("qc-v4-battery")?.value || "SELLADA";
+      const filas = [];
+      const addRows = (bloque, arr) => arr.forEach(([id, item, criterio, unidad]) => {
+        const p = prevMap.get(id) || {};
+        let qc_estado = p.qc_estado || "";
+        let observacion = p.observacion || "";
+        if (bloque === "B" && id === "B10" && meta.qc_profile === "LIVIANO" && bat === "SELLADA") {
+          qc_estado = "NA";
+          observacion = observacion || "Batería sellada (NA automático)";
+        }
+        filas.push({
+          id, bloque, item, criterio,
+          valor_medido: p.valor_medido || "",
+          unidad,
+          tec_ejecucion: p.tec_ejecucion || "EJECUTADO_OT",
+          lav_estado: p.lav_estado || "",
+          qc_estado,
+          observacion,
+          ot_backlog_ref: p.ot_backlog_ref || ""
+        });
+      });
+
+      addRows("A", QC_V4_BLOQUE_A);
+      if (meta.qc_profile === "LIVIANO") addRows("B", QC_V4_BLOQUE_B);
+      if (["PESADO_CARGA", "BUS_PASAJEROS", "LUBRICADOR_MIXTO", "CISTERNA"].includes(meta.qc_profile)) {
+        addRows("C", QC_V4_BLOQUE_C);
+      }
+      if (meta.qc_profile === "CISTERNA" || meta.require_ccub) addRows("D", QC_V4_BLOQUE_D_CISTERNA);
+      if (["AUXILIAR_REMOLQUE", "CISTERNA"].includes(meta.qc_profile)) addRows("D", QC_V4_BLOQUE_D_AUX);
+      return filas;
+    }
+
+    function qcV4RolPuedeLavado() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return ["LAVADO", "SUPERVISION", "ROL MAESTRO"].includes(r);
+    }
+
+    function qcV4RolPuedeQc() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return ["SUPERVISION", "ROL MAESTRO"].includes(r);
+    }
+
+    function qcV4CargarActivo(val) {
+      const res = qcV4ResolverActivo(val);
+      const existente = (state.qcRegistrosV4 || []).find(r => norm(r.codigo_equipo) === norm(res.codigo_equipo));
+      __qcV4Actual = existente ? JSON.parse(JSON.stringify(existente)) : {
+        form_code: "UI-F-RES-11",
+        form_version: "v4",
+        self_audit_enabled: false,
+        ot_or: document.getElementById("qc-v4-ot")?.value || "",
+        codigo_equipo: res.codigo_equipo,
+        placa: res.placa,
+        fecha_cierre: document.getElementById("qc-v4-fecha")?.value || new Date().toISOString().slice(0, 10),
+        qc_profile: res.qc_profile,
+        tipo_servicio: document.getElementById("qc-v4-servicio")?.value || "PM-A",
+        meter_type: res.meter_type,
+        meter_value: res.meter_value,
+        battery_type: res.qc_profile === "LIVIANO" ? "SELLADA" : "NA",
+        ccub_status: res.require_ccub ? "SIN_REGISTRO" : "NA",
+        locked: false,
+        items: []
+      };
+      __qcV4Actual.default_meter = res.default_meter;
+      __qcV4Actual.require_ccub = res.require_ccub;
+      __qcV4Actual.items = qcV4ConstruirItems(res, __qcV4Actual.items);
+
+      document.getElementById("qc-v4-profile-lbl").textContent = __qcV4Actual.qc_profile;
+      document.getElementById("qc-v4-meter-type").value = __qcV4Actual.meter_type;
+      document.getElementById("qc-v4-meter-val").value = __qcV4Actual.meter_value;
+      document.getElementById("qc-v4-ccub").value = __qcV4Actual.ccub_status;
+      const batWrap = document.getElementById("qc-v4-bat-wrap");
+      if (batWrap) batWrap.classList.toggle("hidden", __qcV4Actual.qc_profile !== "LIVIANO");
+      const mAlert = document.getElementById("qc-v4-meter-alert");
+      if (mAlert) {
+        const revTxt = res.default_meter === "REVISAR_MEDIDOR" ? "REVISAR_MEDIDOR • " : "";
+        mAlert.textContent = `${revTxt}Placa: ${res.placa} • CCUB req: ${res.require_ccub ? "SÍ" : (res.eval_ccub_lub ? "EVALUAR_LUB" : "NO")}`;
+      }
+      qcV4RenderItems();
+    }
+
+    function qcV4SyncHeader() {
+      if (!__qcV4Actual || __qcV4Actual.locked) return;
+      __qcV4Actual.ot_or = document.getElementById("qc-v4-ot")?.value || "";
+      __qcV4Actual.fecha_cierre = document.getElementById("qc-v4-fecha")?.value || "";
+      __qcV4Actual.tipo_servicio = document.getElementById("qc-v4-servicio")?.value || "PM-A";
+      __qcV4Actual.meter_type = document.getElementById("qc-v4-meter-type")?.value || "NA";
+      __qcV4Actual.meter_value = parseFloat(document.getElementById("qc-v4-meter-val")?.value || "0") || 0;
+      __qcV4Actual.battery_type = __qcV4Actual.qc_profile === "LIVIANO" ? (document.getElementById("qc-v4-battery")?.value || "SELLADA") : "NA";
+      __qcV4Actual.ccub_status = document.getElementById("qc-v4-ccub")?.value || "NA";
+    }
+
+    function qcV4RenderItems() {
+      if (!__qcV4Actual) qcV4CargarActivo("Z3L760");
+      qcV4SyncHeader();
+      __qcV4Actual.items = qcV4ConstruirItems(__qcV4Actual, __qcV4Actual.items);
+      const locked = Boolean(__qcV4Actual.locked);
+      const puedeLav = qcV4RolPuedeLavado() && !locked;
+      const puedeQc = qcV4RolPuedeQc() && !locked;
+      const tbody = document.getElementById("qc-v4-tbody");
+      if (!tbody) return;
+
+      let evalCnt = 0, okCnt = 0, noOkCnt = 0, naCnt = 0;
+      tbody.innerHTML = __qcV4Actual.items.map((it, idx) => {
+        if (it.qc_estado === "OK") { evalCnt++; okCnt++; }
+        else if (it.qc_estado === "NO_OK") { evalCnt++; noOkCnt++; }
+        else if (it.qc_estado === "NA") { naCnt++; }
+
+        return `
+          <tr>
+            <td class="py-1.5 px-2.5 font-mono font-bold whitespace-nowrap">${it.id} <span class="text-[10px] text-slate-400">[${it.bloque}]</span></td>
+            <td class="py-1.5 px-2.5"><b>${it.item}</b><div class="text-[10px] text-slate-500">${it.criterio}</div></td>
+            <td class="py-1.5 px-2.5"><input type="text" value="${it.valor_medido}" ${locked ? "disabled" : ""} onchange="qcV4SetFila(${idx},'valor_medido',this.value)" class="w-20 bg-white border border-slate-300 rounded px-1.5 py-1 font-mono" /> <span class="text-[10px] text-slate-500">${it.unidad}</span></td>
+            <td class="py-1.5 px-2.5 font-mono text-[10px] text-slate-600 bg-slate-50">${it.tec_ejecucion}</td>
+            <td class="py-1.5 px-2.5">
+              <select ${puedeLav ? "" : "disabled"} onchange="qcV4SetFila(${idx},'lav_estado',this.value)" class="bg-white border border-slate-300 rounded px-1.5 py-1 font-bold">
+                <option value="" ${!it.lav_estado ? "selected" : ""}>--</option>
+                <option value="OK" ${it.lav_estado === "OK" ? "selected" : ""}>OK</option>
+                <option value="NA" ${it.lav_estado === "NA" ? "selected" : ""}>NA</option>
+              </select>
+            </td>
+            <td class="py-1.5 px-2.5">
+              <select ${puedeQc ? "" : "disabled"} onchange="qcV4SetFila(${idx},'qc_estado',this.value)" class="bg-white border border-slate-300 rounded px-1.5 py-1 font-bold">
+                <option value="" ${!it.qc_estado ? "selected" : ""}>--</option>
+                <option value="OK" ${it.qc_estado === "OK" ? "selected" : ""}>OK</option>
+                <option value="NO_OK" ${it.qc_estado === "NO_OK" ? "selected" : ""}>NO_OK</option>
+                ${(it.bloque === "B" && it.id === "B10" && __qcV4Actual.battery_type === "SELLADA") ? '<option value="NA" selected>NA</option>' : ''}
+              </select>
+            </td>
+            <td class="py-1.5 px-2.5"><input type="text" value="${it.observacion}" ${locked ? "disabled" : ""} onchange="qcV4SetFila(${idx},'observacion',this.value)" class="w-32 bg-white border border-slate-300 rounded px-1.5 py-1" /></td>
+            <td class="py-1.5 px-2.5"><input type="text" value="${it.ot_backlog_ref}" ${locked ? "disabled" : ""} onchange="qcV4SetFila(${idx},'ot_backlog_ref',this.value)" class="w-24 bg-white border border-slate-300 rounded px-1.5 py-1 font-mono" /></td>
+          </tr>
+        `;
+      }).join("");
+
+      const dictamen = noOkCnt > 0 ? "RETENIDO / BACKLOG" : (evalCnt > 0 ? "LIBERADO" : "PENDIENTE");
+      document.getElementById("qc-kpi-eval").textContent = String(evalCnt);
+      document.getElementById("qc-kpi-ok").textContent = String(okCnt);
+      document.getElementById("qc-kpi-nook").textContent = String(noOkCnt);
+      document.getElementById("qc-kpi-na").textContent = String(naCnt);
+      const dEl = document.getElementById("qc-kpi-dictamen");
+      if (dEl) {
+        dEl.textContent = dictamen;
+        dEl.className = `text-xs font-black font-mono block mt-1.5 ${noOkCnt > 0 ? "text-rose-700" : (dictamen === "LIBERADO" ? "text-emerald-700" : "text-indigo-950")}`;
+      }
+      const lBadge = document.getElementById("qc-v4-lock-badge");
+      if (lBadge) {
+        lBadge.textContent = locked ? "CERRADO (INMUTABLE)" : "BORRADOR";
+        lBadge.className = `font-mono text-[10px] font-black px-2.5 py-1 rounded-lg ${locked ? "bg-slate-900 text-amber-400" : "bg-emerald-100 text-emerald-900"}`;
+      }
+    }
+
+    function qcV4SetFila(idx, campo, valor) {
+      if (!__qcV4Actual || __qcV4Actual.locked) return;
+      const fila = __qcV4Actual.items[idx];
+      if (!fila) return;
+      if (campo === "lav_estado" && !qcV4RolPuedeLavado()) return;
+      if (campo === "qc_estado" && !qcV4RolPuedeQc()) return;
+      fila[campo] = valor;
+      qcV4RenderItems();
+    }
+
+    async function qcV4GuardarBorrador() {
+      if (!__qcV4Actual) return;
+      if (__qcV4Actual.locked) return alert("Registro cerrado: use nueva versión o anexo trazable.");
+      qcV4SyncHeader();
+      state.qcRegistrosV4 = (state.qcRegistrosV4 || []).filter(r => norm(r.codigo_equipo) !== norm(__qcV4Actual.codigo_equipo));
+      state.qcRegistrosV4.unshift(JSON.parse(JSON.stringify(__qcV4Actual)));
+      guardarLocal();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+      alert("QC UI-F-RES-11 v4 guardado en payload_v2 (históricos v1/v2 intactos).");
+    }
+
+    async function qcV4FirmarYCerrar() {
+      if (!qcV4RolPuedeQc()) return alert("Solo SUPERVISION o ROL MAESTRO pueden firmar qc_estado.");
+      if (!__qcV4Actual) return;
+      qcV4SyncHeader();
+      const fallas = __qcV4Actual.items.filter(i => i.qc_estado === "NO_OK" && (!i.observacion.trim() || !i.ot_backlog_ref.trim()));
+      if (fallas.length > 0) {
+        return alert("Bloqueo de liberación: todo NO_OK exige observacion y ot_backlog_ref.");
+      }
+      __qcV4Actual.locked = true;
+      __qcV4Actual.firmado_en = new Date().toISOString();
+      await qcV4GuardarBorrador();
+    }
+
+    function preusoRender() {
+      const fmt = document.getElementById("preuso-formato-sel")?.value || "UI-RE-RES-21";
+      const cfg = PREUSO_FORMATS[fmt] || PREUSO_FORMATS["UI-RE-RES-21"];
+      if (!__preusoState[fmt]) __preusoState[fmt] = { meta: {}, items: {} };
+      const st = __preusoState[fmt];
+      const metaBox = document.getElementById("preuso-meta-inputs");
+      if (metaBox) {
+        metaBox.innerHTML = cfg.campos.map(c => `
+          <input type="text" placeholder="${c} *" value="${st.meta[c] || ""}"
+            onchange="preusoSetMeta('${fmt}','${c}',this.value)"
+            class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+        `).join("");
+      }
+      let fueraServicio = false;
+      const listBox = document.getElementById("preuso-items-box");
+      if (listBox) {
+        listBox.innerHTML = cfg.items.map(it => {
+          const id = it.split(" ")[0];
+          const val = st.items[id] || "OK";
+          if (fmt === "UI-RE-RES-21" && cfg.criticos.includes(id) && (val === "M" || val === "F")) {
+            fueraServicio = true;
+          }
+          return `
+            <div class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-1.5">
+              <span class="font-semibold text-slate-800">${it}</span>
+              <select onchange="preusoSetItem('${fmt}','${id}',this.value)" class="border border-slate-300 rounded px-2 py-0.5 font-bold">
+                <option value="OK" ${val === "OK" ? "selected" : ""}>OK</option>
+                <option value="M" ${val === "M" ? "selected" : ""}>M</option>
+                <option value="F" ${val === "F" ? "selected" : ""}>F</option>
+              </select>
+            </div>
+          `;
+        }).join("");
+      }
+      const ban = document.getElementById("preuso-estado-banner");
+      if (ban) {
+        ban.textContent = fueraServicio ? "FUERA DE SERVICIO (LOTO) — Ítem crítico en M/F" : `HABILITADO • ${cfg.titulo} (sin autoauditoría)`;
+        ban.className = `text-[11px] font-extrabold px-3 py-1.5 rounded-lg ${fueraServicio ? "bg-rose-600 text-white" : "bg-emerald-100 text-emerald-900"}`;
+      }
+    }
+
+    function preusoSetMeta(fmt, k, v) {
+      if (!__preusoState[fmt]) __preusoState[fmt] = { meta: {}, items: {} };
+      __preusoState[fmt].meta[k] = v;
+    }
+
+    function preusoSetItem(fmt, id, v) {
+      if (!__preusoState[fmt]) __preusoState[fmt] = { meta: {}, items: {} };
+      __preusoState[fmt].items[id] = v;
+      preusoRender();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const fInp = document.getElementById("qc-v4-fecha");
+      if (fInp && !fInp.value) fInp.value = new Date().toISOString().slice(0, 10);
+      qcV4CargarActivo("Z3L760");
+      preusoRender();
+    });
+
+  </script>
 
 </body>
 </html>
