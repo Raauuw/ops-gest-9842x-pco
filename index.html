@@ -1726,7 +1726,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                 <div>
                   <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">Gesti&#xF3;n de Supervisi&#xF3;n</span>
-                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">Equipos con Aviso Generado (Asignar Personal & Criticidad)</h3>
+                  <h3 class="text-sm font-extrabold text-slate-900 mt-1">Equipos con Aviso Generado (Criticidad Autom&#xE1;tica & Asignar Personal)</h3>
                 </div>
                 <span id="trab-sup-avisos-count" class="font-mono text-[11px] font-bold bg-indigo-50 text-indigo-900 px-2.5 py-1 rounded-lg border border-indigo-200">0 equipos</span>
               </div>
@@ -10105,6 +10105,19 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       if (typeof verificarEquipoCorrectivoBd === "function") verificarEquipoCorrectivoBd();
     }
 
+    function calcularCriticidadAutomaticaEquipo(eqCod, eqFlota) {
+      if (eqFlota && eqFlota.criticidad) {
+        const c = String(eqFlota.criticidad).toUpperCase().trim();
+        if (c.includes("ALTA")) return "ALTA";
+        if (c.includes("MEDIA")) return "MEDIA";
+        if (c.includes("BAJA")) return "BAJA";
+      }
+      const texto = `${eqCod || ""} ${eqFlota?.clase || ""} ${eqFlota?.desc || ""} ${eqFlota?.flota || ""}`.toUpperCase();
+      if (/MONTACARGAS|GRUA|GR\u00daA|AUXILIAR|CARGADOR|RETRO|EXCAVADORA|CISTERNA|COMBUSTIBLE/.test(texto)) return "ALTA";
+      if (/CAMION|CAMI\u00d3N|VOLQUETE|OMNIBUS|\u00d3MNIBUS|BUS|PESADO|SEMIPESADA|SEMI PESADA|LUBRICADOR/.test(texto)) return "MEDIA";
+      return "BAJA";
+    }
+
     function verificarEquipoCorrectivoBd() {
       const eq = String(document.getElementById("sup-corr-eq")?.value || "").trim().toUpperCase();
       const stEl = document.getElementById("sup-corr-eq-status");
@@ -10112,31 +10125,24 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const motWrap = document.getElementById("sup-corr-motivo-wrap");
       const critSel = document.getElementById("sup-corr-crit");
       if (!stEl || !critWrap || !motWrap) return;
-
+      critWrap.classList.add("hidden");
+      motWrap.className = "sm:col-span-6";
       if (!norm(eq)) {
         stEl.classList.add("hidden");
-        critWrap.classList.add("hidden");
-        motWrap.className = "sm:col-span-6";
         if (critSel) critSel.value = "";
         return;
       }
-
       const eqFlota = (Array.isArray(flota) ? flota : []).find(e =>
         norm(e.id_equipo) === norm(eq) || norm(e.placa) === norm(eq) || norm(e.coloquial) === norm(eq)
       );
-
+      const critAuto = calcularCriticidadAutomaticaEquipo(eq, eqFlota);
+      if (critSel) critSel.value = critAuto;
       if (eqFlota) {
-        const critBd = eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
-        stEl.textContent = critBd ? `\u2714 Equipo encontrado en base de datos (Crit: ${critBd})` : "\u2714 Equipo encontrado en base de datos";
+        stEl.textContent = `\u2714 Base de datos \u2022 Criticidad autom\u00e1tica: ${critAuto}`;
         stEl.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300";
-        critWrap.classList.add("hidden");
-        motWrap.className = "sm:col-span-6";
-        if (critSel) critSel.value = "";
       } else {
-        stEl.textContent = "\u26a0 Equipo No Registrado";
-        stEl.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300";
-        critWrap.classList.remove("hidden");
-        motWrap.className = "sm:col-span-4";
+        stEl.textContent = `\u26a0 Fuera de base \u2022 Criticidad autom\u00e1tica: ${critAuto}`;
+        stEl.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-300";
       }
     }
 
@@ -10151,15 +10157,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
         norm(e.id_equipo) === norm(eq) || norm(e.placa) === norm(eq) || norm(e.coloquial) === norm(eq)
       );
 
-      let critFinal = "";
-      if (eqFlota) {
-        critFinal = eqFlota.criticidad ? String(eqFlota.criticidad).toUpperCase().trim() : "";
-      } else {
-        if (!critSel) {
-          return alert("Equipo No Registrado en la base de datos. Selecciona su criticidad antes de solicitar el aviso.");
-        }
-        critFinal = critSel;
-      }
+      const critFinal = critSel || calcularCriticidadAutomaticaEquipo(eq, eqFlota);
 
       if (!Array.isArray(state.solicitudesAviso)) state.solicitudesAviso = [];
       const ahora = Date.now();
@@ -10247,29 +10245,29 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       }
 
       listEl.innerHTML = conAviso.map(a => {
-        const critVal = String(a.criticidad || "").toUpperCase().trim();
+        const eqFlotaItem = (Array.isArray(flota) ? flota : []).find(e =>
+          norm(e.id_equipo) === norm(a.equipo) || norm(e.placa) === norm(a.equipo) || norm(e.coloquial) === norm(a.equipo)
+        );
+        const critVal = String(a.criticidad || calcularCriticidadAutomaticaEquipo(a.equipo, eqFlotaItem)).toUpperCase().trim();
+        if (!a.criticidad) a.criticidad = critVal;
+        const critBadgeCls = critVal === "ALTA"
+          ? "bg-rose-100 text-rose-800 border border-rose-300"
+          : (critVal === "MEDIA" ? "bg-amber-100 text-amber-900 border border-amber-300" : "bg-emerald-100 text-emerald-800 border border-emerald-300");
         return `
           <div class="bg-indigo-50/50 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="space-y-0.5">
               <div class="flex flex-wrap items-center gap-1.5">
                 <b class="font-mono text-sm text-slate-950">${a.equipo}</b>
                 <span class="px-2 py-0.5 rounded bg-indigo-700 text-white font-mono font-extrabold text-[10px]">AVISO: ${a.avisoSap}</span>
-                ${critVal ? `<span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${critVal === "ALTA" ? "bg-rose-100 text-rose-800" : (critVal === "MEDIA" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800")}">CRIT: ${critVal}</span>` : `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">SIN CRITICIDAD</span>`}
+                <span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${critBadgeCls}">CRIT AUTO: ${critVal}</span>
               </div>
               <p class="text-[11px] text-slate-700">${a.motivo || "Correctivo imprevisto"}</p>
-              <p class="text-[10px] text-slate-500">Solicitado: ${a.fechaHora || "--"} \u2022 Aviso por: <b>${a.asignadoPor || "Planeamiento"}</b> (${a.asignadoEn || "--"})</p>
+              <p class="text-[10px] text-slate-500">Solicitado: ${a.fechaHora || "--"} &bull; Aviso por: <b>${a.asignadoPor || "Planeamiento"}</b> (${a.asignadoEn || "--"})</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select onchange="actualizarCriticidadAvisoSupervisor('${a.id}', this.value)"
-                class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 font-bold text-[11px]">
-                <option value="" ${!critVal ? "selected" : ""}>Asignar criticidad...</option>
-                <option value="ALTA" ${critVal === "ALTA" ? "selected" : ""}>ALTA</option>
-                <option value="MEDIA" ${critVal === "MEDIA" ? "selected" : ""}>MEDIA</option>
-                <option value="BAJA" ${critVal === "BAJA" ? "selected" : ""}>BAJA</option>
-              </select>
-              <button type="button" onclick="abrirAsignarPersonalDesdeAviso('${a.equipo}')"
-                class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer shadow">
-                \ud83d\udc77 Asignar Personal
+              <button type="button" onclick="abrirModalAsignarDesdeAviso('${a.id}')"
+                class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer text-xs shadow">
+                &#x1F477; Asignar Personal
               </button>
             </div>
           </div>
