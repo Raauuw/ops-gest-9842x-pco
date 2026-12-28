@@ -207,13 +207,18 @@
     <!-- MEN&#xDA; LATERAL IZQUIERDO -->
     <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col justify-between shrink-0 md:min-h-screen">
       <div>
-        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-          <div>
-            <h2 class="font-extrabold text-sm text-white tracking-wide">RESERSUR CMMS</h2>
-            <div class="flex items-center gap-1.5 mt-1">
-              <span id="sidebar-rol-badge" class="text-[10px] bg-amber-500 text-slate-950 px-2 py-0.5 rounded font-extrabold uppercase">ROL</span>
-              <span class="text-[10px] text-slate-400 font-mono">Sem. <b id="sidebar-sem-spcc" class="text-amber-300">3333</b></span>
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div>
+              <h2 class="font-extrabold text-sm text-white tracking-wide">RESERSUR CMMS</h2>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span id="sidebar-rol-badge" class="text-[10px] bg-amber-500 text-slate-950 px-2 py-0.5 rounded font-extrabold uppercase">ROL</span>
+                <span class="text-[10px] text-slate-400 font-mono">Sem. <b id="sidebar-sem-spcc" class="text-amber-300">3333</b></span>
+              </div>
             </div>
+            <img id="sidebar-maestro-icon" src="./Estetico/OIP.webp" alt="Icono Rol Maestro"
+              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/gmanrique-resersur/cmms-taller-ilo/main/Estetico/OIP.webp';}else{this.style.display='none';}"
+              class="hidden h-7 w-7 rounded-lg object-cover border border-amber-400/70 bg-slate-800 shrink-0" />
           </div>
           <button type="button" onclick="document.getElementById('sidebar-nav').classList.toggle('hidden')"
             class="md:hidden bg-slate-800 text-white px-2.5 py-1.5 rounded-lg text-sm font-bold cursor-pointer">
@@ -3085,6 +3090,7 @@
           </div>
 
 <div id="maestro-permisos-matriz" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
+          <div id="maestro-submenus-panel" data-rol-sel="SUPERVISION" class="mt-4"></div>
           </div>
 
           <!-- LOGS DE AUDITOR&#xCD;A (EXCLUSIVO ROL MAESTRO) -->
@@ -3679,6 +3685,7 @@
       document.getElementById("login-screen").classList.add("hidden");
       document.getElementById("app-shell").classList.remove("hidden");
       document.getElementById("sidebar-rol-badge").textContent = usrObj.rol;
+      actualizarIconoMaestroSidebar();
       document.getElementById("sidebar-user-name").textContent = `${usrObj.nombre || usrObj.usuario} (${usrObj.usuario})`;
 
       registrarLogAuditoria("LOGIN", `${reanudada ? "Sesi\u00f3n reanudada" : "Inicio de sesi\u00f3n"} de ${usrObj.nombre || usrObj.usuario}`, "login");
@@ -3780,6 +3787,165 @@
       { id: "cliente", label: "Vista Consulta Cliente" },
       { id: "usuarios_maestro", label: "Usuarios, BD & Go-Live" }
     ];
+
+    
+    const SUBMENUS_POR_MODULO = {
+      taller: [
+        { id: "trab-supervisor-correctivos-panel", label: "Panel Correctivos (Sup.)" },
+        { id: "trab-tecnico-grid", label: "Equipos Asignados & Ejecución" },
+        { id: "trab-box-cartilla-pm", label: "Cartilla Preventiva (PM)" },
+        { id: "btn-agregar-backlog-trab", label: "Botón + Agregar Backlog" },
+        { id: "btn-repuestos-usados-trab", label: "Botón Repuestos Usados" },
+        { id: "btn-stt-checklists-trab", label: "Botón Checklists STT" }
+      ],
+      supervision: [
+        { id: "btn-validar-qc-v4", label: "Botón Validar QC" },
+        { id: "qc-res11-v4-panel", label: "Panel QC Unificado v4" },
+        { id: "sup-maestro-crud-bar", label: "Barra CRUD Maestro" },
+        { id: "sup-box-sin-ot", label: "Alertas Sin OT" }
+      ],
+      consulta: [
+        { id: "con-box-actualizar-lectura", label: "Actualizar Lectura" },
+        { id: "btn-ir-bahias-consulta", label: "Botón Ir a Bahías" },
+        { id: "btn-asignar-personal-consulta", label: "Botón Asignar Personal" },
+        { id: "con-grid-contadores-cards", label: "Tarjetas de Contadores" },
+        { id: "con-trazabilidad-box", label: "Trazabilidad de Unidad" }
+      ],
+      programa: [
+        { id: "prog-acciones-edicion", label: "Acciones Excel / Programar" }
+      ],
+      planeamiento: [
+        { id: "plan-maestro-crud-bar", label: "Barra CRUD Maestro" },
+        { id: "plan-lista-backlogs", label: "Solicitudes de Backlog" }
+      ],
+      solicitud_herramientas: [
+        { id: "sh-form-solicitud", label: "Formulario Nueva Solicitud" },
+        { id: "sh-btn-export-csv", label: "Botón Exportar CSV" }
+      ]
+    };
+
+    function obtenerSubmenusEfectivos(rol) {
+      const rUp = String(rol || "").toUpperCase().trim();
+      if (rUp === "ROL MAESTRO") {
+        const all = {};
+        Object.keys(SUBMENUS_POR_MODULO).forEach(k => {
+          all[k] = SUBMENUS_POR_MODULO[k].map(x => x.id);
+        });
+        return all;
+      }
+      const custom = state && state.submenusPorRol && state.submenusPorRol[rUp];
+      if (custom && typeof custom === "object") return custom;
+      return {};
+    }
+
+    function aplicarSubmenusPorRol() {
+      const rolBase = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "ROL MAESTRO";
+      const rolAct = (__maestroRolSimulado && rolBase === "ROL MAESTRO") ? __maestroRolSimulado : rolBase;
+      const custom = (state && state.submenusPorRol && typeof state.submenusPorRol === "object")
+        ? state.submenusPorRol[rolAct]
+        : null;
+      if (rolAct === "ROL MAESTRO" && !__maestroRolSimulado) return;
+
+      Object.keys(SUBMENUS_POR_MODULO).forEach(modId => {
+        const permitidos = custom && Array.isArray(custom[modId]) ? new Set(custom[modId]) : null;
+        if (!permitidos) return;
+        SUBMENUS_POR_MODULO[modId].forEach(sub => {
+          const el = document.getElementById(sub.id);
+          if (!el) return;
+          const visible = permitidos.has(sub.id);
+          el.classList.toggle("hidden", !visible);
+          el.style.display = visible ? "" : "none";
+        });
+      });
+    }
+
+    function renderPanelSubmenusMaestro() {
+      const host = document.getElementById("maestro-submenus-panel");
+      if (!host) return;
+      const roles = Object.keys(PERMISOS_MENU_POR_ROL).filter(r => r !== "ROL MAESTRO");
+      const rolSel = host.getAttribute("data-rol-sel") || "SUPERVISION";
+      const customRol = (state && state.submenusPorRol && state.submenusPorRol[rolSel]) || {};
+
+      const roleTabs = roles.map(r => `
+        <button type="button" onclick="seleccionarRolSubmenusMaestro('${r}')"
+          class="px-3 py-1.5 rounded-lg text-[10px] font-extrabold cursor-pointer border ${r === rolSel ? "bg-indigo-700 text-white border-indigo-700" : "bg-white text-slate-800 border-slate-300 hover:bg-slate-100"}">
+          ${r}
+        </button>
+      `).join("");
+
+      const cards = Object.keys(SUBMENUS_POR_MODULO).map(modId => {
+        const items = SUBMENUS_POR_MODULO[modId];
+        const activos = Array.isArray(customRol[modId]) ? new Set(customRol[modId]) : null;
+        const rows = items.map(it => {
+          const checked = activos ? activos.has(it.id) : true;
+          return `
+            <label class="flex items-center justify-between gap-2 py-1 px-2 rounded hover:bg-slate-50 cursor-pointer">
+              <span class="text-[11px] font-semibold text-slate-800">${it.label}</span>
+              <input type="checkbox" ${checked ? "checked" : ""}
+                onchange="toggleSubmenuRolEnVivo('${rolSel}','${modId}','${it.id}',this.checked)"
+                class="w-4 h-4 accent-indigo-700 cursor-pointer" />
+            </label>
+          `;
+        }).join("");
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-1.5">
+            <p class="text-[10px] font-black uppercase text-indigo-900 border-b border-slate-100 pb-1">${modId}</p>
+            ${rows}
+          </div>
+        `;
+      }).join("");
+
+      host.innerHTML = `
+        <div class="bg-slate-50 border border-indigo-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">Submenús por Rol</span>
+              <h4 class="text-sm font-extrabold text-slate-900 mt-1">Configurar Bloques y Botones Internos (${rolSel})</h4>
+            </div>
+            <button type="button" onclick="guardarSubmenusRolMaestro()"
+              class="bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-1.5 rounded-xl text-xs cursor-pointer shadow">
+              💾 Guardar Submenús
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${roleTabs}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${cards}</div>
+        </div>
+      `;
+    }
+
+    function seleccionarRolSubmenusMaestro(rol) {
+      const host = document.getElementById("maestro-submenus-panel");
+      if (!host) return;
+      host.setAttribute("data-rol-sel", rol);
+      renderPanelSubmenusMaestro();
+    }
+
+    function toggleSubmenuRolEnVivo(rol, modId, subId, checked) {
+      if (!state.submenusPorRol || typeof state.submenusPorRol !== "object") state.submenusPorRol = {};
+      if (!state.submenusPorRol[rol] || typeof state.submenusPorRol[rol] !== "object") {
+        state.submenusPorRol[rol] = {};
+        Object.keys(SUBMENUS_POR_MODULO).forEach(m => {
+          state.submenusPorRol[rol][m] = SUBMENUS_POR_MODULO[m].map(x => x.id);
+        });
+      }
+      const setSub = new Set(Array.isArray(state.submenusPorRol[rol][modId]) ? state.submenusPorRol[rol][modId] : SUBMENUS_POR_MODULO[modId].map(x => x.id));
+      if (checked) setSub.add(subId);
+      else setSub.delete(subId);
+      state.submenusPorRol[rol][modId] = Array.from(setSub);
+      guardarLocal();
+    }
+
+    async function guardarSubmenusRolMaestro() {
+      if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede guardar submenús.");
+      registrarLogAuditoria("EDICION", "Actualización de submenús por rol", "usuarios_maestro");
+      guardarLocal();
+      try {
+        await sincronizarTodoConNube(true);
+        alert("Submenús por rol guardados y sincronizados en Appwrite.");
+      } catch (e) {
+        alert("Submenús guardados localmente; revisa conexión con Appwrite.");
+      }
+    }
 
     function obtenerMapaPermisosEfectivo() {
       const base = {};
@@ -3950,6 +4116,7 @@
       });
       const badge = document.getElementById("sidebar-rol-badge");
       if (badge) badge.textContent = __maestroRolSimulado ? `${rolSim} (VISTA)` : "ROL MAESTRO";
+      actualizarIconoMaestroSidebar();
       const modIni = obtenerInicioPorRol(rolSim, Array.from(permitidos));
       if (modIni && modIni !== "usuarios_maestro") abrirModulo(modIni);
     }
@@ -3996,6 +4163,20 @@
     function esRolTecnicoSinProgramaNiBahias() {
       const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase() : "";
       return r === "MECANICO" || r === "ELECTRICO";
+    }
+
+    
+    function actualizarIconoMaestroSidebar() {
+      const img = document.getElementById("sidebar-maestro-icon");
+      if (!img) return;
+      const rolReal = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const esMaestroVisible = rolReal === "ROL MAESTRO" && !__maestroRolSimulado;
+      img.classList.toggle("hidden", !esMaestroVisible);
+      img.style.display = esMaestroVisible ? "" : "none";
+      if (esMaestroVisible && img.dataset.fb) {
+        delete img.dataset.fb;
+        img.src = "./Estetico/OIP.webp";
+      }
     }
 
     function forzarOcultamientoTecnico() {
@@ -4088,6 +4269,9 @@
       }
       if (destino === "usuarios_maestro" && typeof renderMatrizPermisosMaestro === "function") {
         try { renderMatrizPermisosMaestro(); } catch (e) { console.error("Error renderMatrizPermisosMaestro:", e); }
+      }
+      if (destino === "usuarios_maestro" && typeof renderPanelSubmenusMaestro === "function") {
+        try { renderPanelSubmenusMaestro(); } catch (e) {}
       }
     }
 
@@ -8725,6 +8909,8 @@
       const btnAgregarProg = document.getElementById("prog-btn-agregar-modal");
       if (btnCargarProg) btnCargarProg.classList.toggle("hidden", esTec || esSup);
       if (btnAgregarProg) btnAgregarProg.classList.toggle("hidden", esTec || esSup);
+      if (typeof aplicarSubmenusPorRol === "function") aplicarSubmenusPorRol();
+      actualizarIconoMaestroSidebar();
     }
 
     function obtenerEspecialidadUsuarioActual() {
