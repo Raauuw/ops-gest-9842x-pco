@@ -3806,7 +3806,31 @@
       const mapa = obtenerMapaPermisosEfectivo();
 
       const headCols = roles.map(r => `<th class="py-2.5 px-2 text-center whitespace-nowrap">${r}</th>`).join("");
-      const bodyRows = MODULOS_CATALOGO_MENU.map(mod => {
+      const inicioCols = roles.map(rol => {
+        const modulosRol = (mapa[rol] || []).filter(m => MODULOS_CATALOGO_MENU.some(x => x.id === m));
+        const actualIni = obtenerInicioPorRol(rol, modulosRol);
+        const opts = modulosRol.map(m => {
+          const info = MODULOS_CATALOGO_MENU.find(x => x.id === m);
+          return `<option value="${m}" ${m === actualIni ? "selected" : ""}>${info ? info.label : m}</option>`;
+        }).join("");
+        return `
+          <td class="py-2 px-1.5 text-center">
+            <select data-inicio-rol="${rol}" onchange="cambiarInicioRolEnVivo('${rol}', this.value)"
+              class="w-full min-w-[110px] bg-white border border-indigo-300 rounded-lg px-1.5 py-1 text-[10px] font-bold text-indigo-950">
+              ${opts}
+            </select>
+          </td>
+        `;
+      }).join("");
+
+      const inicioRow = `
+        <tr class="bg-indigo-50/70 border-b-2 border-indigo-200">
+          <td class="py-2.5 px-3 font-extrabold text-indigo-950 whitespace-nowrap">Pantalla inicial al entrar</td>
+          ${inicioCols}
+        </tr>
+      `;
+
+      const bodyRows = inicioRow + MODULOS_CATALOGO_MENU.map(mod => {
         const celdas = roles.map(rol => {
           const activo = (mapa[rol] || []).includes(mod.id);
           const disabled = rol === "ROL MAESTRO" && mod.id === "usuarios_maestro";
@@ -3840,6 +3864,15 @@
       `;
     }
 
+    function cambiarInicioRolEnVivo(rol, modId) {
+      const rUp = String(rol || "").toUpperCase().trim();
+      if (!state.inicioPorRol || typeof state.inicioPorRol !== "object") {
+        state.inicioPorRol = { ...INICIO_POR_ROL };
+      }
+      state.inicioPorRol[rUp] = String(modId || "").trim();
+      guardarLocal();
+    }
+
     function togglePermisoMatrizEnVivo(rol, modId, checked) {
       const rUp = String(rol || "").toUpperCase().trim();
       if (!state.permisosPorRol || typeof state.permisosPorRol !== "object") {
@@ -3869,8 +3902,14 @@
         const m = chk.getAttribute("data-perm-mod");
         if (mapaNuevo[r] && !mapaNuevo[r].includes(m)) mapaNuevo[r].push(m);
       });
+      const inicioNuevo = { ...INICIO_POR_ROL, ...(state.inicioPorRol || {}) };
+      document.querySelectorAll('#maestro-permisos-matriz select[data-inicio-rol]').forEach(sel => {
+        const r = sel.getAttribute("data-inicio-rol");
+        if (r && sel.value) inicioNuevo[r] = sel.value;
+      });
       mapaNuevo["ROL MAESTRO"] = MODULOS_CATALOGO_MENU.map(m => m.id);
       state.permisosPorRol = mapaNuevo;
+      state.inicioPorRol = inicioNuevo;
       registrarLogAuditoria("EDICION", "Actualizaci\u00f3n de matriz de permisos por rol", "usuarios_maestro");
       guardarLocal();
       try {
@@ -3886,6 +3925,7 @@
       if (!esRolMaestroActual()) return alert("Solo ROL MAESTRO puede restaurar los permisos.");
       if (!confirm("\u00bfRestaurar los permisos de men\u00fa por rol a la configuraci\u00f3n base?")) return;
       state.permisosPorRol = JSON.parse(JSON.stringify(PERMISOS_MENU_POR_ROL));
+      state.inicioPorRol = { ...INICIO_POR_ROL };
       guardarLocal();
       renderMatrizPermisosMaestro();
       try { await sincronizarTodoConNube(true); } catch (e) {}
@@ -3910,6 +3950,34 @@
       });
       const badge = document.getElementById("sidebar-rol-badge");
       if (badge) badge.textContent = __maestroRolSimulado ? `${rolSim} (VISTA)` : "ROL MAESTRO";
+      const modIni = obtenerInicioPorRol(rolSim, Array.from(permitidos));
+      if (modIni && modIni !== "usuarios_maestro") abrirModulo(modIni);
+    }
+
+
+    const INICIO_POR_ROL = {
+      "ROL MAESTRO": "supervision",
+      "ADMINISTRADOR": "kpis",
+      "CAPATAZ": "recepcion_capataz",
+      "SUPERVISION": "supervision",
+      "PLANNER": "planeamiento",
+      "LOGISTICA": "solicitud_herramientas",
+      "MECANICO": "taller",
+      "ELECTRICO": "taller",
+      "CLIENTE": "cliente",
+      "SSOMA": "ssoma_cumplimiento"
+    };
+
+    function obtenerInicioPorRol(rol, permitidos) {
+      const rUp = String(rol || "").toUpperCase().trim();
+      const custom = state && state.inicioPorRol && typeof state.inicioPorRol === "object"
+        ? state.inicioPorRol[rUp]
+        : "";
+      const candidato = String(custom || INICIO_POR_ROL[rUp] || "").trim();
+      if (candidato && Array.isArray(permitidos) && permitidos.includes(candidato)) {
+        return candidato;
+      }
+      return (Array.isArray(permitidos) && permitidos.length > 0) ? permitidos[0] : "consulta";
     }
 
     function aplicarPermisosMenuIzquierdo(rol) {
@@ -3921,7 +3989,7 @@
         btn.classList.toggle("hidden", !permitidos.includes(mod));
       });
       if (permitidos.length > 0) {
-        abrirModulo(permitidos[0]);
+        abrirModulo(obtenerInicioPorRol(rUp, permitidos));
       }
     }
 
@@ -13921,6 +13989,7 @@ async function restaurarCopiaTotal(input) {
     }
 
     async function qcV4GuardarBorrador() {
+      if (!qcV4RolPuedeQc()) return alert("Solo SUPERVISION o ROL MAESTRO pueden guardar o validar QC.");
       if (!__qcV4Actual) return;
       if (__qcV4Actual.locked) return alert("Registro cerrado: use nueva versi\u00f3n o anexo trazable.");
       qcV4SyncHeader();
@@ -14119,10 +14188,11 @@ async function restaurarCopiaTotal(input) {
   
     // ==================== CANDADO DE INGRESO (CHECKLIST RECEPCI\u00d3N) PARA ASIGNACI\u00d3N ====================
     function equipoTieneChecklistIngresoTaller(codEq) {
-      const q = norm(codEq);
+      const raw = String(codEq || "").split(" (")[0].trim();
+      const q = norm(raw);
       if (!q) return false;
       const eq = (Array.isArray(flota) ? flota : []).find(e =>
-        norm(e.id_equipo) === q || norm(e.placa) === q || norm(e.coloquial) === q
+        [e.id_equipo, e.placa, e.coloquial].some(v => v && norm(v) === q)
       );
       const claves = new Set([q]);
       if (eq) {
@@ -14131,15 +14201,10 @@ async function restaurarCopiaTotal(input) {
       const recs = Array.isArray(state.recepciones) ? state.recepciones : [];
       return recs.some(r => {
         if (!r) return false;
-        const rEq = norm(r.equipo || r.codigo_equipo || r.id_equipo || "");
+        const rRaw = String(r.equipo || r.codigo_equipo || r.id_equipo || "").split(" (")[0].trim();
+        const rEq = norm(rRaw);
         if (!rEq) return false;
-        for (const k of claves) {
-          if (rEq === k || rEq.includes(k) || k.includes(rEq)) {
-            const tieneChk = Boolean(r.resumenChecklist || (Array.isArray(r.novedades) && r.novedades.length >= 0) || r.id);
-            if (tieneChk) return true;
-          }
-        }
-        return false;
+        return claves.has(rEq);
       });
     }
 
@@ -14192,7 +14257,7 @@ async function restaurarCopiaTotal(input) {
       const origMcapGuardar = window.mcapGuardarAsignacion;
       if (typeof origMcapGuardar === "function") {
         window.mcapGuardarAsignacion = async function() {
-          const cod = String(document.getElementById("mcap-eq-elegido-lbl")?.textContent || "").replace(/.*:/i, "").trim().toUpperCase();
+          const cod = String(document.getElementById("mcap-eq-elegido-lbl")?.textContent || "").replace(/.*:/i, "").split(" (")[0].trim().toUpperCase();
           const inp = String(document.getElementById("mcap-buscar-eq")?.value || "").trim().toUpperCase();
           const target = (cod && cod !== "NINGUNO") ? cod : inp;
           if (!equipoTieneChecklistIngresoTaller(target)) {
@@ -14294,4 +14359,3 @@ async function restaurarCopiaTotal(input) {
 
 </body>
 </html>
-
