@@ -3133,11 +3133,11 @@
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>1. IH08</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IH08')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>2. IK18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IK18')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>3. IP18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IP18')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>4. IW29</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW29')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>5. IW38</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW38')" class="block mt-1 text-[10px]" /></label>
+<label id="sap-card-IH08" class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer space-y-1.5 transition"><div class="flex items-center justify-between gap-2"><b>1. IH08</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IH08" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IH08">Pendiente</span></span></div><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IH08')" class="block mt-1 text-[10px]" /></label>
+<label id="sap-card-IK18" class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer space-y-1.5 transition"><div class="flex items-center justify-between gap-2"><b>2. IK18</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IK18" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IK18">Pendiente</span></span></div><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IK18')" class="block mt-1 text-[10px]" /></label>
+<label id="sap-card-IP18" class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer space-y-1.5 transition"><div class="flex items-center justify-between gap-2"><b>3. IP18</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IP18" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IP18">Pendiente</span></span></div><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IP18')" class="block mt-1 text-[10px]" /></label>
+<label id="sap-card-IW29" class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer space-y-1.5 transition"><div class="flex items-center justify-between gap-2"><b>4. IW29</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IW29" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IW29">Pendiente</span></span></div><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW29')" class="block mt-1 text-[10px]" /></label>
+<label id="sap-card-IW38" class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer space-y-1.5 transition"><div class="flex items-center justify-between gap-2"><b>5. IW38</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IW38" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IW38">Pendiente</span></span></div><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW38')" class="block mt-1 text-[10px]" /></label>
           </div>
           </div>
 
@@ -14743,6 +14743,65 @@ async function restaurarCopiaTotal(input) {
     }
 
     document.addEventListener('DOMContentLoaded', () => { try { renderTablaKpis(); } catch (e) {} });
+  </script>
+
+  <script>
+
+    function actualizarLucesCargaSap() {
+      const cargas = (state && state.cargasSAP && typeof state.cargasSAP === "object") ? state.cargasSAP : {};
+      ["IH08", "IK18", "IP18", "IW29", "IW38"].forEach(tx => {
+        const rows = Array.isArray(cargas[tx]) ? cargas[tx] : [];
+        const ok = rows.length > 0;
+        const led = document.getElementById(`sap-led-${tx}`);
+        const txt = document.getElementById(`sap-txt-${tx}`);
+        const card = document.getElementById(`sap-card-${tx}`);
+        if (led) {
+          led.style.background = ok ? "#10b981" : "#cbd5e1";
+          led.style.boxShadow = ok ? "0 0 8px rgba(16,185,129,0.9)" : "none";
+        }
+        if (txt) {
+          txt.textContent = ok ? `OK (${rows.length})` : "Pendiente";
+          txt.className = ok ? "text-emerald-700 font-extrabold" : "text-slate-500 font-bold";
+        }
+        if (card) {
+          card.classList.toggle("border-emerald-400", ok);
+          card.classList.toggle("bg-emerald-50/50", ok);
+          card.classList.toggle("border-slate-300", !ok);
+          card.classList.toggle("bg-slate-50", !ok);
+        }
+      });
+    }
+
+    (function instalarHookLuzSap() {
+      const orig = window.cargarArchivoSap;
+      if (typeof orig === "function" && !orig.__sapLedHooked) {
+        window.cargarArchivoSap = async function(ev, tx) {
+          const res = await orig.apply(this, arguments);
+          try {
+            const input = ev && ev.target;
+            const file = input && input.files && input.files[0];
+            if (file && typeof XLSX !== "undefined") {
+              const buf = await file.arrayBuffer();
+              const wb = XLSX.read(buf, { type: "array" });
+              const first = wb.SheetNames[0];
+              const rows = first ? XLSX.utils.sheet_to_json(wb.Sheets[first], { defval: "" }) : [];
+              if (!state.cargasSAP || typeof state.cargasSAP !== "object") state.cargasSAP = {};
+              if (rows.length > 0) state.cargasSAP[tx] = rows;
+            }
+          } catch (e) {}
+          actualizarLucesCargaSap();
+          if (typeof renderTablaKpis === "function") {
+            try { renderTablaKpis(); } catch (e) {}
+          }
+          return res;
+        };
+        window.cargarArchivoSap.__sapLedHooked = true;
+      }
+      document.addEventListener("DOMContentLoaded", () => {
+        try { actualizarLucesCargaSap(); } catch (e) {}
+      });
+    })();
+
   </script>
 </body>
 </html>
