@@ -14803,5 +14803,109 @@ async function restaurarCopiaTotal(input) {
     })();
 
   </script>
+
+  <script>
+
+    (function mejorarCargaSapV135() {
+      function normalizarFilaIk18(row) {
+        if (!row || typeof row !== "object") return null;
+        const eq = String(row.EQUIPO ?? row.Equipo ?? row.equipo ?? "").trim().toUpperCase();
+        if (!eq) return null;
+        const fechaRaw = row.FECHA ?? row.Fecha ?? row["Creado el"] ?? "";
+        const fecha = fechaRaw instanceof Date
+          ? fechaRaw.toISOString().slice(0, 10)
+          : String(fechaRaw || "").slice(0, 10);
+        const lectRaw = row.LECTURA ?? row["ValMed/Val.total cont."] ?? row["Valor de contador"] ?? row["ValMed. en unidad ent."] ?? "";
+        const lectura = Number(String(lectRaw).replace(/,/g, ""));
+        const unidad = String(row.UNIDAD ?? row["UnidadCaracterística"] ?? row.Unidad ?? "").trim();
+        const punto = String(row.PUNTO_MEDIDA ?? row["Punto de medida"] ?? row.Punto ?? "").trim();
+        return {
+          EQUIPO: eq,
+          FECHA: fecha,
+          LECTURA: Number.isFinite(lectura) ? lectura : 0,
+          UNIDAD: unidad,
+          PUNTO_MEDIDA: punto
+        };
+      }
+
+      function compactarFilasSap(tipo, rows) {
+        const up = String(tipo || "").toUpperCase().trim();
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+        if (up !== "IK18") return rows;
+        const porEquipo = new Map();
+        rows.forEach(r => {
+          const normRow = normalizarFilaIk18(r);
+          if (!normRow) return;
+          const prev = porEquipo.get(normRow.EQUIPO);
+          if (!prev || String(normRow.FECHA) >= String(prev.FECHA)) {
+            porEquipo.set(normRow.EQUIPO, normRow);
+          }
+        });
+        return Array.from(porEquipo.values());
+      }
+
+      window.cargarArchivoSap = async function(ev, tipo) {
+        const input = ev && ev.target;
+        const f = input && input.files && input.files[0];
+        if (!f) return;
+        const tx = String(tipo || "").toUpperCase().trim();
+        const box = document.getElementById("plan-carga-alert");
+
+        try {
+          if (typeof XLSX === "undefined") {
+            for (let i = 0; i < 30 && typeof XLSX === "undefined"; i++) {
+              await new Promise(r => setTimeout(r, 100));
+            }
+          }
+          if (typeof XLSX === "undefined") throw new Error("SheetJS no disponible");
+
+          const buf = await f.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array", cellDates: true });
+          const sheetName = wb.SheetNames.includes("IK18") ? "IK18" : wb.SheetNames[0];
+          const rawRows = sheetName ? XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" }) : [];
+          const rows = compactarFilasSap(tx, rawRows);
+
+          if (!state.cargasSAP || typeof state.cargasSAP !== "object") state.cargasSAP = {};
+          state.cargasSAP[tx] = rows;
+
+          if (tx === "IK18" && Array.isArray(flota) && flota.length > 0) {
+            const mapaLect = new Map(rows.map(r => [norm(r.EQUIPO), r]));
+            flota.forEach(eq => {
+              const hit = mapaLect.get(norm(eq.id_equipo)) || mapaLect.get(norm(eq.placa));
+              if (hit && Number.isFinite(hit.LECTURA) && hit.LECTURA > 0) {
+                if (/^km/i.test(hit.UNIDAD) && eq.medidor === "KM") eq.lectura = hit.LECTURA;
+                if (/^h/i.test(hit.UNIDAD) && eq.medidor === "HR") eq.lectura = hit.LECTURA;
+              }
+            });
+          }
+
+          if (typeof guardarLocal === "function") guardarLocal();
+          if (typeof actualizarLucesCargaSap === "function") actualizarLucesCargaSap();
+          if (typeof renderTablaKpis === "function") { try { renderTablaKpis(); } catch (e) {} }
+          if (typeof registrarLogAuditoria === "function") {
+            registrarLogAuditoria("GUARDADO", `Carga SAP ${tx} (${f.name}): ${rows.length} registros`, "usuarios_maestro");
+          }
+
+          if (box) {
+            box.textContent = `Archivo ${tx} (${f.name}) cargado y depurado: ${rows.length} registros útiles.`;
+            box.classList.remove("hidden");
+          }
+        } catch (err) {
+          if (box) {
+            box.textContent = `Error al cargar ${tx} (${f.name}): ${err && err.message ? err.message : err}`;
+            box.classList.remove("hidden");
+          }
+        } finally {
+          if (input) input.value = "";
+        }
+      };
+
+      // Also allow .csv / .xlsb on SAP file inputs
+      document.querySelectorAll('#maestro-cargas-sap-panel input[type="file"]').forEach(inp => {
+        inp.setAttribute("accept", ".xlsx,.xls,.xlsb,.csv");
+      });
+    })();
+
+  </script>
 </body>
 </html>
