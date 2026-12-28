@@ -2645,20 +2645,42 @@
             </div>
           </div>
 
-          <!-- Bloque 6: Simulador / F&#xF3;rmula Contractual SPCC (conservado) -->
+          <!-- Bloque 6: Indicadores Contractuales SPCC Ilo (Tabla + Gráfica + Trazabilidad SAP/App) -->
           <div class="bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
-            <div class="border-b border-slate-200 pb-3">
-              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Indicadores Contractuales SPCC Ilo (Ref. Noviembre 2026)</h3>
-              <p class="text-slate-500">F&#xF3;rmulas oficiales: D = (HC - (HFO+HM))/HC | C = (TMP - TNC)/TMP | MP = HP/HT | COT = NOC/NOT.</p>
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Indicadores Contractuales SPCC Ilo (Ref. Noviembre 2026)</h3>
+                <p class="text-slate-500">F&#xF3;rmulas oficiales: D = (HC - (HFO+HM))/HC | C = (TMP - TNC)/TMP | MP = HP/HT | COT = NOC/NOT.</p>
+              </div>
+              <span id="kpi-sap-fuente-badge" class="font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
+                Fuente: Base/Manual (sin carga SAP)
+              </span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+
+            <!-- Parámetros de cálculo (auto-alimentados desde IW38/IW29/App cuando existan, o editables) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
               <div><label class="block text-[10px] font-bold">HC (h mes)</label><input type="number" id="k-hc" value="720" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
               <div><label class="block text-[10px] font-bold">HFO+HM (h)</label><input type="number" id="k-par" value="65" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
               <div><label class="block text-[10px] font-bold">HP (H-H prog)</label><input type="number" id="k-hp" value="2192" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
               <div><label class="block text-[10px] font-bold">HT (H-H disp)</label><input type="number" step="0.5" id="k-ht" value="2308.5" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
               <div><label class="block text-[10px] font-bold">TMP (OTs)</label><input type="number" id="k-tmp" value="257" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
               <div><label class="block text-[10px] font-bold">TNC (No conf)</label><input type="number" id="k-tnc" value="0" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">NOC (OT OK)</label><input type="number" id="k-noc" value="257" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
+              <div><label class="block text-[10px] font-bold">NOT (Total OT)</label><input type="number" id="k-not" value="257" oninput="renderTablaKpis()" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold" /></div>
             </div>
+
+            <!-- Gráfica comparativa: ACTUAL vs TOL. MÍN. vs NOV. 2026 -->
+            <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-black uppercase text-slate-900">Gr&#xE1;fica Contractual: Actual vs. Tolerancia M&#xED;nima & Ref. Nov. 2026</h4>
+                <span class="text-[10px] font-mono text-slate-500">Unidades: %</span>
+              </div>
+              <div class="h-64 relative">
+                <canvas id="chart-kpis-contractuales"></canvas>
+              </div>
+            </div>
+
+            <!-- Tabla contractual -->
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
@@ -2669,6 +2691,7 @@
                     <th class="py-2 px-3 text-center">Tol. M&#xED;n.</th>
                     <th class="py-2 px-3 text-center">Nov. 2026</th>
                     <th class="py-2 px-3 text-center">Actual</th>
+                    <th class="py-2 px-3">Origen / Alimentaci&#xF3;n</th>
                   </tr>
                 </thead>
                 <tbody id="kpi-tbody" class="divide-y divide-slate-200"></tbody>
@@ -14572,5 +14595,154 @@ async function restaurarCopiaTotal(input) {
 
   
 
+
+  <script>
+
+    let __chartKpisContractuales = null;
+
+    function alimentarKpisDesdeCargasYApp() {
+      const cargas = (state && state.cargasSAP && typeof state.cargasSAP === "object") ? state.cargasSAP : {};
+      const iw38 = Array.isArray(cargas.IW38) ? cargas.IW38 : [];
+      const iw29 = Array.isArray(cargas.IW29) ? cargas.IW29 : [];
+      const haySap = iw38.length > 0 || iw29.length > 0;
+
+      const badge = document.getElementById("kpi-sap-fuente-badge");
+      if (badge) {
+        if (haySap) {
+          badge.textContent = `SAP cargado: IW38 (${iw38.length}) / IW29 (${iw29.length}) + App`;
+          badge.className = "font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300";
+        } else {
+          badge.textContent = "Fuente: Base/Manual (sube IW38/IW29 en Rol Maestro)";
+          badge.className = "font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300";
+        }
+      }
+
+      if (!haySap) return { haySap: false, notSap: 0, tmpSap: 0, hmSap: 0, tncApp: 0, nocApp: 0 };
+
+      let tmpSap = 0;
+      let hmSap = 0;
+      iw38.forEach(row => {
+        if (!row || typeof row !== "object") return;
+        const tipo = String(row.OrderType || row.Auart || row.ClaseOrden || row.Tipo || "").toUpperCase();
+        if (/PM01|PM02|PM03|PREV|PLAN|MP/.test(tipo)) tmpSap += 1;
+        const hrs = parseFloat(row.ActualWork || row.Work || row.Horas || row.Duracion || 0);
+        if (!isNaN(hrs) && hrs > 0) hmSap += hrs;
+      });
+
+      const tareas = Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : [];
+      const tncApp = tareas.filter(t => t && /RETRABAJO|NO CONFORME|OBSERVADO|RECHAZADO/i.test(String(t.estado || t.detalle || ""))).length;
+      const totalOt = iw38.length || (Number(document.getElementById("k-not")?.value) || 257);
+      const nocApp = Math.max(0, totalOt - tncApp);
+
+      const inpTmp = document.getElementById("k-tmp");
+      const inpTnc = document.getElementById("k-tnc");
+      const inpNoc = document.getElementById("k-noc");
+      const inpNot = document.getElementById("k-not");
+      const inpPar = document.getElementById("k-par");
+
+      if (inpTmp && tmpSap > 0 && !inpTmp.dataset.manual) inpTmp.value = String(tmpSap);
+      if (inpTnc && !inpTnc.dataset.manual) inpTnc.value = String(tncApp);
+      if (inpNot && iw38.length > 0 && !inpNot.dataset.manual) inpNot.value = String(iw38.length);
+      if (inpNoc && !inpNoc.dataset.manual) inpNoc.value = String(nocApp);
+      if (inpPar && hmSap > 0 && !inpPar.dataset.manual) inpPar.value = String(Math.round(hmSap * 10) / 10);
+
+      return { haySap: true, notSap: iw38.length, tmpSap, hmSap, tncApp, nocApp };
+    }
+
+    function renderGraficaKpisContractuales(filas) {
+      const canvas = document.getElementById("chart-kpis-contractuales");
+      if (!canvas || typeof Chart === "undefined") return;
+      const labels = filas.map(f => `${f.item} ${f.corto}`);
+      const actual = filas.map(f => Number(f.actualPct.toFixed(2)));
+      const tolMin = filas.map(f => Number(f.tolPct.toFixed(2)));
+      const nov26 = filas.map(f => Number(f.novPct.toFixed(2)));
+
+      if (__chartKpisContractuales) {
+        try { __chartKpisContractuales.destroy(); } catch (e) {}
+      }
+      __chartKpisContractuales = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Actual (%)",
+              data: actual,
+              backgroundColor: actual.map((v, i) => v >= tolMin[i] ? "rgba(5, 150, 105, 0.85)" : "rgba(225, 29, 72, 0.85)"),
+              borderRadius: 6
+            },
+            {
+              label: "Tol. Mín. (%)",
+              data: tolMin,
+              backgroundColor: "rgba(30, 58, 138, 0.75)",
+              borderRadius: 6
+            },
+            {
+              label: "Nov. 2026 (%)",
+              data: nov26,
+              backgroundColor: "rgba(245, 158, 11, 0.8)",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 110, ticks: { callback: v => v + "%" } }
+          }
+        }
+      });
+    }
+
+    function renderTablaKpis() {
+      const tbody = document.getElementById("kpi-tbody");
+      if (!tbody) return;
+      const infoSap = alimentarKpisDesdeCargasYApp();
+
+      const hc = Math.max(1, parseFloat(document.getElementById("k-hc")?.value) || 720);
+      const par = Math.max(0, parseFloat(document.getElementById("k-par")?.value) || 65);
+      const hp = Math.max(0, parseFloat(document.getElementById("k-hp")?.value) || 2192);
+      const ht = Math.max(1, parseFloat(document.getElementById("k-ht")?.value) || 2308.5);
+      const tmp = Math.max(1, parseFloat(document.getElementById("k-tmp")?.value) || 257);
+      const tnc = Math.max(0, parseFloat(document.getElementById("k-tnc")?.value) || 0);
+      const noc = Math.max(0, parseFloat(document.getElementById("k-noc")?.value) || tmp);
+      const notTot = Math.max(1, parseFloat(document.getElementById("k-not")?.value) || tmp);
+
+      const dispPct = ((hc - par) / hc) * 100;
+      const calPct = ((tmp - tnc) / tmp) * 100;
+      const progPct = (hp / ht) * 100;
+      const cotPct = (noc / notTot) * 100;
+
+      const filas = [
+        { item: "01", corto: "Liviana", ind: "Disponibilidad Física Criticidad Baja (Liviana)", formula: "(HC - (HFO+HM)) / HC", tolPct: 87, novPct: 91, actualPct: dispPct, origen: infoSap.haySap ? "IW38 (HM) + Paradas/HC" : "Manual / Paradas SPCC" },
+        { item: "02", corto: "Semi Pesada", ind: "Disponibilidad Física Criticidad Media (Semi Pesada)", formula: "(HC - (HFO+HM)) / HC", tolPct: 89, novPct: 89, actualPct: dispPct, origen: infoSap.haySap ? "IW38 (HM) + Paradas/HC" : "Manual / Paradas SPCC" },
+        { item: "03", corto: "Auxiliar", ind: "Disponibilidad Física Criticidad Alta (Auxiliar)", formula: "(HC - (HFO+HM)) / HC", tolPct: 87, novPct: 87, actualPct: dispPct, origen: infoSap.haySap ? "IW38 (HM) + Paradas/HC" : "Manual / Paradas SPCC" },
+        { item: "04", corto: "Calidad", ind: "Calidad de Mantenimiento", formula: "(TMP - TNC) / TMP", tolPct: 95, novPct: 100, actualPct: calPct, origen: infoSap.haySap ? "IW38 (TMP) + QC/App (TNC)" : "Manual / QC App" },
+        { item: "05", corto: "Programado", ind: "Trabajo en Mantenimiento Programado", formula: "HP / HT", tolPct: 90, novPct: 95, actualPct: progPct, origen: "Programa / Tareo HH" },
+        { item: "06", corto: "Llenado OTs", ind: "Alimentación Sistemas SPCC / Llenado OTs", formula: "NOC / NOT", tolPct: 99, novPct: 100, actualPct: cotPct, origen: infoSap.haySap ? "IW38 (NOT) + Cierre/App (NOC)" : "Manual / Auditoría OT" }
+      ];
+
+      tbody.innerHTML = filas.map(f => {
+        const ok = f.actualPct >= f.tolPct;
+        const clsAct = ok ? "text-emerald-700 font-black" : "text-rose-700 font-black";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono font-bold">${f.item}</td>
+            <td class="py-2 px-3 font-bold text-slate-900">${f.ind}</td>
+            <td class="py-2 px-3 font-mono text-slate-600">${f.formula}</td>
+            <td class="py-2 px-3 text-center font-mono font-extrabold">${f.tolPct.toFixed(0)}%</td>
+            <td class="py-2 px-3 text-center font-mono">${f.novPct.toFixed(2)}%</td>
+            <td class="py-2 px-3 text-center font-mono ${clsAct}">${f.actualPct.toFixed(2)}%</td>
+            <td class="py-2 px-3 text-[10px] font-semibold text-slate-600">${f.origen}</td>
+          </tr>
+        `;
+      }).join("");
+
+      renderGraficaKpisContractuales(filas);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { try { renderTablaKpis(); } catch (e) {} });
+  </script>
 </body>
 </html>
