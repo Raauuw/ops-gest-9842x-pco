@@ -261,7 +261,7 @@
             <span>&#x1F9BA;</span> <span>SSOMA &#x2022; Cumplimiento</span>
           </button>
           <button type="button" data-nav="planeamiento" onclick="abrirModulo('planeamiento')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
-            <span>&#x1F4C5;</span> <span>Planeamiento & Cargas SAP</span>
+            <span>&#x1F4C5;</span> <span>Planeamiento</span>
           </button>
           <button type="button" data-nav="pendiente_ot" onclick="abrirModulo('pendiente_ot')" class="nav-btn flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span class="flex items-center gap-2.5"><span>&#x1F4CC;</span> <span>Pendiente de OT</span></span>
@@ -2248,7 +2248,7 @@
         <section id="mod-planeamiento" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
           <div class="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Planeamiento & Cargas SAP</h2>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Planeamiento</h2>
               <p class="text-slate-500">Importaci&#xF3;n de archivos IH08, IK18, IP18, IW29, IW38 y seguimiento de Backlogs.</p>
             </div>
             <div id="plan-maestro-crud-bar" class="hidden flex flex-wrap gap-2">
@@ -2257,19 +2257,12 @@
             </div>
           </div>
           <div id="plan-carga-alert" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold"></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>1. IH08</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IH08')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>2. IK18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IK18')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>3. IP18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IP18')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>4. IW29</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW29')" class="block mt-1 text-[10px]" /></label>
-            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>5. IW38</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW38')" class="block mt-1 text-[10px]" /></label>
-          </div>
 
           <!-- SOLICITUDES DE BACKLOG ENVIADAS POR MEC&#xC1;NICOS / EL&#xC9;CTRICOS -->
           <div class="border-t border-slate-200 pt-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900 uppercase">Solicitudes de Backlog (Atenci&#xF3;n Planeamiento)</h3>
+                <h3 class="text-sm font-extrabold text-slate-900 uppercase">Gestion de Solicitudes Backlog</h3>
                 <p class="text-[11px] text-slate-500">Revisa el motivo, los repuestos solicitados, la foto de justificaci&#xF3;n SPCC y atiende cada backlog.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -2955,14 +2948,22 @@
         <section id="mod-usuarios_maestro" class="mod-panel hidden space-y-4 text-xs">
           <!-- PASO 1 SIMPLE: LIMPIAR BASE DE DATOS DE USUARIOS ANTIGUOS -->
           <div class="bg-white p-5 rounded-2xl border-2 border-amber-400 shadow-sm flex flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
-              <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Limpieza R&#xE1;pida de Base de Datos</span>
-              <h2 class="text-base font-extrabold text-slate-900">1. Limpiar Usuarios Viejos en Appwrite (Dejar Solo Cuenta Maestra gmanrique)</h2>
-              <p class="text-slate-600">Elimina los registros antiguos en la coleccion de usuarios de Appwrite y deja &#xFA;nicamente activa la cuenta maestra <b>gmanrique</b> para empezar a registrar a tu equipo desde cero.</p>
+            <div class="flex flex-wrap items-start justify-between gap-4 w-full">
+              <div class="space-y-1 flex-1 min-w-[240px]">
+                <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Limpieza R&#xE1;pida de Base de Datos</span>
+                <h2 class="text-base font-extrabold text-slate-900">1. Limpiar Usuarios Viejos en Appwrite (Dejar Solo Cuenta Maestra gmanrique)</h2>
+                <p class="text-slate-600">Elimina los registros antiguos en la coleccion de usuarios de Appwrite y deja &#xFA;nicamente activa la cuenta maestra <b>gmanrique</b> para empezar a registrar a tu equipo desde cero.</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <button type="button" onclick="limpiarUsuariosAntiguosFirebase()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-4 py-3 rounded-xl shadow cursor-pointer shrink-0">
+                  &#x1F9F9; Limpiar Base de Usuarios Ahora
+                </button>
+                <img id="maestro-limpieza-logo" src="./Estetico/Screenshot_20180422-172237.png" alt="Logo Control Maestro"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/gmanrique-resersur/cmms-taller-ilo/main/Estetico/Screenshot_20180422-172237.png';}else{this.style.display='none';}"
+                  style="width:54px;height:54px;object-fit:cover;"
+                  class="hidden rounded-xl border-2 border-amber-300 bg-slate-900 shadow shrink-0 select-none pointer-events-none" />
+              </div>
             </div>
-            <button type="button" onclick="limpiarUsuariosAntiguosFirebase()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-4 py-3 rounded-xl shadow cursor-pointer shrink-0">
-              &#x1F9F9; Limpiar Base de Usuarios Ahora
-            </button>
           </div>
 
           <!-- PASO 2: GESTIONAR USUARIOS Y ROLES DESDE gmanrique -->
@@ -3096,6 +3097,25 @@
 
 <div id="maestro-permisos-matriz" class="overflow-x-auto border border-slate-200 rounded-xl"></div>
           <div id="maestro-submenus-panel" data-rol-sel="SUPERVISION" class="mt-4"></div>
+          </div>
+
+          
+          <!-- CARGAS SAP (EXCLUSIVO ROL MAESTRO) -->
+          <div id="maestro-cargas-sap-panel" class="bg-white p-5 rounded-2xl border-2 border-slate-800 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-slate-900 text-amber-400 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Exclusivo Rol Maestro</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Cargas Masivas SAP (IH08, IK18, IP18, IW29, IW38)</h3>
+                <p class="text-slate-500">Importaci&#xF3;n de archivos base SAP para alimentar maestros, planes y &#xF3;rdenes.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>1. IH08</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IH08')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>2. IK18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IK18')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>3. IP18</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IP18')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>4. IW29</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW29')" class="block mt-1 text-[10px]" /></label>
+            <label class="p-3 rounded-xl border border-slate-300 bg-slate-50 cursor-pointer"><b>5. IW38</b><input type="file" accept=".xlsx,.xls" onchange="cargarArchivoSap(event,'IW38')" class="block mt-1 text-[10px]" /></label>
+          </div>
           </div>
 
           <!-- LOGS DE AUDITOR&#xCD;A (EXCLUSIVO ROL MAESTRO) -->
@@ -3783,7 +3803,7 @@
       { id: "supervision", label: "Supervisi\u00f3n & Reporte Diario" },
       { id: "guardias", label: "Control de Guardias" },
       { id: "ssoma_cumplimiento", label: "SSOMA \u2022 Cumplimiento" },
-      { id: "planeamiento", label: "Planeamiento & Cargas SAP" },
+      { id: "planeamiento", label: "Planeamiento" },
       { id: "pendiente_ot", label: "Pendiente de OT" },
       { id: "almacen", label: "Almac\u00e9n & Log\u00edstica" },
       { id: "solicitud_herramientas", label: "Solicitud Herramientas" },
@@ -4172,12 +4192,18 @@
 
     
     function actualizarIconoMaestroSidebar() {
-      const img = document.getElementById("sidebar-maestro-icon");
-      if (!img) return;
       const rolReal = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
       const esMaestroVisible = rolReal === "ROL MAESTRO" && !__maestroRolSimulado;
-      img.classList.toggle("hidden", !esMaestroVisible);
-      img.style.display = esMaestroVisible ? "block" : "none";
+      const img = document.getElementById("sidebar-maestro-icon");
+      if (img) {
+        img.classList.toggle("hidden", !esMaestroVisible);
+        img.style.display = esMaestroVisible ? "block" : "none";
+      }
+      const logoLimpieza = document.getElementById("maestro-limpieza-logo");
+      if (logoLimpieza) {
+        logoLimpieza.classList.toggle("hidden", !esMaestroVisible);
+        logoLimpieza.style.display = esMaestroVisible ? "block" : "none";
+      }
     }
 
     function forzarOcultamientoTecnico() {
