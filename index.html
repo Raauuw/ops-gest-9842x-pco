@@ -4086,6 +4086,9 @@
       if (destino === "solicitud_herramientas") {
         sincronizarTodoConNube(false, false).catch(() => {});
       }
+      if (destino === "usuarios_maestro" && typeof renderMatrizPermisosMaestro === "function") {
+        try { renderMatrizPermisosMaestro(); } catch (e) { console.error("Error renderMatrizPermisosMaestro:", e); }
+      }
     }
 
     let __mbFotoTemp = "";
@@ -8290,6 +8293,7 @@
       renderControlGuardias();
       renderCapatazControlPersonal();
       renderTablaUsuarios();
+      if (typeof renderMatrizPermisosMaestro === "function") renderMatrizPermisosMaestro();
       renderModuloTrabajo();
       renderSupervisionRecopilada();
       renderAsignarPersonal();
