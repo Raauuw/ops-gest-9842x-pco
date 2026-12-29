@@ -14710,9 +14710,15 @@ async function restaurarCopiaTotal(input) {
       const origMcapGuardar = window.mcapGuardarAsignacion;
       if (typeof origMcapGuardar === "function") {
         window.mcapGuardarAsignacion = async function() {
-          const cod = String(document.getElementById("mcap-eq-elegido-lbl")?.textContent || "").replace(/.*:/i, "").split(" (")[0].trim().toUpperCase();
-          const inp = String(document.getElementById("mcap-buscar-eq")?.value || "").trim().toUpperCase();
-          const target = (cod && cod !== "NINGUNO") ? cod : inp;
+          const elegido = (typeof __mcapEqElegido !== "undefined" && __mcapEqElegido)
+            ? (__mcapEqElegido.id_equipo || __mcapEqElegido.placa || __mcapEqElegido.coloquial || "")
+            : "";
+          const cod = String(document.getElementById("mcap-eq-elegido-lbl")?.textContent || "").replace(/.*:/i, "").split(" (")[0].split(" •")[0].split(" —")[0].trim().toUpperCase();
+          const inp = String(document.getElementById("mcap-buscar-eq")?.value || "").split(" (")[0].split(" •")[0].split(" —")[0].trim().toUpperCase();
+          const target = String(elegido || ((cod && cod !== "NINGUNO") ? cod : inp) || "").trim().toUpperCase();
+          if (!target) {
+            return await origMcapGuardar.apply(this, arguments);
+          }
           if (!equipoTieneChecklistIngresoTaller(target) && !esEquipoAuxilioSinIngreso(target)) {
             mostrarModalNoRegistradoTaller(target);
             return;
@@ -14816,6 +14822,10 @@ async function restaurarCopiaTotal(input) {
 
       wrapGuard("apGuardarAsignacion", () => document.getElementById("ap-codigo-eq")?.value || "");
       wrapGuard("mcapGuardarAsignacion", () => {
+        const elegido = (typeof __mcapEqElegido !== "undefined" && __mcapEqElegido)
+          ? (__mcapEqElegido.id_equipo || __mcapEqElegido.placa || __mcapEqElegido.coloquial || "")
+          : "";
+        if (elegido) return String(elegido).trim();
         const lbl = document.getElementById("mcap-eq-elegido-lbl")?.textContent || "";
         const cod = lbl.replace(/.*:/i, "").split(" (")[0].split(" •")[0].split(" —")[0].trim();
         const inp = (document.getElementById("mcap-buscar-eq")?.value || "").split(" (")[0].split(" •")[0].trim();
