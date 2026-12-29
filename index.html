@@ -14548,23 +14548,47 @@ async function restaurarCopiaTotal(input) {
   
     // ==================== CANDADO DE INGRESO (CHECKLIST RECEPCI\u00d3N) PARA ASIGNACI\u00d3N ====================
     function equipoTieneChecklistIngresoTaller(codEq) {
-      const raw = String(codEq || "").split(" (")[0].trim();
-      const q = norm(raw);
-      if (!q) return false;
-      const eq = (Array.isArray(flota) ? flota : []).find(e =>
-        [e.id_equipo, e.placa, e.coloquial].some(v => v && norm(v) === q)
+      const rawFull = String(codEq || "").trim();
+      const rawLead = rawFull.split(" (")[0].split(" •")[0].split(" —")[0].trim();
+      const candidatos = [rawFull, rawLead].map(norm).filter(Boolean);
+      if (candidatos.length === 0) return false;
+
+      const listaFlota = (typeof flota !== "undefined" && Array.isArray(flota)) ? flota : [];
+      const eq = listaFlota.find(e =>
+        [e.id_equipo, e.placa, e.coloquial].some(v => {
+          const vn = norm(v);
+          return vn && candidatos.includes(vn);
+        })
       );
-      const claves = new Set([q]);
+
+      const claves = new Set(candidatos);
       if (eq) {
-        [eq.id_equipo, eq.placa, eq.coloquial].forEach(v => { const vn = norm(v); if (vn) claves.add(vn); });
+        [eq.id_equipo, eq.placa, eq.coloquial].forEach(v => {
+          const vn = norm(v);
+          if (vn) claves.add(vn);
+        });
       }
-      const recs = Array.isArray(state.recepciones) ? state.recepciones : [];
+
+      let recs = Array.isArray(state && state.recepciones)
+        ? state.recepciones
+        : (state && state.recepciones && typeof state.recepciones === "object" ? Object.values(state.recepciones) : []);
+
+      if (recs.length === 0) {
+        try {
+          const cached = JSON.parse(localStorage.getItem("cmms_v5_state") || "null");
+          if (cached && Array.isArray(cached.recepciones)) recs = cached.recepciones;
+        } catch (e) {}
+      }
+
       return recs.some(r => {
         if (!r) return false;
-        const rRaw = String(r.equipo || r.codigo_equipo || r.id_equipo || "").split(" (")[0].trim();
-        const rEq = norm(rRaw);
-        if (!rEq) return false;
-        return claves.has(rEq);
+        const campos = [r.equipo, r.codigo_equipo, r.id_equipo, r.placa, r.coloquial, r.unidad, r.equipoLabel];
+        return campos.some(c => {
+          if (!c) return false;
+          const cLead = norm(String(c).split(" (")[0].split(" •")[0].trim());
+          const cFull = norm(String(c));
+          return (cLead && claves.has(cLead)) || (cFull && claves.has(cFull));
+        });
       });
     }
 
