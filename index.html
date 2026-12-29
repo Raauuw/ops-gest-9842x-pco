@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
- <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -160,14 +160,13 @@
             onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://raw.githubusercontent.com/gmanrique-resersur/cmms-taller-ilo/main/logo-resersur.png';}else{this.style.display='none';}"
             class="h-12 w-auto max-w-[130px] object-contain rounded-lg bg-slate-50 border border-slate-200 p-1 shrink-0" />
           <div class="min-w-0">
-            <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Resersur &#x2022; Grupo Roberts</span>
             <h1 class="text-xl font-extrabold text-slate-900 mt-1">CMMS Taller Ilo</h1>
-            <p class="text-xs text-slate-500">Acceso por Usuario y Rol &#x2022; Appwrite Databases</p>
           </div>
         </div>
-        <span id="login-cloud-status" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold shrink-0">
+        <button type="button" id="login-cloud-status" onclick="sincronizarTodoConNube(false)"
+          class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-slate-200 text-slate-700 shrink-0 cursor-pointer transition">
           Conectando...
-        </span>
+        </button>
       </div>
 
       <form onsubmit="iniciarSesionApp(event)" class="space-y-4 text-xs">
@@ -175,7 +174,7 @@
           <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Usuario *</label>
           <input type="text" id="login-usr" value="" required autocomplete="username"
             autocapitalize="none" autocorrect="off" spellcheck="false"
-            placeholder="Ej: gmanrique"
+            placeholder="Ingresa tu usuario..."
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700 font-bold text-sm" />
         </div>
         <div>
@@ -199,8 +198,7 @@
         </button>
       </form>
 
-      <div class="pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between items-center">
-        <span>Cuenta maestra: <b class="text-slate-800">gmanrique</b></span>
+      <div class="pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex justify-end items-center">
         <span>Semana SPCC: <b id="login-sem-spcc" class="text-blue-800">3333</b></span>
       </div>
     </div>
@@ -3661,16 +3659,16 @@
         asegurarCuentaMaestra();
         guardarLocal();
         if (badgeLogin) {
-          badgeLogin.textContent = "Appwrite OK";
-          badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold";
+          badgeLogin.textContent = "Server On";
+          badgeLogin.className = "text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white shrink-0 cursor-pointer transition shadow-sm";
         }
         if (badgeSide) badgeSide.textContent = `En vivo • ${new Date().toLocaleTimeString("es-PE")}`;
         mostrarErrorNube("");
       } catch (e) {
         guardarLocal();
         if (badgeLogin) {
-          badgeLogin.textContent = "Modo local";
-          badgeLogin.className = "text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold";
+          badgeLogin.textContent = "Servidor con Problema";
+          badgeLogin.className = "text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-600 text-white shrink-0 cursor-pointer transition shadow-sm";
         }
         if (badgeSide) badgeSide.textContent = "Sin conexión, se reintentará";
         mostrarErrorNube(String((e && e.message) || e));
