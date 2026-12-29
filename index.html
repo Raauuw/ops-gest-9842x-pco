@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+ <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -7286,152 +7286,156 @@
       const totalProgMes = dataProg.reduce((a, b) => a + b, 0);
       const totalNoProgMes = dataNoProg.reduce((a, b) => a + b, 0);
 
-      const renderFallbackCanvas = (canvasEl, msg) => {
-        if (!canvasEl) return;
-        const ctx = canvasEl.getContext && canvasEl.getContext("2d");
-        if (!ctx) return;
-        const rect = canvasEl.getBoundingClientRect();
-        const w = Math.max(280, Math.floor(rect.width || canvasEl.parentElement?.clientWidth || 420));
-        const h = Math.max(200, Math.floor(rect.height || canvasEl.parentElement?.clientHeight || 240));
-        canvasEl.width = w;
-        canvasEl.height = h;
-        ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.strokeRect(1, 1, w - 2, h - 2);
-        ctx.fillStyle = "#475569";
-        ctx.font = "600 12px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(msg, w / 2, h / 2);
+      const drawNativeEvolutionChart = (canvasEl) => {
+        if (!canvasEl || !canvasEl.getContext) return;
+        const parent = canvasEl.parentElement;
+        const W = Math.max(320, Math.floor((parent && parent.clientWidth) || canvasEl.clientWidth || 520));
+        const H = Math.max(220, Math.floor((parent && parent.clientHeight) || canvasEl.clientHeight || 256));
+        canvasEl.width = W;
+        canvasEl.height = H;
+        const ctx = canvasEl.getContext("2d");
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        const padL = 38, padR = 16, padT = 18, padB = 44;
+        const pw = Math.max(10, W - padL - padR);
+        const ph = Math.max(10, H - padT - padB);
+        const maxV = Math.max(1, ...dataProg, ...dataNoProg);
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = padT + (ph * g) / 4;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "right";
+          ctx.fillText(String(Math.round(maxV * (1 - g / 4))), padL - 6, y + 3);
+        }
+
+        const drawSeries = (arr, color) => {
+          ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
+          arr.forEach((val, idx) => {
+            const x = padL + (pw * idx) / Math.max(1, arr.length - 1);
+            const y = padT + ph - (ph * val) / maxV;
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        };
+        drawSeries(dataProg, "#1d4ed8");
+        drawSeries(dataNoProg, "#e11d48");
+
+        ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "center";
+        [1, 5, 10, 15, 20, 25, diasEnMes].forEach(d => {
+          if (d <= diasEnMes) {
+            const x = padL + (pw * (d - 1)) / Math.max(1, diasEnMes - 1);
+            ctx.fillText(String(d), x, padT + ph + 14);
+          }
+        });
+
+        ctx.fillStyle = "#1d4ed8"; ctx.fillRect(padL, H - 16, 12, 8);
+        ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Inter, sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`Programados (${totalProgMes})`, padL + 18, H - 8);
+        ctx.fillStyle = "#e11d48"; ctx.fillRect(padL + 165, H - 16, 12, 8);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillText(`No Programados (${totalNoProgMes})`, padL + 183, H - 8);
       };
 
+      const drawNativeUsersChart = (canvasEl) => {
+        if (!canvasEl || !canvasEl.getContext) return;
+        const parent = canvasEl.parentElement;
+        const W = Math.max(320, Math.floor((parent && parent.clientWidth) || canvasEl.clientWidth || 520));
+        const H = Math.max(220, Math.floor((parent && parent.clientHeight) || canvasEl.clientHeight || 256));
+        canvasEl.width = W;
+        canvasEl.height = H;
+        const ctx = canvasEl.getContext("2d");
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        const topUsr = rankingUsr.slice(0, 8);
+        const colors = ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"];
+        const cx = Math.min(W * 0.30, 125), cy = H / 2, r = Math.min(H * 0.36, 78);
+        const sum = topUsr.reduce((a, b) => a + b.cant, 0);
+
+        if (sum > 0) {
+          let ang = -Math.PI / 2;
+          topUsr.forEach((u, i) => {
+            const slice = (u.cant / sum) * Math.PI * 2;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, ang, ang + slice); ctx.closePath();
+            ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+            ang += slice;
+          });
+          ctx.beginPath(); ctx.arc(cx, cy, r * 0.54, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(String(sum), cx, cy + 4);
+          let ly = 32;
+          ctx.textAlign = "left";
+          topUsr.forEach((u, i) => {
+            ctx.fillStyle = colors[i % colors.length]; ctx.fillRect(cx + r + 24, ly - 9, 10, 10);
+            ctx.fillStyle = "#1e293b"; ctx.font = "600 11px Inter, sans-serif";
+            ctx.fillText(`${u.usr} (${u.pct.toFixed(1)}%)`, cx + r + 40, ly);
+            ly += 22;
+          });
+        } else {
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 18; ctx.stroke();
+          ctx.fillStyle = "#0f172a"; ctx.font = "bold 13px Inter, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("0", cx, cy + 4);
+          ctx.fillStyle = "#64748b"; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "left";
+          ctx.fillText("Sin equipos atendidos en el mes", cx + r + 24, cy + 4);
+        }
+      };
+
+      let chartRenderedOk = false;
       if (typeof window.Chart !== "undefined") {
-        const ctxEvo = document.getElementById("chart-evolucion-mes");
-        if (ctxEvo) {
-          if (__chartEvoMes) { try { __chartEvoMes.destroy(); } catch (e) {} }
-          __chartEvoMes = new Chart(ctxEvo, {
-            type: "line",
-            data: {
-              labels: labelsMes,
-              datasets: [
-                { label: `Programados (${totalProgMes})`, data: dataProg, borderColor: "#1d4ed8", backgroundColor: "rgba(29,78,216,0.15)", tension: 0.25, fill: true },
-                { label: `No Programados (${totalNoProgMes})`, data: dataNoProg, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.12)", tension: 0.25, fill: true }
-              ]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: { legend: { position: "bottom" } },
-              scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-            }
-          });
-        }
-
-        const ctxUsr = document.getElementById("chart-usuarios-pct");
-        if (ctxUsr) {
-          if (__chartUsrPct) { try { __chartUsrPct.destroy(); } catch (e) {} }
-          const topUsr = rankingUsr.slice(0, 8);
-          __chartUsrPct = new Chart(ctxUsr, {
-            type: "doughnut",
-            data: {
-              labels: topUsr.length ? topUsr.map(x => `${x.usr} (${x.pct.toFixed(1)}%)`) : ["Sin equipos atendidos en el mes"],
-              datasets: [{
-                data: topUsr.length ? topUsr.map(x => x.cant) : [1],
-                backgroundColor: topUsr.length
-                  ? ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"]
-                  : ["#e2e8f0"]
-              }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
-          });
-        }
-      } else {
-        // Fallback nativo en Canvas 2D (funciona incluso sin Chart.js / sin CDN)
-        const cEvo = document.getElementById("chart-evolucion-mes");
-        if (cEvo && cEvo.getContext) {
-          const ctx = cEvo.getContext("2d");
-          const rect = cEvo.getBoundingClientRect();
-          const W = Math.max(300, Math.floor(rect.width || cEvo.parentElement?.clientWidth || 460));
-          const H = Math.max(220, Math.floor(rect.height || cEvo.parentElement?.clientHeight || 256));
-          cEvo.width = W; cEvo.height = H;
-          ctx.clearRect(0, 0, W, H);
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-          const padL = 36, padR = 16, padT = 18, padB = 42;
-          const pw = W - padL - padR, ph = H - padT - padB;
-          const maxV = Math.max(1, ...dataProg, ...dataNoProg);
-          ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
-          for (let g = 0; g <= 4; g++) {
-            const y = padT + (ph * g) / 4;
-            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-            ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "right";
-            ctx.fillText(String(Math.round(maxV * (1 - g / 4))), padL - 6, y + 3);
+        try {
+          const ctxEvo = document.getElementById("chart-evolucion-mes");
+          if (ctxEvo) {
+            if (__chartEvoMes) { try { __chartEvoMes.destroy(); } catch (e) {} }
+            __chartEvoMes = new Chart(ctxEvo, {
+              type: "line",
+              data: {
+                labels: labelsMes,
+                datasets: [
+                  { label: `Programados (${totalProgMes})`, data: dataProg, borderColor: "#1d4ed8", backgroundColor: "rgba(29,78,216,0.15)", tension: 0.25, fill: true },
+                  { label: `No Programados (${totalNoProgMes})`, data: dataNoProg, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.12)", tension: 0.25, fill: true }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+              }
+            });
           }
-          const drawSeries = (arr, color) => {
-            ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
-            arr.forEach((val, idx) => {
-              const x = padL + (pw * idx) / Math.max(1, arr.length - 1);
-              const y = padT + ph - (ph * val) / maxV;
-              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            });
-            ctx.stroke();
-          };
-          drawSeries(dataProg, "#1d4ed8");
-          drawSeries(dataNoProg, "#e11d48");
-          ctx.fillStyle = "#1d4ed8"; ctx.fillRect(padL, H - 18, 12, 8);
-          ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Inter, sans-serif"; ctx.textAlign = "left";
-          ctx.fillText(`Programados (${totalProgMes})`, padL + 16, H - 10);
-          ctx.fillStyle = "#e11d48"; ctx.fillRect(padL + 150, H - 18, 12, 8);
-          ctx.fillStyle = "#0f172a"; ctx.fillText(`No Programados (${totalNoProgMes})`, padL + 166, H - 10);
-        }
 
-        const cUsr = document.getElementById("chart-usuarios-pct");
-        if (cUsr && cUsr.getContext) {
-          const ctx = cUsr.getContext("2d");
-          const rect = cUsr.getBoundingClientRect();
-          const W = Math.max(300, Math.floor(rect.width || cUsr.parentElement?.clientWidth || 460));
-          const H = Math.max(220, Math.floor(rect.height || cUsr.parentElement?.clientHeight || 256));
-          cUsr.width = W; cUsr.height = H;
-          ctx.clearRect(0, 0, W, H);
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-          const topUsr = rankingUsr.slice(0, 8);
-          const colors = ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"];
-          const cx = Math.min(W * 0.36, 130), cy = H / 2, r = Math.min(H * 0.36, 80);
-          const sum = topUsr.reduce((a, b) => a + b.cant, 0);
-          if (sum > 0) {
-            let ang = -Math.PI / 2;
-            topUsr.forEach((u, i) => {
-              const slice = (u.cant / sum) * Math.PI * 2;
-              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, ang, ang + slice); ctx.closePath();
-              ctx.fillStyle = colors[i % colors.length]; ctx.fill();
-              ang += slice;
+          const ctxUsr = document.getElementById("chart-usuarios-pct");
+          if (ctxUsr) {
+            if (__chartUsrPct) { try { __chartUsrPct.destroy(); } catch (e) {} }
+            const topUsr = rankingUsr.slice(0, 8);
+            __chartUsrPct = new Chart(ctxUsr, {
+              type: "doughnut",
+              data: {
+                labels: topUsr.length ? topUsr.map(x => `${x.usr} (${x.pct.toFixed(1)}%)`) : ["Sin equipos atendidos en el mes"],
+                datasets: [{
+                  data: topUsr.length ? topUsr.map(x => x.cant) : [1],
+                  backgroundColor: topUsr.length
+                    ? ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"]
+                    : ["#e2e8f0"]
+                }]
+              },
+              options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
             });
-            ctx.beginPath(); ctx.arc(cx, cy, r * 0.54, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
-            ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Inter, sans-serif"; ctx.textAlign = "center";
-            ctx.fillText(String(sum), cx, cy + 4);
-            let ly = 28;
-            ctx.textAlign = "left";
-            topUsr.forEach((u, i) => {
-              ctx.fillStyle = colors[i % colors.length]; ctx.fillRect(cx + r + 24, ly - 9, 10, 10);
-              ctx.fillStyle = "#1e293b"; ctx.font = "600 11px Inter, sans-serif";
-              ctx.fillText(`${u.usr} (${u.pct.toFixed(1)}%)`, cx + r + 40, ly);
-              ly += 20;
-            });
-          } else {
-            ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2); ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 18; ctx.stroke();
-            ctx.fillStyle = "#64748b"; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("Sin equipos atendidos en el mes", W / 2, H / 2 + 4);
           }
+          chartRenderedOk = true;
+        } catch (errChart) {
+          chartRenderedOk = false;
         }
-        if (!window.__kpiChartRetryScheduled) {
-          window.__kpiChartRetryScheduled = true;
-          setTimeout(() => {
-            window.__kpiChartRetryScheduled = false;
-            if (!document.getElementById("mod-kpis")?.classList.contains("hidden")) {
-              renderKpisVisuales();
-            }
-          }, 1200);
-        }
+      }
+
+      if (!chartRenderedOk) {
+        drawNativeEvolutionChart(document.getElementById("chart-evolucion-mes"));
+        drawNativeUsersChart(document.getElementById("chart-usuarios-pct"));
       }
 
       __ultimoResumenKpis = {
