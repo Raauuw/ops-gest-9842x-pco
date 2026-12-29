@@ -7030,7 +7030,9 @@
     function __sapNormalizarFila(rawObj) {
       const out = {};
       Object.entries(rawObj || {}).forEach(([k, v]) => {
-        const key = String(k || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+        const key = String(k || "")
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
         if (key) out[key] = v;
       });
       return out;
@@ -7039,7 +7041,7 @@
     function __sapExtraerEquipo(row) {
       const keys = [
         "EQUIPO", "CODIGO_EQUIPO", "COD_EQUIPO", "ID_EQUIPO", "EQUIPO_SAP",
-        "MATERIAL", "COD_MATERIAL", "PLACA", "VEHICULO", "UNIDAD", "OBJETO_TECNICO", "FUNCLOC"
+        "PLACA", "VEHICULO", "UNIDAD", "OBJETO_TECNICO", "FUNCLOC", "MATERIAL", "COD_MATERIAL"
       ];
       for (const k of keys) {
         if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
@@ -7052,7 +7054,7 @@
     function __sapExtraerDoc(row, tipo) {
       const keys = tipo === "IW29"
         ? ["AVISO", "NRO_AVISO", "NUM_AVISO", "NOTIFICACION", "AVISO_SAP", "ORDEN", "OT"]
-        : ["ORDEN", "NRO_ORDEN", "NUM_ORDEN", "OT", "ORDEN_SAP", "AUFNR", "AVISO"];
+        : ["ORDEN", "NRO_ORDEN", "NUM_ORDEN", "OT", "ORDEN_SAP", "AUFNR", "ULTIMA_ORDEN", "AVISO"];
       for (const k of keys) {
         if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
           return String(row[k]).trim().toUpperCase();
@@ -7063,9 +7065,11 @@
 
     function __sapEsCerrado(row) {
       const txt = [
-        row.STATUS, row.STATUS_SISTEMA, row.ESTADO, row.STAT, row.STTXT, row.STATUS_USUARIO
+        row.STATUS_DEL_SISTEMA, row.STATUS, row.STATUS_SISTEMA, row.ESTADO,
+        row.STAT, row.STTXT, row.STATUS_DE_USUARIO, row.STATUS_USUARIO
       ].map(x => String(x || "").toUpperCase()).join(" ");
-      return /CERR|CNCL|ANUL|TECO|LIBE_CERR|COMPLET|FINALIZ|HIST/.test(txt) && !/ABIERT|PEND|PROC|LIB/.test(txt.replace(/LIBERAD[OA]?/g, ""));
+      if (/CERR|CNCL|ANUL|TECO|COMPLET|FINALIZ|HIST/.test(txt)) return true;
+      return false;
     }
 
     function __sapPintarEstadoCarga(tipo, texto, ok = true) {
@@ -7078,6 +7082,22 @@
         card.classList.toggle("border-emerald-400", ok);
         card.classList.toggle("bg-emerald-50/50", ok);
       }
+    }
+
+    function __sapParseNumero(raw) {
+      if (typeof raw === "number") return isNaN(raw) ? NaN : raw;
+      const s = String(raw || "").trim().replace(/,/g, "");
+      if (!s) return NaN;
+      const n = parseFloat(s);
+      return isNaN(n) ? NaN : n;
+    }
+
+    function __sapParseFechaMs(raw) {
+      if (!raw) return 0;
+      if (raw instanceof Date && !isNaN(raw.getTime())) return raw.getTime();
+      const s = String(raw).trim();
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? 0 : d.getTime();
     }
 
     function actualizarContadoresConsultaSap(eq) {
@@ -7148,7 +7168,7 @@
       reader.onload = async (e) => {
         try {
           if (typeof window.XLSX === "undefined") {
-            throw new Error("Librería XLSX aún no cargada.");
+            throw new Error("Libreria XLSX aun no cargada.");
           }
           const data = new Uint8Array(e.target.result);
           const wb = XLSX.read(data, { type: "array", cellDates: true });
@@ -7160,6 +7180,7 @@
           if (!Array.isArray(state.sapAvisos)) state.sapAvisos = [];
           if (!Array.isArray(state.sapOrdenes)) state.sapOrdenes = [];
           if (!Array.isArray(state.sapPlanes)) state.sapPlanes = [];
+          if (!state.sapLecturas || typeof state.sapLecturas !== "object") state.sapLecturas = {};
 
           let actualizados = 0;
 
@@ -7169,12 +7190,12 @@
               const eqCod = __sapExtraerEquipo(r);
               if (!eqCod) return;
               const k = norm(eqCod);
-              const lect = parseFloat(String(r.CONTADOR || r.LECTURA || r.HOROMETRO || r.KILOMETRAJE || r.MEAS_POS || "").replace(/[^0-9.]/g, ""));
+              const lect = __sapParseNumero(r.CONTADOR || r.LECTURA || r.HOROMETRO || r.KILOMETRAJE || r.VALMED_EN_UNIDAD_ENT || r.VALOR_DE_CONTADOR);
               const existente = mapaFlota.get(k);
               if (existente) {
                 if (!isNaN(lect) && lect > 0) existente.lectura = lect;
                 if (r.DENOMINACION || r.DESCRIPCION) existente.desc = String(r.DENOMINACION || r.DESCRIPCION).trim();
-                if (r.UBICACION || r.AREA) existente.area = String(r.UBICACION || r.AREA).trim();
+                if (r.UBICACION || r.UBICACION_TECNICA || r.AREA) existente.area = String(r.UBICACION || r.UBICACION_TECNICA || r.AREA).trim();
                 actualizados++;
               } else {
                 mapaFlota.set(k, {
@@ -7184,9 +7205,9 @@
                   clase: String(r.CLASE || "VEHICULO").trim().toUpperCase(),
                   criticidad: String(r.CRITICIDAD || "MEDIA").trim().toUpperCase(),
                   desc: String(r.DENOMINACION || r.DESCRIPCION || "UNIDAD SAP").trim(),
-                  area: String(r.UBICACION || r.AREA || "PATIO PUERTO").trim(),
+                  area: String(r.UBICACION || r.UBICACION_TECNICA || r.AREA || "PATIO PUERTO").trim(),
                   operador: String(r.OPERADOR || "SIN ASIGNAR").trim(),
-                  medidor: String(r.MEDIDOR || "HR").trim().toUpperCase() === "KM" ? "KM" : "HR",
+                  medidor: String(r.MEDIDOR || r.UNIDADCARACTERISTICA || "HR").trim().toUpperCase().includes("KM") ? "KM" : "HR",
                   lectura: !isNaN(lect) && lect > 0 ? lect : 0,
                   soat: "", citv: "", ccub: ""
                 });
@@ -7197,38 +7218,83 @@
             try { localStorage.setItem("cmms_flota_v5", JSON.stringify(flota)); } catch (err) {}
             const fCnt = document.getElementById("con-flota-count");
             if (fCnt) fCnt.textContent = String(flota.length);
-          } else if (tipoUp === "IK18" || tipoUp === "IP18") {
-            const nuevos = rows.map((r, i) => ({
-              id: `${tipoUp}-${Date.now()}-${i}`,
-              tipo: tipoUp,
-              equipo: __sapExtraerEquipo(r),
-              plan: String(r.PLAN || r.HOJA_RUTA || r.ESTRATEGIA || r.WARPL || "").trim(),
-              texto: String(r.TEXTO || r.DESCRIPCION || r.DENOMINACION || "").trim()
-            })).filter(x => x.equipo || x.plan);
-            state.sapPlanes = [
-              ...state.sapPlanes.filter(x => x.tipo !== tipoUp),
-              ...nuevos
-            ];
-            actualizados = nuevos.length;
+          } else if (tipoUp === "IK18") {
+            const ultimasPorEq = new Map();
+            rows.forEach(r => {
+              const eqCod = __sapExtraerEquipo(r);
+              if (!eqCod) return;
+              const val = __sapParseNumero(r.VALMED_EN_UNIDAD_ENT || r.VALOR_DE_CONTADOR || r.VALMED_VAL_TOTAL_CONT || r.CONTADOR || r.LECTURA);
+              if (isNaN(val)) return;
+              const ts = __sapParseFechaMs(r.FECHA || r.CREADO_EL);
+              const unidad = String(r.UNIDADCARACTERISTICA || r.MEDIDOR || "HR").trim().toUpperCase();
+              const k = norm(eqCod);
+              const prev = ultimasPorEq.get(k);
+              if (!prev || ts >= prev.ts) {
+                ultimasPorEq.set(k, {
+                  equipo: eqCod,
+                  lectura: val,
+                  unidad: unidad.includes("KM") ? "KM" : "HR",
+                  fecha: String(r.FECHA || "").slice(0, 10),
+                  puntoMedida: String(r.PUNTO_DE_MEDIDA || ""),
+                  denominacion: String(r.DENOMINACION_DEL_PUNTO_DE_MEDIDA || ""),
+                  ts
+                });
+              }
+            });
+            state.sapLecturas = Object.fromEntries(ultimasPorEq.entries());
+            (Array.isArray(flota) ? flota : []).forEach(eq => {
+              const hit = ultimasPorEq.get(norm(eq.id_equipo)) || ultimasPorEq.get(norm(eq.placa));
+              if (hit && hit.lectura > 0) {
+                eq.lectura = hit.lectura;
+                actualizados++;
+              }
+            });
+            try { localStorage.setItem("cmms_flota_v5", JSON.stringify(flota)); } catch (err) {}
+          } else if (tipoUp === "IP18") {
+            const planesMap = new Map();
+            rows.forEach((r, i) => {
+              const eqCod = __sapExtraerEquipo(r);
+              const planCod = String(r.PLAN_MANT_PREVENTIVO || r.PLAN || r.GRUPO_HOJAS_RUTA || r.HOJA_RUTA || "").trim();
+              if (!eqCod && !planCod) return;
+              const key = `${norm(eqCod)}|${norm(planCod)}|${norm(r.POSICION_MANTENIM || i)}`;
+              planesMap.set(key, {
+                id: `IP18-${i}`,
+                tipo: "IP18",
+                equipo: eqCod,
+                plan: planCod,
+                posicion: String(r.POSICION_MANTENIM || "").trim(),
+                hojaRuta: String(r.GRUPO_HOJAS_RUTA || "").trim(),
+                ubicacion: String(r.UBICACION_TECNICA || "").trim(),
+                ultimaOrden: String(r.ULTIMA_ORDEN || "").trim(),
+                texto: String(r.DESCRIPCION_POSICION_DE_MANTENIMIENTO || r.DENOMINACION_DE_LA_UBICACION_TECNICA || r.TEXTO || "").trim()
+              });
+            });
+            state.sapPlanes = Array.from(planesMap.values()).slice(0, 1500);
+            actualizados = planesMap.size;
           } else if (tipoUp === "IW29") {
             const nuevos = rows.map((r, i) => ({
-              id: `AV-${Date.now()}-${i}`,
+              id: `AV-${i}`,
               aviso: __sapExtraerDoc(r, "IW29"),
               equipo: __sapExtraerEquipo(r),
               texto: String(r.TEXTO_BREVE || r.DESCRIPCION || r.TEXTO || "").trim(),
               cerrado: __sapEsCerrado(r)
             })).filter(x => x.equipo || x.aviso);
-            state.sapAvisos = nuevos;
+            state.sapAvisos = nuevos.slice(0, 1500);
             actualizados = nuevos.length;
           } else if (tipoUp === "IW38") {
             const nuevos = rows.map((r, i) => ({
-              id: `OT-${Date.now()}-${i}`,
+              id: `OT-${i}`,
               orden: __sapExtraerDoc(r, "IW38"),
+              aviso: String(r.AVISO || "").trim(),
               equipo: __sapExtraerEquipo(r),
+              fechaRef: String(r.FECHA_DE_REFERENCIA || r.FECHA_ENTRADA || "").slice(0, 10),
+              ubicacion: String(r.UBICACION_TECNICA || "").trim(),
+              statusSis: String(r.STATUS_DEL_SISTEMA || r.STATUS || "").trim(),
+              statusUsr: String(r.STATUS_DE_USUARIO || "").trim(),
               texto: String(r.TEXTO_BREVE || r.DESCRIPCION || r.TEXTO || "").trim(),
               cerrado: __sapEsCerrado(r)
             })).filter(x => x.equipo || x.orden);
-            state.sapOrdenes = nuevos;
+            state.sapOrdenes = nuevos.slice(0, 1500);
             actualizados = nuevos.length;
           }
 
@@ -7250,16 +7316,11 @@
           }
           if (typeof renderTablaKpis === "function") {
             renderTablaKpis();
-      if (state && state.sapCargasMeta && typeof state.sapCargasMeta === "object") {
-        Object.entries(state.sapCargasMeta).forEach(([t, meta]) => {
-          if (meta && meta.filas >= 0) __sapPintarEstadoCarga(t, `${meta.filas} filas`, true);
-        });
-      }
           }
           try { await sincronizarTodoConNube(true); } catch (errSync) {}
 
           if (box) {
-            box.textContent = `SAP ${tipoUp} (${f.name}): ${rows.length} filas leídas, ${actualizados} registros vinculados.`;
+            box.textContent = `SAP ${tipoUp} (${f.name}): ${rows.length} filas leidas, ${actualizados} registros vinculados.`;
             box.classList.remove("hidden");
           }
         } catch (err) {
@@ -7274,7 +7335,7 @@
       ev.target.value = "";
     }
 
-    async function agregarItemAlmacen() {
+    function agregarItemAlmacen() {
       const desc = document.getElementById("alm-desc").value.trim();
       if (!desc) return;
       state.almacen.unshift({
