@@ -3318,6 +3318,15 @@
       return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
     }
 
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function calcularSemanaSpcc() {
       const hoy = new Date();
       const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
