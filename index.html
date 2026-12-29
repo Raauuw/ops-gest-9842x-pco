@@ -9598,30 +9598,36 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const esPreventivoCierre = Boolean(intervCierre) || /PREVENT|PM\s*\d+|250|500|1000|2000/.test(textoMotivoCierre);
 
       if (esPreventivoCierre) {
-        if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
-        const quienCierre = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "T\u00e9cnico";
-        const otCierre = asig.otManual || (progCierre && (progCierre.ordenSap || progCierre.orden_sap || progCierre.ot)) || "Sin OT";
-        const idxExist = state.avisosControlCalidad.findIndex(
-          av => norm(av.equipo) === eqNorm && String(av.rol || "").toUpperCase() === rolActCierre && av.estado !== "QC_VALIDADO"
-        );
-        const nuevoAvisoQc = {
-          id: idxExist >= 0 ? state.avisosControlCalidad[idxExist].id : ("QC-" + ahora),
-          fechaHora: new Date(ahora).toLocaleString("es-PE"),
-          equipo: trabEquipoSeleccionado,
-          ot: otCierre,
-          intervalo: intervCierre || "PREVENTIVO",
-          tecnico: quienCierre,
-          rol: rolActCierre,
-          estadoFinal: estadoElegido,
-          mensaje: "Mantenimiento preventivo liberado listo para control de calidad",
-          estado: "PENDIENTE_QC"
-        };
-        if (idxExist >= 0) {
-          state.avisosControlCalidad[idxExist] = nuevoAvisoQc;
-        } else {
-          state.avisosControlCalidad.unshift(nuevoAvisoQc);
+          if (!Array.isArray(state.avisosControlCalidad)) state.avisosControlCalidad = [];
+          if (estadoElegido !== "OPERATIVO") {
+            state.avisosControlCalidad = state.avisosControlCalidad.filter(
+              av => !(av && norm(av.equipo) === eqNorm && av.estado !== "QC_VALIDADO" && av.estado !== "LIBERADO")
+            );
+          } else {
+            const quienCierre = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "T\u00e9cnico";
+            const otCierre = asig.otManual || (progCierre && (progCierre.ordenSap || progCierre.orden_sap || progCierre.ot)) || "Sin OT";
+            const idxExist = state.avisosControlCalidad.findIndex(
+              av => norm(av.equipo) === eqNorm && String(av.rol || "").toUpperCase() === rolActCierre && av.estado !== "QC_VALIDADO"
+            );
+            const nuevoAvisoQc = {
+              id: idxExist >= 0 ? state.avisosControlCalidad[idxExist].id : ("QC-" + ahora),
+              fechaHora: new Date(ahora).toLocaleString("es-PE"),
+              equipo: trabEquipoSeleccionado,
+              ot: otCierre,
+              intervalo: intervCierre || "PREVENTIVO",
+              tecnico: quienCierre,
+              rol: rolActCierre,
+              estadoFinal: "OPERATIVO",
+              motivo: "Preventivo liberado listo para control de calidad",
+              estado: "PENDIENTE_QC"
+            };
+            if (idxExist >= 0) {
+              state.avisosControlCalidad[idxExist] = nuevoAvisoQc;
+            } else {
+              state.avisosControlCalidad.unshift(nuevoAvisoQc);
+            }
+          }
         }
-      }
 
       cerrarModalCierreTrabajo();
       await sincronizarTodoConNube(true);
@@ -10074,7 +10080,14 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     function renderHtmlAvisosControlCalidad() {
       if (typeof window.reconciliarPendientesQcAutomatico === "function") window.reconciliarPendientesQcAutomatico();
       const pendientes = (Array.isArray(state.avisosControlCalidad) ? state.avisosControlCalidad : [])
-        .filter(a => a && a.estado !== "QC_VALIDADO" && a.estado !== "LIBERADO");
+          .filter(a => {
+            if (!a || a.estado === "QC_VALIDADO" || a.estado === "LIBERADO") return false;
+            const eqK = norm(a.equipo);
+            const estFin = (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqK] && state.estadosFinalesEquipos[eqK].estado)
+              ? String(state.estadosFinalesEquipos[eqK].estado).toUpperCase()
+              : String(a.estadoFinal || "OPERATIVO").toUpperCase();
+            return estFin === "OPERATIVO";
+          });
       if (pendientes.length === 0) return "";
       return `
         <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 space-y-2.5">
@@ -13091,7 +13104,16 @@ async function restaurarCopiaTotal(input) {
       });
     }
 
-    return state.avisosControlCalidad.filter(
+    
+      state.avisosControlCalidad = state.avisosControlCalidad.filter(a => {
+        if (!a) return false;
+        const eqK = norm(a.equipo);
+        const estFin = (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqK] && state.estadosFinalesEquipos[eqK].estado)
+          ? String(state.estadosFinalesEquipos[eqK].estado).toUpperCase()
+          : String(a.estadoFinal || "OPERATIVO").toUpperCase();
+        return estFin === "OPERATIVO";
+      });
+      return state.avisosControlCalidad.filter(
       a => a && String(a.estado || "PENDIENTE_QC").toUpperCase() === "PENDIENTE_QC"
     );
   };
