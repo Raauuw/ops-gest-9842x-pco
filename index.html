@@ -1626,6 +1626,32 @@
           </div>
         </div>
 
+        <!-- ==================== MODAL: NO SE HA REGISTRADO REPUESTOS (TECNICOS) ==================== -->
+        <div id="modal-sin-repuestos-cierre" onclick="if(event.target===this) cerrarModalSinRepuestosCierre()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-amber-500 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control de Repuestos</span>
+                <h3 class="text-base font-black text-slate-900 mt-1">No se ha registrado repuestos</h3>
+              </div>
+              <button type="button" onclick="cerrarModalSinRepuestosCierre()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+            <p id="msrc-detalle" class="text-xs text-slate-700 font-semibold leading-relaxed">
+              No se detectaron repuestos usados registrados para esta unidad. Indica si no usaste repuestos o abre el formulario para registrarlos.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200">
+              <button type="button" onclick="confirmarCierreSinRepuestos()"
+                class="py-3 px-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-extrabold cursor-pointer">
+                No he usado
+              </button>
+              <button type="button" onclick="irARegistrarRepuestosDesdeCierre()"
+                class="py-3 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold shadow cursor-pointer">
+                Registrar
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL CIERRE DE TRABAJO (ESTADO FINAL: OPERATIVO / INOPERATIVO) ==================== -->
         <div id="modal-cierre-trabajo" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-4">
@@ -7253,43 +7279,84 @@
       setTxt("kpi-tabla-total-lbl", `Total equipos atendidos: ${totalEqAtendidosSet.size}`);
       setTxt("kpi-last-calc", `Actualizado: ${new Date().toLocaleTimeString("es-PE")}`);
 
-      // Gr\u00e1ficas con Chart.js
-      if (typeof window.Chart !== "undefined") {
-        const labelsMes = Array.from({ length: diasEnMes }, (_, i) => String(i + 1));
-        const dataProg = labelsMes.map((_, i) => evoDias.get(i + 1)?.prog.size || 0);
-        const dataNoProg = labelsMes.map((_, i) => evoDias.get(i + 1)?.noProg.size || 0);
+      // Gráficas con Chart.js + fallback Canvas/DOM y reintento si Chart.js aun carga en defer
+      const labelsMes = Array.from({ length: diasEnMes }, (_, i) => String(i + 1));
+      const dataProg = labelsMes.map((_, i) => evoDias.get(i + 1)?.prog.size || 0);
+      const dataNoProg = labelsMes.map((_, i) => evoDias.get(i + 1)?.noProg.size || 0);
+      const totalProgMes = dataProg.reduce((a, b) => a + b, 0);
+      const totalNoProgMes = dataNoProg.reduce((a, b) => a + b, 0);
 
+      const renderFallbackCanvas = (canvasEl, msg) => {
+        if (!canvasEl) return;
+        const ctx = canvasEl.getContext && canvasEl.getContext("2d");
+        if (!ctx) return;
+        const rect = canvasEl.getBoundingClientRect();
+        const w = Math.max(280, Math.floor(rect.width || canvasEl.parentElement?.clientWidth || 420));
+        const h = Math.max(200, Math.floor(rect.height || canvasEl.parentElement?.clientHeight || 240));
+        canvasEl.width = w;
+        canvasEl.height = h;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.strokeRect(1, 1, w - 2, h - 2);
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 12px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(msg, w / 2, h / 2);
+      };
+
+      if (typeof window.Chart !== "undefined") {
         const ctxEvo = document.getElementById("chart-evolucion-mes");
         if (ctxEvo) {
-          if (__chartEvoMes) __chartEvoMes.destroy();
+          if (__chartEvoMes) { try { __chartEvoMes.destroy(); } catch (e) {} }
           __chartEvoMes = new Chart(ctxEvo, {
             type: "line",
             data: {
               labels: labelsMes,
               datasets: [
-                { label: "Programados", data: dataProg, borderColor: "#1d4ed8", backgroundColor: "rgba(29,78,216,0.15)", tension: 0.25, fill: true },
-                { label: "No Programados", data: dataNoProg, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.12)", tension: 0.25, fill: true }
+                { label: `Programados (${totalProgMes})`, data: dataProg, borderColor: "#1d4ed8", backgroundColor: "rgba(29,78,216,0.15)", tension: 0.25, fill: true },
+                { label: `No Programados (${totalNoProgMes})`, data: dataNoProg, borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,0.12)", tension: 0.25, fill: true }
               ]
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "bottom" } },
+              scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
           });
         }
 
         const ctxUsr = document.getElementById("chart-usuarios-pct");
         if (ctxUsr) {
-          if (__chartUsrPct) __chartUsrPct.destroy();
+          if (__chartUsrPct) { try { __chartUsrPct.destroy(); } catch (e) {} }
           const topUsr = rankingUsr.slice(0, 8);
           __chartUsrPct = new Chart(ctxUsr, {
             type: "doughnut",
             data: {
-              labels: topUsr.length ? topUsr.map(x => x.usr) : ["Sin datos"],
+              labels: topUsr.length ? topUsr.map(x => `${x.usr} (${x.pct.toFixed(1)}%)`) : ["Sin equipos atendidos en el mes"],
               datasets: [{
                 data: topUsr.length ? topUsr.map(x => x.cant) : [1],
-                backgroundColor: ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"]
+                backgroundColor: topUsr.length
+                  ? ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"]
+                  : ["#e2e8f0"]
               }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
           });
+        }
+      } else {
+        renderFallbackCanvas(document.getElementById("chart-evolucion-mes"), "Cargando gráfica de evolución mensual...");
+        renderFallbackCanvas(document.getElementById("chart-usuarios-pct"), "Cargando distribución por usuario...");
+        if (!window.__kpiChartRetryScheduled) {
+          window.__kpiChartRetryScheduled = true;
+          setTimeout(() => {
+            window.__kpiChartRetryScheduled = false;
+            if (!document.getElementById("mod-kpis")?.classList.contains("hidden")) {
+              renderKpisVisuales();
+            }
+          }, 800);
         }
       }
 
@@ -9504,12 +9571,53 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       document.getElementById("modal-cierre-trabajo")?.classList.add("hidden");
     }
 
+    let __bypassCheckRepuestosCierre = false;
+
+    function equipoTieneRepuestosRegistrados(codEq) {
+      const eqN = norm(codEq);
+      if (!eqN) return false;
+      const lista = Array.isArray(state.repuestosUsados) ? state.repuestosUsados : [];
+      return lista.some(r => r && norm(r.equipo) === eqN && Array.isArray(r.items) && r.items.length > 0);
+    }
+
+    function cerrarModalSinRepuestosCierre() {
+      document.getElementById("modal-sin-repuestos-cierre")?.classList.add("hidden");
+    }
+
+    function confirmarCierreSinRepuestos() {
+      cerrarModalSinRepuestosCierre();
+      __bypassCheckRepuestosCierre = true;
+      try {
+        cerrarRegistroEquipoTrabajo();
+      } finally {
+        __bypassCheckRepuestosCierre = false;
+      }
+    }
+
+    function irARegistrarRepuestosDesdeCierre() {
+      cerrarModalSinRepuestosCierre();
+      if (typeof abrirModalRepuestosUsadosTrabajo === "function") {
+        abrirModalRepuestosUsadosTrabajo();
+      }
+    }
+
     function cerrarRegistroEquipoTrabajo() {
       if (!trabEquipoSeleccionado) return alert("Selecciona un equipo primero.");
       const asig = obtenerAsignacionEquipoTrabajo(trabEquipoSeleccionado);
       if (!asig) return;
       if (!asig.inicioTrabajoTs) {
         return alert("A\u00fan no has iniciado trabajo en este equipo.");
+      }
+
+      const rolAct = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const esTecnico = rolAct === "MECANICO" || rolAct === "ELECTRICO";
+      if (esTecnico && !__bypassCheckRepuestosCierre && !equipoTieneRepuestosRegistrados(trabEquipoSeleccionado)) {
+        const det = document.getElementById("msrc-detalle");
+        if (det) {
+          det.textContent = `No se ha registrado repuestos para la unidad ${trabEquipoSeleccionado}. Si no utilizaste repuestos, pulsa "No he usado"; de lo contrario, pulsa "Registrar".`;
+        }
+        document.getElementById("modal-sin-repuestos-cierre")?.classList.remove("hidden");
+        return;
       }
 
       const sub = document.getElementById("mc-trab-sub");
@@ -11574,53 +11682,62 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       inicioSem.setHours(0, 0, 0, 0);
 
       const eventos = [];
-      (state.programa || []).forEach(p => {
-        if (coincidenClavesEquipoHc(eq, p.equipo)) {
-          const dt = parsearFechaRegistroHc(p.fecha);
-          const txt = `${p.tipoTrabajo || ""} ${p.detalle || ""} ${p.observacion || ""}`.toUpperCase();
-          const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000|INSP/.test(txt);
-          const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
-          eventos.push({
-            dt,
-            tipo: esPrev ? "PREVENTIVO" : "CORRECTIVO",
-            pmTipo: esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null
-          });
-        }
-      });
-      (state.ordenes || []).forEach(o => {
-        if (coincidenClavesEquipoHc(eq, o.equipo)) {
-          const dt = parsearFechaRegistroHc(o.fecha);
-          const txt = `${o.tarea || ""} ${o.backlog || ""}`.toUpperCase();
-          const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000/.test(txt);
-          const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
-          eventos.push({
-            dt,
-            tipo: esPrev ? "PREVENTIVO" : "CORRECTIVO",
-            pmTipo: esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null
-          });
-        }
-      });
+      const clavesVistas = new Set();
+      const registrarEventoHc = (claveBase, dt, tipo, pmTipo) => {
+        const k = String(claveBase || "").trim().toUpperCase();
+        if (k && clavesVistas.has(k)) return;
+        if (k) clavesVistas.add(k);
+        eventos.push({ dt, tipo, pmTipo });
+      };
+
       const tareasPorEq = new Map();
       (state.tareasTrabajo || []).forEach(t => {
         if (coincidenClavesEquipoHc(eq, t.equipo)) {
           const dt = parsearFechaRegistroHc(t.fechaHora || t.fechaIso || t.fecha);
-          const key = dt ? dt.toISOString().slice(0, 10) : String(t.ot || "SIN-OT");
+          const otLim = String(t.ot || "").trim();
+          const tieneOt = otLim && otLim !== "--" && !/^sin\s*ot/i.test(otLim);
+          const fechaKey = dt ? dt.toISOString().slice(0, 10) : "SIN-FECHA";
+          const key = tieneOt ? `OT:${otLim}` : `DIA:${fechaKey}`;
           if (!tareasPorEq.has(key)) {
-            tareasPorEq.set(key, { dt, texto: "" });
+            tareasPorEq.set(key, { dt, ot: tieneOt ? otLim : "", texto: "" });
           }
           const ref = tareasPorEq.get(key);
           ref.texto += ` ${t.tarea || ""} ${t.ot || ""}`;
         }
       });
-      tareasPorEq.forEach(ref => {
+
+      tareasPorEq.forEach((ref, key) => {
         const txt = ref.texto.toUpperCase();
         const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000|5000\s*KM|10000\s*KM/.test(txt);
         const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
-        eventos.push({
-          dt: ref.dt,
-          tipo: esPrev ? "PREVENTIVO" : "CORRECTIVO",
-          pmTipo: esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null
-        });
+        registrarEventoHc(key, ref.dt, esPrev ? "PREVENTIVO" : "CORRECTIVO", esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null);
+      });
+
+      (state.ordenes || []).forEach(o => {
+        if (coincidenClavesEquipoHc(eq, o.equipo)) {
+          const otLim = String(o.ot || o.ordenSap || "").trim();
+          const dt = parsearFechaRegistroHc(o.fecha);
+          const key = (otLim && otLim !== "--") ? `OT:${otLim}` : `ORD:${dt ? dt.toISOString().slice(0, 10) : (o.id || "")}`;
+          if (clavesVistas.has(key)) return;
+          const txt = `${o.tarea || ""} ${o.backlog || ""}`.toUpperCase();
+          const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000|INSP/.test(txt);
+          const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
+          registrarEventoHc(key, dt, esPrev ? "PREVENTIVO" : "CORRECTIVO", esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null);
+        }
+      });
+
+      (state.programa || []).forEach(p => {
+        if (coincidenClavesEquipoHc(eq, p.equipo || p.id_equipo || p.placa)) {
+          const otLim = String(p.ordenSap || p.orden_sap || p.ot || "").trim();
+          const dt = parsearFechaRegistroHc(p.fecha);
+          const key = (otLim && otLim !== "--") ? `OT:${otLim}` : `PROG:${dt ? dt.toISOString().slice(0, 10) : (p.dia || "")}`;
+          const yaEjecutado = clavesVistas.has(key) || (dt && clavesVistas.has(`DIA:${dt.toISOString().slice(0, 10)}`));
+          if (yaEjecutado) return;
+          const txt = `${p.tipoTrabajo || ""} ${p.detalle || ""} ${p.observacion || ""}`.toUpperCase();
+          const esPrev = /PREVENT|PM\s*\d+|250|500|1000|2000|INSP/.test(txt);
+          const pmMatch = /(PM\s*[1-4]|\d{3,4}\s*HR|\d{4,5}\s*KM)/.exec(txt);
+          registrarEventoHc(key, dt, esPrev ? "PREVENTIVO" : "CORRECTIVO", esPrev ? (pmMatch ? pmMatch[1].replace(/\s+/g, "") : "PREVENTIVO") : null);
+        }
       });
 
       let cSem = 0, cMes = 0, cAnio = 0, cCorr = 0, cPrev = 0;
