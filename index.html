@@ -7347,8 +7347,82 @@
           });
         }
       } else {
-        renderFallbackCanvas(document.getElementById("chart-evolucion-mes"), "Cargando gráfica de evolución mensual...");
-        renderFallbackCanvas(document.getElementById("chart-usuarios-pct"), "Cargando distribución por usuario...");
+        // Fallback nativo en Canvas 2D (funciona incluso sin Chart.js / sin CDN)
+        const cEvo = document.getElementById("chart-evolucion-mes");
+        if (cEvo && cEvo.getContext) {
+          const ctx = cEvo.getContext("2d");
+          const rect = cEvo.getBoundingClientRect();
+          const W = Math.max(300, Math.floor(rect.width || cEvo.parentElement?.clientWidth || 460));
+          const H = Math.max(220, Math.floor(rect.height || cEvo.parentElement?.clientHeight || 256));
+          cEvo.width = W; cEvo.height = H;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+          const padL = 36, padR = 16, padT = 18, padB = 42;
+          const pw = W - padL - padR, ph = H - padT - padB;
+          const maxV = Math.max(1, ...dataProg, ...dataNoProg);
+          ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+          for (let g = 0; g <= 4; g++) {
+            const y = padT + (ph * g) / 4;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+            ctx.fillStyle = "#64748b"; ctx.font = "10px monospace"; ctx.textAlign = "right";
+            ctx.fillText(String(Math.round(maxV * (1 - g / 4))), padL - 6, y + 3);
+          }
+          const drawSeries = (arr, color) => {
+            ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+            arr.forEach((val, idx) => {
+              const x = padL + (pw * idx) / Math.max(1, arr.length - 1);
+              const y = padT + ph - (ph * val) / maxV;
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+          };
+          drawSeries(dataProg, "#1d4ed8");
+          drawSeries(dataNoProg, "#e11d48");
+          ctx.fillStyle = "#1d4ed8"; ctx.fillRect(padL, H - 18, 12, 8);
+          ctx.fillStyle = "#0f172a"; ctx.font = "bold 11px Inter, sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(`Programados (${totalProgMes})`, padL + 16, H - 10);
+          ctx.fillStyle = "#e11d48"; ctx.fillRect(padL + 150, H - 18, 12, 8);
+          ctx.fillStyle = "#0f172a"; ctx.fillText(`No Programados (${totalNoProgMes})`, padL + 166, H - 10);
+        }
+
+        const cUsr = document.getElementById("chart-usuarios-pct");
+        if (cUsr && cUsr.getContext) {
+          const ctx = cUsr.getContext("2d");
+          const rect = cUsr.getBoundingClientRect();
+          const W = Math.max(300, Math.floor(rect.width || cUsr.parentElement?.clientWidth || 460));
+          const H = Math.max(220, Math.floor(rect.height || cUsr.parentElement?.clientHeight || 256));
+          cUsr.width = W; cUsr.height = H;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+          const topUsr = rankingUsr.slice(0, 8);
+          const colors = ["#1e3a8a", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0284c7", "#475569", "#16a34a"];
+          const cx = Math.min(W * 0.36, 130), cy = H / 2, r = Math.min(H * 0.36, 80);
+          const sum = topUsr.reduce((a, b) => a + b.cant, 0);
+          if (sum > 0) {
+            let ang = -Math.PI / 2;
+            topUsr.forEach((u, i) => {
+              const slice = (u.cant / sum) * Math.PI * 2;
+              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, ang, ang + slice); ctx.closePath();
+              ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+              ang += slice;
+            });
+            ctx.beginPath(); ctx.arc(cx, cy, r * 0.54, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+            ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px Inter, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(String(sum), cx, cy + 4);
+            let ly = 28;
+            ctx.textAlign = "left";
+            topUsr.forEach((u, i) => {
+              ctx.fillStyle = colors[i % colors.length]; ctx.fillRect(cx + r + 24, ly - 9, 10, 10);
+              ctx.fillStyle = "#1e293b"; ctx.font = "600 11px Inter, sans-serif";
+              ctx.fillText(`${u.usr} (${u.pct.toFixed(1)}%)`, cx + r + 40, ly);
+              ly += 20;
+            });
+          } else {
+            ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2); ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 18; ctx.stroke();
+            ctx.fillStyle = "#64748b"; ctx.font = "600 12px Inter, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("Sin equipos atendidos en el mes", W / 2, H / 2 + 4);
+          }
+        }
         if (!window.__kpiChartRetryScheduled) {
           window.__kpiChartRetryScheduled = true;
           setTimeout(() => {
@@ -7356,7 +7430,7 @@
             if (!document.getElementById("mod-kpis")?.classList.contains("hidden")) {
               renderKpisVisuales();
             }
-          }, 800);
+          }, 1200);
         }
       }
 
