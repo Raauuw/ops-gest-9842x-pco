@@ -7068,7 +7068,7 @@
         row.STATUS_DEL_SISTEMA, row.STATUS, row.STATUS_SISTEMA, row.ESTADO,
         row.STAT, row.STTXT, row.STATUS_DE_USUARIO, row.STATUS_USUARIO
       ].map(x => String(x || "").toUpperCase()).join(" ");
-      if (/CERR|CNCL|ANUL|TECO|COMPLET|FINALIZ|HIST/.test(txt)) return true;
+      if (/\b(CERR|CNCL|ANUL|TECO|COMPLET|FINALIZ|HIST)\b/.test(txt)) return true;
       return false;
     }
 
@@ -7126,9 +7126,11 @@
       }
 
       const otMap = new Map();
-      ordenesSap.forEach(o => {
-        if (matchEq(o.equipo) && !o.cerrado) {
-          otMap.set(String(o.orden || o.id || Math.random()), true);
+      ordenesSap.forEach((o, idx) => {
+        if (!o) return;
+        const hitEq = matchEq(o.equipo) || (o.ubicacion && matchEq(o.ubicacion));
+        if (hitEq && !o.cerrado) {
+          otMap.set(String(o.orden || o.id || idx), true);
         }
       });
       ordenesApp.forEach(o => {
@@ -7293,7 +7295,7 @@
               statusUsr: String(r.STATUS_DE_USUARIO || "").trim(),
               texto: String(r.TEXTO_BREVE || r.DESCRIPCION || r.TEXTO || "").trim(),
               cerrado: __sapEsCerrado(r)
-            })).filter(x => x.equipo || x.orden);
+            })).filter(x => x.equipo || x.orden || x.ubicacion);
             state.sapOrdenes = nuevos.slice(0, 1500);
             actualizados = nuevos.length;
           }
