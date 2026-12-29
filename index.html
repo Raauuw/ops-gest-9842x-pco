@@ -5531,6 +5531,7 @@
       actualizarVisibilidadBotonAsignarConsulta();
 
       actualizarTrazabilidadConsulta(eq);
+      actualizarContadoresConsultaSap(eq);
       // Consulta en tiempo real de SOAT y Revisi\u00f3n T\u00e9cnica (CITV) v\u00eda endpoints Vercel (/api/soat y /api/citv)
       consultarSoatYCitvEnTiempoReal(eq);
     }
@@ -7026,14 +7027,250 @@
       await sincronizarTodoConNube(true);
     }
 
+    function __sapNormalizarFila(rawObj) {
+      const out = {};
+      Object.entries(rawObj || {}).forEach(([k, v]) => {
+        const key = String(k || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+        if (key) out[key] = v;
+      });
+      return out;
+    }
+
+    function __sapExtraerEquipo(row) {
+      const keys = [
+        "EQUIPO", "CODIGO_EQUIPO", "COD_EQUIPO", "ID_EQUIPO", "EQUIPO_SAP",
+        "MATERIAL", "COD_MATERIAL", "PLACA", "VEHICULO", "UNIDAD", "OBJETO_TECNICO", "FUNCLOC"
+      ];
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+          return String(row[k]).trim().toUpperCase();
+        }
+      }
+      return "";
+    }
+
+    function __sapExtraerDoc(row, tipo) {
+      const keys = tipo === "IW29"
+        ? ["AVISO", "NRO_AVISO", "NUM_AVISO", "NOTIFICACION", "AVISO_SAP", "ORDEN", "OT"]
+        : ["ORDEN", "NRO_ORDEN", "NUM_ORDEN", "OT", "ORDEN_SAP", "AUFNR", "AVISO"];
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") {
+          return String(row[k]).trim().toUpperCase();
+        }
+      }
+      return "";
+    }
+
+    function __sapEsCerrado(row) {
+      const txt = [
+        row.STATUS, row.STATUS_SISTEMA, row.ESTADO, row.STAT, row.STTXT, row.STATUS_USUARIO
+      ].map(x => String(x || "").toUpperCase()).join(" ");
+      return /CERR|CNCL|ANUL|TECO|LIBE_CERR|COMPLET|FINALIZ|HIST/.test(txt) && !/ABIERT|PEND|PROC|LIB/.test(txt.replace(/LIBERAD[OA]?/g, ""));
+    }
+
+    function __sapPintarEstadoCarga(tipo, texto, ok = true) {
+      const led = document.getElementById(`sap-led-${tipo}`);
+      const lbl = document.getElementById(`sap-txt-${tipo}`);
+      const card = document.getElementById(`sap-card-${tipo}`);
+      if (led) led.style.background = ok ? "#16a34a" : "#e11d48";
+      if (lbl) lbl.textContent = texto;
+      if (card) {
+        card.classList.toggle("border-emerald-400", ok);
+        card.classList.toggle("bg-emerald-50/50", ok);
+      }
+    }
+
+    function actualizarContadoresConsultaSap(eq) {
+      if (!eq) return;
+      const claves = new Set(
+        [eq.id_equipo, eq.placa, eq.coloquial].map(norm).filter(Boolean)
+      );
+      const matchEq = (val) => {
+        const n = norm(val);
+        if (!n) return false;
+        if (claves.has(n)) return true;
+        for (const k of claves) {
+          if (k.length >= 4 && (n.includes(k) || k.includes(n))) return true;
+        }
+        return false;
+      };
+
+      const avisosSap = Array.isArray(state.sapAvisos) ? state.sapAvisos : [];
+      const ordenesSap = Array.isArray(state.sapOrdenes) ? state.sapOrdenes : [];
+      const ordenesApp = Array.isArray(state.ordenes) ? state.ordenes : [];
+      const solAviso = Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : [];
+
+      let avCount = avisosSap.filter(a => matchEq(a.equipo) && !a.cerrado).length;
+      if (avCount === 0) {
+        avCount = solAviso.filter(s => matchEq(s.equipo) && String(s.estado || "").toUpperCase() !== "CERRADO").length;
+      }
+
+      const otMap = new Map();
+      ordenesSap.forEach(o => {
+        if (matchEq(o.equipo) && !o.cerrado) {
+          otMap.set(String(o.orden || o.id || Math.random()), true);
+        }
+      });
+      ordenesApp.forEach(o => {
+        if (!o) return;
+        const eqO = o.equipo || o.id_equipo || o.placa;
+        const estO = String(o.estado || "").toUpperCase();
+        if (matchEq(eqO) && !/CERR|COMPLET|FINALIZ|OPERATIV/.test(estO)) {
+          otMap.set(String(o.orden || o.ot || o.id || Math.random()), true);
+        }
+      });
+      const otCount = otMap.size;
+
+      const almacen = Array.isArray(state.almacen) ? state.almacen : [];
+      const repUsados = Array.isArray(state.repuestosUsados) ? state.repuestosUsados : [];
+      const repEq = repUsados.reduce((acc, r) => {
+        if (!r || !matchEq(r.equipo)) return acc;
+        const nItems = Array.isArray(r.items) ? r.items.reduce((s, it) => s + (Number(it.cantidad) || 1), 0) : 1;
+        return acc + nItems;
+      }, 0);
+      const repCount = repEq > 0 ? repEq : almacen.filter(x => x && matchEq(x.equipo || x.desc)).length;
+
+      const elAv = document.getElementById("con-card-av");
+      const elOt = document.getElementById("con-card-ot");
+      const elRep = document.getElementById("con-card-rep");
+      if (elAv) elAv.textContent = String(avCount);
+      if (elOt) elOt.textContent = String(otCount);
+      if (elRep) elRep.textContent = String(repCount);
+    }
+
     function cargarArchivoSap(ev, tipo) {
       const f = ev.target.files && ev.target.files[0];
       if (!f) return;
+      const tipoUp = String(tipo || "").toUpperCase().trim();
       const box = document.getElementById("plan-carga-alert");
-      if (box) {
-        box.textContent = `Archivo ${tipo} (${f.name}) cargado correctamente.`;
-        box.classList.remove("hidden");
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          if (typeof window.XLSX === "undefined") {
+            throw new Error("Librería XLSX aún no cargada.");
+          }
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array", cellDates: true });
+          const sheetName = wb.SheetNames[0];
+          const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+          const rows = rowsRaw.map(__sapNormalizarFila).filter(r => Object.values(r).some(v => String(v || "").trim() !== ""));
+
+          if (!state.sapCargasMeta || typeof state.sapCargasMeta !== "object") state.sapCargasMeta = {};
+          if (!Array.isArray(state.sapAvisos)) state.sapAvisos = [];
+          if (!Array.isArray(state.sapOrdenes)) state.sapOrdenes = [];
+          if (!Array.isArray(state.sapPlanes)) state.sapPlanes = [];
+
+          let actualizados = 0;
+
+          if (tipoUp === "IH08") {
+            const mapaFlota = new Map((Array.isArray(flota) ? flota : []).map(x => [norm(x.id_equipo), x]));
+            rows.forEach(r => {
+              const eqCod = __sapExtraerEquipo(r);
+              if (!eqCod) return;
+              const k = norm(eqCod);
+              const lect = parseFloat(String(r.CONTADOR || r.LECTURA || r.HOROMETRO || r.KILOMETRAJE || r.MEAS_POS || "").replace(/[^0-9.]/g, ""));
+              const existente = mapaFlota.get(k);
+              if (existente) {
+                if (!isNaN(lect) && lect > 0) existente.lectura = lect;
+                if (r.DENOMINACION || r.DESCRIPCION) existente.desc = String(r.DENOMINACION || r.DESCRIPCION).trim();
+                if (r.UBICACION || r.AREA) existente.area = String(r.UBICACION || r.AREA).trim();
+                actualizados++;
+              } else {
+                mapaFlota.set(k, {
+                  id_equipo: eqCod,
+                  placa: String(r.PLACA || eqCod).trim().toUpperCase(),
+                  coloquial: String(r.COLOQUIAL || eqCod).trim().toUpperCase(),
+                  clase: String(r.CLASE || "VEHICULO").trim().toUpperCase(),
+                  criticidad: String(r.CRITICIDAD || "MEDIA").trim().toUpperCase(),
+                  desc: String(r.DENOMINACION || r.DESCRIPCION || "UNIDAD SAP").trim(),
+                  area: String(r.UBICACION || r.AREA || "PATIO PUERTO").trim(),
+                  operador: String(r.OPERADOR || "SIN ASIGNAR").trim(),
+                  medidor: String(r.MEDIDOR || "HR").trim().toUpperCase() === "KM" ? "KM" : "HR",
+                  lectura: !isNaN(lect) && lect > 0 ? lect : 0,
+                  soat: "", citv: "", ccub: ""
+                });
+                actualizados++;
+              }
+            });
+            flota = Array.from(mapaFlota.values());
+            try { localStorage.setItem("cmms_flota_v5", JSON.stringify(flota)); } catch (err) {}
+            const fCnt = document.getElementById("con-flota-count");
+            if (fCnt) fCnt.textContent = String(flota.length);
+          } else if (tipoUp === "IK18" || tipoUp === "IP18") {
+            const nuevos = rows.map((r, i) => ({
+              id: `${tipoUp}-${Date.now()}-${i}`,
+              tipo: tipoUp,
+              equipo: __sapExtraerEquipo(r),
+              plan: String(r.PLAN || r.HOJA_RUTA || r.ESTRATEGIA || r.WARPL || "").trim(),
+              texto: String(r.TEXTO || r.DESCRIPCION || r.DENOMINACION || "").trim()
+            })).filter(x => x.equipo || x.plan);
+            state.sapPlanes = [
+              ...state.sapPlanes.filter(x => x.tipo !== tipoUp),
+              ...nuevos
+            ];
+            actualizados = nuevos.length;
+          } else if (tipoUp === "IW29") {
+            const nuevos = rows.map((r, i) => ({
+              id: `AV-${Date.now()}-${i}`,
+              aviso: __sapExtraerDoc(r, "IW29"),
+              equipo: __sapExtraerEquipo(r),
+              texto: String(r.TEXTO_BREVE || r.DESCRIPCION || r.TEXTO || "").trim(),
+              cerrado: __sapEsCerrado(r)
+            })).filter(x => x.equipo || x.aviso);
+            state.sapAvisos = nuevos;
+            actualizados = nuevos.length;
+          } else if (tipoUp === "IW38") {
+            const nuevos = rows.map((r, i) => ({
+              id: `OT-${Date.now()}-${i}`,
+              orden: __sapExtraerDoc(r, "IW38"),
+              equipo: __sapExtraerEquipo(r),
+              texto: String(r.TEXTO_BREVE || r.DESCRIPCION || r.TEXTO || "").trim(),
+              cerrado: __sapEsCerrado(r)
+            })).filter(x => x.equipo || x.orden);
+            state.sapOrdenes = nuevos;
+            actualizados = nuevos.length;
+          }
+
+          state.sapCargasMeta[tipoUp] = {
+            archivo: f.name,
+            filas: rows.length,
+            actualizados,
+            fechaHora: new Date().toLocaleString("es-PE")
+          };
+          __sapPintarEstadoCarga(tipoUp, `${rows.length} filas`, true);
+
+          if (typeof registrarLogAuditoria === "function") {
+            registrarLogAuditoria("GUARDADO", `Carga SAP ${tipoUp}: ${f.name} (${rows.length} filas, ${actualizados} actualizados)`, "usuarios_maestro");
+          }
+
+          guardarLocal();
+          if (equipoConsultaActual) {
+            actualizarContadoresConsultaSap(equipoConsultaActual);
+          }
+          if (typeof renderTablaKpis === "function") {
+            renderTablaKpis();
+      if (state && state.sapCargasMeta && typeof state.sapCargasMeta === "object") {
+        Object.entries(state.sapCargasMeta).forEach(([t, meta]) => {
+          if (meta && meta.filas >= 0) __sapPintarEstadoCarga(t, `${meta.filas} filas`, true);
+        });
       }
+          }
+          try { await sincronizarTodoConNube(true); } catch (errSync) {}
+
+          if (box) {
+            box.textContent = `SAP ${tipoUp} (${f.name}): ${rows.length} filas leídas, ${actualizados} registros vinculados.`;
+            box.classList.remove("hidden");
+          }
+        } catch (err) {
+          __sapPintarEstadoCarga(tipoUp, "Error", false);
+          if (box) {
+            box.textContent = `Error al leer ${tipoUp} (${f.name}): ${(err && err.message) || err}`;
+            box.classList.remove("hidden");
+          }
+        }
+      };
+      reader.readAsArrayBuffer(f);
       ev.target.value = "";
     }
 
@@ -14312,17 +14549,317 @@ async function restaurarCopiaTotal(input) {
     ];
     const PREUSO_FORMATS = {
       "UI-RE-RES-21": {
-        titulo: "Gata hidr\u00e1ulica (UI-RE-RES-21 v2)",
-        campos: ["capacidad_t", "vencimiento_prueba"],
-        criticos: ["GH-01","GH-02","GH-03","GH-04","GH-05","GH-06","GH-07","GH-08"],
-        items: ["GH-01 Estructura","GH-02 Pist\u00f3n","GH-03 V\u00e1lvula alivio","GH-04 Estanqueidad (0 fugas)","GH-05 Base apoyo","GH-06 Palanca","GH-07 Seguro mec\u00e1nico","GH-08 Etiqueta capacidad","GH-09 Limpieza","GH-10 Pintura/ID"]
+            "codigo": "UI-RE-RES-21",
+            "version": "v02",
+            "titulo": "Checklist de Pre-Uso – Gata Hidráulica",
+            "aviso": "Con una sola X: NO USAR, rotular \"Fuera de servicio\" y avisar al supervisor. Sin inspección trimestral vigente no se usa.",
+            "referencia": "OSHA 29 CFR 1910.244 y 1926.305; ASME B30.1.",
+            "campos": [
+                  "Codigo_Equipo",
+                  "Capacidad_t",
+                  "Marca_Modelo",
+                  "Serie",
+                  "Semana_Del_Al",
+                  "Vence_Insp_Trimestral"
+            ],
+            "criticos": [
+                  "01",
+                  "02",
+                  "03",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09",
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15",
+                  "16",
+                  "17"
+            ],
+            "items": [
+                  "01 [Antes de usar] Capacidad de carga: placa legible y suficiente para la carga a levantar",
+                  "02 [Antes de usar] Código de equipo: visible",
+                  "03 [Antes de usar] Estructura y soldaduras: sin golpes, fisuras ni deformaciones",
+                  "04 [Antes de usar] Silla de apoyo: completa, gira o asienta sin daño",
+                  "05 [Antes de usar] Sistema hidráulico: sin fugas de aceite",
+                  "06 [Antes de usar] Pistón: sin rayaduras ni dobladuras",
+                  "07 [Antes de usar] Palanca o maneta: completa y firme",
+                  "08 [Antes de usar] Pernos, pasadores y seguros: completos",
+                  "09 [Antes de usar] Resortes de retorno: instalados, sin rotura",
+                  "10 [Antes de usar] Ruedas: giran libres, sin roturas",
+                  "11 [Antes de usar] Prueba sin carga: sube de forma continua y sostiene la posición",
+                  "12 [Antes de usar] Válvula de descarga: baja de forma controlada y cierra",
+                  "13 [Antes de usar] Caballetes de soporte: disponibles, sin daño y con capacidad suficiente",
+                  "14 [Área y posicionamiento] Superficie: firme y nivelada, o base calzada",
+                  "15 [Área y posicionamiento] Unidad a levantar: frenada y con tacos en las ruedas",
+                  "16 [Área y posicionamiento] Punto de apoyo: el indicado por el fabricante de la unidad",
+                  "17 [Área y posicionamiento] Después de levantar: carga asentada en caballetes antes de trabajar debajo",
+                  "18 [EPP] Casco, lentes de seguridad y calzado de seguridad",
+                  "19 [EPP] Guantes de protección mecánica"
+            ]
       },
-      "UI-RE-RES-02": { titulo: "Herramientas manuales (UI-RE-RES-02)", campos: ["inventario_id"], criticos: [], items: ["Mango sin fisuras","Bocas sin rebabas","Aislamiento \u00edntegro","Orden en tablero"] },
-      "UI-RE-RES-26": { titulo: "Equipo oxicorte (UI-RE-RES-26)", campos: ["petar_ref"], criticos: [], items: ["Mangueras sin grietas","Arrestallamas OK","Man\u00f3metros legibles","Cilindros asegurados"] },
-      "UI-RE-RES-04": { titulo: "Soldadora (UI-RE-RES-04)", campos: ["petar_ref"], criticos: [], items: ["Cable tierra OK","Porta electrodo sano","Puesta a tierra","Ventilaci\u00f3n libre"] },
-      "UI-RE-RES-03": { titulo: "Amoladora angular (UI-RE-RES-03)", campos: ["serie_id"], criticos: [], items: ["Guarda instalada","Disco sin fisuras","Mango auxiliar","Interruptor hombre muerto"] },
-      "UI-RE-RES-25": { titulo: "Llave de impacto (UI-RE-RES-25)", campos: ["codigo_equipo", "serie_id"], criticos: [], items: ["Acople seguro","Selector torque","Carcasa \u00edntegra","Cable/bater\u00eda OK"] }
-    };
+      "UI-RE-RES-04": {
+            "codigo": "UI-RE-RES-04",
+            "version": "v02",
+            "titulo": "Checklist de Pre-Uso – Máquina de Soldar",
+            "aviso": "Con una sola X: NO USAR, rotular \"Fuera de servicio\" y avisar al supervisor. Requiere permisos de trabajo en caliente.",
+            "referencia": "AWS / ANSI Z49.1; NFPA 51B; OSHA 29 CFR 1910.254; IEC 60974-4.",
+            "campos": [
+                  "Codigo_Equipo",
+                  "Modelo_Serie",
+                  "Semana_Del_Al",
+                  "Proceso_SMAW_MIG_TIG"
+            ],
+            "criticos": [
+                  "01",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09",
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15",
+                  "16",
+                  "17"
+            ],
+            "items": [
+                  "01 [Equipo] Carcasa y tapas: completas, sin roturas",
+                  "02 [Equipo] Manija de transporte y apoyos: firmes",
+                  "03 [Equipo] Equipo limpio: sin polvo metálico, grasa ni humedad",
+                  "04 [Equipo] Cable de alimentación y enchufe: sin cortes, con línea a tierra",
+                  "05 [Equipo] Cables de soldadura: aislamiento íntegro, sin empalmes expuestos",
+                  "06 [Equipo] Bornes y conectores: ajustados y cubiertos",
+                  "07 [Equipo] Interruptor de encendido: conecta y desconecta",
+                  "08 [Equipo] Regulador de amperaje: regula correctamente",
+                  "09 [Equipo] Ventilador: funciona",
+                  "10 [Equipo] Selector de proceso (MIG/TIG), si tiene: funciona",
+                  "11 [Equipo] Portaelectrodo o antorcha: aislado y sin daño",
+                  "12 [Equipo] Pinza de masa: firme en el cable y con buen contacto",
+                  "13 [Equipo] Cilindro de gas de protección (MIG/TIG): sujeto, sin fugas",
+                  "14 [Área de trabajo] Piso y zona de trabajo: secos, ordenados y despejados",
+                  "15 [Área de trabajo] Combustibles: retirados o protegidos en un radio de 11 m",
+                  "16 [Área de trabajo] Extintor: vigente, cargado y al alcance",
+                  "17 [Área de trabajo] Mamparas y ventilación o extracción de humos: instaladas",
+                  "18 [EPP] Careta de soldar con filtro adecuado y lentes debajo",
+                  "19 [EPP] Guantes de soldador, casaca o mandil de cuero y escarpines",
+                  "20 [EPP] Calzado de seguridad dieléctrico",
+                  "21 [EPP] Respirador para humos de soldadura y protección auditiva según la tarea"
+            ]
+      },
+      "UI-RE-RES-25": {
+            "codigo": "UI-RE-RES-25",
+            "version": "v02",
+            "titulo": "Checklist de Pre-Uso – Llave de Impacto Inalámbrica",
+            "aviso": "Con una sola X: NO USAR, rotular \"Fuera de servicio\" y avisar al supervisor. Usar solo dados de impacto.",
+            "referencia": "IEC 62841-2-2; manual del fabricante.",
+            "campos": [
+                  "Codigo_Equipo",
+                  "Marca_Modelo",
+                  "Serie",
+                  "N_Bateria",
+                  "Trabajo_Ubicacion",
+                  "Semana_Del_Al"
+            ],
+            "criticos": [
+                  "01",
+                  "02",
+                  "03",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09",
+                  "10",
+                  "11"
+            ],
+            "items": [
+                  "01 [Herramienta] Carcasa y empuñadura: sin fisuras ni piezas sueltas",
+                  "02 [Herramienta] Encastre cuadrado 1/2\": sin desgaste ni fisuras",
+                  "03 [Herramienta] Retén del dado: sujeta el dado",
+                  "04 [Herramienta] Gatillo: acciona y retorna solo",
+                  "05 [Herramienta] Selector de giro y de modo: cambian correctamente",
+                  "06 [Herramienta] Dado de impacto: medida correcta, sin fisuras ni deformación",
+                  "07 [Herramienta] Pasador y anillo de retención, si se usan: completos",
+                  "08 [Batería y cargador] Batería: sin golpes, hinchazón, fugas ni sobrecalentamiento",
+                  "09 [Batería y cargador] Contactos: limpios y secos",
+                  "10 [Batería y cargador] Cerrojo de batería: retiene la batería",
+                  "11 [Batería y cargador] Cargador y su cable: sin daño",
+                  "12 [EPP] Lentes de seguridad y protector auditivo",
+                  "13 [EPP] Guantes de protección mecánica",
+                  "14 [EPP] Casco y calzado de seguridad"
+            ]
+      },
+      "UI-RE-RES-26": {
+            "codigo": "UI-RE-RES-26",
+            "version": "v02",
+            "titulo": "Checklist de Pre-Uso – Equipo de Oxicorte",
+            "aviso": "Con una sola X: NO USAR, rotular \"Fuera de servicio\" y avisar al supervisor. Requiere permisos de trabajo en caliente.",
+            "referencia": "OSHA 29 CFR 1910.252 y 1910.253; NFPA 51B; ANSI Z49.1; ISO 5175; NTP 399.013.",
+            "campos": [
+                  "Codigo_Equipo",
+                  "Modelo_Serie",
+                  "Semana_Del_Al",
+                  "Vence_Prueba_Arrestallamas"
+            ],
+            "criticos": [
+                  "01",
+                  "02",
+                  "03",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09",
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15",
+                  "16",
+                  "17",
+                  "18",
+                  "19",
+                  "20"
+            ],
+            "items": [
+                  "01 [Cilindros y carro] Carro porta cilindros: estable, ruedas sanas",
+                  "02 [Cilindros y carro] Cadena de sujeción: instalada y ajustada",
+                  "03 [Cilindros y carro] Cilindros: verticales, sin golpes ni corrosión severa",
+                  "04 [Cilindros y carro] Identificación de gas: color y etiqueta correctos y legibles",
+                  "05 [Cilindros y carro] Válvulas de cilindro: abren y cierran; llave de acetileno disponible",
+                  "06 [Reguladores/mangueras] Reguladores: sin daño ni fugas",
+                  "07 [Reguladores/mangueras] Manómetros: cristal íntegro, aguja en cero sin presión",
+                  "08 [Reguladores/mangueras] Conexiones y reguladores de oxígeno: sin grasa ni aceite",
+                  "09 [Reguladores/mangueras] Válvulas antirretorno: instaladas",
+                  "10 [Reguladores/mangueras] Arrestallamas a la salida de reguladores: instalados en ambos gases",
+                  "11 [Reguladores/mangueras] Arrestallamas a la entrada del cortador: instalados en ambos gases",
+                  "12 [Reguladores/mangueras] Mangueras: sin cortes, grietas ni hinchazones",
+                  "13 [Reguladores/mangueras] Uniones de mangueras: sin empalmes improvisados, con abrazaderas adecuadas",
+                  "14 [Reguladores/mangueras] Cortador o soplete: válvulas operan, boquilla limpia y sin daño",
+                  "15 [Reguladores/mangueras] Mezclador: sin daño y correctamente acoplado",
+                  "16 [Reguladores/mangueras] Chispero: disponible y operativo (no usar encendedor)",
+                  "17 [Reguladores/mangueras] Prueba de burbujas en todas las uniones: sin fugas",
+                  "18 [Área de trabajo] Combustibles: retirados o protegidos en un radio de 11 m",
+                  "19 [Área de trabajo] Extintor: vigente, cargado y al alcance",
+                  "20 [Área de trabajo] Ventilación: suficiente para el lugar de trabajo",
+                  "21 [EPP] Lentes o careta de oxicorte con filtro adecuado",
+                  "22 [EPP] Guantes de cuero de caña larga",
+                  "23 [EPP] Mandil o casaca de cuero y escarpines",
+                  "24 [EPP] Casco, calzado de seguridad y protección respiratoria según humos"
+            ]
+      },
+      "UI-RE-RES-02": {
+            "codigo": "UI-RE-RES-02",
+            "version": "v03",
+            "titulo": "Checklist de Pre-Uso – Herramientas Manuales",
+            "aviso": "Con una sola X: NO USAR, rotular \"Fuera de servicio\" y avisar al supervisor. Verificar solo las herramientas asignadas.",
+            "referencia": "OSHA 29 CFR 1910.242 y 1926.301; IEC 60900 solo para herramientas aisladas.",
+            "campos": [
+                  "Responsable",
+                  "Cargo",
+                  "Caja_Juego_N",
+                  "Semana_Del_Al"
+            ],
+            "criticos": [
+                  "17",
+                  "18"
+            ],
+            "items": [
+                  "01 [Golpe/sujeción] Alicate universal: filos y mordazas sanos, mango firme",
+                  "02 [Golpe/sujeción] Alicate de presión: regula y traba",
+                  "03 [Golpe/sujeción] Alicate pico de loro: articulación sin juego, dientes sanos",
+                  "04 [Golpe/sujeción] Alicate de punta (pinza): puntas alineadas, mango íntegro",
+                  "05 [Golpe/sujeción] Desarmadores planos: punta sin desgaste, vástago recto, mango sin rajaduras",
+                  "06 [Golpe/sujeción] Desarmadores estrella: punta sin desgaste, vástago recto, mango sin rajaduras",
+                  "07 [Golpe/sujeción] Juego de llaves mixtas (pulg.): completo, sin fisuras ni bocas abiertas",
+                  "08 [Golpe/sujeción] Juego de llaves mixtas (mm): completo, sin fisuras ni bocas abiertas",
+                  "09 [Golpe/sujeción] Juego de dados hexagonales: completo, sin fisuras ni aristas gastadas",
+                  "10 [Golpe/sujeción] Juego de dados estriados: completo, sin fisuras ni estrías gastadas",
+                  "11 [Golpe/sujeción] Juego de llaves hexagonales: completo, sin torceduras ni aristas redondeadas",
+                  "12 [Golpe/sujeción] Juego de llaves Torx: completo, sin puntas gastadas",
+                  "13 [Golpe/sujeción] Llave para tubo: dientes sanos, regulador operativo",
+                  "14 [Golpe/sujeción] Llave para filtro: correa o mordaza íntegra",
+                  "15 [Golpe/sujeción] Llave ajustable: regulador sin juego excesivo, mandíbulas sanas",
+                  "16 [Golpe/sujeción] Martillo de goma: cabeza firme, mango sin fisuras",
+                  "17 [Eléctricas/almacén] Extensión eléctrica: enchufe con línea a tierra, cable sin cortes ni empalmes",
+                  "18 [Eléctricas/almacén] Probador de circuitos: aislamiento íntegro; probado en una fuente conocida",
+                  "19 [Eléctricas/almacén] Linterna: enciende, lente sana",
+                  "20 [Eléctricas/almacén] Caja metálica: cierra, sin filos cortantes; herramientas ordenadas y limpias",
+                  "21 [EPP] Lentes de seguridad y calzado de seguridad",
+                  "22 [EPP] Guantes adecuados a la tarea"
+            ]
+      },
+      "UI-RE-RES-03": {
+            "codigo": "UI-RE-RES-03",
+            "version": "v02",
+            "titulo": "Checklist de Pre-Uso – Amoladora Angular",
+            "aviso": "Con una sola X: NO USAR, rotular \"Fuera de servicio\" y avisar al supervisor. Disco de corte no se usa para desbaste.",
+            "referencia": "OSHA 29 CFR 1910.243 y 1910.252; NFPA 51B; EN 12413; IEC 62841-2-3.",
+            "campos": [
+                  "Codigo_Equipo",
+                  "Marca_Modelo",
+                  "Serie",
+                  "Diametro_Disco_mm",
+                  "RPM_Equipo",
+                  "Semana_Del_Al"
+            ],
+            "criticos": [
+                  "01",
+                  "02",
+                  "03",
+                  "04",
+                  "05",
+                  "06",
+                  "07",
+                  "08",
+                  "09",
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15",
+                  "16",
+                  "17"
+            ],
+            "items": [
+                  "01 [Equipo y disco] Carcasa: sin fisuras ni piezas sueltas",
+                  "02 [Equipo y disco] Cable de alimentación: sin cortes ni empalmes",
+                  "03 [Equipo y disco] Enchufe: completo y sin daño",
+                  "04 [Equipo y disco] Interruptor: enciende y apaga; no queda trabado",
+                  "05 [Equipo y disco] Guarda de disco: instalada, firme y orientada hacia el operador",
+                  "06 [Equipo y disco] Empuñadura lateral: instalada y firme",
+                  "07 [Equipo y disco] Bloqueo del eje: se libera por completo",
+                  "08 [Equipo y disco] Bridas y tuerca: correctas, sin daño",
+                  "09 [Equipo y disco] Disco: sin fisuras, golpes ni humedad",
+                  "10 [Equipo y disco] Disco: velocidad máxima igual o mayor que las RPM del equipo",
+                  "11 [Equipo y disco] Disco: diámetro y tipo correctos para el equipo y la tarea",
+                  "12 [Equipo y disco] Disco: fecha de caducidad vigente",
+                  "13 [Equipo y disco] Prueba en vacío tras cambiar disco (1 min): sin vibración",
+                  "14 [Área de trabajo] Área limpia, ordenada y despejada",
+                  "15 [Área de trabajo] Combustibles: retirados o protegidos en un radio de 11 m",
+                  "16 [Área de trabajo] Extintor: vigente, cargado y al alcance",
+                  "17 [Área de trabajo] Pieza: asegurada con prensa o soporte",
+                  "18 [EPP] Lentes de seguridad y careta facial",
+                  "19 [EPP] Protector auditivo",
+                  "20 [EPP] Guantes de cuero y ropa o mandil de cuero",
+                  "21 [EPP] Casco, calzado de seguridad y respirador para polvo"
+            ]
+      }
+};
 
     let __qcV4Actual = null;
     let __preusoState = {};
@@ -14629,28 +15166,27 @@ async function restaurarCopiaTotal(input) {
       const st = __preusoState[fmt];
       const metaBox = document.getElementById("preuso-meta-inputs");
       if (metaBox) {
-        metaBox.innerHTML = cfg.campos.map(c => `
-          <input type="text" placeholder="${c} *" value="${st.meta[c] || ""}"
+        metaBox.innerHTML = (cfg.campos || []).map(c => `
+          <input type="text" placeholder="${c.replace(/_/g, " ")} *" value="${st.meta[c] || ""}"
             onchange="preusoSetMeta('${fmt}','${c}',this.value)"
             class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
         `).join("");
       }
-      let fueraServicio = false;
+      let hayFallaX = false;
       const listBox = document.getElementById("preuso-items-box");
       if (listBox) {
-        listBox.innerHTML = cfg.items.map(it => {
+        listBox.innerHTML = (cfg.items || []).map(it => {
           const id = it.split(" ")[0];
-          const val = st.items[id] || "OK";
-          if (fmt === "UI-RE-RES-21" && cfg.criticos.includes(id) && (val === "M" || val === "F")) {
-            fueraServicio = true;
-          }
+          const rawVal = st.items[id];
+          const val = (rawVal === "OK" || rawVal === "X" || rawVal === "NA") ? rawVal : "OK";
+          if (val === "X") hayFallaX = true;
           return `
-            <div class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-1.5">
+            <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5">
               <span class="font-semibold text-slate-800">${it}</span>
-              <select onchange="preusoSetItem('${fmt}','${id}',this.value)" class="border border-slate-300 rounded px-2 py-0.5 font-bold">
-                <option value="OK" ${val === "OK" ? "selected" : ""}>OK</option>
-                <option value="M" ${val === "M" ? "selected" : ""}>M</option>
-                <option value="F" ${val === "F" ? "selected" : ""}>F</option>
+              <select onchange="preusoSetItem('${fmt}','${id}',this.value)" class="border border-slate-300 rounded px-2 py-0.5 font-bold shrink-0">
+                <option value="OK" ${val === "OK" ? "selected" : ""}>✓ Conforme (OK)</option>
+                <option value="X" ${val === "X" ? "selected" : ""}>X Falla / Falta</option>
+                <option value="NA" ${val === "NA" ? "selected" : ""}>NA No aplica</option>
               </select>
             </div>
           `;
@@ -14658,8 +15194,10 @@ async function restaurarCopiaTotal(input) {
       }
       const ban = document.getElementById("preuso-estado-banner");
       if (ban) {
-        ban.textContent = fueraServicio ? "FUERA DE SERVICIO (LOTO) \u2014 \u00cdtem cr\u00edtico en M/F" : `HABILITADO \u2022 ${cfg.titulo} (sin autoauditor\u00eda)`;
-        ban.className = `text-[11px] font-extrabold px-3 py-1.5 rounded-lg ${fueraServicio ? "bg-rose-600 text-white" : "bg-emerald-100 text-emerald-900"}`;
+        ban.textContent = hayFallaX
+          ? `NO APTO — FUERA DE SERVICIO (LOTO) • ${cfg.aviso || "Con una sola X no usar"}`
+          : `APTO • ${cfg.titulo} (${cfg.codigo} ${cfg.version})`;
+        ban.className = `text-[11px] font-extrabold px-3 py-1.5 rounded-lg ${hayFallaX ? "bg-rose-600 text-white" : "bg-emerald-100 text-emerald-900"}`;
       }
     }
 
