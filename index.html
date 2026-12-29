@@ -615,6 +615,7 @@
           <div id="plan-box-sin-ot" class="space-y-2"></div>
           <div id="plan-box-solicitudes-aviso" class="space-y-2 pt-3 border-t border-slate-200"></div>
           <div id="plan-box-avisos-requieren-ot" class="space-y-2 pt-3 border-t border-slate-200"></div>
+          <div id="plan-box-avisos-ot-guardados" class="space-y-2 pt-3 border-t border-slate-200"></div>
         </section>
 
         <!-- ==================== M&#xD3;DULO: RECEPCI&#xD3;N AL INGRESO (CAPATAZ - FLUJO 3 PASOS EN TEL&#xC9;FONO) ==================== -->
@@ -10086,13 +10087,13 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
     }
 
     function obtenerSolicitudesAvisoPendientes() {
-      return (Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : []).filter(a => a && a.estado !== "AVISO_GENERADO");
+      return (Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : []).filter(a => a && a.estado !== "AVISO_GENERADO" && a.estado !== "OT_ASIGNADA");
     }
 
     function actualizarBadgePendienteOt() {
       const badge = document.getElementById("nav-badge-pendiente-ot");
       if (!badge) return;
-      const n = obtenerAlertasSinOtPendientes().length + obtenerSolicitudesAvisoPendientes().length;
+      const n = obtenerAlertasSinOtPendientes().length + obtenerSolicitudesAvisoPendientes().length + (typeof obtenerAvisosRequierenOt === "function" ? obtenerAvisosRequierenOt().length : 0);
       badge.textContent = String(n);
       badge.classList.toggle("hidden", n === 0);
     }
@@ -10341,6 +10342,35 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const avisosReqOt = obtenerAvisosRequierenOt();
       const totalPend = pendientes.length + pendientesAviso.length + avisosReqOt.length;
       if (cnt) cnt.textContent = `${totalPend} pendiente${totalPend === 1 ? "" : "s"}`;
+
+      const boxGuardados = document.getElementById("plan-box-avisos-ot-guardados");
+      if (boxGuardados) {
+        const guardados = (Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : []).filter(x => x && x.estado === "OT_ASIGNADA");
+        if (guardados.length === 0) {
+          boxGuardados.innerHTML = "";
+        } else {
+          boxGuardados.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold uppercase text-emerald-900">AVISOS Y OTs GUARDADAS (AUXILIOS)</h3>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold uppercase">${guardados.length} registrado${guardados.length === 1 ? "" : "s"}</span>
+            </div>
+            <div class="space-y-2">
+              ${guardados.map(a => `
+                <div class="bg-emerald-50/70 border border-emerald-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded bg-emerald-700 text-white font-extrabold text-[10px] uppercase">AVISO: ${a.avisoSap || "--"}</span>
+                    <span class="px-2 py-0.5 rounded bg-indigo-700 text-white font-extrabold text-[10px] uppercase ml-1">OT: ${a.otSap || "--"}</span>
+                    <b class="font-mono text-sm text-slate-950 ml-1.5">${a.equipo}</b>
+                    <span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-950 border border-amber-300">AUXILIO</span>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Motivo: <b>${a.motivo || "--"}</b> &#x2022; Aviso por: <b>${a.asignadoPor || "--"}</b> &#x2022; OT por: <b>${a.otAsignadaPor || "--"}</b> (${a.otAsignadaEn || ""})</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold text-[10px] uppercase border border-emerald-300">&#x2714; Guardado</span>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+      }
 
       const boxAvisosReqOt = document.getElementById("plan-box-avisos-requieren-ot");
       if (boxAvisosReqOt) {
