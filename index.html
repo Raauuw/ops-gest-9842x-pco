@@ -7335,7 +7335,7 @@
       ev.target.value = "";
     }
 
-    function agregarItemAlmacen() {
+    async function agregarItemAlmacen() {
       const desc = document.getElementById("alm-desc").value.trim();
       if (!desc) return;
       state.almacen.unshift({
