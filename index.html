@@ -14547,6 +14547,30 @@ async function restaurarCopiaTotal(input) {
 
   
     // ==================== CANDADO DE INGRESO (CHECKLIST RECEPCI\u00d3N) PARA ASIGNACI\u00d3N ====================
+    function recepcionTieneChecklistValido(r) {
+      if (!r || typeof r !== "object") return false;
+      const totalBase = (typeof CHECKLIST_CAPATAZ_ITEMS !== "undefined" && Array.isArray(CHECKLIST_CAPATAZ_ITEMS))
+        ? CHECKLIST_CAPATAZ_ITEMS.length
+        : 85;
+      const resTxt = String(r.resumenChecklist || r.resumen_checklist || "").trim().toUpperCase();
+      if (resTxt && resTxt !== "MANUAL") {
+        const mOk = resTxt.match(/(\d+)/);
+        if (mOk) {
+          const okNum = Number(mOk[1]);
+          if (okNum >= totalBase) return true;
+        }
+      }
+      const det = r.detalleChecklist || r.checklistDetalle || r.checklist;
+      if (Array.isArray(det)) {
+        const evalCount = det.filter(it => it && (it.estado || it.valor || it.ok)).length;
+        if (evalCount >= totalBase) return true;
+      } else if (det && typeof det === "object") {
+        const evalCount = Object.values(det).filter(v => v && v !== "PENDIENTE").length;
+        if (evalCount >= totalBase) return true;
+      }
+      return false;
+    }
+
     function equipoTieneChecklistIngresoTaller(codEq) {
       const rawFull = String(codEq || "").trim();
       const rawLead = rawFull.split(" (")[0].split(" •")[0].split(" —")[0].trim();
@@ -14580,15 +14604,40 @@ async function restaurarCopiaTotal(input) {
         } catch (e) {}
       }
 
+      // 1. Verificar primero en la tabla renderizada (#cap-tbody) si existe fila con checklist completo (85)
+      const tbody = document.getElementById("cap-tbody");
+      if (tbody) {
+        const filas = Array.from(tbody.querySelectorAll("tr"));
+        const matchRow = filas.some(tr => {
+          const txt = String(tr.textContent || "");
+          const txtNorm = norm(txt);
+          const coincideEq = Array.from(claves).some(k => k && txtNorm.includes(k));
+          if (!coincideEq) return false;
+          const mChk = txt.match(/(\d+)\s*\|\s*A\s*(\d+)\s*\|\s*X\s*(\d+)/i);
+          if (!mChk) return false;
+          const okN = Number(mChk[1] || 0);
+          const avN = Number(mChk[2] || 0);
+          const ntN = Number(mChk[3] || 0);
+          const totalBase = (typeof CHECKLIST_CAPATAZ_ITEMS !== "undefined" && Array.isArray(CHECKLIST_CAPATAZ_ITEMS))
+            ? CHECKLIST_CAPATAZ_ITEMS.length
+            : 85;
+          return (okN + avN + ntN) >= totalBase;
+        });
+        if (matchRow) return true;
+      }
+
+      // 2. Respaldo en state.recepciones verificando equipo y checklist completo
       return recs.some(r => {
         if (!r) return false;
         const campos = [r.equipo, r.codigo_equipo, r.id_equipo, r.placa, r.coloquial, r.unidad, r.equipoLabel];
-        return campos.some(c => {
+        const coincide = campos.some(c => {
           if (!c) return false;
           const cLead = norm(String(c).split(" (")[0].split(" •")[0].trim());
           const cFull = norm(String(c));
           return (cLead && claves.has(cLead)) || (cFull && claves.has(cFull));
         });
+        if (!coincide) return false;
+        return recepcionTieneChecklistValido(r);
       });
     }
 
