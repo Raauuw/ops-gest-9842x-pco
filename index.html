@@ -14736,19 +14736,36 @@ async function restaurarCopiaTotal(input) {
     }
 
     function estaEnTaller(codigo) {
-      const n = v => (typeof norm === "function" ? norm(String(v || "").split(" (")[0]) : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+      const rawFull = String(codigo || "").trim();
+      const rawLead = rawFull.split(" (")[0].split(" •")[0].split(" —")[0].trim();
+      if (!rawLead) return false;
+      if (typeof equipoTieneChecklistIngresoTaller === "function" && equipoTieneChecklistIngresoTaller(rawLead)) {
+        return true;
+      }
+      const n = v => (typeof norm === "function" ? norm(String(v || "").split(" (")[0].split(" •")[0].split(" —")[0]) : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
+      const q = n(rawLead);
+      if (!q) return false;
       const listaFlota = typeof flota !== "undefined" && Array.isArray(flota) ? flota : [];
-      const eq = listaFlota.find(e => [e.id_equipo, e.placa, e.coloquial].some(x => x && n(x) === n(codigo)));
-      const claves = (eq ? [eq.id_equipo, eq.placa, eq.coloquial] : [codigo]).map(n).filter(Boolean);
-      const mismo = v => claves.includes(n(v));
-      const num = id => Number(String(id || "").replace(/\D/g, "")) || 0;
+      const eq = listaFlota.find(e => [e.id_equipo, e.placa, e.coloquial].some(x => x && n(x) === q));
+      const claves = new Set([q, n(rawFull)]);
+      if (eq) [eq.id_equipo, eq.placa, eq.coloquial].forEach(x => { const nx = n(x); if (nx) claves.add(nx); });
       const st = (typeof state === "object" && state) ? state : {};
-      const ingreso = Math.max(0, ...(st.recepciones || []).filter(r => r && mismo(r.equipo)).map(r => r.ts || num(r.id)));
-      const salida = Math.max(0,
-        ...(st.programa || []).filter(p => p && mismo(p.equipo) && p.liberadaIso).map(p => Date.parse(p.liberadaIso)),
-        ...(st.historialBahias || []).filter(h => h && mismo(h.equipo) && h.movimiento === "LIBERADA").map(h => num(h.id))
-      );
-      return ingreso > salida;
+      // Excepción de auxilio sin ingreso previo
+      const esAux = (Array.isArray(st.solicitudesAviso) ? st.solicitudesAviso : []).some(s => {
+        if (!s) return false;
+        const sEq = n(s.equipo);
+        return sEq && claves.has(sEq) && (s.esAuxilio === true || s.estado === "AVISO_GENERADO" || s.estado === "OT_ASIGNADA");
+      });
+      if (esAux) return true;
+      // Fallback por historial de recepciones
+      const recs = Array.isArray(st.recepciones) ? st.recepciones : [];
+      return recs.some(r => {
+        if (!r) return false;
+        return [r.equipo, r.codigo_equipo, r.id_equipo, r.placa, r.coloquial].some(c => {
+          const nc = n(c);
+          return nc && claves.has(nc);
+        });
+      });
     }
 
     function __ssomaToggleDoc(key, campo, valor) {
@@ -14800,8 +14817,9 @@ async function restaurarCopiaTotal(input) {
       wrapGuard("apGuardarAsignacion", () => document.getElementById("ap-codigo-eq")?.value || "");
       wrapGuard("mcapGuardarAsignacion", () => {
         const lbl = document.getElementById("mcap-eq-elegido-lbl")?.textContent || "";
-        const cod = lbl.replace(/.*:/i, "").trim();
-        return (cod && cod.toUpperCase() !== "NINGUNO") ? cod : (document.getElementById("mcap-buscar-eq")?.value || "");
+        const cod = lbl.replace(/.*:/i, "").split(" (")[0].split(" •")[0].split(" —")[0].trim();
+        const inp = (document.getElementById("mcap-buscar-eq")?.value || "").split(" (")[0].split(" •")[0].trim();
+        return (cod && cod.toUpperCase() !== "NINGUNO") ? cod : inp;
       });
       wrapGuard("enviarSolicitudHerramientas", () => document.getElementById("sh-eq")?.value || "");
     })();
