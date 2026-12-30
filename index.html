@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=EHmC-SEfft1yBJ9TSc_Y9J_bn82XRXWGpagARcsPyjsbmFF9xR08td1siLm_tdvU-tqeZu9KcaqT_R_G8pBxwGm-QK9QvkWhK0opsn4b_LU6kBnuFFzmcdA-C-vCggbTrc3uYkL41iMcUIoS-qv7Fk_XiisQJs2wRStEhdhlGvatOdwIoptPmmAs1QHFYXMXKEOD24OHz4D8_MDzjXRUTWhiA1vPizVG9DXw7HxP7HoH9Xkco2BU251Dr4IQf-EvL5NoUyWt3V3Y2O7OidlINhq-QnbXtHZi8heVgdA0maXTUZrzDK5e8BBSVPZluO8I73KT7ztJW1Nh9snNsXkj0mSuEKGywcPlFUW65VOqLoI" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=xrUyMTwmgwTnCh5nfj-BnGhTe0qOJJP5edpp-FgYnVFWz90Yd5muepW6Bat7_v3-64wCwQAP3Z272OX_jn3jWMr0fKM-mUNONdLJzeeMQ_hbQNJZxAwcEVSSdvyEcHvD47lB6ar4Uml0H1vzT2cdVnX7d7F0CtMHZdGHea5WkFZU8UIpM4H44Xk0u4oYVEukowUlZ2SFc07NsK1Z49J8Qq5ZTMrzP8LR0I5r0mHoEb5vwfqekTqJWu6xar6Y9SD0PnWN48n8YOoRH5eoHUc4EP1RdclZYGjXdNttuSHNVSx2EBgmpSw9nfwvYDYpjD9ci4B69lXMEEv5yojek24XBfe8MNW1cpaBw979_rlXuh0" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -421,7 +421,7 @@
               <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm flex flex-col justify-between">
                 <div class="flex justify-between items-center">
                   <span class="font-bold text-sm">Activ. Pendientes: <b id="con-card-av" class="text-blue-700">0</b></span>
-                  <button type="button" onclick="abrirModulo('taller')" class="text-[11px] bg-slate-100 px-2 py-0.5 rounded font-bold cursor-pointer">+ Nuevo</button>
+                  
                 </div>
                 <p class="text-slate-500 mt-2">Avisos abiertos en SAP.</p>
               </div>
@@ -432,7 +432,7 @@
               <div class="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm flex flex-col justify-between">
                 <div class="flex justify-between items-center">
                   <span class="font-bold text-sm">Repuestos en Puntos: <b id="con-card-rep" class="text-blue-700">0</b></span>
-                  <button type="button" onclick="abrirModulo('almacen')" class="text-[11px] bg-slate-100 px-2 py-0.5 rounded font-bold cursor-pointer">+ Pedir</button>
+                  
                 </div>
                 <p class="text-slate-400 italic mt-2">Sin repuestos en tr&#xE1;nsito</p>
               </div>
@@ -16598,6 +16598,183 @@ async function restaurarCopiaTotal(input) {
     document.addEventListener("DOMContentLoaded", () => {
       try { __cmmsLimpiarFlotaSelectores(); } catch (e) {}
     });
+  </script>
+
+
+        <!-- ==================== MODAL EDITAR RECEPCI&#xD3;N (FECHA / HORA, MEDIDOR, NOVEDADES) ==================== -->
+        <div id="modal-editar-recepcion" onclick="if(event.target===this) cerrarModalEditarRecepcion()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Recepci&#xF3;n al Ingreso</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Editar Recepci&#xF3;n Registrada</h3>
+              </div>
+              <button type="button" onclick="cerrarModalEditarRecepcion()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Fecha *</label>
+                  <input type="date" id="mrec-fecha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Hora *</label>
+                  <input type="time" step="1" id="mrec-hora" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Equipo *</label>
+                  <input type="text" id="mrec-equipo" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold uppercase" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Medidor &#xDA;nico *</label>
+                  <input type="text" id="mrec-medidor" placeholder="Ej: 4410 HR o 3255 KM" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Nivel de Combustible</label>
+                <input type="text" id="mrec-combustible" placeholder="Ej: 1/2 (50%)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Detalle Novedades</label>
+                <textarea id="mrec-novedades" rows="3" placeholder="Sin novedades (Todo conforme)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold"></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <button type="button" onclick="cerrarModalEditarRecepcion()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="guardarEdicionRecepcionModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+                &#x1F4BE; Guardar Cambios
+              </button>
+            </div>
+          </div>
+        </div>
+
+
+  <script id="cmms-v169-editar-recepcion-modal">
+    let __editRecIdx = -1;
+
+    function __parsearFechaHoraRecepcion(rec) {
+      const hoy = new Date();
+      let fechaIso = rec && rec.fechaIso ? String(rec.fechaIso).slice(0, 10) : "";
+      let horaStr = "";
+      const raw = String((rec && (rec.fechaHora || rec.fecha)) || "");
+      const mPe = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\.\s*m\.|p\.\s*m\.|am|pm)?)?/i.exec(raw.trim());
+      if (mPe) {
+        if (!fechaIso) {
+          fechaIso = `${mPe[3]}-${mPe[2].padStart(2, "0")}-${mPe[1].padStart(2, "0")}`;
+        }
+        if (mPe[4]) {
+          let hh = parseInt(mPe[4], 10);
+          const mm = mPe[5];
+          const ss = mPe[6] || "00";
+          const ampm = String(mPe[7] || "").toLowerCase().replace(/\s+/g, "");
+          if (ampm.includes("p") && hh < 12) hh += 12;
+          if (ampm.includes("a") && hh === 12) hh = 0;
+          horaStr = `${String(hh).padStart(2, "0")}:${mm}:${ss}`;
+        }
+      }
+      if (!fechaIso) {
+        fechaIso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+      }
+      if (!horaStr) {
+        horaStr = `${String(hoy.getHours()).padStart(2, "0")}:${String(hoy.getMinutes()).padStart(2, "0")}:${String(hoy.getSeconds()).padStart(2, "0")}`;
+      }
+      return { fechaIso, horaStr };
+    }
+
+    function abrirModalEditarRecepcion(idx) {
+      const lista = Array.isArray(state.recepciones) ? state.recepciones : [];
+      const rec = lista[idx];
+      if (!rec) return;
+      __editRecIdx = idx;
+
+      const { fechaIso, horaStr } = __parsearFechaHoraRecepcion(rec);
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+
+      setVal("mrec-fecha", fechaIso);
+      setVal("mrec-hora", horaStr);
+      setVal("mrec-equipo", rec.equipo || rec.id_equipo || "");
+      setVal("mrec-medidor", rec.medidor || rec.medidorTxt || "");
+      setVal("mrec-combustible", rec.combustible || rec.combustibleTxt || "");
+      const novTxt = Array.isArray(rec.novedades)
+        ? rec.novedades.map(n => typeof n === "string" ? n : (n.detalle || n.nombre || "")).filter(Boolean).join("; ")
+        : (rec.detalleNovedades || rec.novedades || "");
+      setVal("mrec-novedades", novTxt);
+
+      document.getElementById("modal-editar-recepcion")?.classList.remove("hidden");
+    }
+
+    function cerrarModalEditarRecepcion() {
+      __editRecIdx = -1;
+      document.getElementById("modal-editar-recepcion")?.classList.add("hidden");
+    }
+
+    async function guardarEdicionRecepcionModal() {
+      const lista = Array.isArray(state.recepciones) ? state.recepciones : [];
+      const rec = lista[__editRecIdx];
+      if (!rec) return;
+
+      const fechaIso = String(document.getElementById("mrec-fecha")?.value || "").trim();
+      const horaStr = String(document.getElementById("mrec-hora")?.value || "00:00:00").trim();
+      const equipo = String(document.getElementById("mrec-equipo")?.value || "").trim().toUpperCase();
+      const medidor = String(document.getElementById("mrec-medidor")?.value || "").trim();
+      const combustible = String(document.getElementById("mrec-combustible")?.value || "").trim();
+      const novedades = String(document.getElementById("mrec-novedades")?.value || "").trim();
+
+      if (!fechaIso || !equipo) {
+        return alert("Completa al menos la fecha y el equipo.");
+      }
+
+      const [y, m, d] = fechaIso.split("-");
+      const partesHora = horaStr.split(":");
+      const hh = parseInt(partesHora[0] || "0", 10);
+      const mm = partesHora[1] || "00";
+      const ss = partesHora[2] || "00";
+      const ampm = hh >= 12 ? "p. m." : "a. m.";
+      const h12 = hh % 12 === 0 ? 12 : hh % 12;
+
+      rec.fechaIso = fechaIso;
+      rec.fechaHora = `${d}/${m}/${y}, ${h12}:${mm}:${ss} ${ampm}`;
+      rec.equipo = equipo;
+      if (medidor) rec.medidor = medidor;
+      if (combustible) rec.combustible = combustible;
+      rec.detalleNovedades = novedades;
+      if (Array.isArray(rec.novedades)) {
+        rec.novedades = novedades ? [novedades] : [];
+      }
+
+      if (typeof registrarLogAuditoria === "function") {
+        registrarLogAuditoria("EDICION", `Recepcion editada: ${equipo} (${rec.fechaHora})`, "recepcion_capataz");
+      }
+      if (typeof guardarLocal === "function") guardarLocal();
+      cerrarModalEditarRecepcion();
+      if (typeof renderizarTodo === "function") renderizarTodo();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    document.addEventListener("click", function(ev) {
+      const btn = ev.target && ev.target.closest("#cap-tbody button, #cap-tbody a");
+      if (!btn) return;
+      const txt = String(btn.textContent || "").trim().toLowerCase();
+      if (!txt.includes("editar")) return;
+      const tr = btn.closest("tr");
+      const tbody = document.getElementById("cap-tbody");
+      if (!tr || !tbody) return;
+      const idx = Array.from(tbody.children).indexOf(tr);
+      if (idx >= 0 && Array.isArray(state.recepciones) && state.recepciones[idx]) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        abrirModalEditarRecepcion(idx);
+      }
+    }, true);
   </script>
 
 </body>
