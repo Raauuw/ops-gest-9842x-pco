@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Q5TKX52igSwKv7QCdS8UfC09Vt0NxXH0kN53NbhoRQG-OELuU75iUc3-wk5j-UU1rO2qu5x--1VU2ms-imcKYgJpqgm_CHcV_XZtff0-yYOKF5oJ0cMxhtmDK0agSAcn0dgFOSsiWLi5EHWBVucrgsOoVd5LppD5pXrhKqdsu4ZQ3wiMmr_0lS0RrvjF4RoMFomxfvs-EYUkQwMtUWcFq9hv3d3ezlclcixJATwhD72UnHgA8ipq6loA1MZWrKSQMI04vlXE9yJ2yHnuHazF69RgLIGZtV7wiK3pXFm4rJ3RQJtdjlHn58tYkMxcOdcHDBtU5Tfo6b6rqAKL73eNsNd7_JPrkAbGq3lcYW9jYoU" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=iBeZVXLRvn2p41szGIdNcy1JLToXPqrzDJhN2namDJb-vn10GoptfG9rYZ5AXTGVb11kylCi-MaxhprtpsfsWgs9Rx1zos-yoVb0mou0uIiEiRKHbugoW1v_G0LSTxlRkSYUT50_i4ftv0G8iVKx7U1YAfsXzY4HKFwYKGIdpOZ0A3c2tvLCVeqAhZy79XawkC4zULkjhV6n_ep0Yg37Vh2HRUR3kksm8ZcKY01F69C6ygP_X_nAthW2JLn1bjz9B_o0g9Aqf0o4XgKIs5gONyOL6HiggUBLbG5vpvcSrzATQkOHWYp8Ru1a2eutQpNDhZ_E-tgtHMrrvn7yfqYGTE4vIJhs7XHzspPkJ-SE9as" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -17473,6 +17473,191 @@ async function restaurarCopiaTotal(input) {
       if (typeof renderSupervisionRecopilada === "function") renderSupervisionRecopilada();
       try { await sincronizarTodoConNube(true); } catch (e) {}
     }
+  </script>
+
+
+  <!-- ==================== MODAL EDITAR MAESTRO UNIFICADO (EXCLUSIVO ROL MAESTRO) ==================== -->
+  <div id="modal-editar-maestro-unificado" onclick="if(event.target===this) cerrarModalEditarMaestroUnificado()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="bg-slate-900 text-amber-400 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Exclusivo Rol Maestro</span>
+          <h3 id="memu-titulo" class="text-base font-extrabold text-slate-900 mt-1">Editar Registro</h3>
+          <p id="memu-sub" class="text-[11px] text-slate-500">Modifica los campos necesarios y guarda.</p>
+        </div>
+        <button type="button" onclick="cerrarModalEditarMaestroUnificado()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+      </div>
+
+      <div id="memu-fields" class="space-y-3"></div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+        <button type="button" onclick="cerrarModalEditarMaestroUnificado()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="guardarModalEditarMaestroUnificado()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+          &#x1F4BE; Guardar Cambios
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script id="cmms-v182-modales-edicion-unificados">
+    let __memuOnSave = null;
+
+    function cerrarModalEditarMaestroUnificado() {
+      document.getElementById("modal-editar-maestro-unificado")?.classList.add("hidden");
+      __memuOnSave = null;
+    }
+
+    function abrirModalEditarMaestroUnificado(titulo, sub, campos, onSave) {
+      if (typeof esRolMaestroActual !== "function" || !esRolMaestroActual()) {
+        return alert("Solo el ROL MAESTRO puede editar registros.");
+      }
+      document.getElementById("memu-titulo").textContent = titulo || "Editar Registro";
+      document.getElementById("memu-sub").textContent = sub || "Modifica los datos y guarda.";
+      const cont = document.getElementById("memu-fields");
+      cont.innerHTML = campos.map(c => {
+        const val = esc(c.value ?? "");
+        if (c.type === "textarea") {
+          return `
+            <div>
+              <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">${esc(c.label)}</label>
+              <textarea id="memu-f-${c.key}" rows="${c.rows || 2}" class="w-full bg-slate-50 border-2 border-slate-300 rounded-lg px-3 py-2 font-semibold text-xs focus:bg-white focus:outline-none focus:border-blue-700">${val}</textarea>
+            </div>
+          `;
+        }
+        if (c.type === "select") {
+          const opts = (c.options || []).map(o => `<option value="${esc(o)}" ${String(o) === String(c.value) ? "selected" : ""}>${esc(o)}</option>`).join("");
+          return `
+            <div>
+              <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">${esc(c.label)}</label>
+              <select id="memu-f-${c.key}" class="w-full bg-white border-2 border-slate-300 rounded-lg px-3 py-2 font-bold text-xs">${opts}</select>
+            </div>
+          `;
+        }
+        return `
+          <div>
+            <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">${esc(c.label)}</label>
+            <input type="${c.type || "text"}" id="memu-f-${c.key}" value="${val}" ${c.readonly ? "readonly" : ""}
+              class="w-full ${c.readonly ? "bg-slate-100 text-slate-600" : "bg-slate-50 focus:bg-white"} border-2 border-slate-300 rounded-lg px-3 py-2 font-bold text-xs focus:outline-none focus:border-blue-700" />
+          </div>
+        `;
+      }).join("");
+      __memuOnSave = onSave;
+      document.getElementById("modal-editar-maestro-unificado")?.classList.remove("hidden");
+    }
+
+    async function guardarModalEditarMaestroUnificado() {
+      if (typeof __memuOnSave !== "function") return;
+      const fn = __memuOnSave;
+      const vals = {};
+      document.querySelectorAll('#memu-fields [id^="memu-f-"]').forEach(el => {
+        vals[el.id.replace("memu-f-", "")] = String(el.value || "").trim();
+      });
+      await fn(vals);
+      cerrarModalEditarMaestroUnificado();
+    }
+
+    // Override prompt-based edit functions with unified modal
+    window.maestroEditarTareaRecopilada = function(id) {
+      if (!esRolMaestroActual()) return;
+      const t = (state.tareasTrabajo || []).find(x => String(x.id) === String(id));
+      if (!t) return alert("No se encontró la tarea.");
+      abrirModalEditarMaestroUnificado(
+        "Editar Tarea Realizada",
+        `Técnico: ${t.quien || "--"} • Equipo: ${t.equipo || "--"}`,
+        [
+          { key: "equipo", label: "Equipo", value: t.equipo || "" },
+          { key: "ot", label: "OT Asignada", value: t.ot || "" },
+          { key: "tarea", label: "Descripción de la Tarea", type: "textarea", value: t.tarea || t.descripcion || "" }
+        ],
+        async (v) => {
+          if (v.equipo) t.equipo = v.equipo.toUpperCase();
+          t.ot = v.ot || t.ot;
+          if (v.tarea) t.tarea = v.tarea;
+          if (typeof registrarLogAuditoria === "function") registrarLogAuditoria("EDICION", `Tarea editada: ${t.equipo} (${t.id})`, "supervision");
+          guardarLocal();
+          if (typeof renderSupervisionRecopilada === "function") renderSupervisionRecopilada();
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      );
+    };
+
+    window.maestroEditarRecepcionSup = function(id) {
+      if (!esRolMaestroActual()) return;
+      const r = typeof resolverRecepcionPorKey === "function" ? resolverRecepcionPorKey(id) : null;
+      if (!r) return alert("No se encontró la recepción.");
+      abrirModalEditarMaestroUnificado(
+        "Editar Recepción en Campo",
+        `Fecha: ${r.fechaHora || "--"}`,
+        [
+          { key: "equipo", label: "Equipo", value: r.equipo || "" },
+          { key: "medidor", label: "Medidor", value: r.medidor || "" },
+          { key: "obs", label: "Novedades / Observaciones", type: "textarea", value: r.obs || "" }
+        ],
+        async (v) => {
+          if (v.equipo) r.equipo = v.equipo.toUpperCase();
+          if (v.medidor) r.medidor = v.medidor;
+          r.obs = v.obs || r.obs;
+          if (typeof registrarLogAuditoria === "function") registrarLogAuditoria("EDICION", `Recepción editada: ${r.equipo}`, "supervision");
+          guardarLocal();
+          if (typeof renderSupervisionRecopilada === "function") renderSupervisionRecopilada();
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      );
+    };
+
+    window.maestroEditarOrdenSup = function(id) {
+      if (!esRolMaestroActual()) return;
+      const o = (state.ordenes || []).find(x => String(x.id) === String(id));
+      if (!o) return alert("No se encontró la orden.");
+      abrirModalEditarMaestroUnificado(
+        "Editar Orden / Reporte",
+        `ID: ${o.id || "--"}`,
+        [
+          { key: "equipo", label: "Código de Equipo", value: o.equipo || "" },
+          { key: "ot", label: "OT SAP", value: o.ot || "" },
+          { key: "tarea", label: "Trabajo", type: "textarea", value: o.tarea || "" },
+          { key: "condRep", label: "Repuesto / Condición", value: o.condRep || "" }
+        ],
+        async (v) => {
+          if (v.equipo) o.equipo = v.equipo.toUpperCase();
+          o.ot = v.ot || o.ot;
+          o.tarea = v.tarea || o.tarea;
+          o.condRep = v.condRep ? v.condRep.toUpperCase() : o.condRep;
+          if (typeof registrarLogAuditoria === "function") registrarLogAuditoria("EDICION", `Orden editada: ${o.equipo} (${o.ot})`, "supervision");
+          guardarLocal();
+          if (typeof renderSupervisionRecopilada === "function") renderSupervisionRecopilada();
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      );
+    };
+
+    window.maestroEditarBacklogPlan = function(id) {
+      if (!esRolMaestroActual()) return;
+      const b = (state.backlogs || []).find(x => String(x.id) === String(id));
+      if (!b) return alert("No se encontró el backlog.");
+      abrirModalEditarMaestroUnificado(
+        "Editar Solicitud de Backlog",
+        `ID: ${b.id || "--"}`,
+        [
+          { key: "equipo", label: "Equipo", value: b.equipo || "" },
+          { key: "ot", label: "OT / Aviso", value: b.ot || "" },
+          { key: "estado", label: "Estado", type: "select", options: ["PENDIENTE", "ATENDIDO", "RESUELTO"], value: b.estado || "PENDIENTE" },
+          { key: "motivo", label: "Motivo", type: "textarea", value: b.motivo || "" }
+        ],
+        async (v) => {
+          if (v.equipo) b.equipo = v.equipo.toUpperCase();
+          b.ot = v.ot || b.ot;
+          b.estado = v.estado || b.estado;
+          b.motivo = v.motivo || b.motivo;
+          if (typeof registrarLogAuditoria === "function") registrarLogAuditoria("EDICION", `Backlog editado: ${b.equipo} (${b.id})`, "planeamiento");
+          guardarLocal();
+          if (typeof renderBacklogsPlaneamiento === "function") renderBacklogsPlaneamiento();
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      );
+    };
   </script>
 
 </body>
