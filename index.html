@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BiCQj6HPwG9lqjKFu7A90OO_a2-9DmNPCNsD13X99EQjwbAlYAwvVlaj75Bl4yrMYAqNaYpWIAO4TlU-swFkUDw-P0WAsb00z8U6ifKcJz1JhByGQe1_YwIkLODn1dDfmKf-vqUyWowHhEVSV-iChbpBEFBfTnT36bK7iF6ymIxazGWVpWkIx7rQaj9DujxFOGBT4btmODX1mF4yxnm1Rq-_xAIcydqyndn0_zIUabvnAfeCFN9pFcWVHeAdA7nA3DQUiNigKFdBOI6JlxgvEgi1CiZ28PcVzS-uHStBjmzNt6w4KrGxdK3EMGE9kBHXJXDXdIHHzrCaEYZ07aB0TAP9CWFe-w7MZr4VmGERX1g" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2732,7 +2732,85 @@
               </table>
             </div>
           </div>
-        </section>
+        
+          <!-- Bloque 7: KPIs de Confiabilidad (MTBF, MTTR por criticidad y FTFR QC) -->
+          <div id="kpi-confiabilidad-panel" class="bg-white p-5 rounded-2xl border-2 border-indigo-300 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="bg-indigo-100 text-indigo-900 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Confiabilidad &amp; Calidad</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">MTBF, MTTR por Criticidad y FTFR (QC Liberado)</h3>
+                <p class="text-[11px] text-slate-500">Calculado desde <code>flota[].criticidad</code>, fallas/intervenciones cerradas (<code>sapOrdenes</code> / <code>tareasTrabajo</code> / <code>asignacionesPersonal</code>) y dict&aacute;menes <code>LIBERADO</code> del QC (ventana de no-retrabajo: 15 d&iacute;as).</p>
+              </div>
+              <span id="kpi-conf-meta" class="font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
+                Ventana FTFR: 15 d&iacute;as
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <!-- MTBF por criticidad -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-black uppercase text-blue-900">1. MTBF por Criticidad</span>
+                  <span class="text-[10px] font-mono text-slate-500">hrs / falla</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="bg-rose-50 border border-rose-200 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-rose-800 block">ALTA</span>
+                    <b id="kpi-mtbf-alta" class="text-sm font-black font-mono text-rose-950">--</b>
+                  </div>
+                  <div class="bg-amber-50 border border-amber-200 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-amber-800 block">MEDIA</span>
+                    <b id="kpi-mtbf-media" class="text-sm font-black font-mono text-amber-950">--</b>
+                  </div>
+                  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-emerald-800 block">BAJA</span>
+                    <b id="kpi-mtbf-baja" class="text-sm font-black font-mono text-emerald-950">--</b>
+                  </div>
+                </div>
+                <p id="kpi-mtbf-note" class="text-[10px] text-slate-500">Sin fallas registradas en el periodo o sin delta de lecturas.</p>
+              </div>
+
+              <!-- MTTR por criticidad -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-black uppercase text-indigo-900">2. MTTR por Criticidad</span>
+                  <span class="text-[10px] font-mono text-slate-500">hrs / OT</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="bg-rose-50 border border-rose-200 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-rose-800 block">ALTA</span>
+                    <b id="kpi-mttr-alta" class="text-sm font-black font-mono text-rose-950">--</b>
+                  </div>
+                  <div class="bg-amber-50 border border-amber-200 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-amber-800 block">MEDIA</span>
+                    <b id="kpi-mttr-media" class="text-sm font-black font-mono text-amber-950">--</b>
+                  </div>
+                  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                    <span class="text-[10px] font-bold text-emerald-800 block">BAJA</span>
+                    <b id="kpi-mttr-baja" class="text-sm font-black font-mono text-emerald-950">--</b>
+                  </div>
+                </div>
+                <p id="kpi-mttr-note" class="text-[10px] text-slate-500">Promedio de tiempo (inicio &rarr; cierre) en reparaciones cerradas.</p>
+              </div>
+
+              <!-- FTFR anclado a dictamen LIBERADO del QC -->
+              <div class="bg-emerald-50/60 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col justify-between space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-black uppercase text-emerald-900">3. FTFR (QC Liberado)</span>
+                  <span id="kpi-ftfr-count" class="text-[10px] font-mono font-bold bg-white border border-emerald-300 px-2 py-0.5 rounded-full text-emerald-900">0 / 0 OTs</span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <b id="kpi-ftfr-pct" class="text-3xl font-black font-mono text-emerald-950">--</b>
+                  <span class="text-[11px] font-semibold text-emerald-800">First Time Fix Rate</span>
+                </div>
+                <div class="w-full h-3 bg-emerald-200/70 rounded-full overflow-hidden">
+                  <div id="kpi-ftfr-bar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
+                </div>
+                <p id="kpi-ftfr-note" class="text-[10px] text-emerald-900/80">Requiere registros QC UI-F-RES-11 v4 con dictamen <b>LIBERADO</b> sin retrabajo en 15 d&iacute;as.</p>
+              </div>
+            </div>
+          </div>
+</section>
 
         <!-- ==================== M&#xD3;DULO: AN&#xC1;LISIS DE ACEITE (NORIA) ==================== -->
         <section id="mod-aceite" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
@@ -15505,207 +15583,99 @@ async function restaurarCopiaTotal(input) {
       return false;
     }
 
-    function equipoTieneChecklistIngresoTaller(codEq) {
+    function __extraerClavesEquipoRecepcion(codEq) {
       const rawFull = String(codEq || "").trim();
-      const rawLead = rawFull.split(" (")[0].split(" •")[0].split(" —")[0].trim();
-      const candidatos = [rawFull, rawLead].map(norm).filter(Boolean);
-      if (candidatos.length === 0) return false;
-
+      const rawLead = rawFull.split(" (")[0].split(" \u2022")[0].split(" \u2014")[0].trim();
+      const parenMatch = /\(([^)]+)\)/.exec(rawFull);
+      const rawParen = parenMatch ? parenMatch[1].trim() : "";
+      const partes = [rawFull, rawLead, rawParen];
+      if (rawLead.includes("-")) {
+        partes.push(rawLead.split("-").join(""));
+      }
+      const normFn = v => (typeof norm === "function"
+        ? norm(v)
+        : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim());
+      const claves = new Set(partes.map(normFn).filter(Boolean));
       const listaFlota = (typeof flota !== "undefined" && Array.isArray(flota)) ? flota : [];
       const eq = listaFlota.find(e =>
-        [e.id_equipo, e.placa, e.coloquial].some(v => {
-          const vn = norm(v);
-          return vn && candidatos.includes(vn);
+        e && [e.id_equipo, e.placa, e.coloquial].some(v => {
+          const vn = normFn(v);
+          return vn && claves.has(vn);
         })
       );
-
-      const claves = new Set(candidatos);
       if (eq) {
         [eq.id_equipo, eq.placa, eq.coloquial].forEach(v => {
-          const vn = norm(v);
+          const vn = normFn(v);
           if (vn) claves.add(vn);
         });
       }
+      return { claves, normFn };
+    }
+
+    function equipoTieneChecklistIngresoTaller(codEq) {
+      const { claves, normFn } = __extraerClavesEquipoRecepcion(codEq);
+      if (claves.size === 0) return false;
+
+      const matchRegistro = (r) => {
+        if (!r || typeof r !== "object") return false;
+        const campos = [
+          r.equipo, r.codigo_equipo, r.id_equipo, r.placa, r.coloquial,
+          r.equipo_label, r.unidad
+        ];
+        for (const c of campos) {
+          if (!c) continue;
+          const nc = normFn(c);
+          if (!nc) continue;
+          if (claves.has(nc)) return true;
+          for (const k of claves) {
+            if (k.length >= 4 && (nc.includes(k) || k.includes(nc))) return true;
+          }
+        }
+        return false;
+      };
 
       let recs = Array.isArray(state && state.recepciones)
         ? state.recepciones
         : (state && state.recepciones && typeof state.recepciones === "object" ? Object.values(state.recepciones) : []);
 
-      if (recs.length === 0) {
-        try {
-          const cached = JSON.parse(localStorage.getItem("cmms_v5_state") || "null");
-          if (cached && Array.isArray(cached.recepciones)) recs = cached.recepciones;
-        } catch (e) {}
-      }
+      if (recs.some(matchRegistro)) return true;
 
-      // 1. Verificar primero en la tabla renderizada (#cap-tbody) si existe fila con checklist completo (85)
-      const tbody = document.getElementById("cap-tbody");
-      if (tbody) {
-        const filas = Array.from(tbody.querySelectorAll("tr"));
-        const matchRow = filas.some(tr => {
-          const txt = String(tr.textContent || "");
-          const txtNorm = norm(txt);
-          const coincideEq = Array.from(claves).some(k => k && txtNorm.includes(k));
-          if (!coincideEq) return false;
-          const mChk = txt.match(/(\d+)\s*\|\s*A\s*(\d+)\s*\|\s*X\s*(\d+)/i);
-          if (!mChk) return false;
-          const okN = Number(mChk[1] || 0);
-          const avN = Number(mChk[2] || 0);
-          const ntN = Number(mChk[3] || 0);
-          const totalBase = (typeof CHECKLIST_CAPATAZ_ITEMS !== "undefined" && Array.isArray(CHECKLIST_CAPATAZ_ITEMS))
-            ? CHECKLIST_CAPATAZ_ITEMS.length
-            : 85;
-          return (okN + avN + ntN) >= totalBase;
-        });
-        if (matchRow) return true;
-      }
+      try {
+        const cached = JSON.parse(localStorage.getItem("cmms_v5_state") || "{}");
+        const cRecs = Array.isArray(cached && cached.recepciones)
+          ? cached.recepciones
+          : (cached && cached.recepciones && typeof cached.recepciones === "object" ? Object.values(cached.recepciones) : []);
+        if (cRecs.some(matchRegistro)) return true;
+      } catch (e) {}
 
-      // 2. Respaldo en state.recepciones verificando equipo y checklist completo
-      return recs.some(r => {
-        if (!r) return false;
-        const campos = [r.equipo, r.codigo_equipo, r.id_equipo, r.placa, r.coloquial, r.unidad, r.equipoLabel];
-        const coincide = campos.some(c => {
-          if (!c) return false;
-          const cLead = norm(String(c).split(" (")[0].split(" •")[0].trim());
-          const cFull = norm(String(c));
-          return (cLead && claves.has(cLead)) || (cFull && claves.has(cFull));
-        });
-        if (!coincide) return false;
-        return recepcionTieneChecklistValido(r);
-      });
-    }
-
-    function mostrarModalNoRegistradoTaller(codEq) {
-      const modal = document.getElementById("modal-no-registrado-taller");
-      const det = document.getElementById("mnrt-detalle");
-      const limpio = String(codEq || "").trim().toUpperCase() || "SIN_CODIGO";
-      if (det) {
-        det.textContent = `No se ha Registrado en el Taller: la unidad ${limpio} no cuenta con su checklist de entrada registrado en Recepci\u00f3n.`;
-      }
-      if (modal) {
-        if (modal.parentElement !== document.body && document.body) {
-          document.body.appendChild(modal);
+      // Fallback final: revisar filas visibles en la tabla de Recepciones (#cap-tbody)
+      try {
+        const rows = document.querySelectorAll("#cap-tbody tr");
+        for (const tr of rows) {
+          const txt = normFn(tr.textContent || "");
+          if (!txt) continue;
+          for (const k of claves) {
+            if (k.length >= 4 && txt.includes(k)) return true;
+          }
         }
-        modal.style.zIndex = "2147483647";
-        modal.classList.remove("hidden");
-      }
-    }
+      } catch (e) {}
 
-    function cerrarModalNoRegistradoTaller() {
-      const modal = document.getElementById("modal-no-registrado-taller");
-      if (modal) modal.classList.add("hidden");
-    }
-
-    (function instalarCandadoAsignacionIngresoTaller() {
-      const origConfirmarBahia = window.confirmarAsignarBahiaModal;
-      if (typeof origConfirmarBahia === "function") {
-        window.confirmarAsignarBahiaModal = async function() {
-          const cod = String(document.getElementById("mbah-eq-input")?.value || "").trim().toUpperCase();
-          if (!equipoTieneChecklistIngresoTaller(cod)) {
-            mostrarModalNoRegistradoTaller(cod);
-            return;
-          }
-          return await origConfirmarBahia.apply(this, arguments);
-        };
-      }
-
-      function esEquipoAuxilioSinIngreso(codEq) {
-        const raw = String(codEq || "").split(" (")[0].trim();
-        const q = norm(raw);
-        if (!q) return false;
-        const eq = (Array.isArray(flota) ? flota : []).find(e =>
-          [e.id_equipo, e.placa, e.coloquial].some(v => v && norm(v) === q)
-        );
-        const claves = new Set([q]);
-        if (eq) {
-          [eq.id_equipo, eq.placa, eq.coloquial].forEach(v => { const vn = norm(v); if (vn) claves.add(vn); });
-        }
-        const sols = Array.isArray(state.solicitudesAviso) ? state.solicitudesAviso : [];
-        return sols.some(s => {
-          if (!s) return false;
-          const sEq = norm(String(s.equipo || "").split(" (")[0].trim());
-          if (!sEq || !claves.has(sEq)) return false;
-          return s.esAuxilio === true || s.estado === "AVISO_GENERADO" || s.estado === "OT_ASIGNADA";
-        });
-      }
-
-      const origGuardarAp = window.apGuardarAsignacion;
-      if (typeof origGuardarAp === "function") {
-        window.apGuardarAsignacion = async function() {
-          const cod = String(document.getElementById("ap-codigo-eq")?.value || "").trim().toUpperCase();
-          if (!equipoTieneChecklistIngresoTaller(cod) && !esEquipoAuxilioSinIngreso(cod)) {
-            mostrarModalNoRegistradoTaller(cod);
-            return;
-          }
-          return await origGuardarAp.apply(this, arguments);
-        };
-      }
-
-      const origMcapGuardar = window.mcapGuardarAsignacion;
-      if (typeof origMcapGuardar === "function") {
-        window.mcapGuardarAsignacion = async function() {
-          const elegido = (typeof __mcapEqElegido !== "undefined" && __mcapEqElegido)
-            ? (__mcapEqElegido.id_equipo || __mcapEqElegido.placa || __mcapEqElegido.coloquial || "")
-            : "";
-          const cod = String(document.getElementById("mcap-eq-elegido-lbl")?.textContent || "").replace(/.*:/i, "").split(" (")[0].split(" •")[0].split(" —")[0].trim().toUpperCase();
-          const inp = String(document.getElementById("mcap-buscar-eq")?.value || "").split(" (")[0].split(" •")[0].split(" —")[0].trim().toUpperCase();
-          const target = String(elegido || ((cod && cod !== "NINGUNO") ? cod : inp) || "").trim().toUpperCase();
-          if (!target) {
-            return await origMcapGuardar.apply(this, arguments);
-          }
-          if (!equipoTieneChecklistIngresoTaller(target) && !esEquipoAuxilioSinIngreso(target)) {
-            mostrarModalNoRegistradoTaller(target);
-            return;
-          }
-          return await origMcapGuardar.apply(this, arguments);
-        };
-      }
-    })();
-
-  </script>
-
-
-  <script>
-    function esc(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+      return false;
     }
 
     function estaEnTaller(codigo) {
       const rawFull = String(codigo || "").trim();
-      const rawLead = rawFull.split(" (")[0].split(" •")[0].split(" —")[0].trim();
-      if (!rawLead) return false;
-      if (typeof equipoTieneChecklistIngresoTaller === "function" && equipoTieneChecklistIngresoTaller(rawLead)) {
-        return true;
-      }
-      const n = v => (typeof norm === "function" ? norm(String(v || "").split(" (")[0].split(" •")[0].split(" —")[0]) : String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""));
-      const q = n(rawLead);
-      if (!q) return false;
-      const listaFlota = typeof flota !== "undefined" && Array.isArray(flota) ? flota : [];
-      const eq = listaFlota.find(e => [e.id_equipo, e.placa, e.coloquial].some(x => x && n(x) === q));
-      const claves = new Set([q, n(rawFull)]);
-      if (eq) [eq.id_equipo, eq.placa, eq.coloquial].forEach(x => { const nx = n(x); if (nx) claves.add(nx); });
+      if (!rawFull) return false;
+      if (equipoTieneChecklistIngresoTaller(rawFull)) return true;
+      const { claves, normFn } = __extraerClavesEquipoRecepcion(rawFull);
+      if (claves.size === 0) return false;
       const st = (typeof state === "object" && state) ? state : {};
-      // Excepción de auxilio sin ingreso previo
       const esAux = (Array.isArray(st.solicitudesAviso) ? st.solicitudesAviso : []).some(s => {
         if (!s) return false;
-        const sEq = n(s.equipo);
+        const sEq = normFn(s.equipo);
         return sEq && claves.has(sEq) && (s.esAuxilio === true || s.estado === "AVISO_GENERADO" || s.estado === "OT_ASIGNADA");
       });
-      if (esAux) return true;
-      // Fallback por historial de recepciones
-      const recs = Array.isArray(st.recepciones) ? st.recepciones : [];
-      return recs.some(r => {
-        if (!r) return false;
-        return [r.equipo, r.codigo_equipo, r.id_equipo, r.placa, r.coloquial].some(c => {
-          const nc = n(c);
-          return nc && claves.has(nc);
-        });
-      });
+      return esAux;
     }
 
     function __ssomaToggleDoc(key, campo, valor) {
@@ -16159,5 +16129,150 @@ async function restaurarCopiaTotal(input) {
     }
     window.addEventListener('DOMContentLoaded', () => { try { renderProgNoAtendidosHoy(); } catch (e) {} });
   </script>
+
+  <script>
+    function __confCritEquipo(codEq) {
+      const k = (typeof norm === "function") ? norm(codEq) : String(codEq || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const lista = (typeof flota !== "undefined" && Array.isArray(flota)) ? flota : [];
+      const eq = lista.find(e => e && [e.id_equipo, e.placa, e.coloquial].some(v => v && ((typeof norm === "function") ? norm(v) : String(v).toUpperCase().replace(/[^A-Z0-9]/g, "")) === k));
+      let c = String((eq && eq.criticidad) || "").toUpperCase().trim();
+      if (c.includes("ALTA")) return "ALTA";
+      if (c.includes("MEDIA")) return "MEDIA";
+      if (c.includes("BAJA")) return "BAJA";
+      return "MEDIA";
+    }
+
+    function renderKpisConfiabilidad() {
+      const st = (typeof state === "object" && state) ? state : {};
+      const byCrit = {
+        ALTA: { fallas: 0, horasOp: 0, repairHrs: 0, repairCnt: 0 },
+        MEDIA: { fallas: 0, horasOp: 0, repairHrs: 0, repairCnt: 0 },
+        BAJA: { fallas: 0, horasOp: 0, repairHrs: 0, repairCnt: 0 }
+      };
+
+      // 1. MTBF: fallas correctivas desde solicitudesAviso, sapOrdenes o tareasTrabajo no programadas
+      const solAviso = Array.isArray(st.solicitudesAviso) ? st.solicitudesAviso : [];
+      solAviso.forEach(s => {
+        if (!s || !s.equipo) return;
+        const c = __confCritEquipo(s.equipo);
+        byCrit[c].fallas++;
+      });
+
+      const sapOrd = Array.isArray(st.sapOrdenes) ? st.sapOrdenes : [];
+      if (sapOrd.length > 0 && solAviso.length === 0) {
+        sapOrd.forEach(o => {
+          if (!o || !o.equipo) return;
+          const txt = String(o.texto || "").toUpperCase();
+          if (/\bPM\b|PREVENTIV|LUBRIC|MANTENIMIENTO PREVENTIVO/.test(txt)) return;
+          const c = __confCritEquipo(o.equipo);
+          byCrit[c].fallas++;
+        });
+      }
+
+      // Base de horas operativas por criticidad (si hay flota, usa ~200 h/mes por equipo como referencia operativa cuando no hay delta IK18)
+      const listaFlota = (typeof flota !== "undefined" && Array.isArray(flota)) ? flota : [];
+      listaFlota.forEach(e => {
+        if (!e) return;
+        const c = __confCritEquipo(e.id_equipo || e.placa);
+        byCrit[c].horasOp += 200;
+      });
+
+      // 2. MTTR: duraciones reales desde asignacionesPersonal (inicioTrabajoTs -> cierreTs) o tareasTrabajo
+      const asigs = Array.isArray(st.asignacionesPersonal) ? st.asignacionesPersonal : [];
+      asigs.forEach(a => {
+        if (!a || !a.equipo || !a.inicioTrabajoTs) return;
+        const fin = a.cierreTs || a.finTrabajoTs;
+        if (!fin || fin <= a.inicioTrabajoTs) return;
+        const hrs = (fin - a.inicioTrabajoTs) / 3600000;
+        if (hrs > 0 && hrs < 720) {
+          const c = __confCritEquipo(a.equipo);
+          byCrit[c].repairHrs += hrs;
+          byCrit[c].repairCnt++;
+        }
+      });
+
+      if (byCrit.ALTA.repairCnt === 0 && byCrit.MEDIA.repairCnt === 0 && byCrit.BAJA.repairCnt === 0) {
+        const tareas = Array.isArray(st.tareasTrabajo) ? st.tareasTrabajo : [];
+        tareas.forEach(t => {
+          if (!t || !t.equipo) return;
+          const h = parseFloat(t.horas || t.hh || 0);
+          if (!isNaN(h) && h > 0 && h < 200) {
+            const c = __confCritEquipo(t.equipo);
+            byCrit[c].repairHrs += h;
+            byCrit[c].repairCnt++;
+          }
+        });
+      }
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      ["ALTA", "MEDIA", "BAJA"].forEach(c => {
+        const kLow = c.toLowerCase();
+        const d = byCrit[c];
+        setTxt("kpi-mtbf-" + kLow, d.fallas > 0 && d.horasOp > 0 ? (d.horasOp / d.fallas).toFixed(1) + " h" : "--");
+        setTxt("kpi-mttr-" + kLow, d.repairCnt > 0 ? (d.repairHrs / d.repairCnt).toFixed(2) + " h" : "--");
+      });
+
+      const totFallas = byCrit.ALTA.fallas + byCrit.MEDIA.fallas + byCrit.BAJA.fallas;
+      setTxt("kpi-mtbf-note", totFallas > 0
+        ? `Basado en ${totFallas} falla(s) correctiva(s) y flota activa.`
+        : "Sin fallas correctivas registradas en el periodo.");
+
+      const totRep = byCrit.ALTA.repairCnt + byCrit.MEDIA.repairCnt + byCrit.BAJA.repairCnt;
+      setTxt("kpi-mttr-note", totRep > 0
+        ? `Basado en ${totRep} intervención(es) con tiempo registrado.`
+        : "Sin tiempos de reparación (inicio → cierre) registrados.");
+
+      // 3. FTFR anclado a dictamen LIBERADO del QC (ventana 15 dias)
+      const qcs = Array.isArray(st.qcV4Registros) ? st.qcV4Registros
+        : (Array.isArray(st.avisosControlCalidad) ? st.avisosControlCalidad : []);
+      const evaluados = qcs.filter(q => q && (q.dictamen || q.estado));
+      let liberadosPrimera = 0;
+      const ahoraMs = Date.now();
+      const ventanaMs = 15 * 86400000;
+      evaluados.forEach(q => {
+        const est = String(q.dictamen || q.estado || "").toUpperCase();
+        if (!est.includes("LIBERADO")) return;
+        const tsQ = q.ts || (q.fecha ? new Date(q.fecha).getTime() : 0);
+        const eqQ = (typeof norm === "function") ? norm(q.equipo) : String(q.equipo || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const tuvoRetrabajo = solAviso.some(s => {
+          if (!s || !eqQ) return false;
+          const eqS = (typeof norm === "function") ? norm(s.equipo) : String(s.equipo || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+          if (eqS !== eqQ) return false;
+          const tsS = s.ts || (s.fechaIso ? new Date(s.fechaIso).getTime() : 0);
+          return tsQ > 0 && tsS > tsQ && (tsS - tsQ) <= ventanaMs && tsS <= ahoraMs + 86400000;
+        });
+        if (!tuvoRetrabajo) liberadosPrimera++;
+      });
+
+      const pctFtfr = evaluados.length > 0 ? Math.round((liberadosPrimera / evaluados.length) * 1000) / 10 : null;
+      setTxt("kpi-ftfr-count", `${liberadosPrimera} / ${evaluados.length} OTs`);
+      setTxt("kpi-ftfr-pct", pctFtfr !== null ? `${pctFtfr}%` : "--");
+      const bar = document.getElementById("kpi-ftfr-bar");
+      if (bar) bar.style.width = `${pctFtfr !== null ? Math.min(100, pctFtfr) : 0}%`;
+    }
+
+    (function hookKpisConfiabilidad() {
+      const origVis = window.renderKpisVisuales;
+      if (typeof origVis === "function") {
+        window.renderKpisVisuales = function() {
+          const r = origVis.apply(this, arguments);
+          try { renderKpisConfiabilidad(); } catch (e) {}
+          return r;
+        };
+      }
+      const origTab = window.renderTablaKpis;
+      if (typeof origTab === "function") {
+        window.renderTablaKpis = function() {
+          const r = origTab.apply(this, arguments);
+          try { renderKpisConfiabilidad(); } catch (e) {}
+          return r;
+        };
+      }
+      document.addEventListener("DOMContentLoaded", () => {
+        try { renderKpisConfiabilidad(); } catch (e) {}
+      });
+    })();
+  </script>
+
 </body>
 </html>
