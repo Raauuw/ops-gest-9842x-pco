@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=yi9pfbLRVsFP_OQJ02q0KUlUyE-4TBP0iAlCf7fTMOmxLMCbjawzJ3pTJ2l4Ly7f0UFLyCXHV7vmrL8yw7jJsjH8CjfyVKVId5vAXVgbnWiy3IHaRjzcpRRpX4IHL7q3xa0i404DXoZ8ahzqGcIvInMZfqlZpdCHvAZvELmo4KBkC0mxIagPNx5F4OYR9KBjjW9LEHX0NDqj9DCzw__eAeMIfsMNhtNIeVbiiM5b27SNvJb2BeM3LW2-5JM0AkyiPdOh1HJyIK0PVtISnH7Daoeew2RxNoBmJnxKKm7_nWGzt46HKKOpIBLRoAnv3vseUtJaOaMVbvx-0neYOhbDOuagT7IFajjLaBmUfBvz-rs" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=PW_OKn-9HrcLJ-n0LLjz6yCMJrPNKHHWPSScFMv_iNnltOQm200TiqhYNMbqtdFRkK_EWPCkrlkAL7LQh4-dDDb0YaLtb6WnOPQ1fUpiz__s4uWySZHb1n6nv9gkNadC0lHewHQKe_ZuD64u5ZlQOc8bnbJLcMYe8z8GToAFHhaKAevTHidxf6M2hPYwXkXnlFGf3613Z3C_zY08FDliIJJWHDmYxkVmLluZ_m9Mz7a4gQmPRTIAMYAYKf7eNYYqpZLENNRPftc46op30D2FgpCSijMMWvAftUYmID6JX2TlJ7yvJRjfZAR_sbO3klEUU3bZ-PiFzS2dk8Eptj8klHMVfiOieh4-pOh65K9lOkM" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1659,6 +1659,28 @@
               </button>
               <button type="button" onclick="irARegistrarRepuestosDesdeCierre()"
                 class="py-3 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold shadow cursor-pointer">
+                Registrar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== MODAL: NO HAY ACTIVIDADES REGISTRADAS (TECNICOS) ==================== -->
+        <div id="modal-sin-actividades-cierre" onclick="if(event.target===this) cerrarModalSinActividadesCierre()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-amber-500 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-amber-100 text-amber-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Control de Actividades</span>
+                <h3 class="text-base font-black text-slate-900 mt-1">No hay actividades registradas</h3>
+              </div>
+              <button type="button" onclick="cerrarModalSinActividadesCierre()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+            <p class="text-xs text-slate-700 font-semibold leading-relaxed">
+              No se detectaron tareas o actividades realizadas para esta unidad. Registra al menos una actividad antes de guardar y cerrar el registro.
+            </p>
+            <div class="flex justify-end pt-2 border-t border-slate-200">
+              <button type="button" onclick="irARegistrarActividadDesdeCierre()"
+                class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
                 Registrar
               </button>
             </div>
@@ -17181,6 +17203,43 @@ async function restaurarCopiaTotal(input) {
             </div>
           </div>
         </div>
+
+
+  <script id="cmms-v178-guard-actividades">
+    function cerrarModalSinActividadesCierre() {
+      document.getElementById("modal-sin-actividades-cierre")?.classList.add("hidden");
+    }
+
+    function irARegistrarActividadDesdeCierre() {
+      cerrarModalSinActividadesCierre();
+      const inp = document.getElementById("trab-tarea-input");
+      if (inp) {
+        inp.focus();
+        inp.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    (function instalarGuardSinActividades() {
+      if (typeof window.cerrarRegistroEquipoTrabajo === "function") {
+        const __origCerrarRegistro = window.cerrarRegistroEquipoTrabajo;
+        window.cerrarRegistroEquipoTrabajo = function() {
+          if (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) {
+            const eqNorm = typeof norm === "function" ? norm(trabEquipoSeleccionado) : String(trabEquipoSeleccionado).toUpperCase().trim();
+            const tareasEq = (Array.isArray(state.tareasTrabajo) ? state.tareasTrabajo : []).filter(t => {
+              if (!t) return false;
+              const tEq = typeof norm === "function" ? norm(t.equipo) : String(t.equipo || "").toUpperCase().trim();
+              return tEq === eqNorm && String(t.descripcion || t.tarea || t.detalle || "").trim() !== "";
+            });
+            if (tareasEq.length === 0) {
+              document.getElementById("modal-sin-actividades-cierre")?.classList.remove("hidden");
+              return;
+            }
+          }
+          return __origCerrarRegistro.apply(this, arguments);
+        };
+      }
+    })();
+  </script>
 
 </body>
 </html>
