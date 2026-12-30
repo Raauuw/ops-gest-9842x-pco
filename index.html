@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=I7HuImMyZ1rEKB_w1aQ7OKJnU5-gRkzOwxtqgvdagg8qJ8KUny-8636nl9SOXVy-Gb1ofpC1r5O5hd4qIijSw7d7SsQixMbDwAZKPgBm2V37w1ktxAvO5Vw-cjAmB4yuIlEg3dDZKXc6NPr6s7Tn_akXZSqtQAn45ghypbrI4U4hCztGC6bET-DOPbQ-ufO7BKkjJoAYFe4ujyqnKn3suCRK05MOmqiOdDPwPkT2hBaP-cCr2X4V-h5TyKGI5W8K5HaoZBKrrtWeufQ4YgCJanKYqdDJvdxEwktGagZ6Q2ZOH7n-nUT69dN3s06kKK_aGFjfgHnicBjzHrF0Ww9LTwbkvkDbpR4p5VkrsZpSzlc" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=yi9pfbLRVsFP_OQJ02q0KUlUyE-4TBP0iAlCf7fTMOmxLMCbjawzJ3pTJ2l4Ly7f0UFLyCXHV7vmrL8yw7jJsjH8CjfyVKVId5vAXVgbnWiy3IHaRjzcpRRpX4IHL7q3xa0i404DXoZ8ahzqGcIvInMZfqlZpdCHvAZvELmo4KBkC0mxIagPNx5F4OYR9KBjjW9LEHX0NDqj9DCzw__eAeMIfsMNhtNIeVbiiM5b27SNvJb2BeM3LW2-5JM0AkyiPdOh1HJyIK0PVtISnH7Daoeew2RxNoBmJnxKKm7_nWGzt46HKKOpIBLRoAnv3vseUtJaOaMVbvx-0neYOhbDOuagT7IFajjLaBmUfBvz-rs" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2365,11 +2365,10 @@
               <input type="text" id="alm-filtro-q" oninput="renderAlmacen()" placeholder="Buscar código, PN o repuesto..."
                 class="flex-1 sm:w-64 bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
               <select id="alm-filtro-punto" onchange="renderAlmacen()" class="bg-white border-2 border-slate-300 rounded-xl px-4 py-2.5 font-extrabold text-sm">
-                <option value="TODOS">Todos los almacenes</option>
-                <option value="32FF">32FF</option>
-                <option value="FF38">FF38</option>
-                <option value="38 FRP ILO">38 FRP ILO</option>
-                <option value="Taller Pacocha">Taller Pacocha</option>
+                <option value="TODOS">Todos los almacenes (3)</option>
+                <option value="Taller Pacocha">Taller Pacocha (ALMACEN ILO)</option>
+                <option value="32 FF Fundicion">32 FF Fundicion</option>
+                <option value="38 RP Patio Puerto">38 RP Patio Puerto</option>
               </select>
               <label class="inline-flex items-center gap-2 bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 font-extrabold text-sm text-slate-900 cursor-pointer select-none">
                 <input type="checkbox" id="alm-ver-historicos" onchange="renderAlmacen()" class="w-4 h-4 accent-blue-700 cursor-pointer" />
@@ -3290,40 +3289,40 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Log&#xED;stica &amp; Almac&#xE9;n</span>
-                <h4 class="text-sm font-extrabold text-slate-900 mt-1">Cargas de Almacenes (32FF, FF38, 38 FRP ILO)</h4>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">Cargas de Almacenes (3 Almacenes Oficiales)</h4>
                 <p class="text-[11px] text-slate-500">Importa Excel/CSV (.xlsx, .xls, .csv) y enlaza directo con <code>state.almacen</code> y <code>state.logisticaAlmacenes</code>.</p>
               </div>
               <span id="alm-carga-meta-lbl" class="font-mono text-[10px] font-bold bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg">0 &#xED;tems cargados</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div id="alm-card-PACOCHA" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <b class="text-xs text-slate-900">1. Taller Pacocha (ALMACEN ILO)</b>
+                  <span id="alm-txt-PACOCHA" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
+                </div>
+                <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
+                  Cargar ALMACEN ILO
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'Taller Pacocha')" class="hidden" />
+                </label>
+              </div>
               <div id="alm-card-32FF" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
                 <div class="flex items-center justify-between gap-2">
-                  <b class="text-xs text-slate-900">Almac&#xE9;n 32FF</b>
+                  <b class="text-xs text-slate-900">2. 32 FF Fundicion</b>
                   <span id="alm-txt-32FF" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
                 </div>
                 <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
-                  Cargar 32FF
-                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'32FF')" class="hidden" />
+                  Cargar 32 FF Fundicion
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'32 FF Fundicion')" class="hidden" />
                 </label>
               </div>
-              <div id="alm-card-FF38" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
+              <div id="alm-card-38RP" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
                 <div class="flex items-center justify-between gap-2">
-                  <b class="text-xs text-slate-900">Almac&#xE9;n FF38</b>
-                  <span id="alm-txt-FF38" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
+                  <b class="text-xs text-slate-900">3. 38 RP Patio Puerto</b>
+                  <span id="alm-txt-38RP" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
                 </div>
                 <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
-                  Cargar FF38
-                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'FF38')" class="hidden" />
-                </label>
-              </div>
-              <div id="alm-card-FRP" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
-                <div class="flex items-center justify-between gap-2">
-                  <b class="text-xs text-slate-900">Almac&#xE9;n 38 FRP ILO</b>
-                  <span id="alm-txt-FRP" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
-                </div>
-                <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
-                  Cargar 38 FRP ILO
-                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'38 FRP ILO')" class="hidden" />
+                  Cargar 38 RP Patio Puerto
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'38 RP Patio Puerto')" class="hidden" />
                 </label>
               </div>
             </div>
@@ -16826,10 +16825,10 @@ async function restaurarCopiaTotal(input) {
     function __normalizarNombreAlmacen(p) {
       const s = String(p || "").trim();
       const up = s.toUpperCase();
-      if (up === "PUNTO 1" || up === "PUNTO1" || up === "32FF" || up.includes("FUNDICION")) return "32FF";
-      if (up === "PUNTO 2" || up === "PUNTO2" || up === "FF38") return "FF38";
-      if (up.includes("FRP") || up.includes("38RP") || up.includes("38 FRP") || up.includes("30DC") || up.includes("30 DC")) return "38 FRP ILO";
-      return s || "32FF";
+      if (up.includes("32") && up.includes("FF") || up === "32FF" || up.includes("FUNDICION")) return "32 FF Fundicion";
+      if (up.includes("38") && (up.includes("RP") || up.includes("FRP") || up.includes("PUERTO")) || up === "38RP") return "38 RP Patio Puerto";
+      if (up.includes("PACOCHA") || up.includes("ILO") || up === "30DC" || up.includes("30 DC")) return "Taller Pacocha";
+      return "Taller Pacocha";
     }
 
     function __guardarCatalogosLocal(catArr, eppArr) {
@@ -17047,7 +17046,15 @@ async function restaurarCopiaTotal(input) {
       }
 
       const tagUp = String(tag || "").trim().toUpperCase();
-      const keyMap = { "32FF": "32FF", "FF38": "FF38", "38 FRP ILO": "FRP", "FRP": "FRP", "38RP": "FRP", "30DC": "FRP" };
+      const keyMap = {
+        "TALLER PACOCHA": "PACOCHA",
+        "PACOCHA": "PACOCHA",
+        "ALMACEN ILO": "PACOCHA",
+        "32 FF FUNDICION": "32FF",
+        "32FF": "32FF",
+        "38 RP PATIO PUERTO": "38RP",
+        "38RP": "38RP"
+      };
       const tagKey = keyMap[tagUp] || "32FF";
       const almacenCanonico = __normalizarNombreAlmacen(tag);
       const txtEl = document.getElementById("alm-txt-" + tagKey);
@@ -17074,7 +17081,7 @@ async function restaurarCopiaTotal(input) {
             return;
           }
           if (sUp.includes("OT") && !sUp.includes("INVENTARIO")) return;
-          const almHoja = (sUp.includes("30DC") || sUp.includes("38RP") || sUp.includes("FRP")) ? "38 FRP ILO" : almacenCanonico;
+          const almHoja = (sUp.includes("38RP") || sUp.includes("FRP")) ? "38 RP Patio Puerto" : ((sUp.includes("32FF") || sUp.includes("FUNDICION")) ? "32 FF Fundicion" : almacenCanonico);
           inventarioRows.push(...__parsearHojaInventario(sheet, rows, almHoja, file.name));
         });
 
@@ -17149,10 +17156,9 @@ async function restaurarCopiaTotal(input) {
                 <div>
                   <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Almac&#xE9;n *</label>
                   <select id="alm-punto" class="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2.5 font-bold text-sm">
-                    <option value="32FF">32FF</option>
-                    <option value="FF38">FF38</option>
-                    <option value="38 FRP ILO">38 FRP ILO</option>
-                    <option value="Taller Pacocha">Taller Pacocha</option>
+                    <option value="Taller Pacocha">Taller Pacocha (ALMACEN ILO)</option>
+                    <option value="32 FF Fundicion">32 FF Fundicion</option>
+                    <option value="38 RP Patio Puerto">38 RP Patio Puerto</option>
                   </select>
                 </div>
                 <div>
