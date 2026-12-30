@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=xrUyMTwmgwTnCh5nfj-BnGhTe0qOJJP5edpp-FgYnVFWz90Yd5muepW6Bat7_v3-64wCwQAP3Z272OX_jn3jWMr0fKM-mUNONdLJzeeMQ_hbQNJZxAwcEVSSdvyEcHvD47lB6ar4Uml0H1vzT2cdVnX7d7F0CtMHZdGHea5WkFZU8UIpM4H44Xk0u4oYVEukowUlZ2SFc07NsK1Z49J8Qq5ZTMrzP8LR0I5r0mHoEb5vwfqekTqJWu6xar6Y9SD0PnWN48n8YOoRH5eoHUc4EP1RdclZYGjXdNttuSHNVSx2EBgmpSw9nfwvYDYpjD9ci4B69lXMEEv5yojek24XBfe8MNW1cpaBw979_rlXuh0" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=-2FiCFjPoHs7TwbKfFCpfemFFBsa94lbK76x83FUGre-XdXFEaMx9j8UdECaGaO-m6sbQKf9Odo5cX2Pxt274EX3KZwrnIHM96yTr-zpxNQghcJS9p6mu0is6SPJoLCBeYPk0hee0MS0QUhDvne5G4TymKfHcMgW4r79vGAL92DlxfQD3O3zqDBMmpEdirR129zdoOJFgh-rbrgTYVwZFdYvqzys9U19m0VVEMWuaCS5uPka1lFYhEQ7wp_GrV1HSA4uIzfZq4aoWo984vp_Ux9cK8__ZQ4hZFUHNKjtVKzh0a_JswPJGbgOAozePXtThEhn3SGsEpaa448MoxkxvmX9jkfPenl98iVcF7j90jw" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1976,41 +1976,7 @@
           </div>
         
           <!-- Modo Asistido H-H (Prioridad 1.3 - Sin depender de celular personal) -->
-          <div id="trab-modo-asistido-panel" class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-              <div>
-                <span class="bg-slate-900 text-amber-400 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Modo Asistido H-H</span>
-                <h3 class="text-sm font-extrabold text-slate-900 mt-1">Registro Asistido de Ejecucion, Espera y Corte de Guardia</h3>
-              </div>
-              <span id="asist-corte-badge" class="font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900">EN CORTE DE GUARDIA</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <div>
-                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">HH_EJECUCION (h)</label>
-                <input type="number" step="0.1" min="0" id="asist-hh-ej" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">HH_ESPERA (h)</label>
-                <input type="number" step="0.1" min="0" id="asist-hh-esp" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold" />
-              </div>
-              <div>
-                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Origen de Tiempo</label>
-                <select id="asist-origen" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold">
-                  <option value="ASISTIDO_CAPATAZ">ASISTIDO_CAPATAZ</option>
-                  <option value="VIVO_TECNICO">VIVO_TECNICO</option>
-                  <option value="ANCLA_ALMACEN_BAHIA">ANCLA_ALMACEN_BAHIA</option>
-                  <option value="POR_CONCILIAR">POR_CONCILIAR</option>
-                </select>
-              </div>
-              <div class="flex items-end">
-                <button type="button" onclick="registrarTiempoAsistidoHh()" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold py-2 rounded-xl cursor-pointer">
-                  + Registrar H-H Asistida
-                </button>
-              </div>
-            </div>
-            <div id="asist-hh-resumen" class="text-[11px] font-mono text-slate-700">Sin registros asistidos en la sesion actual.</div>
-          </div>
-</section>
+          </section>
 
         <!-- ==================== M&#xD3;DULO: SUPERVISI&#xD3;N & REPORTE DIARIO ==================== -->
         <section id="mod-supervision" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
@@ -16437,29 +16403,6 @@ async function restaurarCopiaTotal(input) {
 
 
   <script id="cmms-v167-optimizations">
-    function registrarTiempoAsistidoHh() {
-      const ej = parseFloat(document.getElementById("asist-hh-ej")?.value || "0") || 0;
-      const esp = parseFloat(document.getElementById("asist-hh-esp")?.value || "0") || 0;
-      const origen = String(document.getElementById("asist-origen")?.value || "ASISTIDO_CAPATAZ");
-      const eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "GENERAL";
-      const ahora = new Date();
-      const hora = ahora.getHours() + ahora.getMinutes() / 60;
-      const corteEstado = (hora >= 7 && hora <= 19.5) ? "EN_CORTE" : "POR_CONCILIAR";
-      if (!Array.isArray(state.registrosHhAsistidos)) state.registrosHhAsistidos = [];
-      const reg = {
-        id: "HH-" + Date.now(),
-        equipo: eq,
-        fechaHora: ahora.toLocaleString("es-PE"),
-        hhEjecucion: ej,
-        hhEspera: esp,
-        origenTiempo: origen,
-        estadoCorte: origen === "POR_CONCILIAR" ? "POR_CONCILIAR" : corteEstado,
-        registradoPor: (usuarioLogueado && (usuarioLogueado.nombre || usuarioLogueado.usuario)) || "SUPERVISION"
-      };
-      state.registrosHhAsistidos.unshift(reg);
-      if (typeof registrarLogAuditoria === "function") {
-        registrarLogAuditoria("GUARDADO", `H-H asistida ${eq}: EJ=${ej}h, ESP=${esp}h [${origen}/${reg.estadoCorte}]`, "taller");
-      }
       if (typeof guardarLocal === "function") guardarLocal();
       const lbl = document.getElementById("asist-hh-resumen");
       if (lbl) lbl.textContent = `Ultimo: ${eq} | HH_EJECUCION=${ej.toFixed(2)}h | HH_ESPERA=${esp.toFixed(2)}h | ${origen} (${reg.estadoCorte})`;
