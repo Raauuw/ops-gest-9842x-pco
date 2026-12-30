@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=PW_OKn-9HrcLJ-n0LLjz6yCMJrPNKHHWPSScFMv_iNnltOQm200TiqhYNMbqtdFRkK_EWPCkrlkAL7LQh4-dDDb0YaLtb6WnOPQ1fUpiz__s4uWySZHb1n6nv9gkNadC0lHewHQKe_ZuD64u5ZlQOc8bnbJLcMYe8z8GToAFHhaKAevTHidxf6M2hPYwXkXnlFGf3613Z3C_zY08FDliIJJWHDmYxkVmLluZ_m9Mz7a4gQmPRTIAMYAYKf7eNYYqpZLENNRPftc46op30D2FgpCSijMMWvAftUYmID6JX2TlJ7yvJRjfZAR_sbO3klEUU3bZ-PiFzS2dk8Eptj8klHMVfiOieh4-pOh65K9lOkM" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=htaEqnfDKjq1e7eSoAkAINXo19jo9NY5ovQVkTdrAAm3Cdj6cq3npaz1TOs3247rsoBPMoq3QRMcyXbnLH_zvOLlWG_WKvz411gRGBxdL1EE8_SFtCgjydaJSnAHVlnwR1SjPEKB_9MRefDchn0Q8jgdL0wz-FwVGS_3fVuX22r3YUyPYFFZqs_vHIJiJPeGW7pySKWkI0xppS_TXKuQ1ZMPdRfu6PaZgMptCCz9_KGQTL9Pev4RX3kKAP0KCqeOHBBEeqhc6nKTqgmf-zcD9lJgvz3Cp0uFU5P9DCRnuNVu2kXOebUv4t_agHZOczYH9WqvJrvrX-s0I4wVX_KXlGtDo_yNP8NBS4a9E18DC-Q" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -17236,6 +17236,82 @@ async function restaurarCopiaTotal(input) {
             }
           }
           return __origCerrarRegistro.apply(this, arguments);
+        };
+      }
+    })();
+  </script>
+
+
+  <script id="cmms-v179-backlog-fuerza-inoperativo">
+    function __equipoTieneBacklogActivo(eq) {
+      if (!eq) return false;
+      const eqNorm = typeof norm === "function" ? norm(eq) : String(eq).toUpperCase().trim();
+      const lista = Array.isArray(state.backlogs) ? state.backlogs : [];
+      return lista.some(b => {
+        if (!b) return false;
+        const bEq = typeof norm === "function" ? norm(b.equipo) : String(b.equipo || "").toUpperCase().trim();
+        const est = String(b.estado || "PENDIENTE").toUpperCase();
+        return bEq === eqNorm && est !== "RESUELTO";
+      });
+    }
+
+    function __aplicarReglaBacklogEnModalCierre() {
+      const btnOp = document.getElementById("mc-btn-operativo");
+      const btnInop = document.getElementById("mc-btn-inoperativo");
+      const motivoBox = document.getElementById("mc-motivo-box");
+      const sub = document.getElementById("mc-trab-sub");
+      if (!btnOp || !btnInop) return;
+
+      const eqActual = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+      const tieneBkl = __equipoTieneBacklogActivo(eqActual);
+
+      if (tieneBkl) {
+        btnOp.disabled = true;
+        btnOp.classList.add("opacity-50", "cursor-not-allowed");
+        btnOp.title = "No disponible: el equipo tiene un backlog activo y queda INOPERATIVO.";
+        if (typeof window.seleccionarEstadoModalCierre === "function") {
+          window.seleccionarEstadoModalCierre("INOPERATIVO");
+        }
+        if (motivoBox) motivoBox.classList.remove("hidden");
+        if (sub && !String(sub.textContent || "").includes("backlog")) {
+          sub.textContent = "Este equipo tiene un backlog registrado: solo puede cerrarse como INOPERATIVO.";
+        }
+      } else {
+        btnOp.disabled = false;
+        btnOp.classList.remove("opacity-50", "cursor-not-allowed");
+        btnOp.removeAttribute("title");
+      }
+    }
+
+    (function instalarReglaBacklogInoperativo() {
+      if (typeof window.seleccionarEstadoModalCierre === "function") {
+        const __origSelEstado = window.seleccionarEstadoModalCierre;
+        window.seleccionarEstadoModalCierre = function(estado) {
+          const eqActual = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+          if (String(estado || "").toUpperCase() === "OPERATIVO" && __equipoTieneBacklogActivo(eqActual)) {
+            return alert("Este equipo tiene un backlog registrado, por lo tanto queda INOPERATIVO y no puede marcarse como OPERATIVO.");
+          }
+          return __origSelEstado.apply(this, arguments);
+        };
+      }
+
+      if (typeof window.cerrarRegistroEquipoTrabajo === "function") {
+        const __origCerrar = window.cerrarRegistroEquipoTrabajo;
+        window.cerrarRegistroEquipoTrabajo = function() {
+          const res = __origCerrar.apply(this, arguments);
+          setTimeout(__aplicarReglaBacklogEnModalCierre, 30);
+          return res;
+        };
+      }
+
+      if (typeof window.confirmarCierreRegistroEquipoTrabajo === "function") {
+        const __origConfirmar = window.confirmarCierreRegistroEquipoTrabajo;
+        window.confirmarCierreRegistroEquipoTrabajo = function() {
+          const eqActual = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+          if (__equipoTieneBacklogActivo(eqActual) && typeof window.seleccionarEstadoModalCierre === "function") {
+            window.seleccionarEstadoModalCierre("INOPERATIVO");
+          }
+          return __origConfirmar.apply(this, arguments);
         };
       }
     })();
