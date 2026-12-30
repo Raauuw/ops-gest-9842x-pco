@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=z8HvKFIPADf8hT9TT-ypkkKIoLbFKaKlqakmv9TLN7AHx_fV4zmuqLXZhBSu1Nm2cOlJ1I8g3X-8PdJHNdbKEPt9DwjH1qHSnTe3zj1CglY0o5FVRYnAUgjZ7C0Z-jPQJtnVoWuRvsWPHrxjyBuNSQKoCN1FEdZX9y_wqYNCMqLbvDR7bzvGLPPNweAKCVh3W1B1Lw2HdqCm8ACIBgJT_aYF811yE6rdHn4pZCAQfAhr-DzZVq8qpjdZ_pnfU9GSiyagU7ZhOppZvUZ7xXQGZOOxJjCck_66Cv0m83h5tJ4cwvOHxrdp0anKXBJdk8TyroG5r3Km2V2iKHStpPWFYjE_DWxq6VK6GlWXNML3XS4" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=I7HuImMyZ1rEKB_w1aQ7OKJnU5-gRkzOwxtqgvdagg8qJ8KUny-8636nl9SOXVy-Gb1ofpC1r5O5hd4qIijSw7d7SsQixMbDwAZKPgBm2V37w1ktxAvO5Vw-cjAmB4yuIlEg3dDZKXc6NPr6s7Tn_akXZSqtQAn45ghypbrI4U4hCztGC6bET-DOPbQ-ufO7BKkjJoAYFe4ujyqnKn3suCRK05MOmqiOdDPwPkT2hBaP-cCr2X4V-h5TyKGI5W8K5HaoZBKrrtWeufQ4YgCJanKYqdDJvdxEwktGagZ6Q2ZOH7n-nUT69dN3s06kKK_aGFjfgHnicBjzHrF0Ww9LTwbkvkDbpR4p5VkrsZpSzlc" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2355,40 +2355,30 @@
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Almac&#xE9;n & Log&#xED;stica (Nuevo vs. Segundo Uso)</h2>
             <p class="text-slate-500">Control de repuestos, insumos y herramientas por punto de entrega.</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <input type="text" id="alm-desc" placeholder="Descripci&#xF3;n repuesto / herramienta *" class="bg-white border border-slate-300 rounded-lg px-3 py-2" />
-            <select id="alm-punto" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
-              <option value="32FF">32FF</option>
-              <option value="FF38">FF38</option>
-              <option value="38 FRP ILO">38 FRP ILO</option>
-              <option value="Taller Pacocha">Taller Pacocha</option>
-            </select>
-            <select id="alm-cond" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
-              <option value="NUEVO">NUEVO</option>
-              <option value="SEGUNDO USO">SEGUNDO USO</option>
-            </select>
-            <button type="button" onclick="agregarItemAlmacen()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 rounded-xl cursor-pointer">+ Registrar</button>
-          </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-              <span id="alm-resumen-activo" class="font-bold text-emerald-900">Stock activo: 0</span>
-              <span class="text-slate-300">|</span>
-              <span id="alm-resumen-cat" class="text-slate-600">Catálogo: 0</span>
-              <span class="text-slate-300">|</span>
-              <span id="alm-resumen-epp" class="text-slate-600">EPP/Uniformes: 0</span>
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border-2 border-slate-300 rounded-2xl p-4">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+              <span id="alm-resumen-activo" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-950 font-black">Stock activo: 0</span>
+              <span id="alm-resumen-cat" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold">Catálogo: 0</span>
+              <span id="alm-resumen-epp" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold">EPP/Uniformes: 0</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="alm-filtro-punto" onchange="renderAlmacen()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 font-bold text-[11px]">
+            <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+              <input type="text" id="alm-filtro-q" oninput="renderAlmacen()" placeholder="Buscar código, PN o repuesto..."
+                class="flex-1 sm:w-64 bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+              <select id="alm-filtro-punto" onchange="renderAlmacen()" class="bg-white border-2 border-slate-300 rounded-xl px-4 py-2.5 font-extrabold text-sm">
                 <option value="TODOS">Todos los almacenes</option>
                 <option value="32FF">32FF</option>
                 <option value="FF38">FF38</option>
                 <option value="38 FRP ILO">38 FRP ILO</option>
                 <option value="Taller Pacocha">Taller Pacocha</option>
               </select>
-              <label class="inline-flex items-center gap-1.5 font-bold text-[11px] text-slate-800 cursor-pointer select-none">
+              <label class="inline-flex items-center gap-2 bg-white border-2 border-slate-300 rounded-xl px-3.5 py-2.5 font-extrabold text-sm text-slate-900 cursor-pointer select-none">
                 <input type="checkbox" id="alm-ver-historicos" onchange="renderAlmacen()" class="w-4 h-4 accent-blue-700 cursor-pointer" />
                 <span>Ver históricos</span>
               </label>
+              <button type="button" onclick="abrirModalAgregarRepuestoAlmacen()"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white font-black px-4 py-2.5 rounded-xl shadow cursor-pointer text-sm">
+                + Agregar Repuesto
+              </button>
             </div>
           </div>
           <div id="alm-lista" class="space-y-2"></div>
@@ -16787,28 +16777,68 @@ async function restaurarCopiaTotal(input) {
   </script>
 
 
-  <script id="cmms-v173-cargas-almacenes">
-    const __ALM_CACHE_KEY = "cmms_almacen_catalogos_v173";
+  <script id="cmms-v174-cargas-almacenes">
+    const __ALM_CACHE_KEY = "cmms_almacen_catalogos_v174";
+
+    function abrirModalAgregarRepuestoAlmacen() {
+      ["alm-desc", "alm-codigo"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      const c = document.getElementById("alm-cant"); if (c) c.value = "1";
+      document.getElementById("modal-agregar-repuesto-almacen")?.classList.remove("hidden");
+    }
+
+    function cerrarModalAgregarRepuestoAlmacen() {
+      document.getElementById("modal-agregar-repuesto-almacen")?.classList.add("hidden");
+    }
+
+    async function guardarRepuestoDesdeModalAlmacen() {
+      const desc = String(document.getElementById("alm-desc")?.value || "").trim();
+      const codigo = String(document.getElementById("alm-codigo")?.value || "").trim().toUpperCase();
+      const cant = Math.max(1, Number(document.getElementById("alm-cant")?.value || 1) || 1);
+      const punto = __normalizarNombreAlmacen(document.getElementById("alm-punto")?.value || "32FF");
+      const cond = String(document.getElementById("alm-cond")?.value || "NUEVO").trim().toUpperCase();
+      if (!desc) return alert("Ingresa la descripción del repuesto o herramienta.");
+
+      if (!Array.isArray(state.almacen)) state.almacen = [];
+      const claveUnica = `${norm(codigo || desc)}||${norm(punto)}`;
+      state.almacen.unshift({
+        id: "ALM-" + Date.now(),
+        claveUnica,
+        codigo,
+        desc,
+        punto,
+        almacen: punto,
+        cond,
+        cantidad: cant,
+        stock: cant,
+        historico: false,
+        origenCarga: "MANUAL",
+        fechaCarga: new Date().toLocaleString("es-PE")
+      });
+      if (typeof registrarLogAuditoria === "function") {
+        registrarLogAuditoria("GUARDADO", `Repuesto agregado (${punto}): ${desc} x${cant}`, "almacen");
+      }
+      if (typeof guardarLocal === "function") guardarLocal();
+      cerrarModalAgregarRepuestoAlmacen();
+      renderAlmacen();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
 
     function __normalizarNombreAlmacen(p) {
       const s = String(p || "").trim();
       const up = s.toUpperCase();
-      if (up === "PUNTO 1" || up === "PUNTO1") return "32FF";
+      if (up === "PUNTO 1" || up === "PUNTO1" || up === "32FF" || up.includes("FUNDICION")) return "32FF";
       if (up === "PUNTO 2" || up === "PUNTO2" || up === "FF38") return "FF38";
-      if (up.includes("FRP") || up.includes("38RP") || up.includes("38 FRP")) return "38 FRP ILO";
-      if (up === "30DC" || up.includes("30 DC")) return "38 FRP ILO";
-      if (up === "32FF") return "32FF";
+      if (up.includes("FRP") || up.includes("38RP") || up.includes("38 FRP") || up.includes("30DC") || up.includes("30 DC")) return "38 FRP ILO";
       return s || "32FF";
     }
 
     function __guardarCatalogosLocal(catArr, eppArr) {
       try {
         const prev = JSON.parse(localStorage.getItem(__ALM_CACHE_KEY) || '{"catalogo":[],"epp":[]}');
-        const out = {
+        localStorage.setItem(__ALM_CACHE_KEY, JSON.stringify({
           catalogo: Array.isArray(catArr) ? catArr.slice(0, 6000) : (prev.catalogo || []),
           epp: Array.isArray(eppArr) ? eppArr.slice(0, 1000) : (prev.epp || [])
-        };
-        localStorage.setItem(__ALM_CACHE_KEY, JSON.stringify(out));
+        }));
       } catch (e) {}
     }
 
@@ -16841,10 +16871,9 @@ async function restaurarCopiaTotal(input) {
       return isFinite(n) ? n : 0;
     }
 
-    function __parsearHojaInventario(sheetName, rows, almacenCanónico, origenArchivo) {
+    function __parsearHojaInventario(sheetName, rows, almacenCanonico, origenArchivo) {
       const hdrIdx = __buscarFilaCabecera(rows);
       const headers = (rows[hdrIdx] || []).map(h => String(h || "").trim().toUpperCase());
-
       const findCol = (preds) => {
         for (const p of preds) {
           const idx = headers.findIndex(h => h.includes(p));
@@ -16879,19 +16908,22 @@ async function restaurarCopiaTotal(input) {
         const obs = cObs !== -1 ? String(r[cObs] || "").trim() : "";
         const retiro = cRetiro !== -1 ? String(r[cRetiro] || "").trim() : "";
         const almSheetRaw = cAlmCol !== -1 ? String(r[cAlmCol] || "").trim() : "";
-        const almFinal = almSheetRaw ? __normalizarNombreAlmacen(almSheetRaw) : almacenCanónico;
+        const almFinal = almSheetRaw ? __normalizarNombreAlmacen(almSheetRaw) : almacenCanonico;
 
         let stockCalc = 0;
-        if (cStock !== -1 && String(r[cStock] ?? "").trim() !== "") {
-          stockCalc = __num(r[cStock]);
-        } else if (cInvReal !== -1) {
-          const realV = __num(r[cInvReal]);
-          const salV = cSalida !== -1 ? __num(r[cSalida]) : 0;
-          stockCalc = Math.max(0, realV - salV);
+        const rawStock = cStock !== -1 ? String(r[cStock] ?? "").trim() : "";
+        const numStock = rawStock !== "" ? __num(rawStock) : NaN;
+        const realV = cInvReal !== -1 ? __num(r[cInvReal]) : NaN;
+        const salV = cSalida !== -1 ? __num(r[cSalida]) : 0;
+        if (!Number.isNaN(numStock) && numStock > 0) {
+          stockCalc = numStock;
+        } else if (!Number.isNaN(realV) && (realV - salV) > 0) {
+          stockCalc = realV - salV;
+        } else if (!Number.isNaN(numStock)) {
+          stockCalc = numStock;
         } else if (cCantVa !== -1) {
           const vaV = __num(r[cCantVa]);
-          const esRetirado = /RETIRADO/i.test(obs) || Boolean(retiro);
-          stockCalc = esRetirado ? 0 : Math.max(0, vaV);
+          stockCalc = (/RETIRADO/i.test(obs) || Boolean(retiro)) ? 0 : Math.max(0, vaV);
         } else {
           stockCalc = 1;
         }
@@ -16901,23 +16933,15 @@ async function restaurarCopiaTotal(input) {
 
         items.push({
           id: `ALM-${claveUnica}`,
-          claveUnica,
-          codigo,
-          partNumber: np,
+          claveUnica, codigo, partNumber: np,
           desc: desc || codigo,
           unidad: cUnidad !== -1 ? String(r[cUnidad] || "").trim().toUpperCase() : "",
           ot: cOt !== -1 ? String(r[cOt] || "").trim() : "",
           vale: cVale !== -1 ? String(r[cVale] || "").trim() : "",
-          punto: almFinal,
-          almacen: almFinal,
-          hojaOrigen: sheetName,
-          cond,
-          cantidad: stockCalc,
-          stock: stockCalc,
+          punto: almFinal, almacen: almFinal, hojaOrigen: sheetName, cond,
+          cantidad: stockCalc, stock: stockCalc,
           historico: stockCalc <= 0 || /RETIRADO/i.test(obs),
-          obs,
-          origenCarga: origenArchivo,
-          fechaCarga: new Date().toLocaleString("es-PE")
+          obs, origenCarga: origenArchivo, fechaCarga: new Date().toLocaleString("es-PE")
         });
       }
       return items;
@@ -16934,30 +16958,19 @@ async function restaurarCopiaTotal(input) {
         if (!prev) {
           mapa.set(clave, { ...it, punto: pNorm, almacen: pNorm, cantidad: stockAct, stock: stockAct, historico: stockAct <= 0 || Boolean(it.historico) });
         } else {
-          const prevStock = Number(prev.stock ?? prev.cantidad ?? 0);
-          const mergedStock = Math.max(prevStock, stockAct);
-          mapa.set(clave, {
-            ...prev,
-            ...it,
-            punto: pNorm,
-            almacen: pNorm,
-            cantidad: mergedStock,
-            stock: mergedStock,
-            historico: mergedStock <= 0
-          });
+          const mergedStock = Math.max(Number(prev.stock ?? prev.cantidad ?? 0), stockAct);
+          mapa.set(clave, { ...prev, ...it, punto: pNorm, almacen: pNorm, cantidad: mergedStock, stock: mergedStock, historico: mergedStock <= 0 });
         }
       });
       return Array.from(mapa.values());
     }
 
-    // Evita inflar payload_v2 de Appwrite: conserva solo stock activo (<= 450 ítems) + resumen por almacén
     const __origPrepararPayloadAppwrite = typeof prepararPayloadSeguroAppwrite === "function" ? prepararPayloadSeguroAppwrite : null;
     if (__origPrepararPayloadAppwrite) {
       window.prepararPayloadSeguroAppwrite = function(dataObj) {
         const clon = Object.assign({}, dataObj || {});
         if (Array.isArray(clon.almacen)) {
-          const activos = clon.almacen.filter(x => x && Number(x.stock ?? x.cantidad ?? 0) > 0 && !x.historico);
-          clon.almacen = activos.slice(0, 450);
+          clon.almacen = clon.almacen.filter(x => x && Number(x.stock ?? x.cantidad ?? 0) > 0 && !x.historico).slice(0, 450);
         }
         return __origPrepararPayloadAppwrite(clon);
       };
@@ -16968,8 +16981,7 @@ async function restaurarCopiaTotal(input) {
         state.almacen.forEach(it => {
           if (it && typeof it === "object") {
             const p = __normalizarNombreAlmacen(it.punto || it.almacen);
-            it.punto = p;
-            it.almacen = p;
+            it.punto = p; it.almacen = p;
             if (it.stock === undefined && it.cantidad !== undefined) it.stock = Number(it.cantidad) || 0;
           }
         });
@@ -16982,28 +16994,27 @@ async function restaurarCopiaTotal(input) {
       const cont = document.getElementById("alm-lista");
       const verHist = Boolean(document.getElementById("alm-ver-historicos")?.checked);
       const filtroPunto = String(document.getElementById("alm-filtro-punto")?.value || "TODOS");
+      const q = norm(document.getElementById("alm-filtro-q")?.value || "");
 
       const todos = Array.isArray(state.almacen) ? state.almacen : [];
       const activos = todos.filter(x => x && Number(x.stock ?? x.cantidad ?? 0) > 0 && !x.historico);
       const filtrados = (verHist ? todos : activos).filter(x => {
         if (!x) return false;
-        if (filtroPunto === "TODOS") return true;
-        return __normalizarNombreAlmacen(x.punto || x.almacen) === filtroPunto;
+        if (filtroPunto !== "TODOS" && __normalizarNombreAlmacen(x.punto || x.almacen) !== filtroPunto) return false;
+        if (q && !norm(`${x.codigo || ""} ${x.partNumber || ""} ${x.desc || ""} ${x.punto || ""}`).includes(q)) return false;
+        return true;
       });
 
       const cats = __leerCatalogosLocal();
-      const lblAct = document.getElementById("alm-resumen-activo");
-      const lblCat = document.getElementById("alm-resumen-cat");
-      const lblEpp = document.getElementById("alm-resumen-epp");
-      const lblMeta = document.getElementById("alm-carga-meta-lbl");
-      if (lblAct) lblAct.textContent = `Stock activo: ${activos.length}`;
-      if (lblCat) lblCat.textContent = `Catálogo: ${cats.catalogo.length}`;
-      if (lblEpp) lblEpp.textContent = `EPP/Uniformes: ${cats.epp.length}`;
-      if (lblMeta) lblMeta.textContent = `${activos.length} activos (${todos.length} total)`;
+      const setLbl = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      setLbl("alm-resumen-activo", `Stock activo: ${activos.length}`);
+      setLbl("alm-resumen-cat", `Catálogo: ${cats.catalogo.length}`);
+      setLbl("alm-resumen-epp", `EPP/Uniformes: ${cats.epp.length}`);
+      setLbl("alm-carga-meta-lbl", `${activos.length} activos (${todos.length} total)`);
 
       if (!cont) return;
       if (filtrados.length === 0) {
-        cont.innerHTML = `<p class="text-slate-400 italic py-2">No hay ítems con stock activo para este filtro. Marca "Ver históricos" para revisar registros en 0 o retirados.</p>`;
+        cont.innerHTML = `<p class="text-slate-400 italic py-3">No hay ítems con stock activo para este filtro. Marca "Ver históricos" para revisar registros en 0 o retirados.</p>`;
         return;
       }
 
@@ -17038,7 +17049,7 @@ async function restaurarCopiaTotal(input) {
       const tagUp = String(tag || "").trim().toUpperCase();
       const keyMap = { "32FF": "32FF", "FF38": "FF38", "38 FRP ILO": "FRP", "FRP": "FRP", "38RP": "FRP", "30DC": "FRP" };
       const tagKey = keyMap[tagUp] || "32FF";
-      const almacenCanónico = __normalizarNombreAlmacen(tag);
+      const almacenCanonico = __normalizarNombreAlmacen(tag);
       const txtEl = document.getElementById("alm-txt-" + tagKey);
       const cardEl = document.getElementById("alm-card-" + tagKey);
       if (txtEl) txtEl.textContent = "Leyendo...";
@@ -17062,59 +17073,40 @@ async function restaurarCopiaTotal(input) {
             eppRows = rows.slice(4).filter(r => r && r.some(Boolean));
             return;
           }
-          if (sUp.includes("OT") && !sUp.includes("INVENTARIO")) {
-            return;
-          }
-          const almHoja = sUp.includes("30DC") || sUp.includes("38RP") || sUp.includes("FRP") ? "38 FRP ILO" : almacenCanónico;
+          if (sUp.includes("OT") && !sUp.includes("INVENTARIO")) return;
+          const almHoja = (sUp.includes("30DC") || sUp.includes("38RP") || sUp.includes("FRP")) ? "38 FRP ILO" : almacenCanonico;
           inventarioRows.push(...__parsearHojaInventario(sheet, rows, almHoja, file.name));
         });
 
         const catsPrev = __leerCatalogosLocal();
-        __guardarCatalogosLocal(
-          catalogoRows.length ? catalogoRows : catsPrev.catalogo,
-          eppRows.length ? eppRows : catsPrev.epp
-        );
+        __guardarCatalogosLocal(catalogoRows.length ? catalogoRows : catsPrev.catalogo, eppRows.length ? eppRows : catsPrev.epp);
 
         const dedupNuevos = __deduplicarItemsAlmacen(inventarioRows);
         const activosNuevos = dedupNuevos.filter(x => Number(x.stock ?? x.cantidad ?? 0) > 0 && !x.historico);
 
         if (!Array.isArray(state.almacen)) state.almacen = [];
-        const previosOtros = state.almacen.filter(x => __normalizarNombreAlmacen(x && (x.punto || x.almacen)) !== almacenCanónico);
+        const previosOtros = state.almacen.filter(x => __normalizarNombreAlmacen(x && (x.punto || x.almacen)) !== almacenCanonico);
         state.almacen = __deduplicarItemsAlmacen([...activosNuevos, ...previosOtros]);
 
-        if (!state.logisticaAlmacenes || typeof state.logisticaAlmacenes !== "object") {
-          state.logisticaAlmacenes = {};
-        }
-        state.logisticaAlmacenes[almacenCanónico] = {
-          archivo: file.name,
-          totalFilasLeidas: dedupNuevos.length,
-          stockActivo: activosNuevos.length,
-          catalogoSeparado: catalogoRows.length,
-          eppSeparado: eppRows.length,
-          actualizadoEn: new Date().toISOString()
+        if (!state.logisticaAlmacenes || typeof state.logisticaAlmacenes !== "object") state.logisticaAlmacenes = {};
+        state.logisticaAlmacenes[almacenCanonico] = {
+          archivo: file.name, totalFilasLeidas: dedupNuevos.length, stockActivo: activosNuevos.length,
+          catalogoSeparado: catalogoRows.length, eppSeparado: eppRows.length, actualizadoEn: new Date().toISOString()
         };
 
         if (typeof registrarLogAuditoria === "function") {
-          registrarLogAuditoria("GUARDADO", `Carga almacén ${almacenCanónico}: ${activosNuevos.length} activos / ${dedupNuevos.length} filas (${file.name})`, "usuarios_maestro");
+          registrarLogAuditoria("GUARDADO", `Carga almacén ${almacenCanonico}: ${activosNuevos.length} activos / ${dedupNuevos.length} filas (${file.name})`, "usuarios_maestro");
         }
         if (typeof guardarLocal === "function") guardarLocal();
         renderAlmacen();
 
-        if (txtEl) {
-          txtEl.textContent = `${activosNuevos.length} activos`;
-          txtEl.className = "text-[10px] font-mono font-bold text-emerald-700";
-        }
-        if (cardEl) {
-          cardEl.className = "p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 space-y-2 transition";
-        }
+        if (txtEl) { txtEl.textContent = `${activosNuevos.length} activos`; txtEl.className = "text-[10px] font-mono font-bold text-emerald-700"; }
+        if (cardEl) cardEl.className = "p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 space-y-2 transition";
 
         try { await sincronizarTodoConNube(true); } catch (e) {}
-        alert(`Almacén ${almacenCanónico}: ${activosNuevos.length} ítems activos cargados (de ${dedupNuevos.length} filas, sin duplicados; catálogo/EPP separados en local).`);
+        alert(`Almacén ${almacenCanonico}: ${activosNuevos.length} ítems activos cargados (de ${dedupNuevos.length} filas, sin duplicados; catálogo/EPP separados en local).`);
       } catch (err) {
-        if (txtEl) {
-          txtEl.textContent = "Error";
-          txtEl.className = "text-[10px] font-mono font-bold text-rose-700";
-        }
+        if (txtEl) { txtEl.textContent = "Error"; txtEl.className = "text-[10px] font-mono font-bold text-rose-700"; }
         alert("Error al leer el archivo de almacén: " + (err && err.message ? err.message : err));
       } finally {
         ev.target.value = "";
@@ -17125,6 +17117,64 @@ async function restaurarCopiaTotal(input) {
       try { __migrarNombresAlmacenEstado(); } catch (e) {}
     });
   </script>
+
+
+        <!-- ==================== MODAL AGREGAR REPUESTO (ALMAC&#xC9;N & LOG&#xCD;STICA) ==================== -->
+        <div id="modal-agregar-repuesto-almacen" onclick="if(event.target===this) cerrarModalAgregarRepuestoAlmacen()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-emerald-100 text-emerald-900 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Almac&#xE9;n &amp; Log&#xED;stica</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Agregar Repuesto / Material</h3>
+              </div>
+              <button type="button" onclick="cerrarModalAgregarRepuestoAlmacen()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Descripci&#xF3;n repuesto / herramienta *</label>
+                <input type="text" id="alm-desc" placeholder="Ej: Filtro de aceite 1R-1808" class="w-full bg-slate-50 border-2 border-slate-300 rounded-xl px-3.5 py-2.5 font-bold text-sm" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">C&#xF3;digo SAP / PN</label>
+                  <input type="text" id="alm-codigo" placeholder="Opcional" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-bold uppercase text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Cantidad / Stock *</label>
+                  <input type="number" min="1" step="1" id="alm-cant" value="1" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-mono font-bold text-sm" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Almac&#xE9;n *</label>
+                  <select id="alm-punto" class="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2.5 font-bold text-sm">
+                    <option value="32FF">32FF</option>
+                    <option value="FF38">FF38</option>
+                    <option value="38 FRP ILO">38 FRP ILO</option>
+                    <option value="Taller Pacocha">Taller Pacocha</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Condici&#xF3;n *</label>
+                  <select id="alm-cond" class="w-full bg-white border-2 border-slate-300 rounded-xl px-3 py-2.5 font-bold text-sm">
+                    <option value="NUEVO">NUEVO</option>
+                    <option value="SEGUNDO USO">SEGUNDO USO</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <button type="button" onclick="cerrarModalAgregarRepuestoAlmacen()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">
+                Cancelar
+              </button>
+              <button type="button" onclick="guardarRepuestoDesdeModalAlmacen()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+                &#x2714; Guardar Repuesto
+              </button>
+            </div>
+          </div>
+        </div>
 
 </body>
 </html>
