@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=-2FiCFjPoHs7TwbKfFCpfemFFBsa94lbK76x83FUGre-XdXFEaMx9j8UdECaGaO-m6sbQKf9Odo5cX2Pxt274EX3KZwrnIHM96yTr-zpxNQghcJS9p6mu0is6SPJoLCBeYPk0hee0MS0QUhDvne5G4TymKfHcMgW4r79vGAL92DlxfQD3O3zqDBMmpEdirR129zdoOJFgh-rbrgTYVwZFdYvqzys9U19m0VVEMWuaCS5uPka1lFYhEQ7wp_GrV1HSA4uIzfZq4aoWo984vp_Ux9cK8__ZQ4hZFUHNKjtVKzh0a_JswPJGbgOAozePXtThEhn3SGsEpaa448MoxkxvmX9jkfPenl98iVcF7j90jw" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=rbKsS-Uji2L52wHwz6MbPWkczj4iia1JP2TmOFq5rOniOBa2zEZxLIsXXvArQU_bNRQe4A81SQY71fQ3NvMFWi_CdQtvk034RReYghuxmre44AWefg95dZAEL2wpKE8k9SoBeysYlyL4NMqE1IFCceOeXWkCTMsUkF3y8dH7smbrXtdSXNZtzMWdxB1TPSU5eNk5DLXkx0n5dD9E2Bhi3ZXeiY9SZVhO6xfFL7CbXHkQH6UXVfPeRlhkeI2B8WJlyEBrk4XUqfpJtICPrEbm7alSANoH_MOeN0pQUFvEc7gNlWPBOnpvsbKGu47oGfu1YupZlorHeKJdVg649WIUun4tJlxsMwRg9Prja3AbJX8" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2358,8 +2358,9 @@
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input type="text" id="alm-desc" placeholder="Descripci&#xF3;n repuesto / herramienta *" class="bg-white border border-slate-300 rounded-lg px-3 py-2" />
             <select id="alm-punto" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
-              <option value="Punto 1">Punto 1</option>
-              <option value="Punto 2">Punto 2</option>
+              <option value="32FF">32FF</option>
+              <option value="FF38">FF38</option>
+              <option value="38 FRP ILO">38 FRP ILO</option>
               <option value="Taller Pacocha">Taller Pacocha</option>
             </select>
             <select id="alm-cond" class="bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
@@ -3272,7 +3273,50 @@
 <div id="sap-card-IW29" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition"><div class="flex items-center justify-between gap-2"><b class="text-xs text-slate-900">4. IW29</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IW29" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IW29">Pendiente</span></span></div><label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">Elegir archivo<input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoSap(event,'IW29')" class="hidden" /></label></div>
 <div id="sap-card-IW38" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition"><div class="flex items-center justify-between gap-2"><b class="text-xs text-slate-900">5. IW38</b><span class="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-slate-500"><span id="sap-led-IW38" style="width:10px;height:10px;border-radius:9999px;background:#cbd5e1;display:inline-block;"></span><span id="sap-txt-IW38">Pendiente</span></span></div><label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">Elegir archivo<input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoSap(event,'IW38')" class="hidden" /></label></div>
           </div>
+          
+          <div class="pt-3 border-t border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Log&#xED;stica &amp; Almac&#xE9;n</span>
+                <h4 class="text-sm font-extrabold text-slate-900 mt-1">Cargas de Almacenes (32FF, FF38, 38 FRP ILO)</h4>
+                <p class="text-[11px] text-slate-500">Importa Excel/CSV (.xlsx, .xls, .csv) y enlaza directo con <code>state.almacen</code> y <code>state.logisticaAlmacenes</code>.</p>
+              </div>
+              <span id="alm-carga-meta-lbl" class="font-mono text-[10px] font-bold bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg">0 &#xED;tems cargados</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div id="alm-card-32FF" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <b class="text-xs text-slate-900">Almac&#xE9;n 32FF</b>
+                  <span id="alm-txt-32FF" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
+                </div>
+                <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
+                  Cargar 32FF
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'32FF')" class="hidden" />
+                </label>
+              </div>
+              <div id="alm-card-FF38" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <b class="text-xs text-slate-900">Almac&#xE9;n FF38</b>
+                  <span id="alm-txt-FF38" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
+                </div>
+                <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
+                  Cargar FF38
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'FF38')" class="hidden" />
+                </label>
+              </div>
+              <div id="alm-card-FRP" class="p-3 rounded-xl border border-slate-300 bg-slate-50 space-y-2 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <b class="text-xs text-slate-900">Almac&#xE9;n 38 FRP ILO</b>
+                  <span id="alm-txt-FRP" class="text-[10px] font-mono font-bold text-slate-500">Pendiente</span>
+                </div>
+                <label class="inline-flex items-center justify-center w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer transition">
+                  Cargar 38 FRP ILO
+                  <input type="file" accept=".xlsx,.xls,.xlsb,.csv" onchange="cargarArchivoAlmacenMaestro(event,'38 FRP ILO')" class="hidden" />
+                </label>
+              </div>
+            </div>
           </div>
+</div>
 
           <!-- LOGS DE AUDITOR&#xCD;A (EXCLUSIVO ROL MAESTRO) -->
           <div class="bg-white p-5 rounded-2xl border-2 border-slate-800 shadow-sm space-y-4">
@@ -16718,6 +16762,121 @@ async function restaurarCopiaTotal(input) {
         abrirModalEditarRecepcion(idx);
       }
     }, true);
+  </script>
+
+
+  <script id="cmms-v172-cargas-almacenes">
+    function __normalizarNombreAlmacen(p) {
+      const s = String(p || "").trim();
+      const up = s.toUpperCase();
+      if (up === "PUNTO 1" || up === "PUNTO1") return "32FF";
+      if (up === "PUNTO 2" || up === "PUNTO2" || up === "FF38") return "FF38";
+      if (up.includes("FRP") || up.includes("38 FRP")) return "38 FRP ILO";
+      if (up === "32FF") return "32FF";
+      return s || "32FF";
+    }
+
+    function __migrarNombresAlmacenEstado() {
+      if (Array.isArray(state.almacen)) {
+        state.almacen.forEach(it => {
+          if (it && typeof it === "object") {
+            if (it.punto) it.punto = __normalizarNombreAlmacen(it.punto);
+            if (it.almacen) it.almacen = __normalizarNombreAlmacen(it.almacen);
+          }
+        });
+      }
+      const lbl = document.getElementById("alm-carga-meta-lbl");
+      if (lbl && Array.isArray(state.almacen)) {
+        lbl.textContent = `${state.almacen.length} ítem${state.almacen.length === 1 ? "" : "s"} cargados`;
+      }
+    }
+
+    async function cargarArchivoAlmacenMaestro(ev, almacenNombre) {
+      const file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      if (typeof window.XLSX === "undefined") {
+        return alert("SheetJS (XLSX) no está cargado todavía. Reintenta en unos segundos.");
+      }
+
+      const keyMap = { "32FF": "32FF", "FF38": "FF38", "38 FRP ILO": "FRP" };
+      const tagKey = keyMap[almacenNombre] || "32FF";
+      const txtEl = document.getElementById("alm-txt-" + tagKey);
+      const cardEl = document.getElementById("alm-card-" + tagKey);
+      if (txtEl) txtEl.textContent = "Leyendo...";
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const rows = [];
+        wb.SheetNames.forEach(sheet => {
+          const data = XLSX.utils.sheet_to_json(wb.Sheets[sheet], { defval: "" });
+          data.forEach((r, idx) => {
+            const desc = String(
+              r.DESCRIPCION || r.DESCRIPCIÓN || r.MATERIAL || r.REPUESTO || r.ITEM || r.NOMBRE || ""
+            ).trim();
+            const codigo = String(r.CODIGO || r.CÓDIGO || r.MATERIAL_SAP || r.SAP || "").trim().toUpperCase();
+            const condRaw = String(r.CONDICION || r.CONDICIÓN || r.ESTADO || "NUEVO").trim().toUpperCase();
+            const cond = condRaw.includes("SEGUNDO") || condRaw.includes("USADO") ? "SEGUNDO USO" : "NUEVO";
+            const cant = Number(r.CANTIDAD || r.STOCK || r.QTY || 1) || 1;
+            if (!desc && !codigo) return;
+            rows.push({
+              id: `ALM-${tagKey}-${Date.now()}-${idx}`,
+              codigo,
+              desc: desc || codigo,
+              punto: almacenNombre,
+              almacen: almacenNombre,
+              cond,
+              cantidad: cant,
+              origenCarga: file.name,
+              fechaCarga: new Date().toLocaleString("es-PE")
+            });
+          });
+        });
+
+        if (!Array.isArray(state.almacen)) state.almacen = [];
+        state.almacen = state.almacen.filter(x => __normalizarNombreAlmacen(x && (x.punto || x.almacen)) !== almacenNombre);
+        state.almacen.unshift(...rows);
+
+        if (!state.logisticaAlmacenes || typeof state.logisticaAlmacenes !== "object") {
+          state.logisticaAlmacenes = {};
+        }
+        state.logisticaAlmacenes[almacenNombre] = {
+          archivo: file.name,
+          totalItems: rows.length,
+          actualizadoEn: new Date().toISOString()
+        };
+
+        if (typeof registrarLogAuditoria === "function") {
+          registrarLogAuditoria("GUARDADO", `Carga almacén ${almacenNombre}: ${rows.length} ítems (${file.name})`, "usuarios_maestro");
+        }
+        if (typeof guardarLocal === "function") guardarLocal();
+        __migrarNombresAlmacenEstado();
+        if (typeof renderizarTodo === "function") renderizarTodo();
+
+        if (txtEl) {
+          txtEl.textContent = `${rows.length} ítems`;
+          txtEl.className = "text-[10px] font-mono font-bold text-emerald-700";
+        }
+        if (cardEl) {
+          cardEl.className = "p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 space-y-2 transition";
+        }
+
+        try { await sincronizarTodoConNube(true); } catch (e) {}
+        alert(`Almacén ${almacenNombre}: se cargaron ${rows.length} ítems y se enlazaron con Almacén y Logística.`);
+      } catch (err) {
+        if (txtEl) {
+          txtEl.textContent = "Error";
+          txtEl.className = "text-[10px] font-mono font-bold text-rose-700";
+        }
+        alert("Error al leer el archivo de almacén: " + (err && err.message ? err.message : err));
+      } finally {
+        ev.target.value = "";
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      try { __migrarNombresAlmacenEstado(); } catch (e) {}
+    });
   </script>
 
 </body>
