@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=pqNZ_PPIVFIwVJj1m8aU6N_qs_csYRsL7dmBp0N7BpVSRXMJTUNP0CyhDj_nfBWWD9YCqBWCGp94N5cnTinhfEW09YLpEHhfsFjEJY4yuhATmsAfhcwtM7qGPJOOWKIlqr_nm3IhsHw1hqP0KhDv10dpli239mPDL6ePbOKt7uzWmJEBE2Zle-jF4C7RFkCIdgDZeULWvh2dhJwgJbo2tYUNAdrbuZLh_0tUfvm1D_MhrcV95ifKS12nJaieJ7e-7ALQ9GLw0qL22iTymE1G7KH74fI-ZlqmKWP8TilrtfMVEQUJviOwkdzQTaCSXgg7C-T3V584lkWG7l6VI99lNLYPNFvSmTPFdJ5ZG5z5hsI" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -19483,6 +19483,112 @@ async function restaurarCopiaTotal(input) {
       });
       __obsStt194.observe(__modalStt194, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
     }
+  </script>
+
+
+  <style id="cmms-v195-hide-dup-bar">
+    #trab-barra-rol-diario-193 { display: none !important; }
+  </style>
+  <script id="cmms-v195-estabilidad-y-flujo-herramientas">
+    (function() {
+      // Desconectar cualquier MutationObserver previo si estuviera activo
+      window.__cmmsGuardandoStt195 = false;
+      window.__cmmsAbriendoTaller195 = false;
+
+      // Eliminar barra duplicada inferior
+      const barDup = document.getElementById("trab-barra-rol-diario-193");
+      if (barDup) barDup.remove();
+
+      // Normalizar modo diario sin bucles
+      function __modoActual195() {
+        try {
+          if (typeof obtenerRolDiarioUsuario === "function" && usuarioLogueado) {
+            const reg = obtenerRolDiarioUsuario(usuarioLogueado.usuario);
+            if (reg && reg.modo) {
+              const m = String(reg.modo).toUpperCase().trim();
+              if (m === "APOYO" || m === "PRINCIPAL") return m;
+            }
+          }
+        } catch (e) {}
+        return "PRINCIPAL";
+      }
+
+      // Evitar recursión infinita en abrirModulo
+      if (typeof window.abrirModulo === "function" && !window.__abrirModulo195Wrapped) {
+        const __origAbrir195 = window.abrirModulo;
+        window.abrirModulo = function(nombreMod) {
+          if (nombreMod === "taller") {
+            if (window.__cmmsAbriendoTaller195) return;
+            window.__cmmsAbriendoTaller195 = true;
+            try {
+              const res = __origAbrir195.apply(this, arguments);
+              const dup = document.getElementById("trab-barra-rol-diario-193");
+              if (dup) dup.remove();
+              const lbl = document.getElementById("lbl-rol-diario-actual");
+              if (lbl) lbl.textContent = __modoActual195();
+              // Si hay checklist de herramientas pendiente tras pre-uso, mostrarlo una sola vez
+              const pendHerr = state && state.__pendienteChecklistHerramientasTrasPreuso;
+              if (pendHerr && __modoActual195() === "PRINCIPAL") {
+                delete state.__pendienteChecklistHerramientasTrasPreuso;
+                guardarLocal();
+                setTimeout(() => {
+                  const modal = document.getElementById("modal-stt-checklists");
+                  if (modal) {
+                    const h3 = modal.querySelector("h3");
+                    if (h3) h3.textContent = "CHECKLIST DE HERRAMIENTAS";
+                    const sub = document.getElementById("mstt-sub");
+                    if (sub) sub.textContent = `Equipo: ${pendHerr.equipo || "--"} | Post pre-uso: ${pendHerr.formato || "UI-RE-RES-02"}`;
+                    document.getElementById("mstt-paso-seleccion")?.classList.add("hidden");
+                    document.getElementById("mstt-paso-ejecucion")?.classList.remove("hidden");
+                    modal.classList.remove("hidden");
+                  }
+                }, 120);
+              }
+              return res;
+            } finally {
+              setTimeout(() => { window.__cmmsAbriendoTaller195 = false; }, 180);
+            }
+          }
+          return __origAbrir195.apply(this, arguments);
+        };
+        window.__abrirModulo195Wrapped = true;
+      }
+
+      // Al guardar el checklist de pre-uso en PRINCIPAL, encadenar el checklist de herramientas
+      if (typeof window.guardarDocumentosSttExpediente === "function" && !window.__guardarStt195Wrapped) {
+        const __origGuardarStt = window.guardarDocumentosSttExpediente;
+        window.guardarDocumentosSttExpediente = function() {
+          if (window.__cmmsGuardandoStt195) return;
+          window.__cmmsGuardandoStt195 = true;
+          try {
+            const res = __origGuardarStt.apply(this, arguments);
+            if (__modoActual195() === "PRINCIPAL") {
+              const sel = document.getElementById("preuso-formato-sel");
+              const fmt = sel ? sel.value : "UI-RE-RES-21";
+              state.__pendienteChecklistHerramientasTrasPreuso = {
+                equipo: (typeof trabEquipoSeleccionado !== "undefined" ? trabEquipoSeleccionado : "") || "",
+                formato: fmt
+              };
+              guardarLocal();
+              setTimeout(() => {
+                const modal = document.getElementById("modal-stt-checklists");
+                if (modal) {
+                  const h3 = modal.querySelector("h3");
+                  if (h3) h3.textContent = "CHECKLIST DE HERRAMIENTAS";
+                  document.getElementById("mstt-paso-seleccion")?.classList.add("hidden");
+                  document.getElementById("mstt-paso-ejecucion")?.classList.remove("hidden");
+                  modal.classList.remove("hidden");
+                }
+              }, 160);
+            }
+            return res;
+          } finally {
+            setTimeout(() => { window.__cmmsGuardandoStt195 = false; }, 220);
+          }
+        };
+        window.__guardarStt195Wrapped = true;
+      }
+    })();
   </script>
 
 </body>
