@@ -1574,6 +1574,34 @@
           </div>
         </div>
 
+        
+        <!-- ==================== MODAL: ¿NECESITAS HERRAMIENTAS? (REEMPLAZA MODAL STT AL CERRAR ENTREGA SST) ==================== -->
+        <div id="modal-necesitas-herramientas" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Ingreso a Trabajo &#x2022; Herramientas</span>
+                <h3 class="font-extrabold text-base text-slate-900 mt-1">&#xBF;Necesitas herramientas?</h3>
+                <p id="mnh-sub" class="text-[11px] text-slate-600 mt-0.5">Equipo: -- | Modo: --</p>
+              </div>
+              <button type="button" onclick="responderNecesitasHerramientas(false)" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+            <p class="text-xs text-slate-700 font-semibold leading-relaxed">
+              Si respondes <b>S&#xED;</b>, ir&#xE1;s al men&#xFA; de <b>Solicitar Herramientas</b>. Si respondes <b>No</b>, pasar&#xE1;s directo al <b>Trabajo</b>.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="responderNecesitasHerramientas(false)"
+                class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold cursor-pointer border border-slate-300">
+                No, ir a Trabajo
+              </button>
+              <button type="button" onclick="responderNecesitasHerramientas(true)"
+                class="py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+                S&#xED;, solicitar herramientas
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL: CONFIRMACI&#xD3;N DE ENTREGA F&#xCD;SICA DE DOCUMENTOS SSOMA ==================== -->
         <div id="modal-ssoma-entrega-docs" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
@@ -18942,6 +18970,78 @@ async function restaurarCopiaTotal(input) {
       __sincronizarSelectHerramientasPreuso();
       renderCatalogoHerramientasMaestro();
     }, 300);
+  </script>
+
+
+  <script id="cmms-v191-modal-necesitas-herramientas">
+    function __obtenerModoDiarioActual() {
+      if (typeof obtenerRolDiarioUsuario === "function" && usuarioLogueado) {
+        const reg = obtenerRolDiarioUsuario(usuarioLogueado.usuario);
+        if (reg && reg.modo) return String(reg.modo).toUpperCase().trim();
+      }
+      return "PRINCIPAL";
+    }
+
+    function abrirModalNecesitasHerramientas() {
+      const modo = __obtenerModoDiarioActual();
+      const eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "--";
+      const sub = document.getElementById("mnh-sub");
+      if (sub) sub.textContent = `Equipo: ${eq} | Modo: ${modo}`;
+      document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+      document.getElementById("modal-necesitas-herramientas")?.classList.remove("hidden");
+    }
+
+    function responderNecesitasHerramientas(necesita) {
+      document.getElementById("modal-necesitas-herramientas")?.classList.add("hidden");
+      if (necesita) {
+        if (typeof abrirSolicitudHerramientaDesdeTrabajo === "function") {
+          abrirSolicitudHerramientaDesdeTrabajo();
+        } else if (typeof abrirModulo === "function") {
+          abrirModulo("solicitud_herramientas");
+        }
+        return;
+      }
+      if (typeof abrirModulo === "function") {
+        abrirModulo("taller");
+      }
+      if (typeof renderModuloTrabajo === "function") {
+        try { renderModuloTrabajo(); } catch (e) {}
+      }
+    }
+
+    // Reemplazar apertura automática del modal STT al cerrar entrega SST por "¿Necesitas herramientas?"
+    window.__abrirPreusoAlCerrarSst = function() {
+      abrirModalNecesitasHerramientas();
+    };
+
+    if (typeof window.cerrarModalEntregaDocumentosSsoma === "function") {
+      const __origCerrarSsoma191 = window.cerrarModalEntregaDocumentosSsoma;
+      window.cerrarModalEntregaDocumentosSsoma = function() {
+        const res = __origCerrarSsoma191.apply(this, arguments);
+        setTimeout(() => {
+          document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+          abrirModalNecesitasHerramientas();
+        }, 120);
+        return res;
+      };
+    }
+
+    if (typeof window.responderEntregaDocumentosSsoma === "function") {
+      const __origRespSsoma191 = window.responderEntregaDocumentosSsoma;
+      window.responderEntregaDocumentosSsoma = function(entrego) {
+        const res = __origRespSsoma191.apply(this, arguments);
+        if (entrego) {
+          setTimeout(() => {
+            const espera = document.getElementById("mssoma-paso-espera");
+            if (!espera || espera.classList.contains("hidden")) {
+              document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+              abrirModalNecesitasHerramientas();
+            }
+          }, 300);
+        }
+        return res;
+      };
+    }
   </script>
 
 </body>
