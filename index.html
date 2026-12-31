@@ -20056,5 +20056,215 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v205-limpiar-asignaciones-movidas">
+    (function () {
+      if (window.__cmmsV205Installed) return;
+      window.__cmmsV205Installed = true;
+
+      function __norm205(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __filtrarListaEquiposMovidos205() {
+        const cont = document.getElementById("trab-lista-equipos");
+        if (!cont || typeof state === "undefined" || !state) return;
+        const asigs = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+        if (asigs.length === 0) return;
+
+        // Mapa de última asignación activa (no cerrada) por técnico normalizado
+        const ultimaActivaPorTec = new Map();
+        const equiposReasignados = new Set();
+
+        asigs.forEach(a => {
+          if (!a) return;
+          const tecKey = __norm205(a.tecnicoUsuario || a.tecnicoNombre || a.usuario || "");
+          if (a.cerrado || a.reasignado || String(a.estado || "").toUpperCase() === "REASIGNADO") {
+            if (tecKey && a.equipo) {
+              equiposReasignados.add(tecKey + "::" + __norm205(a.equipo));
+            }
+            return;
+          }
+          if (tecKey) {
+            const prev = ultimaActivaPorTec.get(tecKey);
+            const tsA = Number(a.ts || 0);
+            const tsP = Number((prev && prev.ts) || 0);
+            if (!prev || tsA >= tsP) {
+              ultimaActivaPorTec.set(tecKey, a);
+            }
+          }
+        });
+
+        // Ocultar tarjetas en #trab-lista-equipos que correspondan a una asignación movida/reasignada
+        const cards = Array.from(cont.children || []);
+        let visibles = 0;
+        cards.forEach(card => {
+          const txt = String(card.textContent || "");
+          const mTec = /T[eé]cnico:\s*([^
+]+)/i.exec(txt);
+          const mEq = /^\s*([A-Z0-9_-]+)/i.exec(txt.trim());
+          const tecKey = mTec ? __norm205(mTec[1]) : "";
+          const eqKey = mEq ? __norm205(mEq[1]) : "";
+
+          let ocultar = false;
+          if (tecKey && eqKey) {
+            const activa = ultimaActivaPorTec.get(tecKey);
+            const estaCerrada = card.innerHTML.includes("CERRADO");
+            if (!estaCerrada && activa && __norm205(activa.equipo) !== eqKey) {
+              ocultar = true;
+            }
+            if (!estaCerrada && equiposReasignados.has(tecKey + "::" + eqKey) && (!activa || __norm205(activa.equipo) !== eqKey)) {
+              ocultar = true;
+            }
+          }
+
+          if (ocultar) {
+            card.classList.add("hidden");
+            card.style.display = "none";
+          } else {
+            visibles++;
+          }
+        });
+
+        const cntBadge = document.getElementById("trab-count-eq");
+        if (cntBadge && cards.length > 0 && visibles < cards.length) {
+          cntBadge.textContent = String(visibles);
+        }
+      }
+
+      if (typeof window.renderModuloTrabajo === "function" && !window.__renderTrab205) {
+        const orig = window.renderModuloTrabajo;
+        window.renderModuloTrabajo = function () {
+          const res = orig.apply(this, arguments);
+          try { __filtrarListaEquiposMovidos205(); } catch (e) {}
+          return res;
+        };
+        window.__renderTrab205 = true;
+      }
+
+      const lista = document.getElementById("trab-lista-equipos");
+      if (lista) {
+        const obs = new MutationObserver(() => __filtrarListaEquiposMovidos205());
+        obs.observe(lista, { childList: true, subtree: true });
+      }
+      setInterval(__filtrarListaEquiposMovidos205, 900);
+    })();
+  </script>
+
+
+  <script id="cmms-v206-filtro-estricto-tecnico-y-click-seguro">
+    (function () {
+      if (window.__cmmsV206Installed) return;
+      window.__cmmsV206Installed = true;
+
+      function __norm206(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __esTecnicoActual206() {
+        if (typeof usuarioLogueado === "undefined" || !usuarioLogueado) return false;
+        const r = String(usuarioLogueado.rol || "").toUpperCase().trim();
+        return r === "MECANICO" || r === "ELECTRICO";
+      }
+
+      function __perteneceAlUsuario206(a) {
+        if (!a || typeof usuarioLogueado === "undefined" || !usuarioLogueado) return true;
+        const uLogin = String(usuarioLogueado.usuario || "").trim().toLowerCase();
+        const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
+        const aUsr = String(a.tecnicoUsuario || a.usuario || "").trim().toLowerCase();
+        const aNom = String(a.tecnicoNombre || "").trim().toLowerCase();
+
+        if (aUsr && uLogin) return aUsr === uLogin;
+        if (aNom && uNom) return aNom === uNom;
+        if (aNom && uLogin) return aNom === uLogin;
+        return false;
+      }
+
+      function __filtrarYBlindarLista206() {
+        if (!__esTecnicoActual206()) return;
+        const cont = document.getElementById("trab-lista-equipos");
+        if (!cont) return;
+
+        const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
+          ? state.asignacionesPersonal
+          : [];
+
+        const cards = Array.from(cont.children || []);
+        let visibles = 0;
+
+        cards.forEach(card => {
+          if (card.tagName !== "BUTTON") return;
+          const txt = String(card.textContent || "");
+          const mTec = /T[eé]cnico:\s*([^
+]+)/i.exec(txt);
+          const tecNombre = mTec ? mTec[1].trim().toLowerCase() : "";
+
+          const uLogin = String(usuarioLogueado.usuario || "").trim().toLowerCase();
+          const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
+
+          const esDeOtro = tecNombre && tecNombre !== uLogin && tecNombre !== uNom;
+          // También verificar si en state.asignacionesPersonal existe una asignación más reciente o reasignada
+          const mEq = /^\s*([A-Z0-9_-]+)/i.exec(txt.trim());
+          const eqCard = mEq ? __norm206(mEq[1]) : "";
+          const estaCerrada = card.innerHTML.includes("CERRADO");
+
+          let reasignada = false;
+          if (!estaCerrada && eqCard && asigs.length > 0) {
+            const matchAsig = asigs.find(a => a && __norm206(a.equipo) === eqCard && String(a.tecnicoNombre || "").trim().toLowerCase() === tecNombre);
+            if (matchAsig && (matchAsig.cerrado || matchAsig.reasignado || String(matchAsig.estado || "").toUpperCase() === "REASIGNADO")) {
+              reasignada = true;
+            }
+          }
+
+          if (esDeOtro || reasignada) {
+            card.remove();
+          } else {
+            visibles++;
+          }
+        });
+
+        const cntBadge = document.getElementById("trab-count-eq");
+        if (cntBadge) cntBadge.textContent = String(visibles);
+      }
+
+      // Envolver seleccionarEquipoTrabajo para evitar romper si el equipo ya no pertenece al técnico
+      if (typeof window.seleccionarEquipoTrabajo === "function" && !window.__selEq206) {
+        const origSel = window.seleccionarEquipoTrabajo;
+        window.seleccionarEquipoTrabajo = function (codEq) {
+          try {
+            if (__esTecnicoActual206() && typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal)) {
+              const eqN = __norm206(codEq);
+              const propiasActivas = state.asignacionesPersonal.filter(a => a && __norm206(a.equipo) === eqN && __perteneceAlUsuario206(a));
+              if (propiasActivas.length === 0) {
+                return;
+              }
+            }
+            return origSel.apply(this, arguments);
+          } catch (e) {
+            console.warn("seleccionarEquipoTrabajo v206:", e);
+          }
+        };
+        window.__selEq206 = true;
+      }
+
+      if (typeof window.renderModuloTrabajo === "function" && !window.__renderTrab206) {
+        const orig = window.renderModuloTrabajo;
+        window.renderModuloTrabajo = function () {
+          const res = orig.apply(this, arguments);
+          try { __filtrarYBlindarLista206(); } catch (e) {}
+          return res;
+        };
+        window.__renderTrab206 = true;
+      }
+
+      const lista = document.getElementById("trab-lista-equipos");
+      if (lista) {
+        const obs = new MutationObserver(() => __filtrarYBlindarLista206());
+        obs.observe(lista, { childList: true, subtree: true });
+      }
+      setInterval(__filtrarYBlindarLista206, 700);
+    })();
+  </script>
+
 </body>
 </html>
