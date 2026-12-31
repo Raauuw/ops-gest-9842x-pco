@@ -19399,5 +19399,91 @@ async function restaurarCopiaTotal(input) {
     };
   </script>
 
+
+  <style id="cmms-v194-stt-header-style">
+    #modal-stt-checklists button[onclick*="volverSeleccionStt"] {
+      display: none !important;
+    }
+  </style>
+  <script id="cmms-v194-stt-titulo-preuso">
+    const __NOMBRES_PREUSO_194 = {
+      "UI-RE-RES-21": "GATA HIDRAULICA",
+      "UI-RE-RES-02": "HERRAMIENTAS MANUALES",
+      "UI-RE-RES-26": "EQUIPO OXICORTE",
+      "UI-RE-RES-04": "MAQUINA DE SOLDAR",
+      "UI-RE-RES-03": "AMOLADORA ANGULAR",
+      "UI-RE-RES-25": "LLAVE DE IMPACTO"
+    };
+
+    function __resolverNombreHerramientaPreuso194(fmtOrPrestamo) {
+      let fmt = "";
+      let nombreItem = "";
+      if (typeof fmtOrPrestamo === "string") {
+        fmt = fmtOrPrestamo.toUpperCase().trim();
+      } else if (fmtOrPrestamo && typeof fmtOrPrestamo === "object") {
+        const items = Array.isArray(fmtOrPrestamo.items) ? fmtOrPrestamo.items : [];
+        const txt = items.map(it => `${it.nombre || it.item || ""} ${it.formato || ""}`).join(" ").toUpperCase();
+        const m = /(UI-RE-RES-\d{2})/.exec(txt);
+        if (m) fmt = m[1];
+        if (items[0] && (items[0].nombre || items[0].item)) {
+          nombreItem = String(items[0].nombre || items[0].item).replace(/\(UI-RE-RES-\d{2}\)/gi, "").trim().toUpperCase();
+        }
+      }
+      if (!fmt) {
+        const sel = document.getElementById("preuso-formato-sel");
+        if (sel && sel.value) fmt = String(sel.value).toUpperCase().trim();
+      }
+      if (fmt && __NOMBRES_PREUSO_194[fmt]) {
+        return `PRE USO ${__NOMBRES_PREUSO_194[fmt]}`;
+      }
+      if (nombreItem) {
+        return nombreItem.startsWith("PRE USO") ? nombreItem : `PRE USO ${nombreItem}`;
+      }
+      return "PRE USO HERRAMIENTA";
+    }
+
+    function __aplicarTituloYLimpiarCambioSeleccion194(prestamoOFormato) {
+      const modal = document.getElementById("modal-stt-checklists");
+      if (!modal) return;
+      const h3 = modal.querySelector("h3");
+      if (h3) {
+        h3.textContent = __resolverNombreHerramientaPreuso194(prestamoOFormato);
+      }
+      modal.querySelectorAll('button[onclick*="volverSeleccionStt"]').forEach(btn => {
+        btn.classList.add("hidden");
+        btn.style.display = "none";
+      });
+    }
+
+    if (typeof window.abrirChecklistHerramientaRecibidaEnTrabajo === "function") {
+      const __origAbrirChk194 = window.abrirChecklistHerramientaRecibidaEnTrabajo;
+      window.abrirChecklistHerramientaRecibidaEnTrabajo = function(prestamo) {
+        const res = __origAbrirChk194.apply(this, arguments);
+        __aplicarTituloYLimpiarCambioSeleccion194(prestamo);
+        return res;
+      };
+    }
+
+    if (typeof window.abrirEjecucionSttSeleccionados === "function") {
+      const __origEjecStt194 = window.abrirEjecucionSttSeleccionados;
+      window.abrirEjecucionSttSeleccionados = function() {
+        const res = __origEjecStt194.apply(this, arguments);
+        __aplicarTituloYLimpiarCambioSeleccion194();
+        return res;
+      };
+    }
+
+    // Observador para asegurar que al abrir o cambiar pestaña dentro del modal STT nunca reaparezca "Cambiar selección"
+    const __modalStt194 = document.getElementById("modal-stt-checklists");
+    if (__modalStt194 && typeof MutationObserver !== "undefined") {
+      const __obsStt194 = new MutationObserver(() => {
+        if (!__modalStt194.classList.contains("hidden")) {
+          __aplicarTituloYLimpiarCambioSeleccion194();
+        }
+      });
+      __obsStt194.observe(__modalStt194, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+    }
+  </script>
+
 </body>
 </html>
