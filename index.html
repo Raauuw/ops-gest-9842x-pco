@@ -19879,5 +19879,193 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v202-stt-ciclo-y-botones-cerrados">
+    (function () {
+      if (window.__cmmsV202Installed) return;
+      window.__cmmsV202Installed = true;
+
+      function __normEq202(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __equipoEstaCerrado202(eq) {
+        const eqN = __normEq202(eq);
+        if (!eqN) return false;
+        try {
+          if (typeof state !== "undefined" && state) {
+            if (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqN] && state.estadosFinalesEquipos[eqN].cerrado) {
+              return true;
+            }
+            if (Array.isArray(state.asignacionesPersonal)) {
+              const asig = state.asignacionesPersonal.find(a => a && __normEq202(a.equipo) === eqN);
+              if (asig && asig.cerrado) return true;
+            }
+          }
+        } catch (e) {}
+        // Fallback visual desde la tarjeta activa en EQUIPOS ASIGNADOS
+        const activo = document.getElementById("trab-eq-activo-lbl")?.textContent || "";
+        const banner = document.getElementById("trab-estado-cierre-banner");
+        if (activo && __normEq202(activo) === eqN && banner && !banner.classList.contains("hidden")) {
+          return true;
+        }
+        return false;
+      }
+
+      function __syncBotonesHerramientasTrabajo202() {
+        const eq = (typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado)
+          ? window.trabEquipoSeleccionado
+          : (document.getElementById("trab-eq-activo-lbl")?.textContent || "");
+        const cerrado = __equipoEstaCerrado202(eq);
+
+        ["btn-ir-solicitar-herramienta-trab", "btn-solicitar-herramientas-trab"].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          if (cerrado) {
+            btn.classList.add("hidden");
+            btn.style.display = "none";
+          } else {
+            btn.style.display = "";
+          }
+        });
+      }
+
+      function __yaHizoChecklistPrestamo202(prestamo) {
+        if (!prestamo || typeof state === "undefined" || !Array.isArray(state.documentosSTT)) return false;
+        const eqN = __normEq202(prestamo.equipo || window.trabEquipoSeleccionado || "");
+        const fmt = String(prestamo.formato || prestamo.tipo || "").toUpperCase();
+        const pid = String(prestamo.id || prestamo.prestamoId || "").trim();
+        const estadoP = String(prestamo.estado || "").toUpperCase();
+
+        // Si ya fue devuelta o cerrada, no bloquear un futuro préstamo
+        if (estadoP && estadoP !== "RECIBIDO" && estadoP !== "APROBADO_ENTREGA") return false;
+
+        return state.documentosSTT.some(d => {
+          if (!d) return false;
+          if (eqN && __normEq202(d.equipo) !== eqN) return false;
+          if (fmt && String(d.formato || "").toUpperCase() !== fmt) return false;
+          if (pid && d.prestamoId && String(d.prestamoId) !== pid) return false;
+          // Si hubo devolución posterior a este documento, permitir nuevo checklist
+          if (d.devueltoDespues) return false;
+          return true;
+        });
+      }
+
+      // Envolver guardarDocumentosSttExpediente para adjuntar prestamoId y ocultar modal
+      if (typeof window.guardarDocumentosSttExpediente === "function" && !window.__guardStt202) {
+        const origSave = window.guardarDocumentosSttExpediente;
+        window.guardarDocumentosSttExpediente = function () {
+          const res = origSave.apply(this, arguments);
+          try {
+            if (typeof state !== "undefined" && Array.isArray(state.documentosSTT) && state.documentosSTT[0]) {
+              const ultimo = state.documentosSTT[0];
+              const pAct = window.__cmmsUltimoPrestamoStt202 || null;
+              if (pAct && pAct.id) ultimo.prestamoId = String(pAct.id);
+              if (typeof guardarLocal === "function") guardarLocal();
+            }
+          } catch (e) {}
+          return res;
+        };
+        window.__guardStt202 = true;
+      }
+
+      // Envolver abrirChecklistHerramientaRecibidaEnTrabajo para evitar reabrir si ya se completó en este préstamo
+      if (typeof window.abrirChecklistHerramientaRecibidaEnTrabajo === "function" && !window.__abrirStt202) {
+        const origOpen = window.abrirChecklistHerramientaRecibidaEnTrabajo;
+        window.abrirChecklistHerramientaRecibidaEnTrabajo = function (prestamo) {
+          window.__cmmsUltimoPrestamoStt202 = prestamo || null;
+          if (__yaHizoChecklistPrestamo202(prestamo)) {
+            return false;
+          }
+          return origOpen.apply(this, arguments);
+        };
+        window.__abrirStt202 = true;
+      }
+
+      // Observar cambios en Trabajo para ocultar botones de herramientas cuando el equipo está CERRADO
+      const obs = new MutationObserver(() => __syncBotonesHerramientasTrabajo202());
+      const modTaller = document.getElementById("mod-taller");
+      if (modTaller) {
+        obs.observe(modTaller, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      }
+      setInterval(__syncBotonesHerramientasTrabajo202, 1000);
+    })();
+  </script>
+
+
+  <script id="cmms-v203-consolidado-bugs">
+    (function () {
+      if (window.__cmmsV203Installed) return;
+      window.__cmmsV203Installed = true;
+
+      // Garantizar que si el equipo está cerrado, los botones de herramientas estén ocultos
+      function __norm203(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __ocultarHerramientasSiCerrado203() {
+        const banner = document.getElementById("trab-estado-cierre-banner");
+        const eqLbl = document.getElementById("trab-eq-activo-lbl")?.textContent || "";
+        const eq = (typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado)
+          ? window.trabEquipoSeleccionado
+          : eqLbl;
+        const eqN = __norm203(eq);
+
+        let cerrado = false;
+        if (banner && !banner.classList.contains("hidden")) {
+          cerrado = true;
+        }
+        try {
+          if (!cerrado && eqN && typeof state !== "undefined" && state) {
+            if (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqN] && state.estadosFinalesEquipos[eqN].cerrado) {
+              cerrado = true;
+            } else if (Array.isArray(state.asignacionesPersonal)) {
+              const a = state.asignacionesPersonal.find(x => x && __norm203(x.equipo) === eqN);
+              if (a && a.cerrado) cerrado = true;
+            }
+          }
+        } catch (e) {}
+
+        ["btn-ir-solicitar-herramienta-trab", "btn-solicitar-herramientas-trab"].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          if (cerrado) {
+            btn.classList.add("hidden");
+            btn.style.display = "none";
+          } else {
+            btn.style.display = "";
+          }
+        });
+      }
+
+      // Al marcar una herramienta como devuelta/cerrada, marcar el doc STT como devueltoDespues
+      // para que en el siguiente préstamo se vuelva a pedir el checklist pre-uso.
+      if (typeof window.devolverHerramientaTrabajo === "function" && !window.__devHer203) {
+        const origDev = window.devolverHerramientaTrabajo;
+        window.devolverHerramientaTrabajo = function (prestamoId) {
+          const res = origDev.apply(this, arguments);
+          try {
+            if (typeof state !== "undefined" && Array.isArray(state.documentosSTT) && prestamoId) {
+              state.documentosSTT.forEach(d => {
+                if (d && String(d.prestamoId || "") === String(prestamoId)) {
+                  d.devueltoDespues = true;
+                }
+              });
+              if (typeof guardarLocal === "function") guardarLocal();
+            }
+          } catch (e) {}
+          return res;
+        };
+        window.__devHer203 = true;
+      }
+
+      document.addEventListener("click", function () {
+        setTimeout(__ocultarHerramientasSiCerrado203, 60);
+      });
+      setInterval(__ocultarHerramientasSiCerrado203, 800);
+      __ocultarHerramientasSiCerrado203();
+    })();
+  </script>
+
 </body>
 </html>
