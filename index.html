@@ -18236,7 +18236,19 @@ async function restaurarCopiaTotal(input) {
       }
     })();
 
-    // Gate special tool checklists behind confirmed tool receipt for PRINCIPAL technicians
+    // Gate special tool checklists behind confirmed tool receipt OR registered equipment/tool usage
+    function __herramientaRegistradaEnEquipo() {
+      const eqNorm = typeof norm === "function" ? norm(trabEquipoSeleccionado || "") : "";
+      if (!eqNorm) return false;
+      const usados = Array.isArray(state && state.repuestosUsados) ? state.repuestosUsados : [];
+      if (usados.some(r => r && norm(r.equipo) === eqNorm)) return true;
+      const stt = Array.isArray(state && state.documentosSTT) ? state.documentosSTT : [];
+      if (stt.some(d => d && norm(d.equipo) === eqNorm)) return true;
+      const rec = Array.isArray(state && state.recepciones) ? state.recepciones : [];
+      if (rec.some(x => x && norm(x.equipo) === eqNorm)) return true;
+      return false;
+    }
+
     if (typeof window.abrirModalSttChecklists === "function") {
       const __origAbrirStt = window.abrirModalSttChecklists;
       window.abrirModalSttChecklists = function() {
@@ -18246,7 +18258,7 @@ async function restaurarCopiaTotal(input) {
         if (reg && reg.modo === "APOYO") {
           return alert("El modo APOYO no ejecuta checklist de caja de herramientas.");
         }
-        if (!__usuarioConfirmoRecepcionHerramienta()) {
+        if (!__usuarioConfirmoRecepcionHerramienta() && !__herramientaRegistradaEnEquipo()) {
           return alert("Los checklists de herramientas especiales solo aparecen después de confirmar la recepción de la herramienta (estado RECIBIDO).");
         }
         return __origAbrirStt.apply(this, arguments);
@@ -18897,7 +18909,7 @@ async function restaurarCopiaTotal(input) {
       const modalSst = document.getElementById("modal-stt-checklists");
       if (modalSst) {
         modalSst.classList.remove("hidden");
-        if (typeof renderOpcionesSttChecklists === "function") renderOpcionesSttChecklists();
+        if (typeof renderOpcionesSttChecklists === "function") { try { renderOpcionesSttChecklists(); } catch (e) {} }
       }
       const panelPreuso = document.getElementById("preuso-formato-sel");
       if (panelPreuso && typeof preusoRender === "function") {
