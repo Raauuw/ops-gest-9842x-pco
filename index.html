@@ -19661,5 +19661,223 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <!-- ==================== MODAL VISOR PDF: DOCUMENTO STT ==================== -->
+  <div id="modal-visor-pdf-stt" onclick="if(event.target===this) this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/80 flex items-center justify-center p-3 sm:p-5 text-xs" style="z-index: 2147483640;">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border-2 border-slate-900 max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div>
+          <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase">Vista Documento PDF &bull; STT</span>
+          <h3 id="vpdf-stt-titulo" class="text-sm sm:text-base font-extrabold mt-0.5">Documento de Pre-Uso</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.__imprimirPdfStt201 && window.__imprimirPdfStt201()"
+            class="bg-rose-600 hover:bg-rose-700 text-white font-extrabold px-3.5 py-1.5 rounded-xl cursor-pointer shadow text-xs">
+            &#x1F5A8;&#xFE0F; Imprimir / Guardar PDF
+          </button>
+          <button type="button" onclick="document.getElementById('modal-visor-pdf-stt').classList.add('hidden')"
+            class="bg-slate-700 hover:bg-slate-600 text-white font-black px-3 py-1.5 rounded-xl cursor-pointer text-xs">
+            &#x2715; Cerrar
+          </button>
+        </div>
+      </div>
+      <div id="vpdf-stt-body" class="p-5 overflow-y-auto bg-slate-100 flex-1"></div>
+    </div>
+  </div>
+
+  <script id="cmms-v201-expediente-visor-pdf-stt">
+    (function () {
+      if (window.__cmmsV201Installed) return;
+      window.__cmmsV201Installed = true;
+
+      let __docPdfActual201 = null;
+
+      function __estadoBadge201(est) {
+        const e = String(est || "OK").toUpperCase();
+        if (e === "OK" || e === "BIEN" || e === "CONFORME") {
+          return { txt: "&#x2714; Conforme (OK)", cls: "bg-emerald-100 text-emerald-900 border-emerald-300" };
+        }
+        if (e === "OBS" || e === "OBSERVADO") {
+          return { txt: "&#x26A0; Observado", cls: "bg-amber-100 text-amber-950 border-amber-300" };
+        }
+        if (e === "NA") {
+          return { txt: "N/A", cls: "bg-slate-200 text-slate-800 border-slate-300" };
+        }
+        return { txt: "&#x2715; No Conforme / Falla", cls: "bg-rose-100 text-rose-900 border-rose-300" };
+      }
+
+      function __construirHtmlPdf201(doc) {
+        const items = Array.isArray(doc.items) ? doc.items : [];
+        const total = items.length || Number(doc.totalItems || 0);
+        const okCount = items.length ? items.filter(x => ["OK", "BIEN", "CONFORME"].includes(String(x.estado || "OK").toUpperCase())).length : total;
+        const failCount = items.length ? items.filter(x => !["OK", "BIEN", "CONFORME", "NA"].includes(String(x.estado || "OK").toUpperCase())).length : Number(doc.observados || 0);
+        const naCount = items.length ? items.filter(x => String(x.estado || "").toUpperCase() === "NA").length : 0;
+
+        const filasHtml = items.length === 0
+          ? `<tr><td colspan="3" style="padding:12px;text-align:center;color:#64748b;font-style:italic;">Este registro antiguo no guardó el detalle ítem por ítem.</td></tr>`
+          : items.map((it, idx) => {
+              const b = __estadoBadge201(it.estado);
+              const texto = String(it.item || it.texto || ("Ítem " + (idx + 1))).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+              return `
+                <tr class="${idx % 2 === 0 ? "bg-white" : "bg-slate-50"}">
+                  <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;font-family:monospace;font-weight:700;width:44px;">${String(idx + 1).padStart(2, "0")}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 8px;color:#0f172a;font-size:11px;">${texto}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;white-space:nowrap;width:165px;">
+                    <span class="inline-block px-2 py-0.5 rounded border font-extrabold text-[10px] ${b.cls}">${b.txt}</span>
+                  </td>
+                </tr>
+              `;
+            }).join("");
+
+        return `
+          <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:20px;box-shadow:0 4px 12px rgba(15,23,42,0.08);max-width:820px;margin:0 auto;font-family:Arial,sans-serif;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:10px;font-weight:900;color:#1e3a8a;letter-spacing:0.06em;text-transform:uppercase;">Resersur &bull; SPCC Ilo &mdash; Taller Base Pacocha</div>
+                <h4 style="font-size:16px;font-weight:900;color:#0f172a;margin:3px 0 0 0;">${doc.titulo || doc.tipo || "CHECKLIST PRE-USO STT"}</h4>
+              </div>
+              <div style="text-align:right;font-family:monospace;font-size:11px;color:#334155;">
+                <div><b>Formato:</b> ${doc.formato || doc.tipo || "STT"}</div>
+                <div><b>ID:</b> ${doc.id || "--"}</div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px;font-size:11px;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">
+                <span style="display:block;font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;">Equipo</span>
+                <b style="font-family:monospace;color:#0f172a;">${doc.equipo || "--"}</b>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">
+                <span style="display:block;font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;">Fecha / Hora</span>
+                <b style="font-family:monospace;color:#0f172a;">${doc.fechaHora || doc.fechaIso || "--"}</b>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">
+                <span style="display:block;font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;">Evaluado por</span>
+                <b style="color:#0f172a;">${doc.tecnico || doc.usuario || "--"}</b>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;text-align:center;font-size:11px;">
+              <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:6px;">
+                <div style="font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;">Total Ítems</div>
+                <b style="font-size:15px;font-family:monospace;color:#0f172a;">${total}</b>
+              </div>
+              <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:6px;">
+                <div style="font-size:9px;font-weight:800;color:#047857;text-transform:uppercase;">Conformes (OK)</div>
+                <b style="font-size:15px;font-family:monospace;color:#065f46;">${okCount}</b>
+              </div>
+              <div style="background:#fff1f2;border:1px solid #fda4af;border-radius:8px;padding:6px;">
+                <div style="font-size:9px;font-weight:800;color:#be123c;text-transform:uppercase;">Obs. / Falla</div>
+                <b style="font-size:15px;font-family:monospace;color:#881337;">${failCount}</b>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:6px;">
+                <div style="font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;">N/A</div>
+                <b style="font-size:15px;font-family:monospace;color:#334155;">${naCount}</b>
+              </div>
+            </div>
+
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="background:#0f172a;color:#ffffff;">
+                  <th style="border:1px solid #0f172a;padding:7px 8px;text-align:center;">#</th>
+                  <th style="border:1px solid #0f172a;padding:7px 8px;text-align:left;">Ítem / Criterio Evaluado</th>
+                  <th style="border:1px solid #0f172a;padding:7px 8px;text-align:center;">Resultado</th>
+                </tr>
+              </thead>
+              <tbody>${filasHtml}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      window.abrirVisorPdfDocumentoStt = function (docId) {
+        const lista = (typeof state !== "undefined" && Array.isArray(state.documentosSTT)) ? state.documentosSTT : [];
+        const doc = lista.find(x => x && String(x.id) === String(docId));
+        if (!doc) return alert("No se encontró el detalle de este documento STT.");
+        __docPdfActual201 = doc;
+        const tit = document.getElementById("vpdf-stt-titulo");
+        const body = document.getElementById("vpdf-stt-body");
+        if (tit) tit.textContent = `${doc.formato || "STT"} — ${doc.titulo || "Checklist Pre-Uso"} (${doc.equipo || "--"})`;
+        if (body) body.innerHTML = __construirHtmlPdf201(doc);
+        document.getElementById("modal-visor-pdf-stt")?.classList.remove("hidden");
+      };
+
+      window.__imprimirPdfStt201 = function () {
+        if (!__docPdfActual201) return;
+        let root = document.getElementById("cmms-pdf-print-root");
+        if (!root) {
+          root = document.createElement("div");
+          root.id = "cmms-pdf-print-root";
+          document.body.appendChild(root);
+        }
+        root.innerHTML = `<div class="pdf-page">${__construirHtmlPdf201(__docPdfActual201)}</div>`;
+        window.print();
+      };
+
+      // Enriquecer renderExpedienteEquipo cuando cat === "STT" o "TODOS" para hacer las tarjetas STT clickeables como PDF
+      if (typeof window.renderExpedienteEquipo === "function" && !window.__renderExp201Wrapped) {
+        const __origRenderExp = window.renderExpedienteEquipo;
+        window.renderExpedienteEquipo = function () {
+          const res = __origRenderExp.apply(this, arguments);
+          try {
+            const cat = document.getElementById("mexp-cat")?.value || "TODOS";
+            if (cat !== "STT") return res;
+            const cont = document.getElementById("mexp-lista");
+            if (!cont || typeof equipoHistorialActual === "undefined" || !equipoHistorialActual) return res;
+
+            const anio = parseInt(document.getElementById("mexp-anio")?.value || "", 10);
+            const mes = parseInt(document.getElementById("mexp-mes")?.value || "", 10);
+            const dia = parseInt(document.getElementById("mexp-dia")?.value || "", 10);
+
+            const docs = (state.documentosSTT || []).filter(st => {
+              if (!st) return false;
+              if (typeof coincidenClavesEquipoHc === "function" && !coincidenClavesEquipoHc(equipoHistorialActual, st.equipo)) return false;
+              const dt = typeof parsearFechaRegistroHc === "function" ? parsearFechaRegistroHc(st.fechaHora || st.fechaIso) : null;
+              if (!isNaN(anio) && (!dt || dt.getFullYear() !== anio)) return false;
+              if (!isNaN(mes) && (!dt || (dt.getMonth() + 1) !== mes)) return false;
+              if (!isNaN(dia) && (!dt || dt.getDate() !== dia)) return false;
+              return true;
+            });
+
+            if (docs.length > 0) {
+              cont.innerHTML = docs.map(st => {
+                const total = Array.isArray(st.items) ? st.items.length : (st.totalItems || 0);
+                const obs = Array.isArray(st.items)
+                  ? st.items.filter(x => !["OK", "BIEN", "CONFORME", "NA"].includes(String(x.estado || "OK").toUpperCase())).length
+                  : (st.observados || 0);
+                const ok = Math.max(0, total - obs);
+                const fmt = st.formato || (Array.isArray(st.checklists) ? st.checklists.join(", ") : (st.tipo || "STT"));
+                const quien = st.tecnico || st.usuario || "--";
+                return `
+                  <button type="button" onclick="window.abrirVisorPdfDocumentoStt('${String(st.id || "").replace(/'/g, "")}')"
+                    class="w-full text-left bg-white hover:bg-blue-50/70 border border-slate-300 hover:border-blue-500 rounded-xl p-4 shadow-sm cursor-pointer transition space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px] font-black uppercase">STT</span>
+                        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900 text-[10px] font-bold">&#x1F4C4; Ver como PDF</span>
+                      </div>
+                      <span class="font-mono text-[11px] text-slate-500">${st.fechaHora || st.fechaIso || "--"}</span>
+                    </div>
+                    <p class="font-extrabold text-sm text-slate-900">${st.titulo || ("Documento STT (" + fmt + ")")} <span class="font-mono text-xs text-blue-800">(${fmt})</span></p>
+                    <p class="text-xs text-slate-600">
+                      Evaluados: <b>${total}</b> &bull;
+                      <span class="text-emerald-700 font-bold">&#x2714; OK: ${ok}</span> &bull;
+                      <span class="${obs > 0 ? "text-rose-700 font-bold" : "text-slate-500"}">&#x26A0; Obs/Falla: ${obs}</span>
+                    </p>
+                    <p class="font-mono text-[11px] text-slate-500">Por: ${quien}</p>
+                  </button>
+                `;
+              }).join("");
+            }
+          } catch (e) {
+            console.warn("renderExpedienteEquipo v201:", e);
+          }
+          return res;
+        };
+        window.__renderExp201Wrapped = true;
+      }
+    })();
+  </script>
+
 </body>
 </html>
