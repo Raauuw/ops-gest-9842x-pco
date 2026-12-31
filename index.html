@@ -19561,5 +19561,105 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v200-guardar-stt-resiliente">
+    (function () {
+      if (window.__cmmsV200Installed) return;
+      window.__cmmsV200Installed = true;
+
+      function __recolectarItemsSttModal200() {
+        const modal = document.getElementById("modal-stt-checklists");
+        const lista = document.getElementById("mstt-items-lista");
+        const sub = document.getElementById("mstt-sub")?.textContent || "";
+        const h3 = modal?.querySelector("h3")?.textContent || "PRE USO";
+
+        let equipo = "";
+        if (typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado) {
+          equipo = String(window.trabEquipoSeleccionado).trim();
+        }
+        if (!equipo) {
+          const mEq = /Equipo:\s*([A-Z0-9-]+)/i.exec(sub);
+          if (mEq) equipo = mEq[1].trim();
+        }
+        if (!equipo && typeof state !== "undefined" && state.__shEquipoOrigenTrabajo) {
+          equipo = String(state.__shEquipoOrigenTrabajo).trim();
+        }
+
+        const mFmt = /(UI-RE-RES-\d{2})/i.exec(sub + " " + h3);
+        const formato = mFmt ? mFmt[1].toUpperCase() : (document.getElementById("preuso-formato-sel")?.value || "UI-RE-RES-21");
+
+        const items = [];
+        if (lista) {
+          const rows = Array.from(lista.querySelectorAll("div"));
+          rows.forEach((row, i) => {
+            const sel = row.querySelector("select[data-stt-idx]");
+            if (!sel) return;
+            const span = row.querySelector("span");
+            items.push({
+              idx: Number(sel.getAttribute("data-stt-idx") || i),
+              item: span ? (span.textContent || "").trim() : ("Item " + (i + 1)),
+              estado: String(sel.value || "OK").toUpperCase()
+            });
+          });
+        }
+        return { equipo: equipo || "SIN-EQUIPO", formato, titulo: h3.trim(), items };
+      }
+
+      window.guardarDocumentosSttExpediente = function () {
+        try {
+          const payload = __recolectarItemsSttModal200();
+          if (typeof state === "undefined" || !state) return;
+          if (!Array.isArray(state.documentosSTT)) state.documentosSTT = [];
+
+          const ahora = new Date();
+          const registro = {
+            id: "STT-" + ahora.getTime(),
+            fechaIso: ahora.toISOString().slice(0, 10),
+            fechaHora: ahora.toLocaleString("es-PE"),
+            equipo: payload.equipo,
+            formato: payload.formato,
+            titulo: payload.titulo,
+            usuario: (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+              ? (usuarioLogueado.usuario || usuarioLogueado.nombre || "usuario")
+              : "usuario",
+            totalItems: payload.items.length,
+            observados: payload.items.filter(x => x.estado !== "OK").length,
+            items: payload.items
+          };
+
+          state.documentosSTT.unshift(registro);
+          if (state.documentosSTT.length > 300) {
+            state.documentosSTT = state.documentosSTT.slice(0, 300);
+          }
+
+          if (typeof guardarLocal === "function") guardarLocal();
+
+          if (typeof registrarLogAuditoria === "function") {
+            try { registrarLogAuditoria("GUARDADO", "STT " + payload.formato + " guardado para " + payload.equipo, "taller"); } catch (e) {}
+          }
+
+          // Cerrar modal de inmediato para no bloquear la UI
+          const modal = document.getElementById("modal-stt-checklists");
+          if (modal) modal.classList.add("hidden");
+
+          // Refrescar vistas relevantes si existen
+          try { if (typeof renderExpedienteEquipo === "function") renderExpedienteEquipo(); } catch (e) {}
+
+          // Sincronizar en segundo plano sin congelar
+          if (typeof sincronizarTodoConNube === "function") {
+            setTimeout(function () {
+              try { sincronizarTodoConNube(true, false); } catch (e) {}
+            }, 80);
+          }
+
+          alert("Checklist " + payload.formato + " guardado en Expediente (Documentos de STT) para " + payload.equipo + ".");
+        } catch (err) {
+          console.error("Error guardarDocumentosSttExpediente v200:", err);
+          alert("No se pudo guardar el checklist STT: " + (err && err.message ? err.message : err));
+        }
+      };
+    })();
+  </script>
+
 </body>
 </html>
