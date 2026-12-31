@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=sfoeAHnpjhTeZyOJvH3RksBaeoAfRaOSmyiggtlbhU7h5yv1LW-2ijgnoMdzekHjJGuU3mxgHYvn2U-TqvBDQvP1ewxHJuVEfA4UpxUmUqiZksGBPDouku2rNYCGclIcBC5TY8zrtMx1mUZ_gb_OZVqUTtfa3qVt3nd0DXjlbFWRDLaas1pNxwIp41MKwmjA4juu0fUV8OkmlNhAdoQd4Rk4VyLYDSojmhC5GKgAEjT7g9wYBeo0tqg7kTrYrps_Uz2cLZOQ3NeMzEzGLn63buJ5A1DPhe7-LY9rtVz8CWcLOEahY_jgkRtJ3Se85Jea2b9p_8XQmI-qrYMB7RL0X7Sj8FqLyCkxoZApS9aC7M0" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -10687,13 +10687,25 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       }
 
       const todasAsig = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+      const uLogLow = usuarioLogueado ? String(usuarioLogueado.usuario || "").trim().toLowerCase() : "";
+      const uNomLow = usuarioLogueado ? String(usuarioLogueado.nombre || "").trim().toLowerCase() : "";
       const filtradas = todasAsig.filter(a => {
+        if (!a) return false;
         if (!esEspecialidadTec) return true;
         const espAsig = String(a.especialidad || "").toUpperCase();
-        const coincideEsp = espAsig === rolActual;
-        const coincideUsuario = usuarioLogueado && String(a.tecnicoUsuario || "").toLowerCase() === String(usuarioLogueado.usuario || "").toLowerCase();
-        const coincideNombre = usuarioLogueado && String(a.tecnicoNombre || "").toLowerCase() === String((usuarioLogueado.nombre || "").toLowerCase());
-        return coincideEsp && (coincideUsuario || coincideNombre || !a.tecnicoUsuario);
+        if (espAsig !== rolActual) return false;
+        const aUsr = String(a.tecnicoUsuario || a.usuario || "").trim().toLowerCase();
+        const aNom = String(a.tecnicoNombre || "").trim().toLowerCase();
+        // Coincidencia ESTRICTA: nunca mostrar tarjetas de otros técnicos (ej. Juan Lopez Alcaraz para dd)
+        if (aUsr && uLogLow) return aUsr === uLogLow;
+        if (aNom && uNomLow && aNom === uNomLow) return true;
+        if (aNom && uLogLow && aNom === uLogLow) return true;
+        return false;
+      }).filter((a, idx, arr) => {
+        // Para técnicos: ocultar asignaciones abiertas anteriores si ya fueron reasignadas a otro equipo
+        if (!esEspecialidadTec || a.cerrado) return true;
+        const newerActive = arr.find(b => b && b !== a && !b.cerrado && !b.reasignado && Number(b.ts || 0) > Number(a.ts || 0));
+        return !newerActive;
       });
 
       const countEl = document.getElementById("trab-count-eq");
