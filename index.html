@@ -19417,5 +19417,149 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v198-stt-auto-ejecucion-directa">
+    (function () {
+      if (window.__cmmsV198Installed) return;
+      window.__cmmsV198Installed = true;
+
+      const CHECKLISTS_FALLBACK_198 = {
+        "UI-RE-RES-21": [
+          "01 [Antes de usar] Capacidad de carga: placa legible y suficiente para la carga a levantar",
+          "02 [Antes de usar] Código de equipo: visible",
+          "03 [Antes de usar] Estructura y soldaduras: sin golpes, fisuras ni deformaciones",
+          "04 [Antes de usar] Silla de apoyo: completa, gira o asienta sin daño",
+          "05 [Antes de usar] Sistema hidráulico: sin fugas de aceite",
+          "06 [Antes de usar] Pistón: sin rayaduras ni dobladuras",
+          "07 [Antes de usar] Palanca o maneta: completa y firme",
+          "08 [Antes de usar] Pernos, pasadores y seguros: completos",
+          "09 [Antes de usar] Resortes de retorno: instalados, sin rotura",
+          "10 [Antes de usar] Ruedas: giran libres, sin roturas",
+          "11 [Antes de usar] Prueba sin carga: sube de forma continua y sostiene la posición"
+        ],
+        "UI-RE-RES-02": [
+          "01 Mango o empuñadura firme, sin rajaduras ni aceite",
+          "02 Boca, puntas o filos sin desgaste excesivo ni rebabas",
+          "03 Sin modificaciones artesanales ni soldaduras hechizas"
+        ],
+        "UI-RE-RES-26": [
+          "01 Manómetros legibles y con arrestallamas operativos",
+          "02 Mangueras sin grietas, fugas ni acoplamientos sueltos",
+          "03 PETAR de trabajo en caliente vigente"
+        ],
+        "UI-RE-RES-04": [
+          "01 Cableado, pinza porta-electrodo y masa sin aislamiento dañado",
+          "02 Conexión a tierra verificada y sin chisporroteo anómalo",
+          "03 PETAR de trabajo en caliente vigente"
+        ],
+        "UI-RE-RES-03": [
+          "01 Guarda de protección instalada y disco del diámetro correcto",
+          "02 Cable de alimentación intacto y gatillo con retorno",
+          "03 Sin vibración excesiva ni ruidos anómalos"
+        ],
+        "UI-RE-RES-25": [
+          "01 Serie y código de herramienta legibles",
+          "02 Encastre y cuadrante sin fisuras ni desgaste",
+          "03 Selector de giro y torque operativos"
+        ]
+      };
+
+      const NOMBRES_198 = {
+        "UI-RE-RES-21": "PRE USO GATA HIDRAULICA",
+        "UI-RE-RES-02": "PRE USO HERRAMIENTAS MANUALES",
+        "UI-RE-RES-26": "PRE USO EQUIPO OXICORTE",
+        "UI-RE-RES-04": "PRE USO MAQUINA DE SOLDAR",
+        "UI-RE-RES-03": "PRE USO AMOLADORA ANGULAR",
+        "UI-RE-RES-25": "PRE USO LLAVE DE IMPACTO"
+      };
+
+      function detectarFormato198(prestamo) {
+        if (prestamo && typeof prestamo === "object") {
+          const txt = JSON.stringify(prestamo).toUpperCase();
+          const m = /(UI-RE-RES-\d{2})/.exec(txt);
+          if (m) return m[1];
+        }
+        const sub = document.getElementById("mstt-sub")?.textContent || "";
+        const mSub = /(UI-RE-RES-\d{2})/.exec(sub.toUpperCase());
+        if (mSub) return mSub[1];
+        const sel = document.getElementById("preuso-formato-sel");
+        return (sel && sel.value) ? String(sel.value).toUpperCase().trim() : "UI-RE-RES-21";
+      }
+
+      function poblarYMostrarEjecucion198(prestamo) {
+        const modal = document.getElementById("modal-stt-checklists");
+        if (!modal) return;
+        const fmt = detectarFormato198(prestamo);
+        const h3 = modal.querySelector("h3");
+        if (h3) h3.textContent = NOMBRES_198[fmt] || ("PRE USO " + fmt);
+
+        const pasoSel = document.getElementById("mstt-paso-seleccion");
+        const pasoEj = document.getElementById("mstt-paso-ejecucion");
+        const tabs = document.getElementById("mstt-tabs-activos");
+        const lista = document.getElementById("mstt-items-lista");
+        const lbl = document.getElementById("mstt-resumen-lbl");
+
+        if (tabs) {
+          tabs.innerHTML = `<span class="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 font-extrabold text-[11px]">${fmt}</span>`;
+        }
+
+        if (lista) {
+          const preBox = document.getElementById("preuso-items-box");
+          let items = [];
+          if (preBox && preBox.children && preBox.children.length > 0) {
+            items = Array.from(preBox.children).map(el => (el.textContent || "").trim()).filter(Boolean);
+          }
+          if (!items.length) {
+            items = CHECKLISTS_FALLBACK_198[fmt] || CHECKLISTS_FALLBACK_198["UI-RE-RES-21"];
+          }
+          lista.innerHTML = items.map((txt, idx) => `
+            <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span class="font-semibold text-slate-800 text-xs flex-1 min-w-[200px]">${txt}</span>
+              <select data-stt-idx="${idx}" onchange="window.__sttSyncCount198 && window.__sttSyncCount198()"
+                class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="OK" selected>&#x2714; Conforme (OK)</option>
+                <option value="OBS">&#x26A0; Observado</option>
+                <option value="NO_OK">&#x2715; No Conforme</option>
+              </select>
+            </div>
+          `).join("");
+          if (lbl) lbl.textContent = `${items.length} / ${items.length} evaluados`;
+        }
+
+        window.__sttSyncCount198 = function () {
+          if (!lista || !lbl) return;
+          const sels = Array.from(lista.querySelectorAll("select[data-stt-idx]"));
+          const total = sels.length;
+          const obs = sels.filter(s => s.value !== "OK").length;
+          lbl.textContent = `${total} / ${total} evaluados` + (obs ? ` (${obs} con observación)` : "");
+        };
+
+        if (pasoSel) pasoSel.classList.add("hidden");
+        if (pasoEj) pasoEj.classList.remove("hidden");
+        modal.classList.remove("hidden");
+      }
+
+      if (typeof window.abrirChecklistHerramientaRecibidaEnTrabajo === "function" && !window.__abrirChk198) {
+        const orig = window.abrirChecklistHerramientaRecibidaEnTrabajo;
+        window.abrirChecklistHerramientaRecibidaEnTrabajo = function (prestamo) {
+          const res = orig.apply(this, arguments);
+          poblarYMostrarEjecucion198(prestamo);
+          return res;
+        };
+        window.__abrirChk198 = true;
+      }
+
+      if (typeof window.abrirEjecucionSttSeleccionados === "function" && !window.__ejecStt198) {
+        const origEj = window.abrirEjecucionSttSeleccionados;
+        window.abrirEjecucionSttSeleccionados = function () {
+          const res = origEj.apply(this, arguments);
+          poblarYMostrarEjecucion198();
+          return res;
+        };
+        window.__ejecStt198 = true;
+      }
+    })();
+  </script>
+
 </body>
 </html>
