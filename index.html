@@ -19227,5 +19227,177 @@ async function restaurarCopiaTotal(input) {
     }
   </script>
 
+
+  <script id="cmms-v193-checklist-directo-y-selector-rol-diario">
+    function __esTecnicoRolBase193() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return r === "MECANICO" || r === "ELECTRICO";
+    }
+
+    function __fechaHoy193() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function __setModoDiario193(modo) {
+      if (!usuarioLogueado || !usuarioLogueado.usuario) return;
+      const m = String(modo || "PRINCIPAL").toUpperCase().trim() === "APOYO" ? "APOYO" : "PRINCIPAL";
+      if (!state.rolDiarioTecnicos || typeof state.rolDiarioTecnicos !== "object") {
+        state.rolDiarioTecnicos = {};
+      }
+      const key = `${String(usuarioLogueado.usuario).toLowerCase()}__${__fechaHoy193()}`;
+      state.rolDiarioTecnicos[key] = {
+        usuario: usuarioLogueado.usuario,
+        nombre: usuarioLogueado.nombre || usuarioLogueado.usuario,
+        fechaIso: __fechaHoy193(),
+        modo: m,
+        principalRef: m === "APOYO" ? (state.rolDiarioTecnicos[key]?.principalRef || "") : ""
+      };
+      guardarLocal();
+      const lbl = document.getElementById("lbl-rol-diario-actual");
+      if (lbl) lbl.textContent = m;
+      const modalRol = document.getElementById("modal-rol-diario-tecnico");
+      if (modalRol) modalRol.classList.add("hidden");
+      __montarBarraRolDiarioEnTrabajo193();
+      if (typeof renderModuloTrabajo === "function") {
+        try { renderModuloTrabajo(); } catch (e) {}
+      }
+    }
+
+    function __asegurarModalRolDiario193() {
+      if (document.getElementById("modal-rol-diario-tecnico")) return;
+      const div = document.createElement("div");
+      div.id = "modal-rol-diario-tecnico";
+      div.className = "hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs";
+      div.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+          <div class="border-b border-slate-200 pb-2.5">
+            <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Rol Diario del Turno</span>
+            <h3 class="font-extrabold text-base text-slate-900 mt-1">&#xBF;Hoy trabajas como PRINCIPAL o APOYO?</h3>
+            <p class="text-[11px] text-slate-600 mt-0.5">Define tu rol operativo de hoy para el Reporte Diario y los checklists de herramientas.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="__setModoDiario193('PRINCIPAL')"
+              class="py-3.5 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-black text-xs shadow cursor-pointer">
+              &#x1F527; PRINCIPAL
+            </button>
+            <button type="button" onclick="__setModoDiario193('APOYO')"
+              class="py-3.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-black text-xs shadow cursor-pointer">
+              &#x1F91D; APOYO
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(div);
+    }
+
+    function __montarBarraRolDiarioEnTrabajo193() {
+      const sec = document.getElementById("mod-taller");
+      if (!sec || !__esTecnicoRolBase193()) return;
+      const key = `${String(usuarioLogueado.usuario).toLowerCase()}__${__fechaHoy193()}`;
+      const reg = (state.rolDiarioTecnicos && state.rolDiarioTecnicos[key]) || null;
+      const modoActual = reg && reg.modo ? String(reg.modo).toUpperCase() : "SIN DEFINIR";
+
+      let bar = document.getElementById("trab-barra-rol-diario-193");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "trab-barra-rol-diario-193";
+        bar.className = "flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 py-2.5 rounded-xl border border-slate-700";
+        const firstChild = sec.firstElementChild;
+        if (firstChild && firstChild.nextSibling) {
+          sec.insertBefore(bar, firstChild.nextSibling);
+        } else {
+          sec.prepend(bar);
+        }
+      }
+      bar.innerHTML = `
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[10px] uppercase">Rol del d&#xED;a</span>
+          <span class="font-bold">Estado actual: <b id="trab-modo-dia-txt" class="text-amber-300 font-mono">${modoActual}</b></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="__setModoDiario193('PRINCIPAL')"
+            class="px-3 py-1 rounded-lg text-[11px] font-black cursor-pointer ${modoActual === 'PRINCIPAL' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}">
+            PRINCIPAL
+          </button>
+          <button type="button" onclick="__setModoDiario193('APOYO')"
+            class="px-3 py-1 rounded-lg text-[11px] font-black cursor-pointer ${modoActual === 'APOYO' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}">
+            APOYO
+          </button>
+        </div>
+      `;
+    }
+
+    // Abrir checklist directo (sin quedarse en pantalla vacía de selección)
+    window.abrirChecklistHerramientaRecibidaEnTrabajo = function(prestamo) {
+      const p = prestamo || (typeof __buscarUltimoPrestamoRecibidoUsuario === "function" ? __buscarUltimoPrestamoRecibidoUsuario() : null);
+      const fmt = (typeof __detectarFormatoDesdePrestamo === "function") ? __detectarFormatoDesdePrestamo(p) : "UI-RE-RES-21";
+      if (p && p.equipo && typeof trabEquipoSeleccionado !== "undefined") {
+        window.trabEquipoSeleccionado = p.equipo;
+      }
+      const sel = document.getElementById("preuso-formato-sel");
+      if (sel) {
+        sel.value = fmt;
+        if (typeof preusoRender === "function") {
+          try { preusoRender(); } catch (e) {}
+        }
+      }
+      const modalStt = document.getElementById("modal-stt-checklists");
+      if (modalStt) {
+        const pasoSel = document.getElementById("mstt-paso-seleccion");
+        const pasoEj = document.getElementById("mstt-paso-ejecucion");
+        const grid = document.getElementById("mstt-opciones-grid");
+        if (grid && (!grid.innerHTML || !grid.innerHTML.trim())) {
+          grid.innerHTML = `
+            <div class="p-3 rounded-xl border-2 border-blue-700 bg-blue-50 font-extrabold text-slate-900">
+              ${fmt} &#x2022; Checklist de herramienta recibida
+            </div>
+          `;
+        }
+        if (pasoSel) pasoSel.classList.add("hidden");
+        if (pasoEj) pasoEj.classList.remove("hidden");
+        const itemsBox = document.getElementById("mstt-items-lista");
+        if (itemsBox && (!itemsBox.innerHTML || !itemsBox.innerHTML.trim())) {
+          const preBox = document.getElementById("preuso-items-box");
+          if (preBox && preBox.innerHTML) {
+            itemsBox.innerHTML = preBox.innerHTML;
+          } else {
+            itemsBox.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800">Checklist activo para <b>${fmt}</b>. Revisa los puntos de pre-uso en el panel inferior o guarda en el expediente.</div>`;
+          }
+        }
+        modalStt.classList.remove("hidden");
+      }
+      return true;
+    };
+
+    if (typeof window.abrirModulo === "function") {
+      const __origAbrirMod193 = window.abrirModulo;
+      window.abrirModulo = function(nombreMod) {
+        const res = __origAbrirMod193.apply(this, arguments);
+        if (nombreMod === "taller" && __esTecnicoRolBase193()) {
+          __asegurarModalRolDiario193();
+          __montarBarraRolDiarioEnTrabajo193();
+          const key = `${String(usuarioLogueado.usuario).toLowerCase()}__${__fechaHoy193()}`;
+          const reg = state.rolDiarioTecnicos && state.rolDiarioTecnicos[key];
+          if (!reg || !reg.modo) {
+            setTimeout(() => {
+              document.getElementById("modal-rol-diario-tecnico")?.classList.remove("hidden");
+            }, 120);
+          }
+        }
+        return res;
+      };
+    }
+
+    const __origBtnCambio193 = window.abrirModalRolDiarioTecnico;
+    window.abrirModalRolDiarioTecnico = function() {
+      if (typeof __origBtnCambio193 === "function") {
+        try { return __origBtnCambio193.apply(this, arguments); } catch (e) {}
+      }
+      __asegurarModalRolDiario193();
+      document.getElementById("modal-rol-diario-tecnico")?.classList.remove("hidden");
+    };
+  </script>
+
 </body>
 </html>
