@@ -16613,17 +16613,6 @@ async function restaurarCopiaTotal(input) {
 
 
   <script id="cmms-v167-optimizations">
-      if (typeof guardarLocal === "function") guardarLocal();
-      const lbl = document.getElementById("asist-hh-resumen");
-      if (lbl) lbl.textContent = `Ultimo: ${eq} | HH_EJECUCION=${ej.toFixed(2)}h | HH_ESPERA=${esp.toFixed(2)}h | ${origen} (${reg.estadoCorte})`;
-      const badge = document.getElementById("asist-corte-badge");
-      if (badge) {
-        badge.textContent = reg.estadoCorte === "POR_CONCILIAR" ? "POR_CONCILIAR" : "EN CORTE DE GUARDIA";
-        badge.className = reg.estadoCorte === "POR_CONCILIAR"
-          ? "font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950"
-          : "font-mono text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900";
-      }
-    }
 
     function __cmmsLimpiarFlotaSelectores() {
       const sel = document.getElementById("cap-select");
