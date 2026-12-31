@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=qyCLa5K8KyKNxLqQF_c66fpSDeJrwEZb6_vFKtsTdl02OfHOlSZM5u5jLheHh5rv99Ymv24fOeezg3kEY50cHD22LJfOWNZ_GGoGx8qgwNCxLzGA-HsMtxTqoLan4TzRLBbnZiMD6wtDPLi1Q7Wtm91lKirO0-SZUIawwlSk3S2USNEOvMWcOQ1GoqCzy34Lf3vk3K7bnXmW4XCH8XM5LODtxjEUpg4EPvQWJL_sNhYEm-ffMFsF9gH2nxP7pOPExAnVEFqqAff_v93rwk9HznOg-IJVF99WLaeMxwdyzNbMG_E-oQgRhVtNwZroL4SVZakHY1eql1yy_7Apdpv9b5x6eBvL_Enj0WTNUwKn_cw" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2037,10 +2037,7 @@
                       class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       &#x1F529; Registrar Repuestos Usados
                     </button>
-                    <button type="button" id="btn-stt-checklists-trab" onclick="abrirModalSttChecklists()"
-                      class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
-                      &#x1F4CB; Checklists STT
-                    </button>
+                    <button type="button" id="btn-solicitar-herramientas-trab" onclick="if(typeof abrirSolicitudHerramientaDesdeTrabajo==='function'){abrirSolicitudHerramientaDesdeTrabajo();}else{abrirModulo('solicitud_herramientas');}" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">&#x1F9F0; Solicitar Herramientas</button>
                     <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
                       class="sm:col-span-2 lg:col-span-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       Guardar y Cerrar Registro
@@ -19331,6 +19328,91 @@ async function restaurarCopiaTotal(input) {
           return res;
         };
         window.__abrirChk196 = true;
+      }
+    })();
+  </script>
+
+
+  <style id="cmms-v197-hide-stt-btn">
+    #btn-stt-checklists-trab { display: none !important; }
+  </style>
+  <script id="cmms-v197-solicitar-herramientas-en-trabajo">
+    (function () {
+      if (window.__cmmsV197Installed) return;
+      window.__cmmsV197Installed = true;
+
+      function asegurarBotonSolicitarHerramientas() {
+        const oldBtn = document.getElementById("btn-stt-checklists-trab");
+        if (oldBtn && oldBtn.parentNode) {
+          oldBtn.remove();
+        }
+        let btn = document.getElementById("btn-solicitar-herramientas-trab");
+        const cierreBtn = document.getElementById("btn-cerrar-registro-trab");
+        if (!btn && cierreBtn && cierreBtn.parentNode) {
+          btn = document.createElement("button");
+          btn.type = "button";
+          btn.id = "btn-solicitar-herramientas-trab";
+          btn.className = "w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight";
+          btn.innerHTML = "&#x1F9F0; Solicitar Herramientas";
+          btn.addEventListener("click", function () {
+            if (typeof window.abrirSolicitudHerramientaDesdeTrabajo === "function") {
+              window.abrirSolicitudHerramientaDesdeTrabajo();
+            } else if (typeof window.abrirModulo === "function") {
+              window.abrirModulo("solicitud_herramientas");
+            }
+          });
+          cierreBtn.parentNode.insertBefore(btn, cierreBtn);
+        }
+        if (btn) {
+          btn.classList.remove("hidden");
+          btn.style.display = "";
+          if (typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado) {
+            const eqInp = document.getElementById("sh-eq");
+            if (eqInp && !eqInp.value) eqInp.value = window.trabEquipoSeleccionado;
+          }
+        }
+      }
+
+      if (typeof window.abrirSolicitudHerramientaDesdeTrabajo !== "function") {
+        window.abrirSolicitudHerramientaDesdeTrabajo = function () {
+          if (typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado) {
+            try {
+              if (typeof state !== "undefined") {
+                state.__shEquipoOrigenTrabajo = window.trabEquipoSeleccionado;
+                if (typeof guardarLocal === "function") guardarLocal();
+              }
+            } catch (e) {}
+          }
+          if (typeof window.abrirModulo === "function") {
+            window.abrirModulo("solicitud_herramientas");
+          }
+          setTimeout(function () {
+            const eqInp = document.getElementById("sh-eq");
+            if (eqInp && typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado) {
+              eqInp.value = window.trabEquipoSeleccionado;
+            }
+            const btnVolver = document.getElementById("btn-volver-trabajo-sh");
+            if (btnVolver) btnVolver.classList.remove("hidden");
+          }, 80);
+        };
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", asegurarBotonSolicitarHerramientas, { once: true });
+      } else {
+        asegurarBotonSolicitarHerramientas();
+      }
+
+      if (typeof window.abrirModulo === "function" && !window.__abrirModulo197) {
+        const origAbrir = window.abrirModulo;
+        window.abrirModulo = function (nombreMod) {
+          const res = origAbrir.apply(this, arguments);
+          if (nombreMod === "taller" || nombreMod === "solicitud_herramientas") {
+            asegurarBotonSolicitarHerramientas();
+          }
+          return res;
+        };
+        window.__abrirModulo197 = true;
       }
     })();
   </script>
