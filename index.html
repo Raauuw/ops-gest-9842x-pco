@@ -18205,5 +18205,256 @@ async function restaurarCopiaTotal(input) {
     setInterval(__actualizarVisibilidadBotonHerramientasVinculado, 1200);
   </script>
 
+
+  <!-- ==================== MODAL SONIDO DE NOTIFICACIONES (PERSONALIZABLE) ==================== -->
+  <div id="modal-config-sonido-notif" onclick="if(event.target===this) cerrarModalConfigSonidoNotif()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <div>
+          <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Notificaciones</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Sonido de Notificaciones</h3>
+        </div>
+        <button type="button" onclick="cerrarModalConfigSonidoNotif()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+      </div>
+      <div class="space-y-3">
+        <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+          <input type="checkbox" id="msn-habilitado" class="w-4 h-4 accent-blue-700 cursor-pointer" />
+          <span>Activar sonido en notificaciones</span>
+        </label>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tono / Patrón</label>
+          <select id="msn-tono" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 font-bold">
+            <option value="campana">Campana (doble tono)</option>
+            <option value="alerta">Alerta taller (pulso)</option>
+            <option value="suave">Suave (onda senoidal)</option>
+            <option value="custom">Audio personalizado (.mp3 / .wav)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Volumen</label>
+          <input type="range" id="msn-volumen" min="0" max="1" step="0.05" value="0.7" class="w-full accent-blue-700 cursor-pointer" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Subir archivo de audio (opcional)</label>
+          <input type="file" id="msn-archivo" accept="audio/*" onchange="cargarAudioPersonalizadoNotif(event)" class="w-full text-[11px]" />
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="reproducirSonidoNotificacion(true)" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 font-extrabold cursor-pointer">
+          &#x1F50A; Probar
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="cerrarModalConfigSonidoNotif()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 font-bold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="button" onclick="guardarConfigSonidoNotif()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="cmms-v187-cierre-dual-boton-sonido">
+    // 1. Ocultar "Solicitar Herramienta" si el trabajo seleccionado ya está cerrado
+    function __trabajoSeleccionadoEstaCerrado() {
+      const eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado)
+        ? String(trabEquipoSeleccionado).trim().toUpperCase()
+        : "";
+      if (!eq || typeof obtenerAsignacionEquipoTrabajo !== "function") return false;
+      const asig = obtenerAsignacionEquipoTrabajo(eq);
+      if (!asig) return false;
+      if (asig.cerrado === true) return true;
+      const estadoEq = state && state.estadosFinalesEquipos && state.estadosFinalesEquipos[norm(eq)];
+      if (estadoEq && estadoEq.cerrado === true && !asig.apoyoAsignado) return true;
+      return false;
+    }
+
+    const __prevActualizarBotonesHerr = window.__actualizarVisibilidadBotonHerramientasVinculado;
+    window.__actualizarVisibilidadBotonHerramientasVinculado = function() {
+      if (typeof __prevActualizarBotonesHerr === "function") __prevActualizarBotonesHerr();
+      const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+      if (!btn) return;
+      if (__trabajoSeleccionadoEstaCerrado()) {
+        btn.classList.add("hidden");
+        btn.style.display = "none";
+      }
+    };
+
+    // 2. Cierre dual: PRINCIPAL y APOYO deben guardar independientemente para cerrar el trabajo
+    function __obtenerModoActualTrabajo() {
+      if (!usuarioLogueado) return "PRINCIPAL";
+      const reg = (typeof obtenerRolDiarioUsuario === "function")
+        ? obtenerRolDiarioUsuario(usuarioLogueado.usuario)
+        : null;
+      return (reg && reg.modo === "APOYO") ? "APOYO" : "PRINCIPAL";
+    }
+
+    if (typeof window.confirmarCierreRegistroEquipoTrabajo === "function") {
+      const __origConfirmarCierre = window.confirmarCierreRegistroEquipoTrabajo;
+      window.confirmarCierreRegistroEquipoTrabajo = function() {
+        const eq = trabEquipoSeleccionado;
+        if (!eq) return __origConfirmarCierre.apply(this, arguments);
+        const asig = typeof obtenerAsignacionEquipoTrabajo === "function" ? obtenerAsignacionEquipoTrabajo(eq) : null;
+        if (!asig) return __origConfirmarCierre.apply(this, arguments);
+
+        const modo = __obtenerModoActualTrabajo();
+        const ahora = Date.now();
+        if (!asig.cierresPorModo || typeof asig.cierresPorModo !== "object") {
+          asig.cierresPorModo = {};
+        }
+        asig.cierresPorModo[modo] = {
+          usuario: usuarioLogueado ? usuarioLogueado.usuario : "tec",
+          nombre: usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico",
+          cerradoEn: new Date(ahora).toLocaleString("es-PE"),
+          ts: ahora
+        };
+
+        const tieneApoyo = Boolean(asig.apoyoUsuario || asig.apoyoNombre || asig.requiereApoyo);
+        const cerroPrincipal = Boolean(asig.cierresPorModo.PRINCIPAL);
+        const cerroApoyo = Boolean(asig.cierresPorModo.APOYO);
+
+        if (tieneApoyo && !(cerroPrincipal && cerroApoyo)) {
+          const faltante = !cerroPrincipal ? "PRINCIPAL" : "APOYO";
+          asig.cerrado = false;
+          if (typeof registrarLogAuditoria === "function") {
+            registrarLogAuditoria("GUARDADO", `Cierre parcial (${modo}) en ${eq}; falta ${faltante}`, "taller");
+          }
+          guardarLocal();
+          document.getElementById("modal-cierre-trabajo")?.classList.add("hidden");
+          if (typeof renderModuloTrabajo === "function") renderModuloTrabajo();
+          try { sincronizarTodoConNube(true); } catch (e) {}
+          return alert(`Tu registro (${modo}) quedó guardado. El trabajo de ${eq} permanecerá abierto hasta que también guarde el rol ${faltante}.`);
+        }
+
+        return __origConfirmarCierre.apply(this, arguments);
+      };
+    }
+
+    // 3. Sonido de notificaciones personalizable (Web Audio API + audio local)
+    function obtenerConfigSonidoNotif() {
+      const def = { habilitado: true, tono: "campana", volumen: 0.7, customDataUrl: "" };
+      const saved = state && state.configSonidoNotif && typeof state.configSonidoNotif === "object"
+        ? state.configSonidoNotif
+        : {};
+      return { ...def, ...saved };
+    }
+
+    function reproducirSonidoNotificacion(forzar = false) {
+      const cfg = obtenerConfigSonidoNotif();
+      if (!forzar && !cfg.habilitado) return;
+      const vol = Math.max(0, Math.min(1, Number(cfg.volumen ?? 0.7)));
+      if (cfg.tono === "custom" && cfg.customDataUrl) {
+        try {
+          const aud = new Audio(cfg.customDataUrl);
+          aud.volume = vol;
+          aud.play().catch(() => {});
+          return;
+        } catch (e) {}
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const playTone = (freq, start, dur, type = "sine") => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.01, vol * 0.25), start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        };
+        if (cfg.tono === "alerta") {
+          playTone(880, now, 0.14, "square");
+          playTone(660, now + 0.18, 0.18, "square");
+        } else if (cfg.tono === "suave") {
+          playTone(523.25, now, 0.35, "sine");
+        } else {
+          playTone(784, now, 0.16, "triangle");
+          playTone(1046.5, now + 0.18, 0.24, "triangle");
+        }
+      } catch (e) {}
+    }
+
+    function abrirModalConfigSonidoNotif() {
+      const cfg = obtenerConfigSonidoNotif();
+      const chk = document.getElementById("msn-habilitado");
+      const sel = document.getElementById("msn-tono");
+      const vol = document.getElementById("msn-volumen");
+      if (chk) chk.checked = cfg.habilitado !== false;
+      if (sel) sel.value = cfg.tono || "campana";
+      if (vol) vol.value = String(cfg.volumen ?? 0.7);
+      document.getElementById("modal-config-sonido-notif")?.classList.remove("hidden");
+    }
+
+    function cerrarModalConfigSonidoNotif() {
+      document.getElementById("modal-config-sonido-notif")?.classList.add("hidden");
+    }
+
+    function cargarAudioPersonalizadoNotif(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        if (!state.configSonidoNotif || typeof state.configSonidoNotif !== "object") state.configSonidoNotif = {};
+        state.configSonidoNotif.customDataUrl = String(e.target.result || "");
+        state.configSonidoNotif.tono = "custom";
+        const sel = document.getElementById("msn-tono");
+        if (sel) sel.value = "custom";
+        guardarLocal();
+      };
+      reader.readAsDataURL(f);
+    }
+
+    async function guardarConfigSonidoNotif() {
+      const prev = obtenerConfigSonidoNotif();
+      state.configSonidoNotif = {
+        habilitado: Boolean(document.getElementById("msn-habilitado")?.checked),
+        tono: String(document.getElementById("msn-tono")?.value || "campana"),
+        volumen: parseFloat(document.getElementById("msn-volumen")?.value || "0.7"),
+        customDataUrl: prev.customDataUrl || ""
+      };
+      guardarLocal();
+      cerrarModalConfigSonidoNotif();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    // Inyectar botón discreto "Sonido" en el panel de notificaciones de herramientas
+    (function montarBotonSonidoNotif() {
+      const box = document.getElementById("sh-notificaciones-box");
+      if (!box) return;
+      const hdr = box.firstElementChild;
+      if (!hdr || document.getElementById("btn-config-sonido-notif")) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "btn-config-sonido-notif";
+      btn.textContent = "🔔 Sonido";
+      btn.className = "px-2 py-0.5 rounded bg-white border border-blue-300 text-blue-900 font-extrabold text-[10px] cursor-pointer hover:bg-blue-100";
+      btn.onclick = abrirModalConfigSonidoNotif;
+      hdr.appendChild(btn);
+    })();
+
+    // Sonar cuando aumente el contador de notificaciones de herramientas o SSOMA
+    let __prevShCount = -1;
+    let __prevSsomaCount = -1;
+    setInterval(() => {
+      const shN = (Array.isArray(state.prestamosHerramientas) ? state.prestamosHerramientas : [])
+        .filter(p => p && ["SOLICITADO", "APROBADO_ENTREGA", "DEVUELTO_PENDIENTE_APROB"].includes(String(p.estado || "").toUpperCase())).length;
+      const ssN = (Array.isArray(state.entregasDocumentosSsoma) ? state.entregasDocumentosSsoma : [])
+        .filter(x => x && x.estado !== "CONFIRMADO").length;
+      if (__prevShCount !== -1 && __prevSsomaCount !== -1 && (shN > __prevShCount || ssN > __prevSsomaCount)) {
+        reproducirSonidoNotificacion(false);
+      }
+      __prevShCount = shN;
+      __prevSsomaCount = ssN;
+    }, 2500);
+  </script>
+
 </body>
 </html>
