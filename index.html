@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=rwyP2XPC_jQnJrh6s8X_tCedSs64ptaksh2oeRicP6K_iVmTnJQGwtHZOeAkFUzvP8NpRvqGcG-u9CIG5ivMRyH8t1AWznE4rRcK9X16Gj4yRAirAC2RdTwhoQZ3LspIpN63FeMWqXlLTpWCJyeDLuXU7wON-GuRySJti3eZ8czYgtoKXK3XbpiM3flMvKdGGPnhh39Cr60iP_TSiLQSLN4wL0MGhhMKoTiinnRBu36b7ITecORQfnn2TV1TiSyAc0irYus8wBQIsMGhdQo-pNBDIv5V2iRpk893s226gx8F3MsRBK-3PXeBhIRv55lY3pJuMCU7MVEQqXcUNBD05JUR4GMEOLSEgtfTXxSVv-Y" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1742,6 +1742,10 @@
                 class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer text-xs">
                 &#x1F9F0; Solicitar Herramienta
               </button>
+              <button type="button" id="btn-cambiar-rol-diario-trab" onclick="abrirModalRolDiarioTecnico(true)"
+                class="hidden px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-extrabold text-[11px] cursor-pointer transition">
+                &#x1F504; Modo: <span id="lbl-rol-diario-actual">--</span>
+              </button>
               <span id="trab-badge-esp" class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[11px]">
                 ESPECIALIDAD
               </span>
@@ -3200,6 +3204,7 @@
                 <thead>
                   <tr class="bg-slate-900 text-white uppercase text-[10px]">
                     <th class="py-2.5 px-3">Usuario</th>
+                    <th class="py-2.5 px-3">N&deg; DNI</th>
                     <th class="py-2.5 px-3">Nombre</th>
                     <th class="py-2.5 px-3">Contrase&#xF1;a</th>
                     <th class="py-2.5 px-3">Rol Asignado</th>
@@ -17688,6 +17693,383 @@ async function restaurarCopiaTotal(input) {
         __actualizarVisibilidadBoxesPendienteOt();
       }
     })();
+  </script>
+
+
+  <script id="cmms-v184-usuarios-dni-backup">
+    window.cargarUsuariosDesdeFirebase = async function() {
+      const mapa = new Map();
+      (Array.isArray(state.usuarios) ? state.usuarios : []).forEach(u => {
+        if (u && u.usuario) mapa.set(String(u.usuario).trim().toLowerCase(), u);
+      });
+      try {
+        const remote = await leerDocumentoAppwrite();
+        if (remote && remote.usuarios) {
+          const arr = Array.isArray(remote.usuarios)
+            ? remote.usuarios
+            : (typeof remote.usuarios === "object" ? Object.values(remote.usuarios) : []);
+          arr.forEach(u => {
+            if (u && u.usuario) {
+              const key = String(u.usuario).trim().toLowerCase();
+              const prev = mapa.get(key) || {};
+              mapa.set(key, {
+                usuario: key,
+                dni: String(u.dni ?? prev.dni ?? "").trim(),
+                nombre: String(u.nombre || prev.nombre || key).trim(),
+                clave: String(u.clave ?? u.password ?? u.pass ?? prev.clave ?? "").trim(),
+                rol: String(u.rol || prev.rol || "MECANICO").trim().toUpperCase(),
+                activo: u.activo !== false,
+                debeCambiarClave: u.debeCambiarClave === true
+              });
+            }
+          });
+        }
+      } catch (e) {}
+      if (mapa.size > 0) state.usuarios = Array.from(mapa.values());
+      if (typeof asegurarCuentaMaestra === "function") asegurarCuentaMaestra();
+      guardarLocal();
+    };
+
+    window.guardarListaUsuariosEnFirebase = async function() {
+      if (typeof asegurarCuentaMaestra === "function") asegurarCuentaMaestra();
+      const objMapa = {};
+      (Array.isArray(state.usuarios) ? state.usuarios : []).forEach(u => {
+        if (u && u.usuario) {
+          const k = String(u.usuario).trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
+          objMapa[k] = {
+            usuario: String(u.usuario).trim().toLowerCase(),
+            dni: String(u.dni || "").trim(),
+            nombre: String(u.nombre || k).trim(),
+            clave: String(u.clave ?? u.password ?? u.pass ?? "").trim(),
+            rol: String(u.rol || "MECANICO").trim().toUpperCase(),
+            activo: u.activo !== false,
+            debeCambiarClave: u.debeCambiarClave === true
+          };
+        }
+      });
+      state.usuarios = Object.values(objMapa);
+      guardarLocal();
+      await escribirDocumentoAppwrite(state, false, true);
+    };
+
+    window.crearUsuarioEnFirebase = async function() {
+      const login = String(document.getElementById("usr-nuevo-login")?.value || "").trim().toLowerCase();
+      const dni = String(document.getElementById("usr-nuevo-dni")?.value || "").trim();
+      const nombre = String(document.getElementById("usr-nuevo-nombre")?.value || "").trim();
+      const clave = String(document.getElementById("usr-nuevo-pass")?.value || "").trim();
+      const rol = document.getElementById("usr-nuevo-rol")?.value || "MECANICO";
+
+      if (!login || !nombre || !clave) {
+        return alert("Completa usuario, nombre y contraseña.");
+      }
+
+      const idx = state.usuarios.findIndex(u => String(u.usuario).toLowerCase() === login);
+      const reg = { usuario: login, dni, nombre, clave, rol, activo: true };
+      if (idx >= 0) {
+        state.usuarios[idx] = { ...state.usuarios[idx], ...reg };
+        if (typeof registrarLogAuditoria === "function") registrarLogAuditoria("EDICION", `Usuario actualizado: ${login} (${rol}) DNI: ${dni || "-"}`, "usuarios_maestro");
+      } else {
+        state.usuarios.push(reg);
+        if (typeof registrarLogAuditoria === "function") registrarLogAuditoria("GUARDADO", `Usuario creado: ${login} (${rol}) DNI: ${dni || "-"}`, "usuarios_maestro");
+      }
+
+      ["usr-nuevo-login", "usr-nuevo-dni", "usr-nuevo-nombre", "usr-nuevo-pass"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+
+      try {
+        await window.guardarListaUsuariosEnFirebase();
+        await window.cargarUsuariosDesdeFirebase();
+        window.renderTablaUsuarios();
+        alert(`Usuario "${login}" guardado correctamente en Appwrite.`);
+      } catch (err) {
+        window.renderTablaUsuarios();
+        alert(`Se guardó localmente, pero hubo un problema al escribir en Appwrite: ${err.message}`);
+      }
+    };
+
+    window.renderTablaUsuarios = function() {
+      const tbody = document.getElementById("usr-tabla-tbody");
+      try { if (typeof renderLogsAuditoria === "function") renderLogsAuditoria(); } catch (e) {}
+      if (!tbody) return;
+      const rolesOpts = ["ROL MAESTRO", "ADMINISTRADOR", "MECANICO", "ELECTRICO", "CAPATAZ", "SUPERVISION", "PLANNER", "LOGISTICA", "CLIENTE", "SSOMA"];
+      tbody.innerHTML = (Array.isArray(state.usuarios) ? state.usuarios : []).map(u => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-mono font-bold text-blue-900">${esc(u.usuario)}</td>
+          <td class="py-2 px-3 font-mono text-slate-700">${esc(u.dni || "-")}</td>
+          <td class="py-2 px-3 font-semibold">${esc(u.nombre || "-")}</td>
+          <td class="py-2 px-3 font-mono">${esc(u.clave)}</td>
+          <td class="py-2 px-3">
+            <select onchange="cambiarRolDeUsuario('${esc(u.usuario)}', this.value)" class="bg-white border border-slate-300 rounded px-2 py-1 font-bold text-[10px]">
+              ${rolesOpts.map(r => `<option value="${r}" ${u.rol === r ? "selected" : ""}>${r}</option>`).join("")}
+            </select>
+          </td>
+          <td class="py-2 px-3">
+            <span class="px-2 py-0.5 rounded font-bold text-[10px] ${u.activo !== false ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
+              ${u.activo !== false ? "ACTIVO" : "DE BAJA"}
+            </span>
+          </td>
+          <td class="py-2 px-3 text-right space-x-2">
+            <button type="button" onclick="resetearClaveUsuario('${esc(u.usuario)}')" class="text-blue-700 font-bold hover:underline cursor-pointer">&#x1F511; Clave temporal</button>
+            ${u.usuario !== "gmanrique" ? `
+              <button type="button" onclick="toggleActivoUsuario('${esc(u.usuario)}')" class="text-amber-700 font-bold hover:underline cursor-pointer">
+                ${u.activo !== false ? "Dar baja" : "Activar"}
+              </button>
+              <button type="button" onclick="eliminarUsuario('${esc(u.usuario)}')" class="text-rose-700 font-bold hover:underline cursor-pointer">
+                Eliminar
+              </button>
+            ` : `<span class="text-slate-400 italic">Cuenta Maestra</span>`}
+          </td>
+        </tr>
+      `).join("");
+    };
+
+    window.descargarBackupUsuariosExcel = function() {
+      if (typeof window.XLSX === "undefined") {
+        return alert("Librería Excel aún cargando, intenta nuevamente en un segundo.");
+      }
+      const rows = (Array.isArray(state.usuarios) ? state.usuarios : []).map(u => ({
+        "N° DNI": u.dni || "",
+        "CARGO": u.rol || "",
+        "APELLIDOS Y NOMBRES": u.nombre || "",
+        "Usuario": u.usuario || "",
+        "Contraseña": u.clave ?? u.password ?? u.pass ?? "",
+        "Estado": u.activo !== false ? "ACTIVO" : "DE BAJA"
+      }));
+      if (rows.length === 0) return alert("No hay usuarios para exportar.");
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [
+        { wch: 14 },
+        { wch: 18 },
+        { wch: 32 },
+        { wch: 18 },
+        { wch: 16 },
+        { wch: 12 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Usuarios");
+      const fecha = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Backup_Usuarios_CMMS_${fecha}.xlsx`);
+    };
+  </script>
+
+
+  <!-- ==================== MODAL DIARIO: PRINCIPAL / APOYO (ROLES TÉCNICOS) ==================== -->
+  <div id="modal-rol-diario-tecnico" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Inicio de Turno</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">&#xBF;Cu&#xE1;l es tu rol hoy en taller?</h3>
+          <p id="mrdt-sub" class="text-[11px] text-slate-500">Esta selecci&#xF3;n se guarda por usuario para todo el d&#xED;a.</p>
+        </div>
+        <button type="button" id="mrdt-btn-cerrar" onclick="cerrarModalRolDiarioTecnico()" class="hidden text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+      </div>
+
+      <div id="mrdt-paso-botones" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onclick="seleccionarRolDiarioPrincipal()"
+          class="py-6 px-4 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-black text-sm shadow-lg cursor-pointer transition flex flex-col items-center gap-1.5">
+          <span class="text-2xl">&#x1F527;</span>
+          <span>Hoy soy PRINCIPAL</span>
+          <span class="text-[10px] font-semibold opacity-90">Lidero tarea y caja de herramientas</span>
+        </button>
+        <button type="button" onclick="mostrarSelectorPrincipalApoyo()"
+          class="py-6 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-sm shadow-lg cursor-pointer transition flex flex-col items-center gap-1.5">
+          <span class="text-2xl">&#x1F91D;</span>
+          <span>Hoy soy APOYO</span>
+          <span class="text-[10px] font-semibold opacity-90">Acompa&#xF1;o a un t&#xE9;cnico principal</span>
+        </button>
+      </div>
+
+      <div id="mrdt-paso-apoyo" class="hidden space-y-3 bg-amber-50 border-2 border-amber-300 rounded-xl p-3.5">
+        <label class="block text-[11px] font-extrabold text-amber-950 uppercase">&#xBF;A qu&#xE9; t&#xE9;cnico principal acompa&#xF1;as? *</label>
+        <select id="mrdt-principal-sel" class="w-full bg-white border-2 border-amber-400 rounded-lg px-3 py-2.5 font-bold text-xs text-slate-900"></select>
+        <div class="flex justify-between gap-2 pt-1">
+          <button type="button" onclick="volverBotonesRolDiario()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-bold cursor-pointer">
+            &#x2190; Volver
+          </button>
+          <button type="button" onclick="confirmarRolDiarioApoyo()" class="flex-1 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+            &#x2714; Confirmar APOYO
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="cmms-v185-rol-diario-tecnicos">
+    function __fechaIsoHoyLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function __esRolTecnicoDiario() {
+      const r = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      return r === "MECANICO" || r === "ELECTRICO";
+    }
+
+    function __keyRolDiario(usuarioLogin, fechaIso) {
+      return `${String(usuarioLogin || "").trim().toLowerCase()}__${fechaIso || __fechaIsoHoyLocal()}`;
+    }
+
+    function obtenerRolDiarioUsuario(usuarioNombreOLogin, fechaIso) {
+      const f = fechaIso || __fechaIsoHoyLocal();
+      const map = (state && state.rolDiarioTecnicos && typeof state.rolDiarioTecnicos === "object")
+        ? state.rolDiarioTecnicos
+        : {};
+      const q = String(usuarioNombreOLogin || "").trim().toLowerCase();
+      if (!q) return null;
+      const direct = map[__keyRolDiario(q, f)];
+      if (direct) return direct;
+      // Match by nombre if Reporte Diario stores full name
+      const usr = (Array.isArray(state.usuarios) ? state.usuarios : []).find(u =>
+        u && (String(u.usuario || "").trim().toLowerCase() === q || String(u.nombre || "").trim().toLowerCase() === q)
+      );
+      if (usr) {
+        return map[__keyRolDiario(usr.usuario, f)] || null;
+      }
+      return null;
+    }
+
+    function aplicarEstadoRolDiarioEnTaller() {
+      const btnCambiar = document.getElementById("btn-cambiar-rol-diario-trab");
+      const lblActual = document.getElementById("lbl-rol-diario-actual");
+      const btnCaja = document.getElementById("btn-stt-checklists-trab");
+      if (!__esRolTecnicoDiario() || !usuarioLogueado) {
+        if (btnCambiar) btnCambiar.classList.add("hidden");
+        return;
+      }
+      const reg = obtenerRolDiarioUsuario(usuarioLogueado.usuario);
+      if (btnCambiar && lblActual) {
+        btnCambiar.classList.remove("hidden");
+        if (reg && reg.modo === "APOYO") {
+          lblActual.textContent = `APOYO (${reg.principalNombre || reg.principal || "--"})`;
+          btnCambiar.className = "px-3 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-950 font-extrabold text-[11px] cursor-pointer transition";
+        } else if (reg && reg.modo === "PRINCIPAL") {
+          lblActual.textContent = "PRINCIPAL";
+          btnCambiar.className = "px-3 py-1 rounded-full bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-900 font-extrabold text-[11px] cursor-pointer transition";
+        } else {
+          lblActual.textContent = "SIN DEFINIR";
+          btnCambiar.className = "px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-extrabold text-[11px] cursor-pointer transition";
+        }
+      }
+      if (btnCaja) {
+        const ocultarCaja = Boolean(reg && reg.modo === "APOYO");
+        btnCaja.classList.toggle("hidden", ocultarCaja);
+        btnCaja.style.display = ocultarCaja ? "none" : "";
+      }
+    }
+
+    function volverBotonesRolDiario() {
+      document.getElementById("mrdt-paso-apoyo")?.classList.add("hidden");
+      document.getElementById("mrdt-paso-botones")?.classList.remove("hidden");
+    }
+
+    function cerrarModalRolDiarioTecnico() {
+      document.getElementById("modal-rol-diario-tecnico")?.classList.add("hidden");
+    }
+
+    function abrirModalRolDiarioTecnico(forzar = false) {
+      if (!__esRolTecnicoDiario() || !usuarioLogueado) return;
+      const existente = obtenerRolDiarioUsuario(usuarioLogueado.usuario);
+      if (existente && !forzar) {
+        aplicarEstadoRolDiarioEnTaller();
+        return;
+      }
+      const btnCerrar = document.getElementById("mrdt-btn-cerrar");
+      if (btnCerrar) btnCerrar.classList.toggle("hidden", !existente);
+      volverBotonesRolDiario();
+      document.getElementById("modal-rol-diario-tecnico")?.classList.remove("hidden");
+    }
+
+    function mostrarSelectorPrincipalApoyo() {
+      const sel = document.getElementById("mrdt-principal-sel");
+      if (!sel) return;
+      const yo = String(usuarioLogueado?.usuario || "").trim().toLowerCase();
+      const tecnicos = (Array.isArray(state.usuarios) ? state.usuarios : []).filter(u => {
+        if (!u || u.activo === false) return false;
+        const r = String(u.rol || "").toUpperCase().trim();
+        const login = String(u.usuario || "").trim().toLowerCase();
+        return (r === "MECANICO" || r === "ELECTRICO") && login !== yo;
+      });
+      sel.innerHTML = tecnicos.length === 0
+        ? `<option value="NO_REGISTRADO">Otro técnico principal</option>`
+        : tecnicos.map(u => `<option value="${esc(u.usuario)}">${esc(u.nombre || u.usuario)} (${esc(u.rol)})</option>`).join("");
+      document.getElementById("mrdt-paso-botones")?.classList.add("hidden");
+      document.getElementById("mrdt-paso-apoyo")?.classList.remove("hidden");
+    }
+
+    async function guardarRolDiarioTecnico(modo, principalLogin = "", principalNombre = "") {
+      if (!usuarioLogueado) return;
+      const fechaIso = __fechaIsoHoyLocal();
+      if (!state.rolDiarioTecnicos || typeof state.rolDiarioTecnicos !== "object") {
+        state.rolDiarioTecnicos = {};
+      }
+      const k = __keyRolDiario(usuarioLogueado.usuario, fechaIso);
+      state.rolDiarioTecnicos[k] = {
+        usuario: String(usuarioLogueado.usuario || "").trim().toLowerCase(),
+        nombre: String(usuarioLogueado.nombre || usuarioLogueado.usuario || "").trim(),
+        fechaIso,
+        modo: modo === "APOYO" ? "APOYO" : "PRINCIPAL",
+        principal: modo === "APOYO" ? principalLogin : "",
+        principalNombre: modo === "APOYO" ? principalNombre : "",
+        actualizadoEn: new Date().toLocaleString("es-PE")
+      };
+      if (typeof registrarLogAuditoria === "function") {
+        registrarLogAuditoria("GUARDADO", `Rol diario: ${modo}${principalNombre ? " de " + principalNombre : ""}`, "taller");
+      }
+      guardarLocal();
+      cerrarModalRolDiarioTecnico();
+      aplicarEstadoRolDiarioEnTaller();
+      try { await sincronizarTodoConNube(true); } catch (e) {}
+    }
+
+    function seleccionarRolDiarioPrincipal() {
+      guardarRolDiarioTecnico("PRINCIPAL");
+    }
+
+    function confirmarRolDiarioApoyo() {
+      const sel = document.getElementById("mrdt-principal-sel");
+      const val = String(sel?.value || "").trim();
+      const txt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : val;
+      if (!val) return alert("Selecciona a qué técnico principal acompañas.");
+      guardarRolDiarioTecnico("APOYO", val, txt);
+    }
+
+    // Wrap abrirModulo so technicians get prompted when entering mod-taller (once per day)
+    if (typeof window.abrirModulo === "function") {
+      const __origAbrirModuloRd = window.abrirModulo;
+      window.abrirModulo = function(nombreMod) {
+        const res = __origAbrirModuloRd.apply(this, arguments);
+        if (nombreMod === "taller" && __esRolTecnicoDiario()) {
+          aplicarEstadoRolDiarioEnTaller();
+          abrirModalRolDiarioTecnico(false);
+        }
+        return res;
+      };
+    }
+
+    // Wrap construirFilasReporteDiario to append (PRINCIPAL) / (APOYO) to Tecnicos_Responsables
+    if (typeof window.construirFilasReporteDiario === "function") {
+      const __origConstruirRd = window.construirFilasReporteDiario;
+      window.construirFilasReporteDiario = function() {
+        const filas = __origConstruirRd.apply(this, arguments);
+        if (!Array.isArray(filas)) return filas;
+        const hoy = __fechaIsoHoyLocal();
+        return filas.map(f => {
+          if (!f || !f.Tecnicos_Responsables || f.Tecnicos_Responsables === "--") return f;
+          const partes = String(f.Tecnicos_Responsables).split(",").map(p => {
+            const limpio = p.trim();
+            if (!limpio || limpio.includes("(PRINCIPAL)") || limpio.includes("(APOYO)")) return limpio;
+            const nombreSolo = limpio.replace(/\s*\([^)]*\)\s*$/, "").trim();
+            const reg = obtenerRolDiarioUsuario(nombreSolo, hoy);
+            if (!reg || !reg.modo) return limpio;
+            return `${limpio} (${reg.modo})`;
+          });
+          return { ...f, Tecnicos_Responsables: partes.join(", ") };
+        });
+      };
+    }
   </script>
 
 </body>
