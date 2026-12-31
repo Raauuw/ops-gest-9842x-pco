@@ -18072,5 +18072,138 @@ async function restaurarCopiaTotal(input) {
     }
   </script>
 
+
+  <script id="cmms-v186-flujo-sst-herramientas">
+    function __obtenerContextoTrabajoSeleccionado() {
+      const eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado)
+        ? String(trabEquipoSeleccionado).trim().toUpperCase()
+        : "";
+      const prog = (typeof buscarProgParaEquipo === "function" && eq) ? buscarProgParaEquipo(eq) : null;
+      const asig = (typeof obtenerAsignacionEquipoTrabajo === "function" && eq) ? obtenerAsignacionEquipoTrabajo(eq) : null;
+      const ot = (asig && asig.otManual)
+        ? String(asig.otManual).trim()
+        : (prog && (prog.ordenSap || prog.orden_sap || prog.ot) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "Sin OT");
+      const solicitante = usuarioLogueado ? (usuarioLogueado.nombre || usuarioLogueado.usuario || "Técnico") : "Técnico";
+      return { equipo: eq, ot, solicitante };
+    }
+
+    function __usuarioConfirmoRecepcionHerramienta() {
+      const prestamos = Array.isArray(state && state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const uLogin = String(usuarioLogueado?.usuario || "").trim().toLowerCase();
+      const uNom = String(usuarioLogueado?.nombre || "").trim().toLowerCase();
+      const eqNorm = typeof norm === "function" ? norm(trabEquipoSeleccionado || "") : "";
+      return prestamos.some(p => {
+        if (!p) return false;
+        const est = String(p.estado || "").toUpperCase();
+        if (est !== "RECIBIDO" && est !== "DEVUELTO_PENDIENTE_APROB" && est !== "CERRADO") return false;
+        const sol = String(p.solicitante || p.usuario || p.tecnico || "").trim().toLowerCase();
+        const matchUsr = (uLogin && sol.includes(uLogin)) || (uNom && sol.includes(uNom));
+        if (!matchUsr) return false;
+        if (!eqNorm) return true;
+        const pEq = typeof norm === "function" ? norm(p.equipo || "") : "";
+        return !pEq || pEq === eqNorm;
+      });
+    }
+
+    function __actualizarVisibilidadBotonHerramientasVinculado() {
+      const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+      if (!btn) return;
+      const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+      const esTec = rol === "MECANICO" || rol === "ELECTRICO";
+      const ctx = __obtenerContextoTrabajoSeleccionado();
+      const visible = Boolean(esTec && ctx.equipo);
+      btn.classList.toggle("hidden", !visible);
+      btn.style.display = visible ? "" : "none";
+      if (visible) {
+        btn.title = `Solicitar herramienta para ${ctx.equipo} | OT: ${ctx.ot} | Solicitante: ${ctx.solicitante}`;
+      }
+    }
+
+    function abrirSolicitudHerramientaDesdeTrabajo() {
+      const ctx = __obtenerContextoTrabajoSeleccionado();
+      if (!ctx.equipo) {
+        return alert("Selecciona primero un trabajo/equipo asignado para solicitar herramientas.");
+      }
+      if (typeof abrirModulo === "function") abrirModulo("solicitud_herramientas");
+      const eqInp = document.getElementById("sh-eq");
+      const otInp = document.getElementById("sh-ot");
+      if (eqInp) {
+        eqInp.value = ctx.equipo;
+        eqInp.readOnly = true;
+        eqInp.classList.add("bg-slate-100");
+      }
+      if (otInp) {
+        otInp.value = ctx.ot === "Sin OT" ? "" : ctx.ot;
+        otInp.readOnly = true;
+        otInp.classList.add("bg-slate-100");
+      }
+      const formBox = document.getElementById("sh-form-solicitud");
+      if (formBox) {
+        let lbl = document.getElementById("sh-ctx-vinculado-lbl");
+        if (!lbl) {
+          lbl = document.createElement("div");
+          lbl.id = "sh-ctx-vinculado-lbl";
+          lbl.className = "px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-mono text-[11px] font-bold";
+          formBox.insertBefore(lbl, formBox.firstChild);
+        }
+        lbl.textContent = `Vinculado al trabajo activo → Equipo: ${ctx.equipo} | OT: ${ctx.ot} | Solicitante: ${ctx.solicitante}`;
+      }
+    }
+
+    // Wire button click to contextual opener
+    (function vincularBotonSolicitarHerramienta() {
+      const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+      if (btn) {
+        btn.removeAttribute("onclick");
+        btn.addEventListener("click", abrirSolicitudHerramientaDesdeTrabajo);
+      }
+    })();
+
+    // Gate special tool checklists behind confirmed tool receipt for PRINCIPAL technicians
+    if (typeof window.abrirModalSttChecklists === "function") {
+      const __origAbrirStt = window.abrirModalSttChecklists;
+      window.abrirModalSttChecklists = function() {
+        const reg = (typeof obtenerRolDiarioUsuario === "function" && usuarioLogueado)
+          ? obtenerRolDiarioUsuario(usuarioLogueado.usuario)
+          : null;
+        if (reg && reg.modo === "APOYO") {
+          return alert("El modo APOYO no ejecuta checklist de caja de herramientas.");
+        }
+        if (!__usuarioConfirmoRecepcionHerramienta()) {
+          return alert("Los checklists de herramientas especiales solo aparecen después de confirmar la recepción de la herramienta (estado RECIBIDO).");
+        }
+        return __origAbrirStt.apply(this, arguments);
+      };
+    }
+
+    // Auto-open tool checklist after PRINCIPAL confirms SSOMA docs (if tool receipt is confirmed)
+    if (typeof window.responderEntregaDocumentosSsoma === "function") {
+      const __origRespSsoma = window.responderEntregaDocumentosSsoma;
+      window.responderEntregaDocumentosSsoma = function(entrego) {
+        const res = __origRespSsoma.apply(this, arguments);
+        const reg = (typeof obtenerRolDiarioUsuario === "function" && usuarioLogueado)
+          ? obtenerRolDiarioUsuario(usuarioLogueado.usuario)
+          : null;
+        if (entrego && (!reg || reg.modo !== "APOYO") && __usuarioConfirmoRecepcionHerramienta()) {
+          setTimeout(() => {
+            if (typeof window.abrirModalSttChecklists === "function") window.abrirModalSttChecklists();
+          }, 200);
+        }
+        return res;
+      };
+    }
+
+    // Keep button visibility synced with selected work item
+    if (typeof window.renderModuloTrabajo === "function") {
+      const __origRenderTrab = window.renderModuloTrabajo;
+      window.renderModuloTrabajo = function() {
+        const res = __origRenderTrab.apply(this, arguments);
+        __actualizarVisibilidadBotonHerramientasVinculado();
+        return res;
+      };
+    }
+    setInterval(__actualizarVisibilidadBotonHerramientasVinculado, 1200);
+  </script>
+
 </body>
 </html>
