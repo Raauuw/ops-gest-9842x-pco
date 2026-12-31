@@ -1575,6 +1575,34 @@
         </div>
 
         
+        
+        <!-- ==================== MODAL APOYO: ¿NECESITAS HERRAMIENTA ESPECIAL? ==================== -->
+        <div id="modal-apoyo-herramienta-especial" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-sky-100 text-sky-900 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Mec&#xE1;nico de Apoyo</span>
+                <h3 class="font-extrabold text-base text-slate-900 mt-1">&#xBF;Necesitas herramienta especial?</h3>
+                <p id="mah-sub" class="text-[11px] text-slate-600 mt-0.5">Equipo: --</p>
+              </div>
+              <button type="button" onclick="responderApoyoHerramientaEspecial(false)" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+            <p class="text-xs text-slate-700 font-semibold leading-relaxed">
+              Si respondes <b>S&#xED;</b>, ir&#xE1;s a <b>Solicitar Herramientas</b>. Si respondes <b>No</b>, ir&#xE1;s directo a <b>Trabajo</b> sin checklist de herramientas ni de pre-uso.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="responderApoyoHerramientaEspecial(false)"
+                class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold cursor-pointer border border-slate-300">
+                No, ir a Trabajo
+              </button>
+              <button type="button" onclick="responderApoyoHerramientaEspecial(true)"
+                class="py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+                S&#xED;, solicitar herramienta
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL: ¿NECESITAS HERRAMIENTAS? (REEMPLAZA MODAL STT AL CERRAR ENTREGA SST) ==================== -->
         <div id="modal-necesitas-herramientas" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4">
@@ -19040,6 +19068,161 @@ async function restaurarCopiaTotal(input) {
           }, 300);
         }
         return res;
+      };
+    }
+  </script>
+
+
+  <script id="cmms-v192-flujo-apoyo-principal-preuso">
+    const MAPA_FORMATO_HERRAMIENTA = {
+      "UI-RE-RES-21": "PRE USO GATA HIDRAULICA",
+      "UI-RE-RES-02": "PRE USO HERRAMIENTAS MANUALES",
+      "UI-RE-RES-26": "INSPECCION DE EQUIPO OXICORTE",
+      "UI-RE-RES-04": "PRE USO MAQUINA DE SOLDAR",
+      "UI-RE-RES-03": "PRE USO AMOLADORA ANGULAR",
+      "UI-RE-RES-25": "INSPECCION DE LLAVE DE IMPACTO"
+    };
+
+    function __esApoyoActual192() {
+      if (typeof obtenerRolDiarioUsuario === "function" && usuarioLogueado) {
+        const reg = obtenerRolDiarioUsuario(usuarioLogueado.usuario);
+        if (reg && String(reg.modo || "").toUpperCase().trim() === "APOYO") return true;
+      }
+      return false;
+    }
+
+    function __detectarFormatoDesdePrestamo(prestamo) {
+      if (!prestamo) return "UI-RE-RES-21";
+      const items = Array.isArray(prestamo.items) ? prestamo.items : [];
+      const txt = items.map(it => `${it.nombre || it.item || ""} ${it.formato || ""}`).join(" ").toUpperCase();
+      const matchCod = /(UI-RE-RES-\d{2})/.exec(txt);
+      if (matchCod && MAPA_FORMATO_HERRAMIENTA[matchCod[1]]) return matchCod[1];
+      if (txt.includes("GATA")) return "UI-RE-RES-21";
+      if (txt.includes("OXICORTE")) return "UI-RE-RES-26";
+      if (txt.includes("SOLD")) return "UI-RE-RES-04";
+      if (txt.includes("AMOL")) return "UI-RE-RES-03";
+      if (txt.includes("IMPACTO")) return "UI-RE-RES-25";
+      return "UI-RE-RES-02";
+    }
+
+    function __buscarUltimoPrestamoRecibidoUsuario() {
+      const lista = Array.isArray(state && state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const uLogin = String(usuarioLogueado?.usuario || "").trim().toLowerCase();
+      const uNom = String(usuarioLogueado?.nombre || "").trim().toLowerCase();
+      const eqNorm = typeof norm === "function" ? norm(trabEquipoSeleccionado || "") : "";
+      const candidatos = lista.filter(p => {
+        if (!p || String(p.estado || "").toUpperCase() !== "RECIBIDO") return false;
+        const sol = String(p.tecnico_usuario || p.solicitante || "").trim().toLowerCase();
+        const matchUsr = !uLogin || sol.includes(uLogin) || (uNom && sol.includes(uNom));
+        const matchEq = !eqNorm || !p.equipo || norm(p.equipo) === eqNorm;
+        return matchUsr && matchEq;
+      });
+      return candidatos[0] || lista.find(p => p && String(p.estado || "").toUpperCase() === "RECIBIDO") || null;
+    }
+
+    function abrirChecklistHerramientaRecibidaEnTrabajo(prestamo) {
+      const p = prestamo || __buscarUltimoPrestamoRecibidoUsuario();
+      if (!p) return false;
+      const fmt = __detectarFormatoDesdePrestamo(p);
+      if (p.equipo && typeof trabEquipoSeleccionado !== "undefined") {
+        window.trabEquipoSeleccionado = p.equipo;
+      }
+      if (typeof abrirModulo === "function") abrirModulo("taller");
+      const sel = document.getElementById("preuso-formato-sel");
+      if (sel) {
+        sel.value = fmt;
+        if (typeof preusoRender === "function") {
+          try { preusoRender(); } catch (e) {}
+        }
+        sel.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      const modalStt = document.getElementById("modal-stt-checklists");
+      if (modalStt) {
+        modalStt.classList.remove("hidden");
+        const sub = document.getElementById("mstt-sub");
+        if (sub) sub.textContent = `Equipo: ${p.equipo || "--"} | Herramienta recibida: ${fmt} (${MAPA_FORMATO_HERRAMIENTA[fmt] || "PRE-USO"})`;
+      }
+      return true;
+    }
+
+    // Si es APOYO al entrar a Trabajo: solo preguntar si necesita herramienta especial
+    function abrirModalApoyoHerramientaEspecial() {
+      const eq = (typeof trabEquipoSeleccionado !== "undefined" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "--";
+      const sub = document.getElementById("mah-sub");
+      if (sub) sub.textContent = `Equipo: ${eq}`;
+      document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+      document.getElementById("modal-apoyo-herramienta-especial")?.classList.remove("hidden");
+    }
+
+    function responderApoyoHerramientaEspecial(necesita) {
+      document.getElementById("modal-apoyo-herramienta-especial")?.classList.add("hidden");
+      if (necesita) {
+        if (typeof abrirSolicitudHerramientaDesdeTrabajo === "function") {
+          abrirSolicitudHerramientaDesdeTrabajo();
+        } else if (typeof abrirModulo === "function") {
+          abrirModulo("solicitud_herramientas");
+        }
+        return;
+      }
+      if (typeof abrirModulo === "function") abrirModulo("taller");
+    }
+
+    // Hook shConfirmarRecibido para guardar pendiente de checklist al volver a Trabajo
+    if (typeof window.shConfirmarRecibido === "function") {
+      const __origShConfirmarRecibido = window.shConfirmarRecibido;
+      window.shConfirmarRecibido = async function(id) {
+        const res = await __origShConfirmarRecibido.apply(this, arguments);
+        const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(id));
+        if (p) {
+          state.__pendienteChecklistAlVolverTrabajo = {
+            prestamoId: p.id,
+            equipo: p.equipo || "",
+            formato: __detectarFormatoDesdePrestamo(p)
+          };
+          guardarLocal();
+        }
+        return res;
+      };
+    }
+
+    // Al volver a Trabajo (taller), disparar checklist de herramienta recibida (PRINCIPAL) o pregunta APOYO
+    if (typeof window.abrirModulo === "function") {
+      const __origAbrirMod192 = window.abrirModulo;
+      window.abrirModulo = function(nombreMod) {
+        const res = __origAbrirMod192.apply(this, arguments);
+        if (nombreMod === "taller") {
+          setTimeout(() => {
+            if (__esApoyoActual192()) {
+              const pRec = __buscarUltimoPrestamoRecibidoUsuario();
+              if (!pRec) {
+                abrirModalApoyoHerramientaEspecial();
+              }
+              return;
+            }
+            const pend = state && state.__pendienteChecklistAlVolverTrabajo;
+            if (pend && pend.prestamoId) {
+              const p = (state.prestamosHerramientas || []).find(x => String(x.id) === String(pend.prestamoId));
+              delete state.__pendienteChecklistAlVolverTrabajo;
+              guardarLocal();
+              abrirChecklistHerramientaRecibidaEnTrabajo(p);
+            }
+          }, 140);
+        }
+        return res;
+      };
+    }
+
+    // En APOYO, si se responde No en "¿Necesitas herramientas?", sin checklist de herramientas ni pre-uso
+    if (typeof window.responderNecesitasHerramientas === "function") {
+      const __origRespNH = window.responderNecesitasHerramientas;
+      window.responderNecesitasHerramientas = function(necesita) {
+        if (__esApoyoActual192() && !necesita) {
+          document.getElementById("modal-necesitas-herramientas")?.classList.add("hidden");
+          document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+          if (typeof abrirModulo === "function") abrirModulo("taller");
+          return;
+        }
+        return __origRespNH.apply(this, arguments);
       };
     }
   </script>
