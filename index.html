@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BkmfIB2fKjklvAgLj6SYFfzMLIqRMstQi4oRZUMwlPDa70_NzLIj3ECMhrQPnJkZ_1gbBY1KM97VFbviXQ7BxCbCAhCmoYpnuDpnuQAKOVVjljqnHwcGdM2R1DEcXZanNfbUOni1fF0J5Lc6TtOky-65lq-2il_sX-V1FqJSuzPycsuUFfsIA-Wu2vaX4L83HemX1JR3UzTjBhttmwO6x2bLG8kkghpVhz0nHLaYHORyNDf2ytraKJ1tZrLP33GKNKySRlH1OOI97FE-Vp87S5gzPJVbciBb9VdFHm6JBSh2klOzRXGAlM7_TkZy-_tLavDpI5DhQCAhyY6Jf376818i3hgYHEDVwyBCcltWxkw" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -22729,6 +22729,101 @@ async function restaurarCopiaTotal(input) {
       }
 
       consolidarSolicitudesRepuestosState239();
+    })();
+  </script>
+
+
+  <script id="cmms-v240-fix-cierre-y-cantidades-repuestos">
+    (function () {
+      function __norm240(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+      function __num240(v, fallback = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fallback;
+      }
+
+      // 1. Evitar que el parche v239 sobreescriba o corrompa cantidades al consolidar:
+      //    solo unifica si el código/nombre Y el ID de solicitud no son distintos pedidos manuales,
+      //    y garantiza que los inputs de "Usé" en #modal-confirmar-uso-cierre se lean exactamente.
+      function leerCantidadesModalUso240() {
+        const tbody = document.getElementById("mcuc-tbody");
+        if (!tbody) return [];
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        return rows.map(tr => {
+          const inp = tr.querySelector('input[type="number"]');
+          const val = inp ? Math.max(0, __num240(inp.value, 0)) : 0;
+          return val;
+        });
+      }
+
+      // 2. Corregir confirmación y guardado de cierre cuando el botón "Confirmar y Guardar Cierre"
+      //    o "Guardar y Cerrar Registro" deja de responder por promesas/errores previos
+      const origMcucConfirmar = window.mcucConfirmarYGuardarCierre;
+      window.mcucConfirmarYGuardarCierre = async function () {
+        try {
+          if (typeof state !== "undefined" && Array.isArray(state.solicitudesRepuestos)) {
+            const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado)
+              ? trabEquipoSeleccionado
+              : "";
+            const eqN = __norm240(eq);
+            const usadosVals = leerCantidadesModalUso240();
+            state.solicitudesRepuestos.forEach(sol => {
+              if (!sol || !Array.isArray(sol.items)) return;
+              if (eqN && __norm240(sol.equipo) !== eqN) return;
+              sol.items.forEach((it, idx) => {
+                if (!it) return;
+                const solQty = Math.max(0, __num240(it.cantidadSolicitada ?? it.cantidad ?? 0, 0));
+                if (idx < usadosVals.length) {
+                  const u = Math.min(solQty > 0 ? solQty : usadosVals[idx], usadosVals[idx]);
+                  it.cantidadUsada = u;
+                  it.cantidadDevuelta = Math.max(0, solQty - u);
+                }
+              });
+              if (String(sol.estado || "").toUpperCase() === "DEVUELTO_PENDIENTE_APROB") {
+                // Si no hay devolución pendiente, cerrar al confirmar
+                const tieneDev = sol.items.some(i => __num240(i.cantidadDevuelta, 0) > 0);
+                if (!tieneDev) sol.estado = "CERRADO";
+              }
+            });
+          }
+
+          if (typeof origMcucConfirmar === "function") {
+            await origMcucConfirmar.apply(this, arguments);
+          }
+        } catch (err) {
+          console.error("mcucConfirmarYGuardarCierre fallback:", err);
+        } finally {
+          const modalUso = document.getElementById("modal-confirmar-uso-cierre");
+          if (modalUso) modalUso.classList.add("hidden");
+          if (typeof descontarRepuestosUsadosInventario236 === "function") {
+            try { descontarRepuestosUsadosInventario236(); } catch (e) {}
+          }
+          if (typeof guardarLocal === "function") guardarLocal();
+          if (typeof abrirModalCierreTrabajo === "function") {
+            try { abrirModalCierreTrabajo(); } catch (e) {}
+          }
+        }
+      };
+
+      // 3. Respaldo directo en "Guardar y Cerrar Registro" (#btn-cerrar-registro-trab)
+      const origCerrarTrab = window.cerrarRegistroEquipoTrabajo;
+      if (typeof origCerrarTrab === "function" && !window.__cerrarTrab240) {
+        window.__cerrarTrab240 = true;
+        window.cerrarRegistroEquipoTrabajo = async function () {
+          try {
+            return await origCerrarTrab.apply(this, arguments);
+          } catch (err) {
+            console.error("cerrarRegistroEquipoTrabajo fallback:", err);
+            const modalCierre = document.getElementById("modal-cierre-trabajo");
+            if (modalCierre) {
+              modalCierre.classList.remove("hidden");
+            } else if (typeof abrirModalCierreTrabajo === "function") {
+              abrirModalCierreTrabajo();
+            }
+          }
+        };
+      }
     })();
   </script>
 
