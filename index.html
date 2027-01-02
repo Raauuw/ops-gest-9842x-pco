@@ -22827,5 +22827,283 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v241-fix-enviar-solicitud-repuestos">
+    (function () {
+      function __norm241(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+      function __num241(v, fb = 1) {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? n : fb;
+      }
+
+      function leerItemsCarritoDom241() {
+        const cont = document.getElementById("mcr-carrito-lista");
+        if (!cont) return [];
+        const rows = Array.from(cont.children || []);
+        const items = [];
+        rows.forEach((row, idx) => {
+          const inp = row.querySelector('input[type="number"]');
+          const cant = inp ? __num241(inp.value, 1) : 1;
+          const txt = String(row.textContent || "").trim();
+          const partes = txt.split("•").map(s => s.trim()).filter(Boolean);
+          const codigo = partes[0] ? partes[0].split(/\s+/)[0] : `ITEM-${idx + 1}`;
+          const nombre = (partes[1] || txt).replace(/✕$/g, "").trim() || codigo;
+          const esTraslado = /traslado/i.test(txt);
+          items.push({
+            codigo,
+            nombre,
+            almacenOrigen: "Taller Pacocha",
+            modo: esTraslado ? "TRASLADO" : "SOLICITUD",
+            cantidadSolicitada: cant,
+            cantidad: cant,
+            cantidadUsada: 0,
+            cantidadDevuelta: 0
+          });
+        });
+        return items;
+      }
+
+      const prevEnviar = window.enviarSolicitudRepuestosDesdeCarrito;
+      window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+        if (typeof state === "undefined" || !state) return;
+        if (!Array.isArray(state.solicitudesRepuestos)) state.solicitudesRepuestos = [];
+        const antesLen = state.solicitudesRepuestos.length;
+        const domItems = leerItemsCarritoDom241();
+
+        let ok = false;
+        if (typeof prevEnviar === "function") {
+          try {
+            await prevEnviar.apply(this, arguments);
+            ok = true;
+          } catch (e) {
+            console.error("Error en prevEnviar:", e);
+          }
+        }
+
+        const despuesLen = state.solicitudesRepuestos.length;
+        if ((!ok || despuesLen <= antesLen) && domItems.length > 0) {
+          const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado.trim())
+            ? trabEquipoSeleccionado.trim()
+            : (document.getElementById("mcr-eq-sub")?.textContent || "SIN-EQUIPO").split("|")[0].replace(/Equipo:/i, "").trim();
+          const asig = (typeof obtenerAsignacionEquipoTrabajo === "function")
+            ? obtenerAsignacionEquipoTrabajo(eq)
+            : null;
+          const prog = (typeof buscarProgParaEquipo === "function")
+            ? buscarProgParaEquipo(eq)
+            : null;
+          const ot = (asig && asig.otManual)
+            ? String(asig.otManual).trim()
+            : ((prog && (prog.ordenSap || prog.orden_sap || prog.ot)) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "Sin OT");
+          const quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+            ? (usuarioLogueado.nombre || usuarioLogueado.usuario || "tecnico")
+            : "tecnico";
+          const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+            ? (usuarioLogueado.usuario || "tecnico")
+            : "tecnico";
+
+          const reg = {
+            id: "REP-SOL-" + Date.now(),
+            updatedAtMs: Date.now(),
+            fechaHora: new Date().toLocaleString("es-PE"),
+            equipo: eq,
+            ot,
+            solicitante: quien,
+            usuario: usr,
+            almacenOrigen: domItems[0].almacenOrigen || "Taller Pacocha",
+            estado: domItems.some(i => i.modo === "TRASLADO") ? "TRASLADO_PENDIENTE" : "SOLICITADO",
+            items: domItems
+          };
+          state.solicitudesRepuestos.unshift(reg);
+        }
+
+        // Asegurar que la última solicitud conserve las cantidades exactas del DOM si coincidían
+        const topReg = state.solicitudesRepuestos[0];
+        if (topReg && Array.isArray(topReg.items) && domItems.length === topReg.items.length) {
+          topReg.items.forEach((it, i) => {
+            const c = domItems[i].cantidadSolicitada;
+            if (c > 0) {
+              it.cantidadSolicitada = c;
+              it.cantidad = c;
+            }
+          });
+        }
+
+        if (typeof guardarLocal === "function") guardarLocal();
+        const modal = document.getElementById("modal-consulta-repuestos");
+        if (modal) modal.classList.add("hidden");
+        if (typeof renderSolicitudRepuestos === "function") {
+          try { renderSolicitudRepuestos(); } catch (e) {}
+        }
+        if (typeof sincronizarTodoConNube === "function") {
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      };
+    })();
+  </script>
+
+
+  <script id="cmms-v242-auditoria-integral">
+    (function () {
+      function __norm242(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+      function __num242(v, fb = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fb;
+      }
+
+      // A. Limpiar cualquier residuo del modal obsoleto "No se ha registrado repuestos"
+      const mSinRep = document.getElementById("modal-sin-repuestos-cierre");
+      if (mSinRep) mSinRep.remove();
+
+      // B. Garantizar visibilidad de Solicitud Repuestos para aprobadores, logística y técnicos
+      const ROLES_SR = new Set([
+        "ROL MAESTRO", "ADMINISTRADOR", "LOGISTICA", "ALMACEN",
+        "PLANNER", "SUPERVISION", "MECANICO", "ELECTRICO"
+      ]);
+      function asegurarMenuSR242() {
+        const btn = document.querySelector('#sidebar-nav button[data-nav="solicitud_repuestos"]');
+        if (!btn) return;
+        const rolBase = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const rolAct = (typeof __maestroRolSimulado !== "undefined" && __maestroRolSimulado && rolBase === "ROL MAESTRO")
+          ? String(__maestroRolSimulado).toUpperCase().trim()
+          : rolBase;
+        if (ROLES_SR.has(rolAct)) {
+          btn.classList.remove("hidden");
+          btn.style.display = "flex";
+        }
+      }
+
+      // C. Bloquear botón Solicitar Herramienta cuando el equipo activo no tiene OT asignada
+      function bloquearHerramientasSinOt242() {
+        const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+        if (!btn) return;
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        if (rol !== "MECANICO" && rol !== "ELECTRICO") return;
+        const lbl = String(document.getElementById("trab-ot-asignada-lbl")?.textContent || "").trim();
+        const sinOt = !lbl || /sin\s*ot|esperando|--/i.test(lbl);
+        if (sinOt) {
+          btn.classList.add("hidden");
+          btn.style.display = "none";
+          btn.disabled = true;
+        }
+      }
+
+      // D. Normalizar cantidades en state.solicitudesRepuestos sin pisar valores mayores
+      function sanearCantidadesSR242() {
+        if (typeof state === "undefined" || !state || !Array.isArray(state.solicitudesRepuestos)) return;
+        state.solicitudesRepuestos.forEach(sol => {
+          if (!sol || !Array.isArray(sol.items)) return;
+          sol.items.forEach(it => {
+            if (!it || typeof it !== "object") return;
+            const cSol = Math.max(0, __num242(it.cantidadSolicitada ?? it.cantidad ?? 1, 1));
+            const cUso = Math.max(0, __num242(it.cantidadUsada ?? 0, 0));
+            const cDev = Math.max(0, __num242(it.cantidadDevuelta ?? 0, 0));
+            it.cantidadSolicitada = cSol;
+            it.cantidad = cSol;
+            it.cantidadUsada = cUso;
+            it.cantidadDevuelta = cDev;
+          });
+        });
+      }
+
+      // E. Envolver renderizarTodo y abrirModulo de forma idempotente
+      if (!window.__aud242Wrapped) {
+        window.__aud242Wrapped = true;
+
+        const origAbrir = window.abrirModulo;
+        if (typeof origAbrir === "function") {
+          window.abrirModulo = function () {
+            const r = origAbrir.apply(this, arguments);
+            asegurarMenuSR242();
+            bloquearHerramientasSinOt242();
+            return r;
+          };
+        }
+
+        const origRender = window.renderizarTodo;
+        if (typeof origRender === "function") {
+          window.renderizarTodo = function () {
+            sanearCantidadesSR242();
+            const r = origRender.apply(this, arguments);
+            asegurarMenuSR242();
+            bloquearHerramientasSinOt242();
+            return r;
+          };
+        }
+      }
+
+      sanearCantidadesSR242();
+      asegurarMenuSR242();
+      bloquearHerramientasSinOt242();
+    })();
+  </script>
+
+
+  <script id="cmms-v243-re-auditoria-y-reparacion">
+    (function () {
+      // 1. Evitar que login quede colgado si Appwrite tarda o falla
+      const origLogin = window.iniciarSesionApp;
+      if (typeof origLogin === "function" && !window.__login243) {
+        window.__login243 = true;
+        window.iniciarSesionApp = async function (ev) {
+          if (ev) ev.preventDefault();
+          const badge = document.getElementById("login-cloud-status");
+          const timer = setTimeout(() => {
+            if (badge && /conectando/i.test(badge.textContent || "")) {
+              badge.textContent = "Offline / Local";
+              badge.className = "text-[11px] font-bold px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 shrink-0 cursor-pointer transition";
+            }
+          }, 3500);
+          try {
+            return await origLogin.apply(this, arguments);
+          } finally {
+            clearTimeout(timer);
+          }
+        };
+      }
+
+      // 2. Garantizar que el botón de Solicitud Repuestos en el modal de carrito no deje filas vacías
+      const origSrRender = window.renderSolicitudRepuestos;
+      if (typeof origSrRender === "function" && !window.__sr243) {
+        window.__sr243 = true;
+        window.renderSolicitudRepuestos = function () {
+          const r = origSrRender.apply(this, arguments);
+          const tbody = document.getElementById("sr-tbody");
+          const list = (typeof state !== "undefined" && Array.isArray(state.solicitudesRepuestos))
+            ? state.solicitudesRepuestos
+            : [];
+          if (tbody && list.length > 0 && tbody.children.length === 0) {
+            tbody.innerHTML = list.map((sol, idx) => {
+              const items = Array.isArray(sol.items) ? sol.items : [];
+              const itemsHtml = items.map((it, i) => {
+                const nom = String(it.nombre || it.codigo || "Repuesto").replace(/</g, "&lt;");
+                const sQ = Number(it.cantidadSolicitada ?? it.cantidad ?? 0) || 0;
+                const uQ = Number(it.cantidadUsada ?? 0) || 0;
+                const dQ = Number(it.cantidadDevuelta ?? 0) || 0;
+                return `<div><b>${nom}</b>: Sol <b>${sQ}</b> | Usó <b>${uQ}</b> | Dev <b>${dQ}</b></div>`;
+              }).join("");
+              return `
+                <tr>
+                  <td class="py-2.5 px-3 font-mono"><b>${String(sol.equipo || "--")}</b><br/><span class="text-[10px] text-slate-500">OT: ${String(sol.ot || "--")}</span></td>
+                  <td class="py-2.5 px-3">${String(sol.solicitante || sol.usuario || "--")}<br/><span class="text-[10px] text-slate-500">${String(sol.fechaHora || "")}</span></td>
+                  <td class="py-2.5 px-3">${itemsHtml || "--"}</td>
+                  <td class="py-2.5 px-3">${String(sol.almacenOrigen || "Taller Pacocha")}</td>
+                  <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${String(sol.estado || "SOLICITADO")}</span></td>
+                </tr>
+              `;
+            }).join("");
+          }
+          return r;
+        };
+      }
+    })();
+  </script>
+
 </body>
-</html>
