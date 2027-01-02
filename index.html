@@ -163,8 +163,77 @@
       #cmms-pdf-print-root { display: none; }
     </style>
 
+
+    <style id="cmms-v218-loader-style">
+      #cmms-reload-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483646;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: rgba(15, 23, 42, 0.92);
+        color: #f8fafc;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        transition: opacity 0.25s ease;
+      }
+      #cmms-reload-loader.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .cmms-spinner-ring {
+        width: 52px;
+        height: 52px;
+        border-radius: 9999px;
+        border: 4px solid rgba(251, 191, 36, 0.22);
+        border-top-color: #fbbf24;
+        animation: cmmsSpin 0.85s linear infinite;
+      }
+      @keyframes cmmsSpin {
+        to { transform: rotate(360deg); }
+      }
+      .cmms-loader-bar {
+        width: 210px;
+        height: 5px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.25);
+        overflow: hidden;
+      }
+      .cmms-loader-bar > span {
+        display: block;
+        width: 45%;
+        height: 100%;
+        border-radius: 9999px;
+        background: #fbbf24;
+        animation: cmmsSlide 1.15s ease-in-out infinite;
+      }
+      @keyframes cmmsSlide {
+        0% { transform: translateX(-100%); }
+        50% { transform: translateX(160%); }
+        100% { transform: translateX(320%); }
+      }
+    </style>
+
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
+
+  <div id="cmms-reload-loader" aria-live="polite">
+    <div id="cmms-loader-media-wrap" style="width:min(360px,86vw);border-radius:16px;overflow:hidden;border:2px solid rgba(251,191,36,0.55);box-shadow:0 18px 40px rgba(0,0,0,0.55);background:#020617;position:relative;display:flex;align-items:center;justify-content:center;min-height:140px;">
+      <video id="cmms-loader-video" muted autoplay loop playsinline preload="auto"
+        data-rel-src="./Estetico/Animaciones/WATCH%20DOGS%20Full%20boot%20animation.webm?v=219"
+        data-raw-src="https://raw.githubusercontent.com/gmanrique-resersur/cmms-taller-ilo/main/Estetico/Animaciones/WATCH%20DOGS%20Full%20boot%20animation.webm?v=219"
+        style="width:100%;height:auto;max-height:220px;object-fit:contain;display:block;"></video>
+      <div id="cmms-loader-fallback-ring" class="cmms-spinner-ring" style="display:none;margin:24px auto;"></div>
+    </div>
+    <div style="text-align:center;">
+      <p style="font-size:13px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#fbbf24;">CMMS Resersur • Taller Pacocha</p>
+      <p id="cmms-loader-msg" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Cargando interfaz y sincronizando...</p>
+    </div>
+    <div class="cmms-loader-bar"><span></span></div>
+  </div>
+
 
   <!-- ==================== PANTALLA 1: INICIO DE SESI&#xD3;N ==================== -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
@@ -20297,6 +20366,151 @@ async function restaurarCopiaTotal(input) {
           return res;
         };
       }
+    })();
+  </script>
+
+
+  <script id="cmms-v217-apoyo-modal-trabajo-abierto">
+    (function () {
+      if (window.__cmmsV217Installed) return;
+      window.__cmmsV217Installed = true;
+
+      function __normEq217(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __esAsignacionAbierta217() {
+        const eq = (typeof window.trabEquipoSeleccionado !== "undefined" && window.trabEquipoSeleccionado)
+          ? String(window.trabEquipoSeleccionado).trim()
+          : "";
+        if (!eq) return false;
+        const eqN = __normEq217(eq);
+        try {
+          if (typeof state !== "undefined" && state) {
+            if (state.estadosFinalesEquipos && state.estadosFinalesEquipos[eqN] && state.estadosFinalesEquipos[eqN].cerrado) {
+              return false;
+            }
+            if (Array.isArray(state.asignacionesPersonal)) {
+              const asig = state.asignacionesPersonal.find(a => a && __normEq217(a.equipo) === eqN && !a.reasignado);
+              if (!asig || asig.cerrado) return false;
+              return true;
+            }
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      function __validarModalApoyo217() {
+        const modal = document.getElementById("modal-apoyo-herramienta-especial");
+        if (!modal || modal.classList.contains("hidden")) return;
+        if (!__esAsignacionAbierta217()) {
+          modal.classList.add("hidden");
+          return;
+        }
+        const sub = document.getElementById("mah-sub");
+        if (sub && typeof window.trabEquipoSeleccionado === "string" && window.trabEquipoSeleccionado) {
+          sub.textContent = "Equipo: " + window.trabEquipoSeleccionado;
+        }
+      }
+
+      // Envolver funciones globales de apertura si existen
+      ["abrirModalApoyoHerramientaEspecial", "mostrarModalApoyoHerramientaEspecial"].forEach(fnName => {
+        if (typeof window[fnName] === "function" && !window["__v217_" + fnName]) {
+          const orig = window[fnName];
+          window[fnName] = function () {
+            if (!__esAsignacionAbierta217()) return false;
+            const res = orig.apply(this, arguments);
+            __validarModalApoyo217();
+            return res;
+          };
+          window["__v217_" + fnName] = true;
+        }
+      });
+
+      // Chequeo ligero al seleccionar equipo o cambiar de modulo
+      if (typeof window.seleccionarEquipoTrabajo === "function" && !window.__v217_selEq) {
+        const origSel = window.seleccionarEquipoTrabajo;
+        window.seleccionarEquipoTrabajo = function () {
+          const res = origSel.apply(this, arguments);
+          __validarModalApoyo217();
+          return res;
+        };
+        window.__v217_selEq = true;
+      }
+
+      setInterval(__validarModalApoyo217, 600);
+    })();
+  </script>
+
+
+  <script id="cmms-v218-loader-anim">
+    (function () {
+      if (window.__cmmsV218LoaderInstalled) return;
+      window.__cmmsV218LoaderInstalled = true;
+
+      function ocultarLoader() {
+        const el = document.getElementById("cmms-reload-loader");
+        if (!el) return;
+        el.classList.add("is-done");
+        setTimeout(() => {
+          if (el && el.classList.contains("is-done")) el.style.display = "none";
+        }, 300);
+      }
+
+      function mostrarLoader(msg) {
+        const el = document.getElementById("cmms-reload-loader");
+        if (!el) return;
+        const m = document.getElementById("cmms-loader-msg");
+        if (m && msg) m.textContent = msg;
+        el.style.display = "flex";
+        requestAnimationFrame(() => el.classList.remove("is-done"));
+      }
+
+      function configurarVideoLoader() {
+        const vid = document.getElementById("cmms-loader-video");
+        const ring = document.getElementById("cmms-loader-fallback-ring");
+        if (!vid) return;
+        const rel = vid.getAttribute("data-rel-src") || "";
+        const raw = vid.getAttribute("data-raw-src") || "";
+        let triedRaw = false;
+
+        function usarFallbackAnillo() {
+          if (vid) vid.style.display = "none";
+          if (ring) ring.style.display = "block";
+        }
+
+        vid.addEventListener("error", () => {
+          if (!triedRaw && raw) {
+            triedRaw = true;
+            vid.src = raw;
+            vid.load();
+            vid.play().catch(() => {});
+          } else {
+            usarFallbackAnillo();
+          }
+        });
+
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.loop = true;
+        vid.autoplay = true;
+        vid.src = rel || raw;
+        vid.load();
+        vid.play().catch(() => {});
+      }
+
+      configurarVideoLoader();
+      window.cmmsMostrarLoader = mostrarLoader;
+      window.cmmsOcultarLoader = ocultarLoader;
+
+      window.addEventListener("beforeunload", () => mostrarLoader("Actualizando aplicación..."));
+      if (document.readyState === "complete" || document.readyState === "interactive") {
+        setTimeout(ocultarLoader, 120);
+      } else {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(ocultarLoader, 150), { once: true });
+      }
+      // Seguro anti-bloqueo: nunca dejar el overlay más de 2.5s al cargar
+      setTimeout(ocultarLoader, 2500);
     })();
   </script>
 
