@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BqKSg8RNIIPsh52Ffgwk7rqGjf-7fG3P7Rh1kv5izq6Q8A_N2qOsZm_JbQuUhyDoMWAdmvJQ1ePmRSzb-6Qto59IV4lrNOY6gJ9I0cHRLTF6jsi7OuFy_F4T7gQp1iBBWxpIcbQpJ2Cfx0zRfNH0T-M9fQpwvVui4tg0aD6VNnnUtLYGKO75EOa9_ZHf-WXywhLJFGJ1oRjOmQc6RKps5_GrTZre4aGOFJDXXAutvOb9_nwGf_dLWScx4eFEy5GmKbuBE0_2b3qtf1R0jr828TwmutpV8eH8LNNF4Zp769gGUCNQI1yBz3BpgodLyqHkbbbZ02C5PLm2PnXcDi3vvQz6p-YE3Jw5ETKKwwRX5Ag" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=uxv4HeKmcEy0_19ieD_PSNd-N4PYDazi6t1pUFkREAZv12-35dUip-I7dJ2A4uhf8ZsYbTiOSZQhT0dryeB5rkMjyjAF-N9547lQGd_jvOZmkifQUg66F8kVfKNNhQjEt0EbYW4pu0GqB5hBAJ6eagBcKlJXt6rKgkD_1eUdg5L5EeM8s95NKNo_8KIDSgMJ6PxF1zVs1_5NaEGHbGK99iC8ElpliJ3kuibpuiswEFirYsrRAqZFwp5ugCR4A65mkrrEixZWcrf8XKV0etbGkwYiCxiF7FsVlsN91qQ1m44jZsg-hdzoz07fiuJ8YldA1wifqEJfSvvh0vsf9UxP-ZLu9pkUj-LfiWayPHF2euo" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -1842,13 +1842,12 @@
               <button type="button" onclick="cerrarModalConsultaRepuestos()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
             </div>
 
-            <div class="flex gap-2 shrink-0">
-              <input type="text" id="mcr-buscar" oninput="renderConsultaRepuestosModal()" placeholder="Ej: 1R-1808, filtro, rodamiento..."
-                class="flex-1 bg-slate-50 border-2 border-slate-300 focus:border-indigo-700 rounded-xl px-3.5 py-2.5 font-bold text-sm" />
-              <button type="button" onclick="abrirBacklogDirectoDesdeRepuestos()"
-                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl cursor-pointer shrink-0">
-                + Backlog
-              </button>
+            <div class="relative shrink-0">
+              <input type="text" id="mcr-buscar" autocomplete="off"
+                oninput="renderConsultaRepuestosModal()" onkeyup="renderConsultaRepuestosModal()"
+                placeholder="Buscar por código, PN o descripción (Ej: 1R-1808, filtro, rodamiento)..."
+                class="w-full bg-slate-50 border-2 border-slate-300 focus:border-indigo-700 rounded-xl px-3.5 py-2.5 font-bold text-sm focus:bg-white focus:outline-none" />
+              <div id="mcr-sugerencias" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-300 max-h-52 overflow-y-auto z-40 divide-y divide-slate-100"></div>
             </div>
 
             <div id="mcr-resultados" class="overflow-y-auto space-y-2.5 pr-1 flex-1"></div>
@@ -21517,6 +21516,344 @@ async function restaurarCopiaTotal(input) {
           return r;
         };
       }
+    })();
+  </script>
+
+
+  <script id="cmms-v231-fix-simulacion">
+    (function () {
+      const ALMACENES_V231 = ["Taller Pacocha", "32 FF Fundicion", "38 RP Patio Puerto"];
+
+      function __norm231(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __getEquipoActivo231() {
+        if (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado.trim()) {
+          return trabEquipoSeleccionado.trim();
+        }
+        const lbl = (document.getElementById("trab-eq-activo-lbl")?.textContent || "").trim();
+        if (!lbl || lbl.toLowerCase() === "ninguno" || lbl === "--") return "";
+        return lbl;
+      }
+
+      function __getTrabajoKey231(eq) {
+        const eqN = __norm231(eq);
+        const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.usuario || "").trim().toLowerCase()
+          : "anon";
+        return usr + "::" + eqN;
+      }
+
+      function __esApoyo231() {
+        try {
+          if (typeof __obtenerModoDiarioActual === "function") {
+            return String(__obtenerModoDiarioActual() || "").toUpperCase() === "APOYO";
+          }
+          if (typeof obtenerRolDiarioUsuario === "function" && usuarioLogueado) {
+            const r = obtenerRolDiarioUsuario(usuarioLogueado.usuario);
+            return r && String(r.modo || "").toUpperCase() === "APOYO";
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      function __trabajoEstaAbierto231(eq) {
+        if (!eq) return false;
+        const eqN = __norm231(eq);
+        const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
+          ? state.asignacionesPersonal
+          : [];
+        const asig = asigs.find(a => a && __norm231(a.equipo) === eqN && !a.cerrado);
+        return Boolean(asig);
+      }
+
+      function __yaRespondioModalHerramientas231(eq) {
+        if (!eq) return false;
+        if (!window.__respModalHerr231 || typeof window.__respModalHerr231 !== "object") {
+          try {
+            window.__respModalHerr231 = JSON.parse(sessionStorage.getItem("cmms_v231_resp_herr") || "{}");
+          } catch (e) {
+            window.__respModalHerr231 = {};
+          }
+        }
+        return Boolean(window.__respModalHerr231[__getTrabajoKey231(eq)]);
+      }
+
+      function __marcarRespondioModalHerramientas231(eq, val) {
+        if (!eq) return;
+        if (!window.__respModalHerr231 || typeof window.__respModalHerr231 !== "object") {
+          window.__respModalHerr231 = {};
+        }
+        window.__respModalHerr231[__getTrabajoKey231(eq)] = val;
+        try {
+          sessionStorage.setItem("cmms_v231_resp_herr", JSON.stringify(window.__respModalHerr231));
+        } catch (e) {}
+      }
+
+      // Single source of truth for #btn-ir-solicitar-herramienta-trab (NO FLICKER)
+      function actualizarBotonHerramientas231() {
+        const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+        if (!btn) return;
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const esTec = rol === "MECANICO" || rol === "ELECTRICO";
+        const eq = __getEquipoActivo231();
+        const mostrar = esTec && Boolean(eq) && __trabajoEstaAbierto231(eq) && __yaRespondioModalHerramientas231(eq);
+        const wantDisplay = mostrar ? "inline-flex" : "none";
+        if (btn.classList.contains("hidden") === mostrar) {
+          btn.classList.toggle("hidden", !mostrar);
+        }
+        if (btn.style.display !== wantDisplay) {
+          btn.style.display = wantDisplay;
+        }
+      }
+
+      // Neutralize legacy button-toggling helpers so they cannot fight each other
+      window.actualizarBotonesHerramientasTecnico = actualizarBotonHerramientas231;
+      if (typeof window.__actualizarVisibilidadBotonHerramientasVinculado === "function") {
+        window.__actualizarVisibilidadBotonHerramientasVinculado = actualizarBotonHerramientas231;
+      }
+
+      // Override responderNecesitasHerramientas:
+      // - Record answer for this open work
+      // - If "No":
+      //     * PRINCIPAL -> open ONLY UI-RE-RES-02 (PRE USO HERRAMIENTAS MANUALES)
+      //     * APOYO     -> open NOTHING
+      window.responderNecesitasHerramientas = function (necesita) {
+        const eq = __getEquipoActivo231();
+        document.getElementById("modal-necesitas-herramientas")?.classList.add("hidden");
+        document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+        if (eq) __marcarRespondioModalHerramientas231(eq, necesita ? "SI" : "NO");
+        actualizarBotonHerramientas231();
+
+        if (necesita) {
+          if (typeof abrirSolicitudHerramientaDesdeTrabajo === "function") {
+            abrirSolicitudHerramientaDesdeTrabajo();
+          } else if (typeof abrirModulo === "function") {
+            abrirModulo("solicitud_herramientas");
+          }
+          return;
+        }
+
+        // NO solicitar herramientas:
+        if (__esApoyo231()) {
+          // Apoyo sin herramienta => no sale nada
+          return;
+        }
+
+        // PRINCIPAL sin herramienta => SOLO Pre-Uso Herramientas Manuales (UI-RE-RES-02)
+        if (typeof abrirModulo === "function") abrirModulo("taller");
+        const sel = document.getElementById("preuso-formato-sel");
+        if (sel) {
+          sel.value = "UI-RE-RES-02";
+          if (typeof preusoRender === "function") {
+            try { preusoRender(); } catch (e) {}
+          }
+        }
+        const modal = document.getElementById("modal-stt-checklists");
+        if (modal) {
+          const sub = document.getElementById("mstt-sub");
+          if (sub) sub.textContent = `Equipo: ${eq || "--"} | PRE USO HERRAMIENTAS MANUALES (UI-RE-RES-02)`;
+          const h3 = modal.querySelector("h3");
+          if (h3) h3.textContent = "PRE USO HERRAMIENTAS MANUALES";
+          if (typeof window.__sttSeleccionados !== "undefined") window.__sttSeleccionados = ["MANUALES"];
+          const pasoSel = document.getElementById("mstt-paso-seleccion");
+          const pasoEj = document.getElementById("mstt-paso-ejecucion");
+          if (pasoSel) pasoSel.classList.add("hidden");
+          if (pasoEj) pasoEj.classList.remove("hidden");
+          if (typeof renderEjecucionStt === "function") {
+            try { renderEjecucionStt(); } catch (e) {}
+          }
+          modal.classList.remove("hidden");
+        }
+      };
+
+      // Never auto-open STT modal just by switching tabs (Trabajo <-> Herramientas)
+      window.abrirChecklistHerramientaRecibidaEnTrabajo = function (prestamo) {
+        if (!prestamo) return false;
+        const eq = __getEquipoActivo231();
+        if (String(prestamo.estado || "").toUpperCase() !== "RECIBIDO") return false;
+        if (eq && __norm231(prestamo.equipo) !== __norm231(eq)) return false;
+        const modal = document.getElementById("modal-stt-checklists");
+        if (modal) modal.classList.remove("hidden");
+        return true;
+      };
+
+      // ---------------------------------------------------------
+      // Unified multi-warehouse inventory reader for #modal-consulta-repuestos
+      // ---------------------------------------------------------
+      function __obtenerInventarioUnificado231() {
+        const mapa = new Map();
+
+        function upsert(raw, almFallback) {
+          if (!raw || typeof raw !== "object" || raw.archivado || raw.historico) return;
+          const codigo = String(raw.codigo || raw.pn || raw.nroParte || raw.partNumber || raw.cod || "").trim();
+          const nombre = String(raw.nombre || raw.descripcion || raw.desc || raw.item || raw.repuesto || codigo).trim();
+          if (!codigo && !nombre) return;
+          const key = __norm231(codigo || nombre);
+          if (!mapa.has(key)) {
+            mapa.set(key, {
+              codigo: codigo || key,
+              nombre: nombre || codigo,
+              stockPorAlmacen: {
+                "Taller Pacocha": 0,
+                "32 FF Fundicion": 0,
+                "38 RP Patio Puerto": 0
+              }
+            });
+          }
+          const entry = mapa.get(key);
+          if (raw.stockPorAlmacen && typeof raw.stockPorAlmacen === "object") {
+            ALMACENES_V231.forEach(a => {
+              const v = Number(raw.stockPorAlmacen[a] ?? raw.stockPorAlmacen[a.toUpperCase()] ?? 0) || 0;
+              entry.stockPorAlmacen[a] += Math.max(0, v);
+            });
+            return;
+          }
+          const pRaw = String(raw.punto || raw.almacen || raw.ubicacion || almFallback || "Taller Pacocha").toLowerCase();
+          let dest = "Taller Pacocha";
+          if (pRaw.includes("32") || pRaw.includes("fundicion") || pRaw.includes("ff")) dest = "32 FF Fundicion";
+          else if (pRaw.includes("38") || pRaw.includes("puerto") || pRaw.includes("rp")) dest = "38 RP Patio Puerto";
+          const cant = Math.max(0, Number(raw.stock ?? raw.cantidad ?? raw.cant ?? raw.qty ?? 0) || 0);
+          entry.stockPorAlmacen[dest] += cant;
+        }
+
+        if (typeof state !== "undefined") {
+          if (Array.isArray(state.almacen)) {
+            state.almacen.forEach(it => upsert(it, "Taller Pacocha"));
+          }
+          if (state.logisticaAlmacenes && typeof state.logisticaAlmacenes === "object") {
+            Object.keys(state.logisticaAlmacenes).forEach(k => {
+              const arr = state.logisticaAlmacenes[k];
+              if (Array.isArray(arr)) arr.forEach(it => upsert(it, k));
+            });
+          }
+        }
+        return Array.from(mapa.values());
+      }
+
+      window.seleccionarRepuestoSugerencia = function (codigo) {
+        const inp = document.getElementById("mcr-buscar");
+        const sug = document.getElementById("mcr-sugerencias");
+        if (inp) inp.value = codigo;
+        if (sug) sug.classList.add("hidden");
+        renderConsultaRepuestosModal();
+      };
+
+      window.renderConsultaRepuestosModal = function () {
+        const cont = document.getElementById("mcr-resultados");
+        const sug = document.getElementById("mcr-sugerencias");
+        if (!cont) return;
+
+        const qRaw = String(document.getElementById("mcr-buscar")?.value || "").trim();
+        const q = qRaw.toLowerCase();
+        const todos = __obtenerInventarioUnificado231();
+
+        const matches = todos.filter(it => {
+          if (!q) return true;
+          return `${it.codigo} ${it.nombre}`.toLowerCase().includes(q);
+        });
+
+        // Consulta-Rápida-style autocomplete dropdown
+        if (sug) {
+          if (qRaw.length >= 1 && matches.length > 0) {
+            sug.innerHTML = matches.slice(0, 8).map(it => `
+              <button type="button" onclick="seleccionarRepuestoSugerencia('${esc(it.codigo)}')"
+                class="w-full text-left px-3.5 py-2 hover:bg-indigo-50 cursor-pointer flex justify-between items-center gap-2 text-xs">
+                <span><b class="font-mono text-blue-900">${esc(it.codigo)}</b> • ${esc(it.nombre)}</span>
+                <span class="font-mono text-[10px] text-slate-500">Total: ${it.stockPorAlmacen["Taller Pacocha"] + it.stockPorAlmacen["32 FF Fundicion"] + it.stockPorAlmacen["38 RP Patio Puerto"]}</span>
+              </button>
+            `).join("");
+            sug.classList.remove("hidden");
+          } else {
+            sug.classList.add("hidden");
+          }
+        }
+
+        if (matches.length === 0) {
+          cont.innerHTML = `
+            <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 text-center space-y-2.5">
+              <p class="font-extrabold text-rose-900">No se encontró el repuesto en ninguno de los almacenes.</p>
+              <button type="button" onclick="abrirBacklogDirectoDesdeRepuestos()"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-4 py-2 rounded-xl cursor-pointer">
+                Abrir Solicitud de Backlog
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        cont.innerHTML = matches.slice(0, 30).map(it => {
+          const st = it.stockPorAlmacen;
+          const enTaller = st["Taller Pacocha"];
+          const en32 = st["32 FF Fundicion"];
+          const en38 = st["38 RP Patio Puerto"];
+          const enOtros = en32 + en38;
+
+          let accionHtml = "";
+          if (enTaller > 0) {
+            accionHtml = `
+              <button type="button" onclick="agregarRepuestoCarrito('${esc(it.codigo)}','${esc(it.nombre)}','Taller Pacocha','SOLICITAR',${enTaller})"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">
+                + Solicitar
+              </button>
+            `;
+          } else if (enOtros > 0) {
+            const origen = en32 > 0 ? "32 FF Fundicion" : "38 RP Patio Puerto";
+            accionHtml = `
+              <button type="button" onclick="agregarRepuestoCarrito('${esc(it.codigo)}','${esc(it.nombre)}','${origen}','TRASLADO',${st[origen]})"
+                class="bg-sky-700 hover:bg-sky-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">
+                &#x1F69B; Solicitar Traslado a Taller
+              </button>
+            `;
+          } else {
+            accionHtml = `
+              <button type="button" onclick="abrirBacklogDirectoDesdeRepuestos()"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">
+                Abrir Solicitud de Backlog
+              </button>
+            `;
+          }
+
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-0.5">
+                <p class="font-extrabold text-slate-900"><span class="font-mono text-blue-900">${esc(it.codigo)}</span> • ${esc(it.nombre)}</p>
+                <p class="text-[10px] font-mono text-slate-600">
+                  Taller Pacocha: <b>${enTaller}</b> | 32 FF Fundicion: <b>${en32}</b> | 38 RP Patio Puerto: <b>${en38}</b>
+                </p>
+              </div>
+              <div class="flex items-center gap-2">${accionHtml}</div>
+            </div>
+          `;
+        }).join("");
+      };
+
+      // Hook renderizarTodo & abrirModulo cleanly
+      const origRender = window.renderizarTodo;
+      if (typeof origRender === "function") {
+        window.renderizarTodo = function () {
+          const r = origRender.apply(this, arguments);
+          actualizarBotonHerramientas231();
+          return r;
+        };
+      }
+      const origAbrir = window.abrirModulo;
+      if (typeof origAbrir === "function") {
+        window.abrirModulo = function (mod) {
+          const r = origAbrir.apply(this, arguments);
+          // Explicitly keep STT modal closed on pure navigation
+          if (mod === "taller") {
+            document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+          }
+          actualizarBotonHerramientas231();
+          return r;
+        };
+      }
+
+      setTimeout(actualizarBotonHerramientas231, 200);
     })();
   </script>
 
