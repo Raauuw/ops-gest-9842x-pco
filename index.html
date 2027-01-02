@@ -164,8 +164,9 @@
     </style>
 
 
-    <style id="cmms-v218-loader-style">
-      #cmms-reload-loader {
+    
+    <style id="cmms-v222-boot-style">
+      #cmms-boot-loader {
         position: fixed;
         inset: 0;
         z-index: 2147483646;
@@ -174,60 +175,81 @@
         align-items: center;
         justify-content: center;
         gap: 14px;
-        background: rgba(15, 23, 42, 0.92);
+        background: #000000;
         color: #f8fafc;
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         transition: opacity 0.25s ease;
       }
-      #cmms-reload-loader.is-done {
+      #cmms-boot-loader.is-done {
         opacity: 0;
         pointer-events: none;
       }
-      .cmms-spinner-ring {
-        width: 52px;
-        height: 52px;
-        border-radius: 9999px;
-        border: 4px solid rgba(251, 191, 36, 0.22);
-        border-top-color: #fbbf24;
-        animation: cmmsSpin 0.85s linear infinite;
+      #cmms-boot-stage {
+        width: min(560px, 92vw);
+        aspect-ratio: 16 / 9;
+        max-height: 56vh;
+        background: #000000;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      @keyframes cmmsSpin {
+      #cmms-boot-video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        background: #000000;
+      }
+      .cmms-boot-spinner {
+        width: 44px;
+        height: 44px;
+        border-radius: 9999px;
+        border: 3px solid rgba(255, 255, 255, 0.2);
+        border-top-color: #fbbf24;
+        animation: cmmsBootSpin 0.85s linear infinite;
+      }
+      @keyframes cmmsBootSpin {
         to { transform: rotate(360deg); }
       }
-      .cmms-loader-bar {
-        width: 210px;
-        height: 5px;
-        border-radius: 9999px;
-        background: rgba(148, 163, 184, 0.25);
-        overflow: hidden;
+      .cmms-boot-meta {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
       }
-      .cmms-loader-bar > span {
-        display: block;
-        width: 45%;
-        height: 100%;
-        border-radius: 9999px;
-        background: #fbbf24;
-        animation: cmmsSlide 1.15s ease-in-out infinite;
+      .cmms-boot-title {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #fbbf24;
       }
-      @keyframes cmmsSlide {
-        0% { transform: translateX(-100%); }
-        50% { transform: translateX(160%); }
-        100% { transform: translateX(320%); }
+      .cmms-boot-msg {
+        font-size: 12px;
+        color: #cbd5e1;
       }
     </style>
 
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased min-h-screen">
 
-  <div id="cmms-reload-loader" aria-live="polite">
-    <div id="cmms-loader-media-wrap" style="width:min(360px,86vw);border-radius:16px;overflow:hidden;border:2px solid rgba(251,191,36,0.55);box-shadow:0 18px 40px rgba(0,0,0,0.55);background:#020617;position:relative;display:flex;align-items:center;justify-content:center;min-height:140px;">
-      <video id="cmms-loader-video" muted autoplay loop playsinline preload="auto"
-        data-rel-src="./Estetico/Animaciones/WATCH%20DOGS%20Full%20boot%20animation.webm?v=219"
-        data-raw-src="https://raw.githubusercontent.com/gmanrique-resersur/cmms-taller-ilo/main/Estetico/Animaciones/WATCH%20DOGS%20Full%20boot%20animation.webm?v=219"
-        style="width:100%;height:auto;max-height:220px;object-fit:contain;display:block;"></video>
-      <div id="cmms-loader-fallback-ring" class="cmms-spinner-ring" style="display:none;margin:24px auto;"></div>
+  <div id="cmms-boot-loader" aria-live="polite">
+    <div id="cmms-boot-stage">
+      <video id="cmms-boot-video" muted autoplay loop playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback"></video>
+      <div id="cmms-boot-spinner" class="cmms-boot-spinner" style="display:none;"></div>
     </div>
-    <div style="text-align:center;">
+    <div class="cmms-boot-meta">
+      <span class="cmms-boot-title">CMMS Resersur • Taller Pacocha</span>
+      <span id="cmms-boot-msg" class="cmms-boot-msg">Iniciando sistema...</span>
+    </div>
+  </div>
+
+
+  <div style="text-align:center;">
       <p style="font-size:13px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#fbbf24;">CMMS Resersur • Taller Pacocha</p>
       <p id="cmms-loader-msg" style="font-size:12px;color:#cbd5e1;margin-top:4px;">Cargando interfaz y sincronizando...</p>
     </div>
@@ -20443,74 +20465,103 @@ async function restaurarCopiaTotal(input) {
   </script>
 
 
-  <script id="cmms-v218-loader-anim">
+  
+  <script id="cmms-v222-boot-script">
     (function () {
-      if (window.__cmmsV218LoaderInstalled) return;
-      window.__cmmsV218LoaderInstalled = true;
+      if (window.__cmmsV222BootInstalled) return;
+      window.__cmmsV222BootInstalled = true;
+
+      const SOURCES = [
+        "./Estetico/Animaciones/WATCH%20DOGS%20Full%20boot%20animation.webm",
+        "https://raw.githubusercontent.com/gmanrique-resersur/cmms-taller-ilo/main/Estetico/Animaciones/WATCH%20DOGS%20Full%20boot%20animation.webm"
+      ];
+
+      const loader = document.getElementById("cmms-boot-loader");
+      const video = document.getElementById("cmms-boot-video");
+      const spinner = document.getElementById("cmms-boot-spinner");
+      const msgEl = document.getElementById("cmms-boot-msg");
+
+      let srcIdx = 0;
+      let playedOnce = false;
+
+      function showSpinner(reason) {
+        if (video) video.style.display = "none";
+        if (spinner) spinner.style.display = "block";
+        if (msgEl && reason) msgEl.textContent = reason;
+      }
+
+      function tryLoadSource(index) {
+        if (!video) return;
+        if (index >= SOURCES.length) {
+          showSpinner("Cargando interfaz...");
+          return;
+        }
+        srcIdx = index;
+        video.style.display = "block";
+        if (spinner) spinner.style.display = "none";
+        video.muted = true;
+        video.defaultMuted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.src = SOURCES[index];
+        video.load();
+        const p = video.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {});
+        }
+      }
+
+      if (video) {
+        video.addEventListener("playing", () => {
+          playedOnce = true;
+          if (spinner) spinner.style.display = "none";
+          video.style.display = "block";
+        });
+        video.addEventListener("error", () => {
+          if (!playedOnce) tryLoadSource(srcIdx + 1);
+        });
+        video.addEventListener("stalled", () => {
+          if (!playedOnce && video.readyState < 2) {
+            setTimeout(() => {
+              if (!playedOnce && video.readyState < 2) tryLoadSource(srcIdx + 1);
+            }, 1200);
+          }
+        });
+        tryLoadSource(0);
+      }
 
       function ocultarLoader() {
-        const el = document.getElementById("cmms-reload-loader");
-        if (!el) return;
-        el.classList.add("is-done");
+        if (!loader) return;
+        loader.classList.add("is-done");
         setTimeout(() => {
-          if (el && el.classList.contains("is-done")) el.style.display = "none";
-        }, 300);
+          if (loader && loader.classList.contains("is-done")) loader.style.display = "none";
+        }, 260);
       }
 
       function mostrarLoader(msg) {
-        const el = document.getElementById("cmms-reload-loader");
-        if (!el) return;
-        const m = document.getElementById("cmms-loader-msg");
-        if (m && msg) m.textContent = msg;
-        el.style.display = "flex";
-        requestAnimationFrame(() => el.classList.remove("is-done"));
-      }
-
-      function configurarVideoLoader() {
-        const vid = document.getElementById("cmms-loader-video");
-        const ring = document.getElementById("cmms-loader-fallback-ring");
-        if (!vid) return;
-        const rel = vid.getAttribute("data-rel-src") || "";
-        const raw = vid.getAttribute("data-raw-src") || "";
-        let triedRaw = false;
-
-        function usarFallbackAnillo() {
-          if (vid) vid.style.display = "none";
-          if (ring) ring.style.display = "block";
+        if (!loader) return;
+        if (msgEl && msg) msgEl.textContent = msg;
+        loader.style.display = "flex";
+        requestAnimationFrame(() => loader.classList.remove("is-done"));
+        if (video && video.src) {
+          video.style.display = "block";
+          if (spinner) spinner.style.display = "none";
+          const p = video.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
         }
-
-        vid.addEventListener("error", () => {
-          if (!triedRaw && raw) {
-            triedRaw = true;
-            vid.src = raw;
-            vid.load();
-            vid.play().catch(() => {});
-          } else {
-            usarFallbackAnillo();
-          }
-        });
-
-        vid.muted = true;
-        vid.playsInline = true;
-        vid.loop = true;
-        vid.autoplay = true;
-        vid.src = rel || raw;
-        vid.load();
-        vid.play().catch(() => {});
       }
 
-      configurarVideoLoader();
       window.cmmsMostrarLoader = mostrarLoader;
       window.cmmsOcultarLoader = ocultarLoader;
 
       window.addEventListener("beforeunload", () => mostrarLoader("Actualizando aplicación..."));
-      if (document.readyState === "complete" || document.readyState === "interactive") {
-        setTimeout(ocultarLoader, 120);
+
+      if (document.readyState === "complete") {
+        setTimeout(ocultarLoader, 250);
       } else {
-        document.addEventListener("DOMContentLoaded", () => setTimeout(ocultarLoader, 150), { once: true });
+        window.addEventListener("load", () => setTimeout(ocultarLoader, 250), { once: true });
       }
-      // Seguro anti-bloqueo: nunca dejar el overlay más de 2.5s al cargar
-      setTimeout(ocultarLoader, 2500);
+      setTimeout(ocultarLoader, 4000);
     })();
   </script>
 
