@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BkmfIB2fKjklvAgLj6SYFfzMLIqRMstQi4oRZUMwlPDa70_NzLIj3ECMhrQPnJkZ_1gbBY1KM97VFbviXQ7BxCbCAhCmoYpnuDpnuQAKOVVjljqnHwcGdM2R1DEcXZanNfbUOni1fF0J5Lc6TtOky-65lq-2il_sX-V1FqJSuzPycsuUFfsIA-Wu2vaX4L83HemX1JR3UzTjBhttmwO6x2bLG8kkghpVhz0nHLaYHORyNDf2ytraKJ1tZrLP33GKNKySRlH1OOI97FE-Vp87S5gzPJVbciBb9VdFHm6JBSh2klOzRXGAlM7_TkZy-_tLavDpI5DhQCAhyY6Jf376818i3hgYHEDVwyBCcltWxkw" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -22457,4 +22457,280 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v238-bloquear-herramientas-sin-ot">
+    (function () {
+      function __norm238(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __tieneOtAsignada238(eq) {
+        const eqN = __norm238(eq);
+        if (!eqN) return false;
+        const lbl = String(document.getElementById("trab-ot-asignada-lbl")?.textContent || "").trim();
+        if (lbl && !/sin\s*ot|esperando|--/i.test(lbl)) return true;
+
+        if (typeof state !== "undefined") {
+          const asigs = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+          const asig = asigs.find(a => a && __norm238(a.equipo) === eqN && !a.cerrado);
+          if (asig && String(asig.otManual || "").trim()) return true;
+
+          const progs = Array.isArray(state.programa) ? state.programa : [];
+          const prog = progs.find(p => p && __norm238(p.equipo || p.codigo || p.sap) === eqN);
+          if (prog && String(prog.ordenSap || prog.orden_sap || prog.ot || "").trim()) return true;
+        }
+        return false;
+      }
+
+      function aplicarBloqueoHerramientasSinOt238() {
+        const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+        if (!btn) return;
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const esTec = rol === "MECANICO" || rol === "ELECTRICO";
+        if (!esTec) return;
+
+        const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado.trim())
+          ? trabEquipoSeleccionado.trim()
+          : String(document.getElementById("trab-eq-activo-lbl")?.textContent || "").trim();
+
+        const tieneOt = __tieneOtAsignada238(eq);
+        if (!tieneOt) {
+          btn.classList.add("hidden");
+          btn.style.display = "none";
+          btn.disabled = true;
+        } else {
+          btn.disabled = false;
+        }
+      }
+
+      const origAct = window.actualizarBotonesHerramientasTecnico;
+      window.actualizarBotonesHerramientasTecnico = function () {
+        if (typeof origAct === "function") origAct.apply(this, arguments);
+        aplicarBloqueoHerramientasSinOt238();
+      };
+
+      const origAbrir = window.abrirModulo;
+      if (typeof origAbrir === "function" && !window.__abrir238) {
+        window.__abrir238 = true;
+        window.abrirModulo = function () {
+          const r = origAbrir.apply(this, arguments);
+          aplicarBloqueoHerramientasSinOt238();
+          return r;
+        };
+      }
+
+      const origRender = window.renderizarTodo;
+      if (typeof origRender === "function" && !window.__render238) {
+        window.__render238 = true;
+        window.renderizarTodo = function () {
+          const r = origRender.apply(this, arguments);
+          aplicarBloqueoHerramientasSinOt238();
+          return r;
+        };
+      }
+
+      aplicarBloqueoHerramientasSinOt238();
+      setTimeout(aplicarBloqueoHerramientasSinOt238, 180);
+    })();
+  </script>
+
+
+  <script id="cmms-v239-fix-solicitudes-repuestos-cantidades">
+    (function () {
+      function __norm239(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      function __num239(v, fallback = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fallback;
+      }
+
+      function normalizarSolicitudRepuestos239(sol) {
+        if (!sol || typeof sol !== "object") return sol;
+        const items = Array.isArray(sol.items) ? sol.items : [];
+        const mapa = new Map();
+
+        items.forEach((it, idx) => {
+          if (!it || typeof it !== "object") return;
+          const cod = String(it.codigo || it.pn || "").trim().toUpperCase();
+          const nom = String(it.nombre || it.repuesto || it.descripcion || "").trim();
+          const alm = String(it.almacenOrigen || it.almacen || sol.almacenOrigen || "Taller Pacocha").trim();
+          const key = `${__norm239(cod || nom)}::${__norm239(alm)}::${idx}`;
+          const solQty = Math.max(0, __num239(it.cantidadSolicitada ?? it.cantidad ?? 1, 1));
+          const usedQty = Math.max(0, __num239(it.cantidadUsada ?? 0, 0));
+          const devQty = Math.max(0, __num239(it.cantidadDevuelta ?? 0, 0));
+
+          mapa.set(key, {
+            ...it,
+            codigo: cod,
+            nombre: nom || cod || "Repuesto",
+            almacenOrigen: alm,
+            cantidadSolicitada: solQty,
+            cantidad: solQty,
+            cantidadUsada: usedQty,
+            cantidadDevuelta: devQty
+          });
+        });
+
+        sol.items = Array.from(mapa.values());
+        return sol;
+      }
+
+      function consolidarSolicitudesRepuestosState239() {
+        if (typeof state === "undefined" || !state) return;
+        if (!Array.isArray(state.solicitudesRepuestos)) return;
+
+        // 1. Normalizar ítems dentro de cada solicitud
+        state.solicitudesRepuestos.forEach(normalizarSolicitudRepuestos239);
+
+        // 2. Consolidar solicitudes duplicadas abiertas del mismo equipo + OT + estado si se crearon en ráfaga
+        const porGrupo = new Map();
+        const ordenados = [];
+        state.solicitudesRepuestos.forEach(sol => {
+          if (!sol || typeof sol !== "object") return;
+          const est = String(sol.estado || "SOLICITADO").toUpperCase().trim();
+          const eqN = __norm239(sol.equipo);
+          const otN = __norm239(sol.ot);
+          if (est === "CERRADO" || !eqN) {
+            ordenados.push(sol);
+            return;
+          }
+          const gKey = `${eqN}::${otN}::${est}`;
+          const prev = porGrupo.get(gKey);
+          if (!prev) {
+            porGrupo.set(gKey, sol);
+            ordenados.push(sol);
+            return;
+          }
+          // Fusionar ítems sumando cantidades cuando coinciden código/nombre y almacén
+          const prevItems = Array.isArray(prev.items) ? prev.items : [];
+          const currItems = Array.isArray(sol.items) ? sol.items : [];
+          currItems.forEach(it => {
+            const match = prevItems.find(p =>
+              __norm239(p.codigo || p.nombre) === __norm239(it.codigo || it.nombre) &&
+              __norm239(p.almacenOrigen) === __norm239(it.almacenOrigen)
+            );
+            if (match) {
+              const sA = Math.max(0, __num239(match.cantidadSolicitada ?? match.cantidad, 0));
+              const sB = Math.max(0, __num239(it.cantidadSolicitada ?? it.cantidad, 0));
+              const uA = Math.max(0, __num239(match.cantidadUsada, 0));
+              const uB = Math.max(0, __num239(it.cantidadUsada, 0));
+              const dA = Math.max(0, __num239(match.cantidadDevuelta, 0));
+              const dB = Math.max(0, __num239(it.cantidadDevuelta, 0));
+              match.cantidadSolicitada = sA + sB;
+              match.cantidad = sA + sB;
+              match.cantidadUsada = uA + uB;
+              match.cantidadDevuelta = dA + dB;
+            } else {
+              prevItems.push({ ...it });
+            }
+          });
+          prev.items = prevItems;
+        });
+
+        state.solicitudesRepuestos = ordenados;
+      }
+
+      // Hook al enviar carrito / solicitud de repuestos
+      const origEnviar = window.enviarSolicitudRepuestosDesdeCarrito;
+      if (typeof origEnviar === "function" && !window.__envSr239) {
+        window.__envSr239 = true;
+        window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+          consolidarSolicitudesRepuestosState239();
+          const res = await origEnviar.apply(this, arguments);
+          consolidarSolicitudesRepuestosState239();
+          if (typeof guardarLocal === "function") guardarLocal();
+          if (typeof renderSolicitudRepuestos === "function") {
+            try { renderSolicitudRepuestos(); } catch (e) {}
+          }
+          return res;
+        };
+      }
+
+      // Regularización rápida de Sol / Usó / Dev para LOGISTICA y ROL MAESTRO
+      window.regularizarItemSolicitudRepuestos239 = async function (solId, itemIdx) {
+        if (typeof state === "undefined" || !Array.isArray(state.solicitudesRepuestos)) return;
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        if (rol !== "ROL MAESTRO" && rol !== "LOGISTICA" && rol !== "ADMINISTRADOR") {
+          return alert("Solo LOGISTICA, ADMINISTRADOR o ROL MAESTRO pueden regularizar cantidades.");
+        }
+        const sol = state.solicitudesRepuestos.find(s => String(s && s.id) === String(solId));
+        if (!sol || !Array.isArray(sol.items) || !sol.items[itemIdx]) return;
+        const it = sol.items[itemIdx];
+
+        const solActual = __num239(it.cantidadSolicitada ?? it.cantidad, 1);
+        const usoActual = __num239(it.cantidadUsada, 0);
+        const devActual = __num239(it.cantidadDevuelta, 0);
+
+        const nuevoSol = Number(prompt(`Cantidad Solicitada (actual: ${solActual}):`, String(solActual)));
+        if (!Number.isFinite(nuevoSol) || nuevoSol < 0) return;
+        const nuevoUso = Number(prompt(`Cantidad Usada (actual: ${usoActual}):`, String(usoActual)));
+        if (!Number.isFinite(nuevoUso) || nuevoUso < 0) return;
+        const nuevoDev = Number(prompt(`Cantidad Devuelta (actual: ${devActual}):`, String(devActual)));
+        if (!Number.isFinite(nuevoDev) || nuevoDev < 0) return;
+
+        it.cantidadSolicitada = nuevoSol;
+        it.cantidad = nuevoSol;
+        it.cantidadUsada = nuevoUso;
+        it.cantidadDevuelta = nuevoDev;
+
+        if (typeof registrarLogAuditoria === "function") {
+          registrarLogAuditoria("EDICION", `Regularizado ${it.nombre || it.codigo}: Sol ${nuevoSol} | Usó ${nuevoUso} | Dev ${nuevoDev}`, "solicitud_repuestos");
+        }
+        if (typeof guardarLocal === "function") guardarLocal();
+        if (typeof renderSolicitudRepuestos === "function") renderSolicitudRepuestos();
+        if (typeof descontarRepuestosUsadosInventario236 === "function") descontarRepuestosUsadosInventario236();
+        if (typeof sincronizarTodoConNube === "function") {
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      };
+
+      const origRenderSr = window.renderSolicitudRepuestos;
+      if (typeof origRenderSr === "function" && !window.__renderSr239) {
+        window.__renderSr239 = true;
+        window.renderSolicitudRepuestos = function () {
+          consolidarSolicitudesRepuestosState239();
+          const res = origRenderSr.apply(this, arguments);
+          const tbody = document.getElementById("sr-tbody");
+          if (!tbody || typeof state === "undefined" || !Array.isArray(state.solicitudesRepuestos)) return res;
+
+          const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+            ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+            : "";
+          const puedeReg = rol === "ROL MAESTRO" || rol === "LOGISTICA" || rol === "ADMINISTRADOR";
+          if (!puedeReg) return res;
+
+          const rows = Array.from(tbody.querySelectorAll("tr"));
+          state.solicitudesRepuestos.forEach((sol, sIdx) => {
+            const tr = rows[sIdx];
+            if (!tr || !sol || !Array.isArray(sol.items) || !sol.items.length) return;
+            const cell = tr.cells && tr.cells[2];
+            if (!cell || cell.querySelector("[data-sr239-reg]")) return;
+            const wrap = document.createElement("div");
+            wrap.setAttribute("data-sr239-reg", "1");
+            wrap.className = "mt-1 flex flex-wrap gap-1";
+            sol.items.forEach((it, iIdx) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-mono text-[10px] font-bold cursor-pointer";
+              btn.textContent = `Ajustar #${iIdx + 1}`;
+              btn.onclick = () => window.regularizarItemSolicitudRepuestos239(sol.id, iIdx);
+              wrap.appendChild(btn);
+            });
+            cell.appendChild(wrap);
+          });
+          return res;
+        };
+      }
+
+      consolidarSolicitudesRepuestosState239();
+    })();
+  </script>
+
 </body>
+</html>
