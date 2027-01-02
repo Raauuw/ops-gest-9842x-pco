@@ -19923,10 +19923,10 @@ async function restaurarCopiaTotal(input) {
           const btn = document.getElementById(id);
           if (!btn) return;
           if (cerrado) {
-            btn.classList.add("hidden");
-            btn.style.display = "none";
+            if (!btn.classList.contains("hidden")) btn.classList.add("hidden");
+            if (btn.style.display !== "none") btn.style.display = "none";
           } else {
-            btn.style.display = "";
+            if (btn.style.display !== "") btn.style.display = "";
           }
         });
       }
@@ -19983,12 +19983,7 @@ async function restaurarCopiaTotal(input) {
         window.__abrirStt202 = true;
       }
 
-      // Observar cambios en Trabajo para ocultar botones de herramientas cuando el equipo está CERRADO
-      const obs = new MutationObserver(() => __syncBotonesHerramientasTrabajo202());
-      const modTaller = document.getElementById("mod-taller");
-      if (modTaller) {
-        obs.observe(modTaller, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-      }
+      // Sincronizacion segura sin MutationObserver (evita bucles infinitos / pagina colgada)
       setInterval(__syncBotonesHerramientasTrabajo202, 1000);
     })();
   </script>
