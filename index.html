@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=BqKSg8RNIIPsh52Ffgwk7rqGjf-7fG3P7Rh1kv5izq6Q8A_N2qOsZm_JbQuUhyDoMWAdmvJQ1ePmRSzb-6Qto59IV4lrNOY6gJ9I0cHRLTF6jsi7OuFy_F4T7gQp1iBBWxpIcbQpJ2Cfx0zRfNH0T-M9fQpwvVui4tg0aD6VNnnUtLYGKO75EOa9_ZHf-WXywhLJFGJ1oRjOmQc6RKps5_GrTZre4aGOFJDXXAutvOb9_nwGf_dLWScx4eFEy5GmKbuBE0_2b3qtf1R0jr828TwmutpV8eH8LNNF4Zp769gGUCNQI1yBz3BpgodLyqHkbbbZ02C5PLm2PnXcDi3vvQz6p-YE3Jw5ETKKwwRX5Ag" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -368,6 +368,10 @@
           <button type="button" data-nav="solicitud_herramientas" onclick="abrirModulo('solicitud_herramientas')" class="nav-btn flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span class="flex items-center gap-2.5"><span>&#x1F9F0;</span> <span>Solicitud Herramientas</span></span>
             <span id="nav-badge-herramientas" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-mono font-black flex items-center justify-center">0</span>
+          </button>
+          <button type="button" data-nav="solicitud_repuestos" onclick="abrirModulo('solicitud_repuestos')" class="nav-btn flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
+            <span class="flex items-center gap-2.5"><span>&#x1F529;</span> <span>Solicitud Repuestos</span></span>
+            <span id="nav-badge-repuestos" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-indigo-500 text-white text-[10px] font-mono font-black flex items-center justify-center">0</span>
           </button>
           <button type="button" data-nav="kpis" onclick="abrirModulo('kpis')" class="nav-btn flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-800 transition cursor-pointer">
             <span>&#x1F4CA;</span> <span>KPIs & Reportes SPCC</span>
@@ -1825,6 +1829,90 @@
           </div>
         </div>
 
+
+        <!-- ==================== MODAL CONSULTA DE REPUESTOS (TODOS LOS ALMACENES) ==================== -->
+        <div id="modal-consulta-repuestos" onclick="if(event.target===this) cerrarModalConsultaRepuestos()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+              <div>
+                <span class="bg-indigo-100 text-indigo-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Consulta de Repuestos &#x2022; Multi-Almac&#xE9;n</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Consulta de Repuestos en Todos los Almacenes</h3>
+                <p id="mcr-eq-sub" class="text-[11px] text-slate-500">Busca por c&#xF3;digo, PN o descripci&#xF3;n.</p>
+              </div>
+              <button type="button" onclick="cerrarModalConsultaRepuestos()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+
+            <div class="flex gap-2 shrink-0">
+              <input type="text" id="mcr-buscar" oninput="renderConsultaRepuestosModal()" placeholder="Ej: 1R-1808, filtro, rodamiento..."
+                class="flex-1 bg-slate-50 border-2 border-slate-300 focus:border-indigo-700 rounded-xl px-3.5 py-2.5 font-bold text-sm" />
+              <button type="button" onclick="abrirBacklogDirectoDesdeRepuestos()"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl cursor-pointer shrink-0">
+                + Backlog
+              </button>
+            </div>
+
+            <div id="mcr-resultados" class="overflow-y-auto space-y-2.5 pr-1 flex-1"></div>
+
+            <div id="mcr-carrito-box" class="bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-3.5 space-y-2.5 shrink-0">
+              <div class="flex items-center justify-between">
+                <span class="font-black text-indigo-950 uppercase text-[11px]">Carrito de Solicitud / Traslado</span>
+                <span id="mcr-carrito-count" class="font-mono text-[10px] font-bold bg-white border border-indigo-300 px-2 py-0.5 rounded">0 &#xED;tems</span>
+              </div>
+              <div id="mcr-carrito-lista" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="cerrarModalConsultaRepuestos()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 font-bold cursor-pointer">Cerrar</button>
+                <button type="button" onclick="enviarSolicitudRepuestosDesdeCarrito()"
+                  class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold shadow cursor-pointer">
+                  &#x1F4E4; Solicitar Repuestos
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== MODAL CIERRE TRABAJO: REPUESTOS USADOS VS SOLICITADOS ==================== -->
+        <div id="modal-confirmar-uso-cierre" onclick="if(event.target===this) cerrarModalConfirmarUsoCierre()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl border-2 border-emerald-700 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+              <div>
+                <span class="bg-emerald-100 text-emerald-950 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Cierre de Trabajo &#x2022; Repuestos Usados</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Registro de Repuestos Usados</h3>
+                <p id="mcuc-sub" class="text-[11px] text-slate-500">Verifica lo solicitado vs. lo que usaste antes de guardar y cerrar.</p>
+              </div>
+              <button type="button" onclick="cerrarModalConfirmarUsoCierre()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+
+            <div class="overflow-auto border border-slate-200 rounded-xl flex-1">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Solicitaste</th>
+                    <th class="py-2 px-3 text-center">Cant. Sol.</th>
+                    <th class="py-2 px-3 text-center">Us&#xE9;</th>
+                    <th class="py-2 px-3 text-center">Todo</th>
+                    <th class="py-2 px-3 text-center">Devolver</th>
+                  </tr>
+                </thead>
+                <tbody id="mcuc-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 shrink-0">
+              <button type="button" id="mcuc-btn-devolver" onclick="mcucConfirmarDevolucionRepuestos()"
+                class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-4 py-2.5 rounded-xl shadow cursor-pointer">
+                &#x21A9; Devolver Repuestos
+              </button>
+              <div class="flex gap-2 ml-auto">
+                <button type="button" onclick="cerrarModalConfirmarUsoCierre()" class="px-4 py-2.5 rounded-xl bg-slate-100 font-bold cursor-pointer">Cancelar</button>
+                <button type="button" onclick="mcucConfirmarYGuardarCierre()"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow cursor-pointer">
+                  &#x2714; Confirmar y Guardar Cierre
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- ==================== MODAL CIERRE DE TRABAJO (ESTADO FINAL: OPERATIVO / INOPERATIVO) ==================== -->
         <div id="modal-cierre-trabajo" class="hidden fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 text-xs">
           <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-300 space-y-4">
@@ -2115,9 +2203,9 @@
                       class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       + Agregar Backlog
                     </button>
-                    <button type="button" id="btn-repuestos-usados-trab" onclick="abrirModalRepuestosUsadosTrabajo()"
+                    <button type="button" id="btn-repuestos-usados-trab" onclick="abrirModalConsultaRepuestosTrabajo()"
                       class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
-                      &#x1F529; Registrar Repuestos Usados
+                      &#x1F529; Repuestos
                     </button>
                     <button type="button" id="btn-solicitar-herramientas-trab" onclick="if(typeof abrirSolicitudHerramientaDesdeTrabajo==='function'){abrirSolicitudHerramientaDesdeTrabajo();}else{abrirModulo('solicitud_herramientas');}" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">&#x1F9F0; Solicitar Herramientas</button>
                     <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
@@ -2791,6 +2879,56 @@
                 </tr>
               </thead>
               <tbody id="sh-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== M&#xD3;DULO: SOLICITUD DE REPUESTOS (ALMAC&#xC9;N & LOG&#xCD;STICA) ==================== -->
+        <section id="mod-solicitud_repuestos" class="mod-panel hidden bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4 text-xs">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <span class="bg-indigo-100 text-indigo-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Almac&#xE9;n &amp; Log&#xED;stica &#x2022; Repuestos</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Solicitud &amp; Devoluci&#xF3;n de Repuestos</h2>
+              <p class="text-slate-500">Flujo: Solicitar &#x2192; Entregado &#x2192; Devolver (solo si sobra) &#x2192; Aprobar Devoluci&#xF3;n / Cerrado.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold">
+              <span class="bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-lg text-amber-950">Solicitados: <b id="sr-cnt-sol">0</b></span>
+              <span class="bg-blue-50 border border-blue-300 px-2.5 py-1 rounded-lg text-blue-900">Entregados: <b id="sr-cnt-ent">0</b></span>
+              <span class="bg-purple-50 border border-purple-300 px-2.5 py-1 rounded-lg text-purple-900">Por aprobar dev.: <b id="sr-cnt-dev">0</b></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap gap-2">
+              <select id="sr-filtro-estado" onchange="renderSolicitudRepuestos()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="TODOS">Todos los estados</option>
+                <option value="SOLICITADO">SOLICITADO</option>
+                <option value="ENTREGADO">ENTREGADO</option>
+                <option value="DEVUELTO_PENDIENTE_APROB">DEVUELTO_PENDIENTE_APROB</option>
+                <option value="CERRADO">CERRADO</option>
+                <option value="TRASLADO_PENDIENTE">TRASLADO_PENDIENTE</option>
+              </select>
+              <input type="text" id="sr-filtro-q" oninput="renderSolicitudRepuestos()" placeholder="Buscar equipo, repuesto o t&#xE9;cnico..."
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
+            </div>
+            <button type="button" onclick="abrirModalConsultaRepuestosTrabajo()"
+              class="bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-1.5 rounded-lg cursor-pointer text-xs">
+              &#x1F50D; Consultar / Solicitar Repuesto
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="py-2.5 px-3">Equipo / OT</th>
+                  <th class="py-2.5 px-3">Solicitante</th>
+                  <th class="py-2.5 px-3">Repuestos (Sol. / Usado / Dev.)</th>
+                  <th class="py-2.5 px-3">Almac&#xE9;n / Traslado</th>
+                  <th class="py-2.5 px-3">Estado &amp; Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="sr-tbody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
         </section>
@@ -19281,13 +19419,37 @@ async function restaurarCopiaTotal(input) {
       return candidatos[0] || lista.find(p => p && String(p.estado || "").toUpperCase() === "RECIBIDO") || null;
     }
 
+    function __prestamoPerteneceAUsuarioActual(p) {
+      if (!p || typeof usuarioLogueado === "undefined" || !usuarioLogueado) return false;
+      const uUsr = String(usuarioLogueado.usuario || "").trim().toLowerCase();
+      const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
+      const pUsr = String(p.tecnicoUsuario || p.usuario || p.solicitadoPorUsuario || "").trim().toLowerCase();
+      const pNom = String(p.tecnico || p.solicitante || p.tecnicoNombre || "").trim().toLowerCase();
+      if (uUsr && pUsr && pUsr === uUsr) return true;
+      if (uNom && pNom && pNom === uNom) return true;
+      if (uUsr && pNom && pNom === uUsr) return true;
+      return false;
+    }
+
     function abrirChecklistHerramientaRecibidaEnTrabajo(prestamo) {
-      const p = prestamo || __buscarUltimoPrestamoRecibidoUsuario();
-      if (!p) return false;
-      const fmt = __detectarFormatoDesdePrestamo(p);
-      if (p.equipo && typeof trabEquipoSeleccionado !== "undefined") {
-        window.trabEquipoSeleccionado = p.equipo;
+      const lista = Array.isArray(state && state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+      const eqAct = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+      const eqNorm = (typeof norm === "function") ? norm(eqAct) : String(eqAct).toUpperCase();
+
+      const p = prestamo || lista.find(item => {
+        if (!item || String(item.estado || "").toUpperCase() !== "RECIBIDO") return false;
+        if (!__prestamoPerteneceAUsuarioActual(item)) return false;
+        if (!eqNorm) return true;
+        const itemEq = (typeof norm === "function") ? norm(item.equipo) : String(item.equipo || "").toUpperCase();
+        return itemEq === eqNorm;
+      }) || null;
+
+      if (!p) {
+        document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+        return false;
       }
+
+      const fmt = __detectarFormatoDesdePrestamo(p);
       if (typeof abrirModulo === "function") abrirModulo("taller");
       const sel = document.getElementById("preuso-formato-sel");
       if (sel) {
@@ -19295,13 +19457,12 @@ async function restaurarCopiaTotal(input) {
         if (typeof preusoRender === "function") {
           try { preusoRender(); } catch (e) {}
         }
-        sel.scrollIntoView({ behavior: "smooth", block: "center" });
       }
       const modalStt = document.getElementById("modal-stt-checklists");
       if (modalStt) {
         modalStt.classList.remove("hidden");
         const sub = document.getElementById("mstt-sub");
-        if (sub) sub.textContent = `Equipo: ${p.equipo || "--"} | Herramienta recibida: ${fmt} (${MAPA_FORMATO_HERRAMIENTA[fmt] || "PRE-USO"})`;
+        if (sub) sub.textContent = `Equipo: ${p.equipo || eqAct || "--"} | Herramienta recibida: ${fmt} (${MAPA_FORMATO_HERRAMIENTA[fmt] || "PRE-USO"})`;
       }
       return true;
     }
@@ -20893,6 +21054,471 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v228-guard-stt-sin-prestamo">
+    (function () {
+      const origAbrirStt = window.abrirModalSttChecklists;
+      if (typeof origAbrirStt === "function" && !window.__sttGuarded228) {
+        window.__sttGuarded228 = true;
+        window.abrirModalSttChecklists = function () {
+          const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+            ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+            : "";
+          if (rol === "MECANICO" || rol === "ELECTRICO") {
+            const lista = Array.isArray(state && state.prestamosHerramientas) ? state.prestamosHerramientas : [];
+            const eqAct = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+            const eqNorm = (typeof norm === "function") ? norm(eqAct) : String(eqAct).toUpperCase();
+            const tieneRecibido = lista.some(item => {
+              if (!item || String(item.estado || "").toUpperCase() !== "RECIBIDO") return false;
+              const uUsr = String(usuarioLogueado.usuario || "").trim().toLowerCase();
+              const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
+              const pUsr = String(item.tecnicoUsuario || item.usuario || item.solicitadoPorUsuario || "").trim().toLowerCase();
+              const pNom = String(item.tecnico || item.solicitante || item.tecnicoNombre || "").trim().toLowerCase();
+              const esMismo = (uUsr && pUsr && pUsr === uUsr) || (uNom && pNom && pNom === uNom) || (uUsr && pNom && pNom === uUsr);
+              if (!esMismo) return false;
+              if (!eqNorm) return true;
+              const itemEq = (typeof norm === "function") ? norm(item.equipo) : String(item.equipo || "").toUpperCase();
+              return itemEq === eqNorm;
+            });
+            if (!tieneRecibido) {
+              document.getElementById("modal-stt-checklists")?.classList.add("hidden");
+              return false;
+            }
+          }
+          return origAbrirStt.apply(this, arguments);
+        };
+      }
+    })();
+  </script>
+
+
+  <script id="cmms-v229-repuestos-flujo">
+    (function () {
+      const ALMACENES_OFICIALES = ["Taller Pacocha", "32 FF Fundicion", "38 RP Patio Puerto"];
+      let __carritoRep = [];
+      let __usoCierreRows = [];
+      let __pendienteCierreEquipo = null;
+
+      function __ensureRepState() {
+        if (!Array.isArray(state.solicitudesRepuestos)) state.solicitudesRepuestos = [];
+        if (!Array.isArray(state.almacen)) state.almacen = [];
+      }
+
+      function __stockPorAlmacen(item) {
+        const res = {};
+        ALMACENES_OFICIALES.forEach(a => { res[a] = 0; });
+        const byAlm = item && item.stockPorAlmacen;
+        if (byAlm && typeof byAlm === "object") {
+          ALMACENES_OFICIALES.forEach(a => {
+            res[a] = Math.max(0, Number(byAlm[a] ?? byAlm[a.toUpperCase()] ?? 0) || 0);
+          });
+          return res;
+        }
+        const p = String((item && (item.punto || item.almacen || item.ubicacion)) || "Taller Pacocha");
+        const cant = Math.max(0, Number((item && (item.stock ?? item.cantidad ?? item.cant)) || 0) || 0);
+        const match = ALMACENES_OFICIALES.find(a => a.toLowerCase() === p.toLowerCase() || p.toLowerCase().includes(a.split(" ")[0].toLowerCase()));
+        res[match || "Taller Pacocha"] = cant;
+        return res;
+      }
+
+      window.abrirModalConsultaRepuestosTrabajo = function () {
+        __ensureRepState();
+        __carritoRep = [];
+        const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado)
+          ? trabEquipoSeleccionado
+          : (document.getElementById("trab-eq-activo-lbl")?.textContent || "SIN-EQUIPO");
+        const sub = document.getElementById("mcr-eq-sub");
+        if (sub) sub.textContent = `Equipo: ${eq} • Consulta en todos los almacenes`;
+        const inp = document.getElementById("mcr-buscar");
+        if (inp) inp.value = "";
+        renderConsultaRepuestosModal();
+        renderCarritoRepuestos();
+        document.getElementById("modal-consulta-repuestos")?.classList.remove("hidden");
+      };
+
+      window.cerrarModalConsultaRepuestos = function () {
+        document.getElementById("modal-consulta-repuestos")?.classList.add("hidden");
+      };
+
+      window.abrirBacklogDirectoDesdeRepuestos = function () {
+        cerrarModalConsultaRepuestos();
+        if (typeof abrirModalBacklogTrabajo === "function") {
+          abrirModalBacklogTrabajo();
+        } else if (typeof abrirModulo === "function") {
+          abrirModulo("planeamiento");
+        }
+      };
+
+      window.renderConsultaRepuestosModal = function () {
+        __ensureRepState();
+        const cont = document.getElementById("mcr-resultados");
+        if (!cont) return;
+        const q = String(document.getElementById("mcr-buscar")?.value || "").trim().toLowerCase();
+        const items = state.almacen.filter(it => {
+          if (!it || it.archivado || it.historico) return false;
+          if (!q) return true;
+          const txt = `${it.codigo || ""} ${it.pn || ""} ${it.nombre || ""} ${it.descripcion || ""}`.toLowerCase();
+          return txt.includes(q);
+        });
+
+        if (items.length === 0) {
+          cont.innerHTML = `
+            <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 text-center space-y-2.5">
+              <p class="font-extrabold text-rose-900">No se encontró el repuesto en ninguno de los almacenes.</p>
+              <button type="button" onclick="abrirBacklogDirectoDesdeRepuestos()"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black px-4 py-2 rounded-xl cursor-pointer">
+                Abrir Solicitud de Backlog
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        cont.innerHTML = items.slice(0, 30).map((it, idx) => {
+          const st = __stockPorAlmacen(it);
+          const enTaller = st["Taller Pacocha"];
+          const enOtros = st["32 FF Fundicion"] + st["38 RP Patio Puerto"];
+          const nombre = esc(it.nombre || it.descripcion || it.codigo || "Repuesto");
+          const codigo = esc(it.codigo || it.pn || `REP-${idx}`);
+
+          let accionHtml = "";
+          if (enTaller > 0) {
+            accionHtml = `
+              <button type="button" onclick="agregarRepuestoCarrito('${codigo}','${nombre}','Taller Pacocha','SOLICITAR',${enTaller})"
+                class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">
+                + Solicitar
+              </button>
+            `;
+          } else if (enOtros > 0) {
+            const origen = st["32 FF Fundicion"] > 0 ? "32 FF Fundicion" : "38 RP Patio Puerto";
+            accionHtml = `
+              <button type="button" onclick="agregarRepuestoCarrito('${codigo}','${nombre}','${origen}','TRASLADO',${st[origen]})"
+                class="bg-sky-700 hover:bg-sky-800 text-white font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">
+                &#x1F69B; Solicitar Traslado a Taller
+              </button>
+            `;
+          } else {
+            accionHtml = `
+              <button type="button" onclick="abrirBacklogDirectoDesdeRepuestos()"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">
+                + Backlog
+              </button>
+            `;
+          }
+
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-0.5">
+                <p class="font-extrabold text-slate-900"><span class="font-mono text-blue-900">${codigo}</span> • ${nombre}</p>
+                <p class="text-[10px] font-mono text-slate-600">
+                  Taller Pacocha: <b>${st["Taller Pacocha"]}</b> | 32 FF Fundicion: <b>${st["32 FF Fundicion"]}</b> | 38 RP Patio Puerto: <b>${st["38 RP Patio Puerto"]}</b>
+                </p>
+              </div>
+              <div class="flex items-center gap-2">${accionHtml}</div>
+            </div>
+          `;
+        }).join("");
+      };
+
+      window.agregarRepuestoCarrito = function (codigo, nombre, almacenOrigen, modo, maxStock) {
+        const existing = __carritoRep.find(x => x.codigo === codigo && x.modo === modo);
+        if (existing) {
+          existing.cantidad = Math.min(maxStock || 999, existing.cantidad + 1);
+        } else {
+          __carritoRep.push({ codigo, nombre, almacenOrigen, modo, cantidad: 1, maxStock: maxStock || 999 });
+        }
+        renderCarritoRepuestos();
+      };
+
+      function renderCarritoRepuestos() {
+        const cont = document.getElementById("mcr-carrito-lista");
+        const cnt = document.getElementById("mcr-carrito-count");
+        if (cnt) cnt.textContent = `${__carritoRep.length} ítem${__carritoRep.length === 1 ? "" : "s"}`;
+        if (!cont) return;
+        if (__carritoRep.length === 0) {
+          cont.innerHTML = `<p class="text-slate-500 italic text-[11px]">Selecciona un repuesto disponible para solicitar o trasladar.</p>`;
+          return;
+        }
+        cont.innerHTML = __carritoRep.map((r, i) => `
+          <div class="bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">${esc(r.codigo)} • ${esc(r.nombre)} <span class="text-[10px] font-mono text-indigo-800">[${r.modo}: ${r.almacenOrigen}]</span></span>
+            <div class="flex items-center gap-1.5">
+              <input type="number" min="1" max="${r.maxStock}" value="${r.cantidad}" onchange="__carritoRep[${i}].cantidad=Math.max(1,Number(this.value)||1)" class="w-14 border border-slate-300 rounded px-1.5 py-0.5 font-mono font-bold text-center" />
+              <button type="button" onclick="__carritoRep.splice(${i},1);renderCarritoRepuestos();" class="text-rose-700 font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+        __ensureRepState();
+        if (__carritoRep.length === 0) return alert("Agrega al menos un repuesto al carrito.");
+        const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado)
+          ? trabEquipoSeleccionado
+          : (document.getElementById("trab-eq-activo-lbl")?.textContent || "SIN-EQUIPO");
+        const asig = (typeof obtenerAsignacionEquipoTrabajo === "function") ? obtenerAsignacionEquipoTrabajo(eq) : null;
+        const ot = (asig && (asig.otManual || asig.ot)) || "Sin OT";
+        const quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? (usuarioLogueado.nombre || usuarioLogueado.usuario) : "Técnico";
+        const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? usuarioLogueado.usuario : "tecnico";
+        const tieneTraslado = __carritoRep.some(x => x.modo === "TRASLADO");
+
+        const reg = {
+          id: "REP-SOL-" + Date.now(),
+          updatedAtMs: Date.now(),
+          fechaHora: new Date().toLocaleString("es-PE"),
+          equipo: eq,
+          ot,
+          solicitante: quien,
+          usuario: usr,
+          almacenOrigen: __carritoRep[0].almacenOrigen,
+          estado: tieneTraslado ? "TRASLADO_PENDIENTE" : "SOLICITADO",
+          items: __carritoRep.map(x => ({
+            codigo: x.codigo,
+            nombre: x.nombre,
+            almacenOrigen: x.almacenOrigen,
+            modo: x.modo,
+            cantidadSolicitada: Number(x.cantidad) || 1,
+            cantidadUsada: 0,
+            cantidadDevuelta: 0
+          }))
+        };
+        state.solicitudesRepuestos.unshift(reg);
+        guardarLocal();
+        cerrarModalConsultaRepuestos();
+        renderSolicitudRepuestos();
+        try { await sincronizarTodoConNube(true); } catch (e) {}
+        alert(tieneTraslado ? "Solicitud de traslado a Taller Pacocha enviada a Almacén/Logística." : "Solicitud de repuestos enviada a Almacén/Logística.");
+      };
+
+      window.srCambiarEstado = async function (id, nuevoEstado) {
+        __ensureRepState();
+        const reg = state.solicitudesRepuestos.find(r => r && r.id === id);
+        if (!reg) return;
+        reg.estado = nuevoEstado;
+        reg.updatedAtMs = Date.now();
+        if (nuevoEstado === "ENTREGADO") reg.entregadoEn = new Date().toLocaleString("es-PE");
+        if (nuevoEstado === "CERRADO") reg.cerradoEn = new Date().toLocaleString("es-PE");
+        guardarLocal();
+        renderSolicitudRepuestos();
+        try { await sincronizarTodoConNube(true); } catch (e) {}
+      };
+
+      window.renderSolicitudRepuestos = function () {
+        __ensureRepState();
+        const tbody = document.getElementById("sr-tbody");
+        const estSel = String(document.getElementById("sr-filtro-estado")?.value || "TODOS");
+        const q = String(document.getElementById("sr-filtro-q")?.value || "").trim().toLowerCase();
+
+        const cSol = state.solicitudesRepuestos.filter(r => r.estado === "SOLICITADO" || r.estado === "TRASLADO_PENDIENTE").length;
+        const cEnt = state.solicitudesRepuestos.filter(r => r.estado === "ENTREGADO").length;
+        const cDev = state.solicitudesRepuestos.filter(r => r.estado === "DEVUELTO_PENDIENTE_APROB").length;
+        const elSol = document.getElementById("sr-cnt-sol");
+        const elEnt = document.getElementById("sr-cnt-ent");
+        const elDev = document.getElementById("sr-cnt-dev");
+        const badge = document.getElementById("nav-badge-repuestos");
+        if (elSol) elSol.textContent = String(cSol);
+        if (elEnt) elEnt.textContent = String(cEnt);
+        if (elDev) elDev.textContent = String(cDev);
+        if (badge) {
+          const totalPend = cSol + cDev;
+          badge.textContent = String(totalPend);
+          badge.classList.toggle("hidden", totalPend === 0);
+        }
+
+        if (!tbody) return;
+        const rows = state.solicitudesRepuestos.filter(r => {
+          if (!r) return false;
+          if (estSel !== "TODOS" && r.estado !== estSel) return false;
+          if (q) {
+            const txt = `${r.equipo || ""} ${r.solicitante || ""} ${(r.items || []).map(i => i.nombre + " " + i.codigo).join(" ")}`.toLowerCase();
+            if (!txt.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400 italic">Sin solicitudes de repuestos.</td></tr>`;
+          return;
+        }
+
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado) ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const esAlm = rol === "LOGISTICA" || rol === "ROL MAESTRO" || rol === "ADMINISTRADOR";
+
+        tbody.innerHTML = rows.map(r => {
+          const itemsTxt = (r.items || []).map(it =>
+            `${esc(it.codigo)} ${esc(it.nombre)}: Sol <b>${it.cantidadSolicitada}</b> | Usó <b>${it.cantidadUsada || 0}</b> | Dev <b>${it.cantidadDevuelta || 0}</b>`
+          ).join("<br/>");
+          const sobrante = (r.items || []).some(it => (Number(it.cantidadDevuelta) || 0) > 0);
+          let btns = "";
+          if (esAlm && (r.estado === "SOLICITADO" || r.estado === "TRASLADO_PENDIENTE")) {
+            btns += `<button type="button" onclick="srCambiarEstado('${r.id}','ENTREGADO')" class="bg-blue-700 text-white font-extrabold px-2.5 py-1 rounded-lg cursor-pointer mr-1">Marcar Entregado</button>`;
+          }
+          if (r.estado === "ENTREGADO" && sobrante) {
+            btns += `<button type="button" onclick="srCambiarEstado('${r.id}','DEVUELTO_PENDIENTE_APROB')" class="bg-amber-500 text-slate-950 font-black px-2.5 py-1 rounded-lg cursor-pointer mr-1">Devolver</button>`;
+          }
+          if (esAlm && r.estado === "DEVUELTO_PENDIENTE_APROB") {
+            btns += `<button type="button" onclick="srCambiarEstado('${r.id}','CERRADO')" class="bg-emerald-700 text-white font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Aprobar Devolución</button>`;
+          }
+          return `
+            <tr>
+              <td class="py-2.5 px-3 font-mono font-bold text-blue-900">${esc(r.equipo)}<br/><span class="text-[10px] text-slate-500">OT: ${esc(r.ot)}</span></td>
+              <td class="py-2.5 px-3 font-bold">${esc(r.solicitante)}<br/><span class="text-[10px] text-slate-500">${esc(r.fechaHora)}</span></td>
+              <td class="py-2.5 px-3">${itemsTxt}</td>
+              <td class="py-2.5 px-3 font-mono text-[10px]">${esc(r.almacenOrigen || "Taller Pacocha")}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] bg-slate-100 text-slate-900 mr-1.5">${esc(r.estado)}</span>${btns}</td>
+            </tr>
+          `;
+        }).join("");
+      };
+
+      // Interceptar cierre de trabajo si existen repuestos solicitados/entregados para el equipo
+      const origCerrar = window.cerrarRegistroEquipoTrabajo;
+      if (typeof origCerrar === "function" && !window.__repCierreWrapped229) {
+        window.__repCierreWrapped229 = true;
+        window.cerrarRegistroEquipoTrabajo = function () {
+          __ensureRepState();
+          const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+          const eqN = (typeof norm === "function") ? norm(eq) : String(eq).toUpperCase();
+          const solsEq = state.solicitudesRepuestos.filter(r => r && ((typeof norm === "function" ? norm(r.equipo) : String(r.equipo || "").toUpperCase()) === eqN) && r.estado !== "CERRADO");
+          if (eq && solsEq.length > 0) {
+            __pendienteCierreEquipo = eq;
+            __usoCierreRows = [];
+            solsEq.forEach(r => {
+              (r.items || []).forEach(it => {
+                __usoCierreRows.push({
+                  solId: r.id,
+                  codigo: it.codigo,
+                  nombre: it.nombre,
+                  solicitado: Number(it.cantidadSolicitada) || 1,
+                  usado: Number(it.cantidadSolicitada) || 1
+                });
+              });
+            });
+            renderModalConfirmarUsoCierre();
+            document.getElementById("modal-confirmar-uso-cierre")?.classList.remove("hidden");
+            return;
+          }
+          return origCerrar.apply(this, arguments);
+        };
+      }
+
+      function renderModalConfirmarUsoCierre() {
+        const tbody = document.getElementById("mcuc-tbody");
+        const btnDev = document.getElementById("mcuc-btn-devolver");
+        if (!tbody) return;
+        let haySobrante = false;
+        tbody.innerHTML = __usoCierreRows.map((row, i) => {
+          const sobra = Math.max(0, row.solicitado - row.usado);
+          if (sobra > 0) haySobrante = true;
+          return `
+            <tr>
+              <td class="py-2 px-3 font-bold">${esc(row.codigo)} • ${esc(row.nombre)}</td>
+              <td class="py-2 px-3 text-center font-mono font-bold">${row.solicitado}</td>
+              <td class="py-2 px-3 text-center">
+                <input type="number" min="0" max="${row.solicitado}" value="${row.usado}"
+                  onchange="mcucSetUsado(${i}, Number(this.value))"
+                  class="w-16 border border-slate-300 rounded px-2 py-1 font-mono font-bold text-center" />
+              </td>
+              <td class="py-2 px-3 text-center">
+                <button type="button" onclick="mcucSetUsado(${i}, ${row.solicitado})" class="bg-emerald-100 text-emerald-900 font-extrabold px-2 py-1 rounded cursor-pointer">Usé todo</button>
+              </td>
+              <td class="py-2 px-3 text-center font-mono font-extrabold ${sobra > 0 ? "text-amber-700" : "text-slate-400"}">${sobra > 0 ? sobra : "No aplica"}</td>
+            </tr>
+          `;
+        }).join("");
+        if (btnDev) btnDev.classList.toggle("hidden", !haySobrante);
+      }
+
+      window.mcucSetUsado = function (idx, val) {
+        const row = __usoCierreRows[idx];
+        if (!row) return;
+        row.usado = Math.max(0, Math.min(row.solicitado, isNaN(val) ? 0 : val));
+        renderModalConfirmarUsoCierre();
+      };
+
+      window.mcucConfirmarDevolucionRepuestos = async function () {
+        __ensureRepState();
+        const porSol = new Map();
+        __usoCierreRows.forEach(row => {
+          const sobra = Math.max(0, row.solicitado - row.usado);
+          if (!porSol.has(row.solId)) porSol.set(row.solId, []);
+          porSol.get(row.solId).push({ codigo: row.codigo, usado: row.usado, dev: sobra });
+        });
+        state.solicitudesRepuestos.forEach(r => {
+          if (!r || !porSol.has(r.id)) return;
+          const updates = porSol.get(r.id);
+          (r.items || []).forEach(it => {
+            const u = updates.find(x => x.codigo === it.codigo);
+            if (u) {
+              it.cantidadUsada = u.usado;
+              it.cantidadDevuelta = u.dev;
+            }
+          });
+          const tieneDev = (r.items || []).some(it => (Number(it.cantidadDevuelta) || 0) > 0);
+          r.estado = tieneDev ? "DEVUELTO_PENDIENTE_APROB" : "CERRADO";
+          r.updatedAtMs = Date.now();
+        });
+        guardarLocal();
+        renderSolicitudRepuestos();
+        try { await sincronizarTodoConNube(true); } catch (e) {}
+        alert("Devolución de repuestos registrada. Almacén deberá confirmar su recepción.");
+      };
+
+      window.cerrarModalConfirmarUsoCierre = function () {
+        document.getElementById("modal-confirmar-uso-cierre")?.classList.add("hidden");
+      };
+
+      window.mcucConfirmarYGuardarCierre = function () {
+        window.mcucConfirmarDevolucionRepuestos();
+        cerrarModalConfirmarUsoCierre();
+        if (typeof origCerrar === "function") origCerrar();
+      };
+
+      const origRenderTodo = window.renderizarTodo;
+      window.renderizarTodo = function () {
+        if (typeof origRenderTodo === "function") origRenderTodo();
+        try { renderSolicitudRepuestos(); } catch (e) {}
+      };
+    })();
+  </script>
+
+
+  <script id="cmms-v230-verificacion-final">
+    (function () {
+      function asegurarMenuSolicitudRepuestos() {
+        const nav = document.getElementById("sidebar-nav");
+        if (!nav) return;
+        const btn = nav.querySelector('button[data-nav="solicitud_repuestos"]');
+        if (!btn) return;
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        if (rol && rol !== "CAPATAZ" && rol !== "CLIENTE") {
+          btn.classList.remove("hidden");
+          btn.style.display = "";
+        }
+      }
+      const origAbrir = window.abrirModulo;
+      if (typeof origAbrir === "function") {
+        window.abrirModulo = function (mod) {
+          const r = origAbrir.apply(this, arguments);
+          asegurarMenuSolicitudRepuestos();
+          if (mod === "solicitud_repuestos" && typeof renderSolicitudRepuestos === "function") {
+            try { renderSolicitudRepuestos(); } catch (e) {}
+          }
+          return r;
+        };
+      }
+      const origRender = window.renderizarTodo;
+      if (typeof origRender === "function") {
+        window.renderizarTodo = function () {
+          const r = origRender.apply(this, arguments);
+          asegurarMenuSolicitudRepuestos();
+          return r;
+        };
+      }
+    })();
+  </script>
+
 </body>
-</html>
 </html>
