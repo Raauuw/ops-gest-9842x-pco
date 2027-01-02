@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=uxv4HeKmcEy0_19ieD_PSNd-N4PYDazi6t1pUFkREAZv12-35dUip-I7dJ2A4uhf8ZsYbTiOSZQhT0dryeB5rkMjyjAF-N9547lQGd_jvOZmkifQUg66F8kVfKNNhQjEt0EbYW4pu0GqB5hBAJ6eagBcKlJXt6rKgkD_1eUdg5L5EeM8s95NKNo_8KIDSgMJ6PxF1zVs1_5NaEGHbGK99iC8ElpliJ3kuibpuiswEFirYsrRAqZFwp5ugCR4A65mkrrEixZWcrf8XKV0etbGkwYiCxiF7FsVlsN91qQ1m44jZsg-hdzoz07fiuJ8YldA1wifqEJfSvvh0vsf9UxP-ZLu9pkUj-LfiWayPHF2euo" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -21854,6 +21854,180 @@ async function restaurarCopiaTotal(input) {
       }
 
       setTimeout(actualizarBotonHerramientas231, 200);
+    })();
+  </script>
+
+
+  <script id="cmms-v232-fix-5-puntos">
+    (function () {
+      function __norm232(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      // 1. Alerta de "no tiene ingreso registrado en taller":
+      //    Solo dispara alert() si REALMENTE no hay recepción en state.recepciones para el equipo
+      const origAlert = window.alert;
+      if (typeof origAlert === "function" && !window.__alert232) {
+        window.__alert232 = true;
+        window.alert = function (msg) {
+          const txt = String(msg || "");
+          if (/no tiene ingreso registrado en taller/i.test(txt)) {
+            const eqAct = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado)
+              ? trabEquipoSeleccionado
+              : (document.getElementById("trab-eq-activo-lbl")?.textContent || "");
+            const eqN = __norm232(eqAct);
+            const recs = (typeof state !== "undefined" && Array.isArray(state.recepciones)) ? state.recepciones : [];
+            const tieneRec = eqN && recs.some(r => r && __norm232(r.equipo || r.codigo || r.sap) === eqN);
+            if (tieneRec) {
+              // Sí tiene ingreso en taller: suprimir falso positivo
+              return;
+            }
+          }
+          return origAlert.apply(this, arguments);
+        };
+      }
+
+      // 2. Checklist de Herramientas Manuales (UI-RE-RES-02) vacío en Imagen 2:
+      //    Si #mstt-items-lista está vacío cuando se abre MANUALES, poblar con ítems base de pre-uso manuales
+      const ITEMS_MANUALES_232 = [
+        "01 [Antes de usar] Mangos firmes, sin rajaduras, astillas ni aceite",
+        "02 [Antes de usar] Cabezas, bocas y filos sin rebabas, deformaciones ni fisuras",
+        "03 [Antes de usar] Herramientas aisladas (si aplica) con recubrimiento íntegro",
+        "04 [Antes de usar] Sin piezas hechizas ni adaptaciones inseguras",
+        "05 [Durante el uso] Aplicación correcta según tamaño y torque requerido",
+        "06 [Al finalizar] Limpieza, orden y devolución completa al tablero/almacén"
+      ];
+
+      function poblarChecklistManuales232() {
+        const lista = document.getElementById("mstt-items-lista");
+        const lbl = document.getElementById("mstt-resumen-lbl");
+        if (!lista) return;
+        const tieneHijos = lista.children && lista.children.length > 0;
+        const textoVacio = !tieneHijos || (lista.textContent || "").trim() === "";
+        if (!textoVacio) return;
+
+        if (!window.__respManuales232) window.__respManuales232 = {};
+        lista.innerHTML = ITEMS_MANUALES_232.map((desc, idx) => {
+          const val = window.__respManuales232[idx] || "OK";
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-800 flex-1 min-w-[200px]">${desc}</p>
+              <select onchange="window.__respManuales232[${idx}]=this.value;actualizarResumenManuales232();"
+                class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs">
+                <option value="OK" ${val === "OK" ? "selected" : ""}>✓ Conforme (OK)</option>
+                <option value="X" ${val === "X" ? "selected" : ""}>✕ Falla / Falta</option>
+                <option value="NA" ${val === "NA" ? "selected" : ""}>NA No aplica</option>
+              </select>
+            </div>
+          `;
+        }).join("");
+        if (lbl) lbl.textContent = `${ITEMS_MANUALES_232.length} / ${ITEMS_MANUALES_232.length} evaluados`;
+      }
+
+      window.actualizarResumenManuales232 = function () {
+        const lbl = document.getElementById("mstt-resumen-lbl");
+        if (!lbl) return;
+        const selects = document.querySelectorAll("#mstt-items-lista select");
+        if (!selects.length) return;
+        let evalCount = 0;
+        selects.forEach(s => { if (s.value) evalCount += 1; });
+        lbl.textContent = `${evalCount} / ${selects.length} evaluados`;
+      };
+
+      const origRespNH232 = window.responderNecesitasHerramientas;
+      if (typeof origRespNH232 === "function") {
+        window.responderNecesitasHerramientas = function (necesita) {
+          const r = origRespNH232.apply(this, arguments);
+          if (!necesita) {
+            setTimeout(poblarChecklistManuales232, 60);
+          }
+          return r;
+        };
+      }
+
+      // 3. Sugerencias de repuestos: cerrar dropdown al seleccionar y permitir excedente -> backlog
+      const origSelSug = window.seleccionarRepuestoSugerencia;
+      window.seleccionarRepuestoSugerencia = function (codigo) {
+        if (typeof origSelSug === "function") origSelSug.apply(this, arguments);
+        const sug = document.getElementById("mcr-sugerencias");
+        if (sug) {
+          sug.classList.add("hidden");
+          sug.style.display = "none";
+        }
+        const inp = document.getElementById("mcr-buscar");
+        if (inp) inp.value = codigo;
+        if (typeof renderConsultaRepuestosModal === "function") renderConsultaRepuestosModal();
+      };
+
+      const origEnviarCarrito = window.enviarSolicitudRepuestosDesdeCarrito;
+      window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+        const carrito = Array.isArray(window.__carritoRep232) ? window.__carritoRep232 : [];
+        // Detectar si algún ítem supera lo disponible para generar backlog del excedente
+        const inputs = document.querySelectorAll("#mcr-carrito-lista input[type='number']");
+        const excedentes = [];
+        inputs.forEach(inp => {
+          const max = Number(inp.getAttribute("max") || 0);
+          const val = Number(inp.value || 0);
+          if (max > 0 && val > max) {
+            excedentes.push({ solicitado: val, disponible: max, restante: val - max });
+            inp.value = String(max);
+            inp.dispatchEvent(new Event("change"));
+          }
+        });
+        if (typeof origEnviarCarrito === "function") {
+          await origEnviarCarrito.apply(this, arguments);
+        }
+        if (excedentes.length > 0 && typeof state !== "undefined") {
+          if (!Array.isArray(state.backlogs)) state.backlogs = [];
+          const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "SIN-EQUIPO";
+          excedentes.forEach(ex => {
+            state.backlogs.unshift({
+              id: "BKL-EX-" + Date.now(),
+              fechaIso: new Date().toISOString().slice(0, 10),
+              fechaHora: new Date().toLocaleString("es-PE"),
+              equipo: eq,
+              ot: "Sin OT",
+              tecnico: (usuarioLogueado && (usuarioLogueado.nombre || usuarioLogueado.usuario)) || "Técnico",
+              rol: (usuarioLogueado && usuarioLogueado.rol) || "MECANICO",
+              motivo: `Excedente de repuesto no disponible en almacén (solicitado ${ex.solicitado}, disponible ${ex.disponible}, restante ${ex.restante})`,
+              repuestos: [{ repuesto: "Saldo excedente almacén", cantidad: ex.restante, foto: "" }],
+              estado: "PENDIENTE",
+              notaPlaneamiento: ""
+            });
+          });
+          if (typeof guardarLocal === "function") guardarLocal();
+          if (typeof renderBacklogsPlaneamiento === "function") renderBacklogsPlaneamiento();
+        }
+      };
+
+      // 4. Notificación visible al solicitar movimiento/traslado de repuesto
+      const origSrCambiar = window.srCambiarEstado;
+      if (typeof origSrCambiar === "function") {
+        window.srCambiarEstado = async function (id, estado) {
+          const r = await origSrCambiar.apply(this, arguments);
+          const badge = document.getElementById("nav-badge-repuestos");
+          if (badge) badge.classList.remove("hidden");
+          return r;
+        };
+      }
+
+      // 5. Evitar que #modal-sin-repuestos-cierre bloquee cuando ya se gestionó en el flujo de repuestos
+      const origCerrarTrab = window.cerrarRegistroEquipoTrabajo;
+      if (typeof origCerrarTrab === "function" && !window.__cerrar232) {
+        window.__cerrar232 = true;
+        window.cerrarRegistroEquipoTrabajo = function () {
+          const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado) ? trabEquipoSeleccionado : "";
+          const eqN = __norm232(eq);
+          const sols = (typeof state !== "undefined" && Array.isArray(state.solicitudesRepuestos))
+            ? state.solicitudesRepuestos.filter(s => s && __norm232(s.equipo) === eqN)
+            : [];
+          const modalSinRep = document.getElementById("modal-sin-repuestos-cierre");
+          if (sols.length > 0 && modalSinRep) {
+            modalSinRep.classList.add("hidden");
+          }
+          return origCerrarTrab.apply(this, arguments);
+        };
+      }
     })();
   </script>
 
