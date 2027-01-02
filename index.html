@@ -20069,509 +20069,65 @@ async function restaurarCopiaTotal(input) {
   </script>
 
 
-  <script id="cmms-v205-limpiar-asignaciones-movidas">
+  <script id="cmms-v213-stability-guard">
     (function () {
-      if (window.__cmmsV205Installed) return;
-      window.__cmmsV205Installed = true;
+      if (window.__cmmsV213Installed) return;
+      window.__cmmsV213Installed = true;
 
-      function __norm205(v) {
-        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
-      }
-
-      function __filtrarListaEquiposMovidos205() {
-        const cont = document.getElementById("trab-lista-equipos");
-        if (!cont || typeof state === "undefined" || !state) return;
-        const asigs = Array.isArray(state.asignacionesPersonal) ? state.asignacionesPersonal : [];
-        if (asigs.length === 0) return;
-
-        // Mapa de última asignación activa (no cerrada) por técnico normalizado
-        const ultimaActivaPorTec = new Map();
-        const equiposReasignados = new Set();
-
-        asigs.forEach(a => {
-          if (!a) return;
-          const tecKey = __norm205(a.tecnicoUsuario || a.tecnicoNombre || a.usuario || "");
-          if (a.cerrado || a.reasignado || String(a.estado || "").toUpperCase() === "REASIGNADO") {
-            if (tecKey && a.equipo) {
-              equiposReasignados.add(tecKey + "::" + __norm205(a.equipo));
+      // 1. Proteccion anti-bucle en MutationObserver
+      const OrigMO = window.MutationObserver;
+      if (typeof OrigMO === "function" && !OrigMO.__v213Guarded) {
+        function GuardedMO(cb) {
+          let busy = false;
+          const wrappedCb = function (mutations, obs) {
+            if (busy) return;
+            busy = true;
+            try {
+              obs.disconnect();
+              return cb.call(this, mutations, obs);
+            } finally {
+              busy = false;
+              try {
+                if (this.__v213Target && this.__v213Opts) {
+                  obs.observe(this.__v213Target, this.__v213Opts);
+                }
+              } catch (e) {}
             }
-            return;
-          }
-          if (tecKey) {
-            const prev = ultimaActivaPorTec.get(tecKey);
-            const tsA = Number(a.ts || 0);
-            const tsP = Number((prev && prev.ts) || 0);
-            if (!prev || tsA >= tsP) {
-              ultimaActivaPorTec.set(tecKey, a);
-            }
-          }
-        });
-
-        // Ocultar tarjetas en #trab-lista-equipos que correspondan a una asignación movida/reasignada
-        const cards = Array.from(cont.children || []);
-        let visibles = 0;
-        cards.forEach(card => {
-          const txt = String(card.textContent || "");
-          const mTec = /T[eé]cnico:\s*([^
-]+)/i.exec(txt);
-          const mEq = /^\s*([A-Z0-9_-]+)/i.exec(txt.trim());
-          const tecKey = mTec ? __norm205(mTec[1]) : "";
-          const eqKey = mEq ? __norm205(mEq[1]) : "";
-
-          let ocultar = false;
-          if (tecKey && eqKey) {
-            const activa = ultimaActivaPorTec.get(tecKey);
-            const estaCerrada = card.innerHTML.includes("CERRADO");
-            if (!estaCerrada && activa && __norm205(activa.equipo) !== eqKey) {
-              ocultar = true;
-            }
-            if (!estaCerrada && equiposReasignados.has(tecKey + "::" + eqKey) && (!activa || __norm205(activa.equipo) !== eqKey)) {
-              ocultar = true;
-            }
-          }
-
-          if (ocultar) {
-            card.classList.add("hidden");
-            card.style.display = "none";
-          } else {
-            visibles++;
-          }
-        });
-
-        const cntBadge = document.getElementById("trab-count-eq");
-        if (cntBadge && cards.length > 0 && visibles < cards.length) {
-          cntBadge.textContent = String(visibles);
+          };
+          const inst = new OrigMO(wrappedCb);
+          const origObs = inst.observe.bind(inst);
+          inst.observe = function (target, opts) {
+            inst.__v213Target = target;
+            inst.__v213Opts = opts;
+            return origObs(target, opts);
+          };
+          return inst;
         }
+        GuardedMO.__v213Guarded = true;
+        window.MutationObserver = GuardedMO;
       }
 
-      if (typeof window.renderModuloTrabajo === "function" && !window.__renderTrab205) {
-        const orig = window.renderModuloTrabajo;
-        window.renderModuloTrabajo = function () {
-          const res = orig.apply(this, arguments);
-          try { __filtrarListaEquiposMovidos205(); } catch (e) {}
-          return res;
-        };
-        window.__renderTrab205 = true;
-      }
-
-      const lista = document.getElementById("trab-lista-equipos");
-      if (lista) {
-        const obs = new MutationObserver(() => __filtrarListaEquiposMovidos205());
-        obs.observe(lista, { childList: true, subtree: true });
-      }
-      setInterval(__filtrarListaEquiposMovidos205, 900);
-    })();
-  </script>
-
-
-  <script id="cmms-v206-filtro-estricto-tecnico-y-click-seguro">
-    (function () {
-      if (window.__cmmsV206Installed) return;
-      window.__cmmsV206Installed = true;
-
-      function __norm206(v) {
-        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
-      }
-
-      function __esTecnicoActual206() {
-        if (typeof usuarioLogueado === "undefined" || !usuarioLogueado) return false;
-        const r = String(usuarioLogueado.rol || "").toUpperCase().trim();
-        return r === "MECANICO" || r === "ELECTRICO";
-      }
-
-      function __perteneceAlUsuario206(a) {
-        if (!a || typeof usuarioLogueado === "undefined" || !usuarioLogueado) return true;
-        const uLogin = String(usuarioLogueado.usuario || "").trim().toLowerCase();
-        const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
-        const aUsr = String(a.tecnicoUsuario || a.usuario || "").trim().toLowerCase();
-        const aNom = String(a.tecnicoNombre || "").trim().toLowerCase();
-
-        if (aUsr && uLogin) return aUsr === uLogin;
-        if (aNom && uNom) return aNom === uNom;
-        if (aNom && uLogin) return aNom === uLogin;
-        return false;
-      }
-
-      function __filtrarYBlindarLista206() {
-        if (!__esTecnicoActual206()) return;
-        const cont = document.getElementById("trab-lista-equipos");
-        if (!cont) return;
-
-        const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
-          ? state.asignacionesPersonal
-          : [];
-
-        const cards = Array.from(cont.children || []);
-        let visibles = 0;
-
-        cards.forEach(card => {
-          if (card.tagName !== "BUTTON") return;
-          const txt = String(card.textContent || "");
-          const mTec = /T[eé]cnico:\s*([^
-]+)/i.exec(txt);
-          const tecNombre = mTec ? mTec[1].trim().toLowerCase() : "";
-
-          const uLogin = String(usuarioLogueado.usuario || "").trim().toLowerCase();
-          const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
-
-          const esDeOtro = tecNombre && tecNombre !== uLogin && tecNombre !== uNom;
-          // También verificar si en state.asignacionesPersonal existe una asignación más reciente o reasignada
-          const mEq = /^\s*([A-Z0-9_-]+)/i.exec(txt.trim());
-          const eqCard = mEq ? __norm206(mEq[1]) : "";
-          const estaCerrada = card.innerHTML.includes("CERRADO");
-
-          let reasignada = false;
-          if (!estaCerrada && eqCard && asigs.length > 0) {
-            const matchAsig = asigs.find(a => a && __norm206(a.equipo) === eqCard && String(a.tecnicoNombre || "").trim().toLowerCase() === tecNombre);
-            if (matchAsig && (matchAsig.cerrado || matchAsig.reasignado || String(matchAsig.estado || "").toUpperCase() === "REASIGNADO")) {
-              reasignada = true;
-            }
-          }
-
-          if (esDeOtro || reasignada) {
-            card.remove();
-          } else {
-            visibles++;
-          }
-        });
-
-        const cntBadge = document.getElementById("trab-count-eq");
-        if (cntBadge) cntBadge.textContent = String(visibles);
-      }
-
-      // Envolver seleccionarEquipoTrabajo para evitar romper si el equipo ya no pertenece al técnico
-      if (typeof window.seleccionarEquipoTrabajo === "function" && !window.__selEq206) {
-        const origSel = window.seleccionarEquipoTrabajo;
-        window.seleccionarEquipoTrabajo = function (codEq) {
+      // 2. Respaldo seguro ante QuotaExceededError en localStorage
+      if (typeof window.guardarLocal === "function" && !window.guardarLocal.__v213Safe) {
+        const origGuardar = window.guardarLocal;
+        window.guardarLocal = function () {
           try {
-            if (__esTecnicoActual206() && typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal)) {
-              const eqN = __norm206(codEq);
-              const propiasActivas = state.asignacionesPersonal.filter(a => a && __norm206(a.equipo) === eqN && __perteneceAlUsuario206(a));
-              if (propiasActivas.length === 0) {
-                return;
-              }
-            }
-            return origSel.apply(this, arguments);
+            return origGuardar.apply(this, arguments);
           } catch (e) {
-            console.warn("seleccionarEquipoTrabajo v206:", e);
+            try {
+              if (typeof state === "object" && state && Array.isArray(state.backlogs)) {
+                state.backlogs.forEach(b => {
+                  if (b && Array.isArray(b.repuestos)) {
+                    b.repuestos.forEach(r => { if (r && r.foto) r.foto = ""; });
+                  }
+                });
+              }
+              localStorage.setItem("cmms_v5_state", JSON.stringify(state));
+            } catch (e2) {}
           }
         };
-        window.__selEq206 = true;
+        window.guardarLocal.__v213Safe = true;
       }
-
-      if (typeof window.renderModuloTrabajo === "function" && !window.__renderTrab206) {
-        const orig = window.renderModuloTrabajo;
-        window.renderModuloTrabajo = function () {
-          const res = orig.apply(this, arguments);
-          try { __filtrarYBlindarLista206(); } catch (e) {}
-          return res;
-        };
-        window.__renderTrab206 = true;
-      }
-
-      const lista = document.getElementById("trab-lista-equipos");
-      if (lista) {
-        const obs = new MutationObserver(() => __filtrarYBlindarLista206());
-        obs.observe(lista, { childList: true, subtree: true });
-      }
-      setInterval(__filtrarYBlindarLista206, 700);
-    })();
-  </script>
-
-
-  <script id="cmms-v208-fix-freeze-y-asignaciones-dd">
-    (function () {
-      if (window.__cmmsV208Installed) return;
-      window.__cmmsV208Installed = true;
-
-      let __running208 = false;
-      let __timer208 = null;
-
-      function __norm208(v) {
-        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
-      }
-
-      function __esTecnico208() {
-        if (typeof usuarioLogueado === "undefined" || !usuarioLogueado) return false;
-        const r = String(usuarioLogueado.rol || "").toUpperCase().trim();
-        return r === "MECANICO" || r === "ELECTRICO";
-      }
-
-      function __limpiarTarjetasTrabajo208() {
-        if (__running208) return;
-        __running208 = true;
-        try {
-          const cont = document.getElementById("trab-lista-equipos");
-          if (!cont) return;
-
-          const esTec = __esTecnico208();
-          const uLogin = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
-            ? String(usuarioLogueado.usuario || "").trim().toLowerCase()
-            : "";
-          const uNom = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
-            ? String(usuarioLogueado.nombre || "").trim().toLowerCase()
-            : "";
-
-          const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
-            ? state.asignacionesPersonal
-            : [];
-
-          // Mapa de última asignación activa por técnico (para detectar reasignaciones/movimientos)
-          const ultimaPorTec = new Map();
-          asigs.forEach(a => {
-            if (!a || a.cerrado || a.reasignado || String(a.estado || "").toUpperCase() === "REASIGNADO") return;
-            const k = __norm208(a.tecnicoUsuario || a.tecnicoNombre || a.usuario || "");
-            if (!k) return;
-            const prev = ultimaPorTec.get(k);
-            if (!prev || Number(a.ts || 0) >= Number(prev.ts || 0)) {
-              ultimaPorTec.set(k, a);
-            }
-          });
-
-          const cards = Array.from(cont.querySelectorAll("button"));
-          let visibles = 0;
-
-          cards.forEach(btn => {
-            const rawText = String(btn.innerText || btn.textContent || "");
-            const mTec = /T[eé]cnico:\s*([^
-]+)/i.exec(rawText);
-            const tecTxt = mTec ? mTec[1].trim().toLowerCase() : "";
-            const tecNorm = __norm208(tecTxt);
-
-            const eqSpan = btn.querySelector("span.font-mono");
-            const eqTxt = eqSpan ? String(eqSpan.textContent || "").trim() : "";
-            const eqNorm = __norm208(eqTxt);
-            const estaCerrada = rawText.toUpperCase().includes("CERRADO");
-
-            let quitar = false;
-
-            if (esTec && tecTxt) {
-              const esMio = (uLogin && tecTxt === uLogin) || (uNom && tecTxt === uNom);
-              if (!esMio) {
-                quitar = true;
-              }
-            }
-
-            if (!quitar && !estaCerrada && tecNorm && eqNorm) {
-              const activa = ultimaPorTec.get(tecNorm);
-              if (activa && __norm208(activa.equipo) !== eqNorm) {
-                quitar = true;
-              }
-              const matchReasig = asigs.find(a =>
-                a &&
-                __norm208(a.equipo) === eqNorm &&
-                __norm208(a.tecnicoNombre || a.tecnicoUsuario || "") === tecNorm &&
-                (a.cerrado || a.reasignado || String(a.estado || "").toUpperCase() === "REASIGNADO")
-              );
-              if (matchReasig && (!activa || __norm208(activa.equipo) !== eqNorm)) {
-                quitar = true;
-              }
-            }
-
-            if (quitar) {
-              btn.remove();
-            } else {
-              visibles++;
-            }
-          });
-
-          const badge = document.getElementById("trab-count-eq");
-          if (badge && cards.length > 0) {
-            badge.textContent = String(visibles);
-          }
-        } finally {
-          __running208 = false;
-        }
-      }
-
-      function __programarLimpieza208() {
-        if (__timer208) clearTimeout(__timer208);
-        __timer208 = setTimeout(__limpiarTarjetasTrabajo208, 120);
-      }
-
-      // Reemplazar envoltorio de renderModuloTrabajo sin loops
-      if (typeof window.renderModuloTrabajo === "function" && !window.__renderTrab208) {
-        const origRender = window.renderModuloTrabajo;
-        window.renderModuloTrabajo = function () {
-          const r = origRender.apply(this, arguments);
-          __programarLimpieza208();
-          return r;
-        };
-        window.__renderTrab208 = true;
-      }
-
-      // Blindar seleccionarEquipoTrabajo contra equipos que ya no pertenecen al técnico
-      if (typeof window.seleccionarEquipoTrabajo === "function" && !window.__selEq208) {
-        const origSel = window.seleccionarEquipoTrabajo;
-        window.seleccionarEquipoTrabajo = function (codEq) {
-          try {
-            if (__esTecnico208() && typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal)) {
-              const eqN = __norm208(codEq);
-              const uLogin = String(usuarioLogueado.usuario || "").trim().toLowerCase();
-              const uNom = String(usuarioLogueado.nombre || "").trim().toLowerCase();
-              const tieneActiva = state.asignacionesPersonal.some(a => {
-                if (!a || a.cerrado || a.reasignado) return false;
-                if (__norm208(a.equipo) !== eqN) return false;
-                const aUsr = String(a.tecnicoUsuario || a.usuario || "").trim().toLowerCase();
-                const aNom = String(a.tecnicoNombre || "").trim().toLowerCase();
-                return (uLogin && aUsr === uLogin) || (uNom && aNom === uNom) || (uLogin && aNom === uLogin);
-              });
-              if (!tieneActiva) {
-                __programarLimpieza208();
-                return;
-              }
-            }
-            return origSel.apply(this, arguments);
-          } catch (e) {
-            console.warn("seleccionarEquipoTrabajo v208:", e);
-          }
-        };
-        window.__selEq208 = true;
-      }
-
-      const lista = document.getElementById("trab-lista-equipos");
-      if (lista) {
-        const obs = new MutationObserver(() => __programarLimpieza208());
-        obs.observe(lista, { childList: true });
-      }
-      setTimeout(__limpiarTarjetasTrabajo208, 300);
-    })();
-  </script>
-
-
-  <script id="cmms-v209-dd-apoyo-a-principal-reasignado">
-    (function () {
-      if (window.__cmmsV209Installed) return;
-      window.__cmmsV209Installed = true;
-
-      let __inFilter209 = false;
-
-      function __norm209(v) {
-        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
-      }
-
-      function __esTecnico209() {
-        if (typeof usuarioLogueado === "undefined" || !usuarioLogueado) return false;
-        const r = String(usuarioLogueado.rol || "").toUpperCase().trim();
-        return r === "MECANICO" || r === "ELECTRICO";
-      }
-
-      function __esUsuarioActual209(txt) {
-        if (typeof usuarioLogueado === "undefined" || !usuarioLogueado) return false;
-        const t = __norm209(txt);
-        if (!t) return false;
-        const uLogin = __norm209(usuarioLogueado.usuario || "");
-        const uNom = __norm209(usuarioLogueado.nombre || "");
-        return (uLogin && t === uLogin) || (uNom && t === uNom);
-      }
-
-      function __filtrarBandejaDd209() {
-        if (__inFilter209) return;
-        __inFilter209 = true;
-        try {
-          const cont = document.getElementById("trab-lista-equipos");
-          if (!cont) return;
-
-          const esTec = __esTecnico209();
-          const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
-            ? state.asignacionesPersonal
-            : [];
-
-          // Detectar la última asignación activa (no cerrada, no reasignada) por técnico
-          const ultimaActiva = new Map();
-          asigs.forEach(a => {
-            if (!a || a.cerrado || a.reasignado || String(a.estado || "").toUpperCase() === "REASIGNADO") return;
-            const k = __norm209(a.tecnicoUsuario || a.tecnicoNombre || a.usuario || "");
-            if (!k) return;
-            const prev = ultimaActiva.get(k);
-            if (!prev || Number(a.ts || 0) >= Number(prev.ts || 0)) {
-              ultimaActiva.set(k, a);
-            }
-          });
-
-          const btns = Array.from(cont.querySelectorAll("button"));
-          let visibles = 0;
-
-          btns.forEach(btn => {
-            const raw = String(btn.innerText || btn.textContent || "");
-            const mTec = /T[eé]cnico:\s*([^
-]+)/i.exec(raw);
-            const tecTxt = mTec ? mTec[1].trim() : "";
-            const tecNorm = __norm209(tecTxt);
-
-            const eqSpan = btn.querySelector("span.font-mono");
-            const eqNorm = __norm209(eqSpan ? eqSpan.textContent : "");
-            const estaCerrada = raw.toUpperCase().includes("CERRADO");
-
-            let quitar = false;
-
-            if (esTec) {
-              // Si el usuario en sesión es dd (MECANICO/ELECTRICO), solo puede ver sus propias tarjetas
-              if (!__esUsuarioActual209(tecTxt)) {
-                quitar = true;
-              }
-            }
-
-            // Si no está cerrada y existe una asignación activa más reciente para ese técnico en otro equipo,
-            // ocultar la tarjeta anterior (incluye el caso dd apoyo -> principal reasignado).
-            if (!quitar && !estaCerrada && tecNorm && eqNorm) {
-              const activa = ultimaActiva.get(tecNorm);
-              if (activa && __norm209(activa.equipo) !== eqNorm) {
-                quitar = true;
-              }
-            }
-
-            if (quitar) {
-              btn.remove();
-            } else {
-              visibles++;
-            }
-          });
-
-          const badge = document.getElementById("trab-count-eq");
-          if (badge && btns.length > 0) {
-            badge.textContent = String(visibles);
-          }
-        } finally {
-          __inFilter209 = false;
-        }
-      }
-
-      // Reemplazar envoltorio previo de renderModuloTrabajo para evitar doble ejecución o cuelgues
-      if (typeof window.renderModuloTrabajo === "function") {
-        const prevRender = window.renderModuloTrabajo;
-        window.renderModuloTrabajo = function () {
-          const res = prevRender.apply(this, arguments);
-          try { __filtrarBandejaDd209(); } catch (e) {}
-          return res;
-        };
-      }
-
-      // Blindar seleccionarEquipoTrabajo: si el equipo no tiene asignación activa para el usuario, no colgar
-      if (typeof window.seleccionarEquipoTrabajo === "function") {
-        const prevSel = window.seleccionarEquipoTrabajo;
-        window.seleccionarEquipoTrabajo = function (codEq) {
-          try {
-            if (__esTecnico209() && typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal)) {
-              const eqN = __norm209(codEq);
-              const tieneActiva = state.asignacionesPersonal.some(a => {
-                if (!a || a.cerrado || a.reasignado) return false;
-                if (__norm209(a.equipo) !== eqN) return false;
-                return __esUsuarioActual209(a.tecnicoUsuario || a.usuario || a.tecnicoNombre || "");
-              });
-              if (!tieneActiva) {
-                __filtrarBandejaDd209();
-                return;
-              }
-            }
-            return prevSel.apply(this, arguments);
-          } catch (e) {
-            console.warn("seleccionarEquipoTrabajo v209:", e);
-          }
-        };
-      }
-
-      setTimeout(__filtrarBandejaDd209, 200);
     })();
   </script>
 
