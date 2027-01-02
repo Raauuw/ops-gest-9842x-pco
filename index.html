@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=mcMiHdo0GkCDmFJ8Z0zTXgAy1oEfg1VFFL4Z_tn1qvRhBnp1SpLzzbM6gqstxmPpomJLeIWWZrdxhGaE_uET0D81SLH5L4JIJt43GurmJU7hye_6zX6ITwn_s9fvf-pWryO0IwuRnPCSGXDKk7V6IIqyBYrgIPYGGH_TZu6saN51GS_mvKlw_-D5M7wLCHyTzfHgtOKkvuqRcRuuGf8-VckIKqX_-Dp1IavDSgSbS9FkhPRC30ZbYBH8oAOvzqH28VHJ-UDDsAxCasrMt4GyawG7vheKXhnhFcX5pog1dfzgMVmbvuEM8c6tqW3DRUCPU-BKhFenEA7xf8-ISc6d90Ljly3Ix623awQSKpRmUIo" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=CYYQCJ3_yPZkoYQy65x83a_w1fsRWkh5ExQevdmQK7FIa3Gow732nndoiTev3llDU_Op3nM4TEmu-Vk_tJKKEhpqwzUShOBdVhaLvMdK972YJ8qTynIVl7smgUG178-2-i7FNJrjXWr4T3_GNfTkYKM5jI30eZrCByGvV019scJYQJdy_UitG-jE70D_SCOzqTzf_oDjB-msuT3Cehey5oYMPkX5jKNSkuDXpC1oca4lDIV2NuDrdcCJjZzZD73RVdP5yqXbwsTG8OXyawK3B4sVv6Dt-opOJo3SJmlrW9jjG81ZPl3hQxtH8aAbTnStN4stt_PcITIoPN1e-30thk95k_dPVW1T8mzSb5OC6xY" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -23536,6 +23536,149 @@ Se generó automáticamente el BACKLOG ${bklId} en Planeamiento por el excedente
         actualizarBadgeFrente245();
         inyectarSelectorEnModalRol245();
       }, 400);
+    })();
+  </script>
+
+
+  <script id="cmms-v246-sesion-rapida-y-persistente">
+    (function () {
+      const SESION_KEY = "cmms_v5_sesion_guardada";
+      const SESION_SESS = "cmms_v5_sesion_activa";
+
+      function leerSesionGuardada246() {
+        try {
+          const r1 = localStorage.getItem(SESION_KEY);
+          if (r1) return JSON.parse(r1);
+        } catch (e) {}
+        try {
+          const r2 = sessionStorage.getItem(SESION_SESS);
+          if (r2) return JSON.parse(r2);
+        } catch (e) {}
+        return null;
+      }
+
+      function conTimeout246(promise, ms = 2500) {
+        return new Promise((resolve) => {
+          let settled = false;
+          const t = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              resolve(null);
+            }
+          }, ms);
+          Promise.resolve(promise)
+            .then(v => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(t);
+                resolve(v);
+              }
+            })
+            .catch(() => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(t);
+                resolve(null);
+              }
+            });
+        });
+      }
+
+      // 1. Restauración inmediata (sin bloquear 1 min esperando a Appwrite)
+      function restaurarRapido246() {
+        if (typeof usuarioLogueado !== "undefined" && usuarioLogueado && usuarioLogueado.usuario) return;
+        const guardada = leerSesionGuardada246();
+        if (!guardada || !guardada.usuario) return;
+
+        if (typeof cargarLocal === "function") {
+          try { cargarLocal(); } catch (e) {}
+        }
+        const lista = (typeof state !== "undefined" && Array.isArray(state.usuarios)) ? state.usuarios : [];
+        const vigente = lista.find(u =>
+          u && u.activo !== false &&
+          String(u.usuario || "").trim().toLowerCase() === String(guardada.usuario || "").trim().toLowerCase()
+        ) || guardada;
+
+        if (typeof activarSesionUsuario === "function") {
+          try {
+            activarSesionUsuario(vigente, true, true);
+          } catch (e) {}
+        }
+
+        // Sincronizar en segundo plano sin devolver al login si hay timeout
+        if (typeof sincronizarTodoConNube === "function") {
+          conTimeout246(sincronizarTodoConNube(false, true), 4000).then(() => {
+            if (typeof renderizarTodo === "function") {
+              try { renderizarTodo(); } catch (e) {}
+            }
+          });
+        }
+      }
+
+      // Evitar que intentarRestaurarSesionGuardada original cierre sesión por un error de red
+      const origRestaurar = window.intentarRestaurarSesionGuardada;
+      window.intentarRestaurarSesionGuardada = async function () {
+        restaurarRapido246();
+        if (typeof origRestaurar === "function") {
+          try {
+            await conTimeout246(origRestaurar.apply(this, arguments), 3500);
+          } catch (e) {}
+        }
+      };
+
+      // 2. Acelerar iniciarSesionApp: validar primero contra local/cuenta maestra y sincronizar nube con timeout corto
+      const origLogin = window.iniciarSesionApp;
+      if (typeof origLogin === "function" && !window.__login246) {
+        window.__login246 = true;
+        window.iniciarSesionApp = async function (ev) {
+          if (ev) ev.preventDefault();
+          const usrInp = document.getElementById("login-usr");
+          const pwdInp = document.getElementById("login-pwd");
+          const errEl = document.getElementById("login-err");
+          const usr = String(usrInp?.value || "").trim().toLowerCase();
+          const pwd = String(pwdInp?.value || "").trim();
+
+          if (typeof cargarLocal === "function") {
+            try { cargarLocal(); } catch (e) {}
+          }
+          if (typeof asegurarCuentaMaestra === "function") {
+            try { asegurarCuentaMaestra(); } catch (e) {}
+          }
+
+          // Intento rápido con caché local (evita esperas de 30-60s si Appwrite está lento)
+          const listaLocal = (typeof state !== "undefined" && Array.isArray(state.usuarios)) ? state.usuarios : [];
+          const hitLocal = listaLocal.find(u => {
+            if (!u || u.activo === false) return false;
+            const uLogin = String(u.usuario || "").trim().toLowerCase();
+            const uClave = String(u.clave ?? u.password ?? u.pass ?? "").trim();
+            return uLogin === usr && uClave === pwd;
+          });
+
+          if (hitLocal) {
+            if (errEl) errEl.classList.add("hidden");
+            const recordar = Boolean(document.getElementById("login-recordar-sesion")?.checked);
+            if (typeof activarSesionUsuario === "function") {
+              activarSesionUsuario(hitLocal, recordar, false);
+            }
+            if (typeof sincronizarTodoConNube === "function") {
+              conTimeout246(sincronizarTodoConNube(false, true), 4000);
+            }
+            return;
+          }
+
+          // Si no estaba en local, intentar sync con timeout corto y luego delegar al login original
+          if (typeof sincronizarTodoConNube === "function") {
+            await conTimeout246(sincronizarTodoConNube(false, false), 3000);
+          }
+          return await origLogin.apply(this, arguments);
+        };
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(restaurarRapido246, 50));
+      } else {
+        setTimeout(restaurarRapido246, 50);
+      }
     })();
   </script>
 
