@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Bj4uuRABumA5TbwySgfC-K0Bytdj6fCQnAyAMr4cR9b15m6evmw7IF21Bv4xWL6Zkvl2235aeEm2drSbHwvZPQq0tRfFxnOQzpNdPX5F7-K7IdFBEUt0Bj8GEVGXN1Wp7QTukeQQ1ed8aayMrf5fsB7-U9FuN7VkoUmqnbq0oe0NC7gyg88y8mfxRR1mQQsYGggvzpwE4GTEStQok4WXOihpDIslDahqj_1uSwOEFmjGk9FJzjfdjQNt5pUnQfLOwZugGPnnAgDxGq7NomWS3kTMqvqopa69FYhw-xS0SR3_O2Fj-MiTwpOg_LKAJhPgNHy6XN-4mcGqc8TTBphwrHWy8UUMHT35opGXKodQjy4" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=H6NzeCtyH1KVsltTjWHMPXhOva9q9GNswubVOvsezKkWFmnA3y8J0zi3nKLujGBjSMXGl5zPtbXH4kMTAinRVYbzjhoSdHhWOzX9eXt_fUwh5R7dtL1ocRjapGGyDOtYynwWNVbVnfY4C_ASce8kTdX_m0pvJtsMLi9yz12yw5xvcyNmKI8hmGjoyxGkQLyQmxkaLvDckxxxn89T0Q3GeCOIsc2ZVvhW1w1D5NysC5XjWuQfvQK7oygIxdYEGBO-6TUIFfnGapX5L9hJw6KyPBnSQstB7aEn61YrenKv3Hr0nvK187TsvDdlIhSKXfWz482_Z3Budz1SY5LR9Bz8Aqd2bnla-SaNCRNwwe_ZWUQ" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -23814,6 +23814,175 @@ Se generó automáticamente el BACKLOG ${bklId} en Planeamiento por el excedente
         window.__v248Ready = true;
         window.__cmmsVersion = "v248";
       }
+    })();
+  </script>
+
+
+  <script id="cmms-v249-golive-limpia-repuestos">
+    (function () {
+      function limpiarRepuestosEnEstado249() {
+        if (typeof state === "undefined" || !state || typeof state !== "object") return;
+        state.solicitudesRepuestos = [];
+        state.repuestosUsados = [];
+        state.solicitudes_repuestos = [];
+        state.repuestos_usados = [];
+        state.carritoRepuestos = [];
+        try {
+          localStorage.removeItem("cmms_solicitudes_repuestos");
+          localStorage.removeItem("cmms_repuestos_usados");
+          localStorage.removeItem("cmms_carrito_repuestos");
+        } catch (e) {}
+        if (Array.isArray(window.__carritoRep)) window.__carritoRep.length = 0;
+        if (Array.isArray(window.__carritoRep232)) window.__carritoRep232.length = 0;
+        if (typeof guardarLocal === "function") {
+          try { guardarLocal(); } catch (e) {}
+        }
+        if (typeof renderSolicitudRepuestos === "function") {
+          try { renderSolicitudRepuestos(); } catch (e) {}
+        }
+      }
+
+      const origGoLive = window.ejecutarGoLiveTotal;
+      if (typeof origGoLive === "function" && !window.__golive249) {
+        window.__golive249 = true;
+        window.ejecutarGoLiveTotal = async function () {
+          const res = await origGoLive.apply(this, arguments);
+          limpiarRepuestosEnEstado249();
+          if (typeof sincronizarTodoConNube === "function") {
+            try { await sincronizarTodoConNube(true); } catch (e) {}
+          }
+          return res;
+        };
+      }
+    })();
+  </script>
+
+
+  <script id="cmms-v250-aprobacion-traslado-y-consolidado">
+    (function () {
+      if (window.__cmmsV250Installed) return;
+      window.__cmmsV250Installed = true;
+
+      function __norm250(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+      function __num250(v, fb = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fb;
+      }
+
+      // 1. Permitir aprobar/ejecutar traslados pendientes también desde roles de operación/supervisión/planeamiento
+      // o mediante botón directo en Solicitud Repuestos cuando el rol actual no sea LOGISTICA/MAESTRO
+      window.aprobarTrasladoRepuestos250 = async function (solId) {
+        if (typeof state === "undefined" || !Array.isArray(state.solicitudesRepuestos)) return;
+        const sol = state.solicitudesRepuestos.find(s => String(s.id) === String(solId));
+        if (!sol) return;
+
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const puedeAprobar = ["ROL MAESTRO", "ADMINISTRADOR", "LOGISTICA", "SUPERVISION", "PLANNER", "CAPATAZ"].includes(rol);
+        if (!puedeAprobar) {
+          return alert("Tu rol actual no tiene permiso para aprobar traslados. Solicita apoyo a Logística, Supervisión, Planeamiento o ROL MAESTRO.");
+        }
+
+        if (Array.isArray(sol.items)) {
+          sol.items.forEach(it => {
+            if (it && (it.modo === "TRASLADO" || it.almacenOrigen)) {
+              const almOrig = String(it.almacenOrigen || "Taller Pacocha").trim();
+              const cant = Math.max(0, __num250(it.cantidadSolicitada ?? it.cantidad, 0));
+              if (Array.isArray(state.almacen) && cant > 0) {
+                const codN = __norm250(it.codigo);
+                const nomN = __norm250(it.nombre);
+                const target = state.almacen.find(a => {
+                  if (!a || typeof a !== "object") return false;
+                  const almA = String(a.almacen || a.punto || a.ubicacion || "Taller Pacocha").trim();
+                  if (__norm250(almA) !== __norm250(almOrig)) return false;
+                  const cA = __norm250(a.codigo || a.pn || "");
+                  const nA = __norm250(a.nombre || a.descripcion || a.repuesto || "");
+                  return (codN && cA === codN) || (nomN && nA.includes(nomN));
+                });
+                if (target) {
+                  const cur = Math.max(0, __num250(target.stock ?? target.cantidad ?? target.disponible ?? 0, 0));
+                  const next = Math.max(0, cur - cant);
+                  if ("stock" in target) target.stock = next;
+                  else if ("cantidad" in target) target.cantidad = next;
+                  else target.disponible = next;
+                }
+              }
+              it.trasladoAprobado = true;
+              it.trasladoAprobadoPor = (usuarioLogueado && (usuarioLogueado.nombre || usuarioLogueado.usuario)) || rol;
+              it.trasladoAprobadoEn = new Date().toLocaleString("es-PE");
+            }
+          });
+        }
+
+        sol.estado = "ENTREGADO";
+        sol.trasladoAprobado = true;
+        sol.trasladoAprobadoPor = (usuarioLogueado && (usuarioLogueado.nombre || usuarioLogueado.usuario)) || rol;
+        sol.trasladoAprobadoEn = new Date().toLocaleString("es-PE");
+
+        if (typeof registrarLogAuditoria === "function") {
+          registrarLogAuditoria("EDICION", `Traslado aprobado para ${sol.equipo || "EQ"} (${sol.id})`, "solicitud_repuestos");
+        }
+        if (typeof guardarLocal === "function") guardarLocal();
+        if (typeof renderSolicitudRepuestos === "function") renderSolicitudRepuestos();
+        if (typeof sincronizarTodoConNube === "function") {
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      };
+
+      // 2. Enriquecer la tabla de Solicitud Repuestos con acción "Aprobar Traslado" visible en TRASLADO_PENDIENTE
+      const origRenderSR = window.renderSolicitudRepuestos;
+      window.renderSolicitudRepuestos = function () {
+        if (typeof origRenderSR === "function") {
+          try { origRenderSR.apply(this, arguments); } catch (e) {}
+        }
+        const tbody = document.getElementById("sr-tbody");
+        if (!tbody || typeof state === "undefined" || !Array.isArray(state.solicitudesRepuestos)) return;
+
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        rows.forEach(tr => {
+          const txt = String(tr.textContent || "");
+          if (!/TRASLADO_PENDIENTE/i.test(txt)) return;
+          if (tr.querySelector("[data-btn-aprob-traslado-250]")) return;
+          const sol = state.solicitudesRepuestos.find(s =>
+            s && s.estado === "TRASLADO_PENDIENTE" &&
+            (txt.includes(String(s.equipo || "")) || txt.includes(String(s.id || "")))
+          );
+          if (!sol) return;
+          const lastTd = tr.lastElementChild;
+          if (!lastTd) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-btn-aprob-traslado-250", "1");
+          btn.className = "mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[10px] cursor-pointer shadow block";
+          btn.textContent = "✔ Aprobar Traslado";
+          btn.onclick = () => window.aprobarTrasladoRepuestos250(sol.id);
+          lastTd.appendChild(btn);
+        });
+      };
+
+      // 3. Garantizar que el borrado total (Go-Live) también limpie cachés de fotos de backlog
+      const origGoLive250 = window.ejecutarGoLiveTotal;
+      if (typeof origGoLive250 === "function" && !window.__golive250) {
+        window.__golive250 = true;
+        window.ejecutarGoLiveTotal = async function () {
+          const res = await origGoLive250.apply(this, arguments);
+          try {
+            Object.keys(localStorage).forEach(k => {
+              if (k.startsWith("cmms_bkl_foto_")) localStorage.removeItem(k);
+            });
+          } catch (e) {}
+          return res;
+        };
+      }
+
+      setTimeout(() => {
+        if (typeof renderSolicitudRepuestos === "function") {
+          try { renderSolicitudRepuestos(); } catch (e) {}
+        }
+      }, 450);
     })();
   </script>
 
