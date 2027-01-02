@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=mcMiHdo0GkCDmFJ8Z0zTXgAy1oEfg1VFFL4Z_tn1qvRhBnp1SpLzzbM6gqstxmPpomJLeIWWZrdxhGaE_uET0D81SLH5L4JIJt43GurmJU7hye_6zX6ITwn_s9fvf-pWryO0IwuRnPCSGXDKk7V6IIqyBYrgIPYGGH_TZu6saN51GS_mvKlw_-D5M7wLCHyTzfHgtOKkvuqRcRuuGf8-VckIKqX_-Dp1IavDSgSbS9FkhPRC30ZbYBH8oAOvzqH28VHJ-UDDsAxCasrMt4GyawG7vheKXhnhFcX5pog1dfzgMVmbvuEM8c6tqW3DRUCPU-BKhFenEA7xf8-ISc6d90Ljly3Ix623awQSKpRmUIo" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -23318,6 +23318,224 @@ Se generó automáticamente el BACKLOG ${bklId} en Planeamiento por el excedente
           try { await sincronizarTodoConNube(true); } catch (e) {}
         }
       };
+    })();
+  </script>
+
+
+  <script id="cmms-v245-frente-trabajo-y-traslado-inteligente">
+    (function () {
+      const FRENTES = [
+        { id: "TALLER_ILO", label: "Taller Ilo (Taller Pacocha)", almacen: "Taller Pacocha" },
+        { id: "FUNDICION", label: "Fundición (32 FF Fundicion)", almacen: "32 FF Fundicion" },
+        { id: "PATIO_PUERTO", label: "Patio Puerto (38 RP Patio Puerto)", almacen: "38 RP Patio Puerto" }
+      ];
+
+      function __norm245(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+      function __num245(v, fb = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fb;
+      }
+
+      function getFrenteActual245() {
+        if (typeof state !== "undefined" && state) {
+          const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado && usuarioLogueado.usuario)
+            ? String(usuarioLogueado.usuario).toLowerCase()
+            : "default";
+          if (state.frenteTrabajoPorUsuario && state.frenteTrabajoPorUsuario[usr]) {
+            return state.frenteTrabajoPorUsuario[usr];
+          }
+          if (state.frenteTrabajoActivo) return state.frenteTrabajoActivo;
+        }
+        return FRENTES[0];
+      }
+
+      function setFrenteActual245(frenteId) {
+        const f = FRENTES.find(x => x.id === frenteId) || FRENTES[0];
+        if (typeof state !== "undefined" && state) {
+          state.frenteTrabajoActivo = f;
+          const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado && usuarioLogueado.usuario)
+            ? String(usuarioLogueado.usuario).toLowerCase()
+            : "default";
+          if (!state.frenteTrabajoPorUsuario || typeof state.frenteTrabajoPorUsuario !== "object") {
+            state.frenteTrabajoPorUsuario = {};
+          }
+          state.frenteTrabajoPorUsuario[usr] = f;
+          if (typeof guardarLocal === "function") guardarLocal();
+        }
+        actualizarBadgeFrente245();
+        return f;
+      }
+
+      function actualizarBadgeFrente245() {
+        const f = getFrenteActual245();
+        let badge = document.getElementById("trab-badge-frente-245");
+        const host = document.getElementById("btn-cambiar-rol-diario-trab")?.parentElement;
+        if (host && !badge) {
+          badge = document.createElement("button");
+          badge.type = "button";
+          badge.id = "trab-badge-frente-245";
+          badge.className = "px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-950 font-extrabold text-[11px] cursor-pointer transition";
+          badge.onclick = () => abrirSelectorFrente245(true);
+          host.insertBefore(badge, document.getElementById("btn-cambiar-rol-diario-trab"));
+        }
+        if (badge) {
+          badge.textContent = `📍 Frente: ${f.almacen}`;
+        }
+      }
+
+      // Inyectar selector de Frente de Trabajo junto al aviso/modal de Apoyo o Principal
+      function inyectarSelectorEnModalRol245() {
+        const modales = Array.from(document.querySelectorAll("div.fixed.inset-0")).filter(el => {
+          const t = String(el.textContent || "");
+          return /apoyo/i.test(t) && /principal/i.test(t) && !el.id.startsWith("modal-consulta");
+        });
+        const fAct = getFrenteActual245();
+        modales.forEach(m => {
+          if (m.querySelector("[data-frente245-box]")) return;
+          const card = m.querySelector("div.bg-white, div.rounded-2xl");
+          if (!card) return;
+          const box = document.createElement("div");
+          box.setAttribute("data-frente245-box", "1");
+          box.className = "mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-300 space-y-1.5 text-xs";
+          box.innerHTML = `
+            <label class="block text-[10px] font-black uppercase text-indigo-950">Frente de Trabajo del Día *</label>
+            <select id="sel-frente-trabajo-245" class="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-2 font-bold text-slate-900">
+              ${FRENTES.map(f => `<option value="${f.id}" ${f.id === fAct.id ? "selected" : ""}>${f.label}</option>`).join("")}
+            </select>
+            <p class="text-[10px] text-indigo-900">Define qué almacén se descontará al solicitar repuestos y cuándo pedir traslado si hay stock en otro frente.</p>
+          `;
+          const sel = box.querySelector("select");
+          sel.addEventListener("change", () => setFrenteActual245(sel.value));
+          card.appendChild(box);
+        });
+      }
+
+      window.abrirSelectorFrente245 = function (force = false) {
+        const fAct = getFrenteActual245();
+        const op = prompt(
+          "Selecciona Frente de Trabajo:\n1 = Taller Ilo (Taller Pacocha)\n2 = Fundición (32 FF Fundicion)\n3 = Patio Puerto (38 RP Patio Puerto)",
+          fAct.id === "FUNDICION" ? "2" : (fAct.id === "PATIO_PUERTO" ? "3" : "1")
+        );
+        if (!op) return;
+        const map = { "1": "TALLER_ILO", "2": "FUNDICION", "3": "PATIO_PUERTO" };
+        setFrenteActual245(map[String(op).trim()] || "TALLER_ILO");
+      };
+
+      const origAbrirRol = window.abrirModalRolDiarioTecnico;
+      if (typeof origAbrirRol === "function" && !window.__rol245) {
+        window.__rol245 = true;
+        window.abrirModalRolDiarioTecnico = function () {
+          const r = origAbrirRol.apply(this, arguments);
+          setTimeout(inyectarSelectorEnModalRol245, 30);
+          return r;
+        };
+      }
+
+      // Evaluar disponibilidad por frente al abrir o renderizar Consulta de Repuestos
+      function evaluarStockFrentes245(codigo, nombre) {
+        const frente = getFrenteActual245();
+        const almLocal = frente.almacen;
+        const cN = __norm245(codigo);
+        const nN = __norm245(nombre);
+        const porAlm = {
+          "Taller Pacocha": 0,
+          "32 FF Fundicion": 0,
+          "38 RP Patio Puerto": 0
+        };
+        if (typeof state !== "undefined" && Array.isArray(state.almacen)) {
+          state.almacen.forEach(it => {
+            if (!it || typeof it !== "object") return;
+            const ic = __norm245(it.codigo || it.pn || "");
+            const iname = __norm245(it.nombre || it.descripcion || it.repuesto || "");
+            if ((cN && ic === cN) || (nN && iname && iname.includes(nN))) {
+              const alm = String(it.almacen || it.punto || it.ubicacion || "Taller Pacocha").trim();
+              const cant = Math.max(0, __num245(it.stock ?? it.cantidad ?? it.disponible ?? 0, 0));
+              if (alm in porAlm) porAlm[alm] += cant;
+              else porAlm["Taller Pacocha"] += cant;
+            }
+          });
+        }
+        const dispLocal = porAlm[almLocal] ?? 0;
+        const otros = Object.entries(porAlm).filter(([k, v]) => k !== almLocal && v > 0);
+        return { frente, almLocal, dispLocal, otros, porAlm };
+      }
+
+      // Hook en abrirModalConsultaRepuestosTrabajo para mostrar banner del frente y sugerencia de traslado
+      const origAbrirRep = window.abrirModalConsultaRepuestosTrabajo;
+      if (typeof origAbrirRep === "function" && !window.__rep245) {
+        window.__rep245 = true;
+        window.abrirModalConsultaRepuestosTrabajo = function () {
+          const r = origAbrirRep.apply(this, arguments);
+          const f = getFrenteActual245();
+          const sub = document.getElementById("mcr-eq-sub");
+          if (sub && !sub.dataset.f245) {
+            sub.dataset.f245 = "1";
+            sub.textContent = `${sub.textContent} • Frente activo: ${f.almacen}`;
+          }
+          return r;
+        };
+      }
+
+      // Hook al enviar solicitud: asignar almacén del frente activo y marcar TRASLADO_PENDIENTE si no hay stock local pero sí en otro frente
+      const origEnviar245 = window.enviarSolicitudRepuestosDesdeCarrito;
+      if (typeof origEnviar245 === "function" && !window.__env245) {
+        window.__env245 = true;
+        window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+          const f = getFrenteActual245();
+          const res = await origEnviar245.apply(this, arguments);
+          if (typeof state !== "undefined" && Array.isArray(state.solicitudesRepuestos) && state.solicitudesRepuestos.length > 0) {
+            const top = state.solicitudesRepuestos[0];
+            if (top && Array.isArray(top.items)) {
+              let requiereTraslado = false;
+              top.items.forEach(it => {
+                const evalSt = evaluarStockFrentes245(it.codigo, it.nombre);
+                const solQty = Math.max(0, __num245(it.cantidadSolicitada ?? it.cantidad, 0));
+                if (evalSt.dispLocal >= solQty && solQty > 0) {
+                  it.almacenOrigen = f.almacen;
+                  it.modo = "SOLICITUD";
+                } else if (evalSt.otros.length > 0) {
+                  const [almAlt, cantAlt] = evalSt.otros[0];
+                  it.almacenOrigen = almAlt;
+                  it.almacenDestino = f.almacen;
+                  it.modo = "TRASLADO";
+                  it.disponibleOtroFrente = cantAlt;
+                  requiereTraslado = true;
+                } else {
+                  it.almacenOrigen = f.almacen;
+                }
+              });
+              top.frenteTrabajo = f.label;
+              top.almacenDestino = f.almacen;
+              if (requiereTraslado) {
+                top.estado = "TRASLADO_PENDIENTE";
+              }
+            }
+          }
+          if (typeof guardarLocal === "function") guardarLocal();
+          if (typeof renderSolicitudRepuestos === "function") {
+            try { renderSolicitudRepuestos(); } catch (e) {}
+          }
+          return res;
+        };
+      }
+
+      const origRender245 = window.renderizarTodo;
+      if (typeof origRender245 === "function" && !window.__rend245) {
+        window.__rend245 = true;
+        window.renderizarTodo = function () {
+          const r = origRender245.apply(this, arguments);
+          actualizarBadgeFrente245();
+          inyectarSelectorEnModalRol245();
+          return r;
+        };
+      }
+
+      setTimeout(() => {
+        actualizarBadgeFrente245();
+        inyectarSelectorEnModalRol245();
+      }, 400);
     })();
   </script>
 
