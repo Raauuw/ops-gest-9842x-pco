@@ -10853,6 +10853,7 @@ const CARTILLAS_EXCEL_DATA = {"PLAN MINI": [{"cat": "ACCCIONES DE MANTENIMIENTO"
       const uNomLow = usuarioLogueado ? String(usuarioLogueado.nombre || "").trim().toLowerCase() : "";
       const filtradas = todasAsig.filter(a => {
         if (!a) return false;
+        if (a.cerrado) return false;
         if (!esEspecialidadTec) return true;
         const espAsig = String(a.especialidad || "").toUpperCase();
         if (espAsig !== rolActual) return false;
@@ -20797,5 +20798,101 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  
+  <script id="cmms-v227-estabilizador-final">
+    (function () {
+      function ocultarCerradosEnListaActiva() {
+        const cont = document.getElementById("trab-lista-equipos");
+        if (!cont) return;
+        const buttons = Array.from(cont.querySelectorAll("button"));
+        if (!buttons.length) return;
+        let visibles = 0;
+        buttons.forEach(btn => {
+          const txt = (btn.textContent || "").toUpperCase();
+          const esCerrado = /\bCERRADO\b/.test(txt);
+          if (esCerrado) {
+            btn.style.display = "none";
+            btn.classList.add("hidden");
+          } else {
+            visibles += 1;
+          }
+        });
+        const cntEl = document.getElementById("trab-count-eq");
+        if (cntEl) cntEl.textContent = String(visibles);
+      }
+
+      function estabilizarBotonHerramientas() {
+        const btn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+        if (!btn) return;
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const esTec = rol === "MECANICO" || rol === "ELECTRICO";
+        if (!esTec) {
+          btn.classList.add("hidden");
+          btn.style.display = "none";
+          return;
+        }
+        const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado)
+          ? trabEquipoSeleccionado
+          : (document.getElementById("trab-eq-activo-lbl")?.textContent || "");
+        let cerrado = false;
+        if (eq && typeof __equipoEstaCerrado202 === "function") {
+          try { cerrado = Boolean(__equipoEstaCerrado202(eq)); } catch (e) {}
+        }
+        if (!cerrado && eq && typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal)) {
+          const eqN = (typeof norm === "function") ? norm(eq) : String(eq).toUpperCase();
+          const asig = state.asignacionesPersonal.find(a => a && ((typeof norm === "function" ? norm(a.equipo) : String(a.equipo || "").toUpperCase()) === eqN));
+          if (asig && asig.cerrado) cerrado = true;
+        }
+        if (cerrado) {
+          btn.classList.add("hidden");
+          btn.style.display = "none";
+        } else {
+          btn.classList.remove("hidden");
+          btn.style.display = "inline-flex";
+        }
+      }
+
+      function aplicarTodo() {
+        ocultarCerradosEnListaActiva();
+        estabilizarBotonHerramientas();
+      }
+
+      const origRender = window.renderizarTodo;
+      if (typeof origRender === "function") {
+        window.renderizarTodo = function () {
+          const res = origRender.apply(this, arguments);
+          aplicarTodo();
+          return res;
+        };
+      }
+
+      const origAbrir = window.abrirModulo;
+      if (typeof origAbrir === "function") {
+        window.abrirModulo = function (mod) {
+          const res = origAbrir.apply(this, arguments);
+          aplicarTodo();
+          return res;
+        };
+      }
+
+      // Remove any stray #cmms-loader-msg text node if present
+      const loaderMsg = document.getElementById("cmms-loader-msg");
+      if (loaderMsg && loaderMsg.parentElement) {
+        loaderMsg.parentElement.remove();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", aplicarTodo, { once: true });
+      } else {
+        aplicarTodo();
+      }
+      setTimeout(aplicarTodo, 300);
+    })();
+  </script>
+
 </body>
+</html>
 </html>
