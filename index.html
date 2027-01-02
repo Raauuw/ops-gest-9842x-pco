@@ -20131,5 +20131,179 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v215-rol-diario-reglas-y-logs">
+    (function () {
+      if (window.__cmmsV215Installed) return;
+      window.__cmmsV215Installed = true;
+
+      function __horaCorta215(d) {
+        const dt = d instanceof Date ? d : new Date();
+        return dt.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
+      }
+
+      function __tieneTrabajoOToolActivo215(uLogin, uNom) {
+        const uLow = String(uLogin || "").trim().toLowerCase();
+        const nLow = String(uNom || "").trim().toLowerCase();
+        const hoyIso = new Date().toISOString().slice(0, 10);
+
+        const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
+          ? state.asignacionesPersonal : [];
+        const tieneInicioActivo = asigs.some(a => {
+          if (!a || a.cerrado || a.reasignado) return false;
+          const aU = String(a.tecnicoUsuario || a.usuario || "").trim().toLowerCase();
+          const aN = String(a.tecnicoNombre || "").trim().toLowerCase();
+          const esMio = (uLow && aU === uLow) || (nLow && aN === nLow) || (uLow && aN === uLow);
+          return esMio && Boolean(a.inicioTrabajoTs);
+        });
+
+        const tareas = (typeof state !== "undefined" && Array.isArray(state.tareasTrabajo))
+          ? state.tareasTrabajo : [];
+        const tieneTareaHoy = tareas.some(t => {
+          if (!t) return false;
+          const tF = String(t.fechaIso || "").slice(0, 10);
+          const tU = String(t.tecnicoUsuario || t.usuario || "").trim().toLowerCase();
+          const tN = String(t.tecnicoNombre || t.tecnico || "").trim().toLowerCase();
+          const esMio = (uLow && tU === uLow) || (nLow && tN === nLow);
+          return esMio && tF === hoyIso;
+        });
+
+        const prestamos = (typeof state !== "undefined" && Array.isArray(state.prestamosHerramientas))
+          ? state.prestamosHerramientas : [];
+        const tieneHerramienta = prestamos.some(p => {
+          if (!p) return false;
+          const est = String(p.estado || "").toUpperCase();
+          if (est === "CERRADO" || est === "RECHAZADO") return false;
+          const pU = String(p.solicitanteUsuario || p.usuario || "").trim().toLowerCase();
+          const pN = String(p.solicitanteNombre || p.solicitante || "").trim().toLowerCase();
+          return (uLow && pU === uLow) || (nLow && pN === nLow);
+        });
+
+        return { tieneInicioActivo, tieneTareaHoy, tieneHerramienta, bloqueado: tieneInicioActivo || tieneTareaHoy || tieneHerramienta };
+      }
+
+      if (typeof window.guardarRolDiarioTecnico === "function") {
+        const __origGuardarRD215 = window.guardarRolDiarioTecnico;
+        window.guardarRolDiarioTecnico = async function (modo, principalLogin = "", principalNombre = "") {
+          if (typeof usuarioLogueado === "undefined" || !usuarioLogueado) {
+            return __origGuardarRD215.apply(this, arguments);
+          }
+
+          const nuevoModo = String(modo || "").toUpperCase().trim();
+          const uLogin = String(usuarioLogueado.usuario || "").trim().toLowerCase();
+          const uNom = String(usuarioLogueado.nombre || usuarioLogueado.usuario || "").trim();
+          const fechaIso = new Date().toISOString().slice(0, 10);
+          const key = `${uLogin}__${fechaIso}`;
+          const prevObj = (state.rolDiarioTecnicos && state.rolDiarioTecnicos[key]) ? state.rolDiarioTecnicos[key] : null;
+          const modoPrev = prevObj ? String(prevObj.modo || prevObj.rol || "").toUpperCase().trim() : "";
+          const horaPrev = prevObj && prevObj.hora ? String(prevObj.hora) : __horaCorta215();
+          const horaNow = __horaCorta215();
+
+          // Regla 1: PRINCIPAL -> APOYO (1 toque)
+          if (modoPrev === "PRINCIPAL" && nuevoModo === "APOYO") {
+            const check = __tieneTrabajoOToolActivo215(uLogin, uNom);
+            if (check.bloqueado) {
+              const motivos = [];
+              if (check.tieneInicioActivo || check.tieneTareaHoy) motivos.push("tareas/trabajo iniciado hoy");
+              if (check.tieneHerramienta) motivos.push("herramienta o vale activo a su nombre");
+              const okSup = confirm(
+                `No puedes pasar directamente de PRINCIPAL a APOYO porque tienes: ${motivos.join(" y ")}.
+
+` +
+                `¿El supervisor ya confirmó el cambio (o ya cerraste/devolviste tus herramientas)?
+` +
+                `Pulsa Aceptar para confirmar el cambio con supervisión o Cancelar para volver.`
+              );
+              if (!okSup) return;
+            }
+          }
+
+          // Registrar en historial diario y en logs de auditoria (ROL MAESTRO)
+          if (!Array.isArray(state.historialRolDiario)) state.historialRolDiario = [];
+          const detalleCambio = modoPrev && modoPrev !== nuevoModo
+            ? `${horaPrev} ${modoPrev} → ${horaNow} ${nuevoModo} de ${uNom}${nuevoModo === "APOYO" && principalNombre ? " (apoyo de " + principalNombre + ")" : ""}`
+            : `${horaNow} Selección de rol: ${nuevoModo} de ${uNom}${nuevoModo === "APOYO" && principalNombre ? " (apoyo de " + principalNombre + ")" : ""}`;
+
+          state.historialRolDiario.unshift({
+            id: "HRD-" + Date.now(),
+            ts: Date.now(),
+            fechaIso,
+            hora: horaNow,
+            usuario: uLogin,
+            nombre: uNom,
+            de: modoPrev || "SIN_ROL",
+            a: nuevoModo,
+            principalNombre: principalNombre || "",
+            detalle: detalleCambio
+          });
+
+          if (typeof registrarLogAuditoria === "function") {
+            registrarLogAuditoria("EDICION", detalleCambio, "taller");
+          }
+
+          const res = await __origGuardarRD215.apply(this, arguments);
+
+          // Guardar la hora del ultimo cambio en el objeto del rol diario
+          try {
+            if (state.rolDiarioTecnicos && state.rolDiarioTecnicos[key]) {
+              state.rolDiarioTecnicos[key].hora = horaNow;
+            }
+            if (typeof guardarLocal === "function") guardarLocal();
+          } catch (e) {}
+
+          // Regla 2: APOYO -> PRINCIPAL: libre en cualquier momento; recordar checklist de caja/pre-uso si va a usar herramientas
+          if (modoPrev === "APOYO" && nuevoModo === "PRINCIPAL") {
+            const irTools = confirm(
+              `Cambiaste de APOYO a PRINCIPAL (${horaNow}).
+
+` +
+              `Si vas a usar herramientas, realiza el checklist de caja / pre-uso.
+` +
+              `¿Deseas abrir Solicitud de Herramientas ahora?`
+            );
+            if (irTools && typeof abrirModulo === "function") {
+              abrirModulo("solicitud_herramientas");
+            }
+          }
+
+          return res;
+        };
+      }
+
+      // Asegurar registro automático en logs de auditoría para TODAS las asignaciones
+      if (typeof window.mcapGuardarAsignacion === "function") {
+        const __origMcap215 = window.mcapGuardarAsignacion;
+        window.mcapGuardarAsignacion = function () {
+          const tec = (typeof __mcapTecActual !== "undefined" && __mcapTecActual) ? __mcapTecActual : null;
+          const inp = document.getElementById("mcap-buscar-eq");
+          const eqTxt = String((typeof __mcapEqElegido !== "undefined" && __mcapEqElegido && __mcapEqElegido.id_equipo) || (inp ? inp.value : "") || "").trim().toUpperCase();
+          const res = __origMcap215.apply(this, arguments);
+          try {
+            if (tec && eqTxt && typeof registrarLogAuditoria === "function") {
+              registrarLogAuditoria("GUARDADO", `Asignación capataz: ${tec.nombre || tec.usuario} → ${eqTxt}`, "recepcion_capataz");
+            }
+          } catch (e) {}
+          return res;
+        };
+      }
+
+      if (typeof window.apGuardarAsignacion === "function") {
+        const __origAp215 = window.apGuardarAsignacion;
+        window.apGuardarAsignacion = function () {
+          const tecSel = document.getElementById("ap-select-tec");
+          const tecNom = tecSel && tecSel.selectedIndex >= 0 ? tecSel.options[tecSel.selectedIndex].text : "";
+          const codEq = String(document.getElementById("ap-codigo-eq")?.value || "").trim().toUpperCase();
+          const res = __origAp215.apply(this, arguments);
+          try {
+            if (codEq && typeof registrarLogAuditoria === "function") {
+              registrarLogAuditoria("GUARDADO", `Asignación personal: ${tecNom || "técnico"} → ${codEq}`, "consulta");
+            }
+          } catch (e) {}
+          return res;
+        };
+      }
+    })();
+  </script>
+
 </body>
 </html>
