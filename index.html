@@ -23106,4 +23106,219 @@ async function restaurarCopiaTotal(input) {
     })();
   </script>
 
+
+  <script id="cmms-v244-excedente-backlog-y-cantidad-real">
+    (function () {
+      function __norm244(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+      function __num244(v, fb = 0) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fb;
+      }
+
+      // 1. Interceptar inputs del carrito para permitir cantidades mayores al stock disponible
+      //    y guardar la cantidad deseada real (ej. 20) sin toparla a maxStock (ej. 3).
+      function sincronizarCarritoDom244() {
+        const cont = document.getElementById("mcr-carrito-lista");
+        if (!cont) return [];
+        const inputs = Array.from(cont.querySelectorAll('input[type="number"]'));
+        const datos = [];
+        inputs.forEach((inp, idx) => {
+          // Quitar limitación max que bloquea escribir 20 cuando hay 3
+          if (inp.hasAttribute("max")) inp.removeAttribute("max");
+          const cantDeseada = Math.max(1, __num244(inp.value, 1));
+          const row = inp.closest("div.bg-white, div.flex") || inp.parentElement;
+          const txt = row ? String(row.textContent || "") : "";
+          const partes = txt.split("•").map(s => s.trim()).filter(Boolean);
+          const codigo = partes[0] ? partes[0].split(/\s+/)[0] : `ITEM-${idx + 1}`;
+          const nombre = (partes[1] || txt).replace(/✕$/g, "").trim() || codigo;
+          datos.push({ idx, codigo, nombre, cantDeseada });
+        });
+
+        if (Array.isArray(window.__carritoRep232)) {
+          window.__carritoRep232.forEach((it, idx) => {
+            if (!it) return;
+            if (datos[idx]) {
+              it.cantidadDeseada = datos[idx].cantDeseada;
+              it.cantidad = datos[idx].cantDeseada;
+            }
+          });
+        }
+        return datos;
+      }
+
+      // Quitar atributos max en vivo al abrir/editar el carrito
+      const obs = new MutationObserver(() => {
+        const cont = document.getElementById("mcr-carrito-lista");
+        if (!cont) return;
+        cont.querySelectorAll('input[type="number"][max]').forEach(inp => inp.removeAttribute("max"));
+      });
+      if (document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+      }
+
+      // 2. Buscar stock disponible en state.almacen para calcular excedente (solicitado - disponible)
+      function obtenerStockDisponible244(codigo, nombre) {
+        if (typeof state === "undefined" || !Array.isArray(state.almacen)) return null;
+        const cN = __norm244(codigo);
+        const nN = __norm244(nombre);
+        let total = 0;
+        let found = false;
+        state.almacen.forEach(item => {
+          if (!item || typeof item !== "object") return;
+          const ic = __norm244(item.codigo || item.pn || "");
+          const iname = __norm244(item.nombre || item.descripcion || item.repuesto || "");
+          if ((cN && ic === cN) || (nN && iname && iname.includes(nN))) {
+            found = true;
+            total += Math.max(0, __num244(item.stock ?? item.cantidad ?? item.disponible ?? 0, 0));
+          }
+        });
+        return found ? total : null;
+      }
+
+      // 3. Envolver enviarSolicitudRepuestosDesdeCarrito para:
+      //    - respetar la cantidad solicitada real (ej. 20)
+      //    - si supera el stock disponible (ej. 3), registrar la solicitud por el stock disponible
+      //      y generar automáticamente un BACKLOG PENDIENTE por el excedente (ej. 20 - 3 = 17)
+      //      (o el total si no hay stock) en state.backlogs y abrir Planeamiento/notificar.
+      const origEnviar = window.enviarSolicitudRepuestosDesdeCarrito;
+      window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+        const domDatos = sincronizarCarritoDom244();
+        if (typeof state === "undefined" || !state) return;
+        if (!Array.isArray(state.solicitudesRepuestos)) state.solicitudesRepuestos = [];
+        if (!Array.isArray(state.backlogs)) state.backlogs = [];
+
+        const antesLen = state.solicitudesRepuestos.length;
+        let ranOrig = false;
+        if (typeof origEnviar === "function") {
+          try {
+            await origEnviar.apply(this, arguments);
+            ranOrig = true;
+          } catch (e) {
+            console.error("v244 origEnviar error:", e);
+          }
+        }
+
+        const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado.trim())
+          ? trabEquipoSeleccionado.trim()
+          : (document.getElementById("mcr-eq-sub")?.textContent || "SIN-EQUIPO").split("|")[0].replace(/Equipo:/i, "").trim();
+        const asig = (typeof obtenerAsignacionEquipoTrabajo === "function")
+          ? obtenerAsignacionEquipoTrabajo(eq) : null;
+        const prog = (typeof buscarProgParaEquipo === "function")
+          ? buscarProgParaEquipo(eq) : null;
+        const ot = (asig && asig.otManual)
+          ? String(asig.otManual).trim()
+          : ((prog && (prog.ordenSap || prog.orden_sap || prog.ot)) ? String(prog.ordenSap || prog.orden_sap || prog.ot).trim() : "Sin OT");
+        const quien = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? (usuarioLogueado.nombre || usuarioLogueado.usuario || "tecnico") : "tecnico";
+        const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? (usuarioLogueado.usuario || "tecnico") : "tecnico";
+
+        // Si el original no creó la solicitud, crearla con los datos del DOM
+        if (!ranOrig || state.solicitudesRepuestos.length <= antesLen) {
+          if (domDatos.length > 0) {
+            state.solicitudesRepuestos.unshift({
+              id: "REP-SOL-" + Date.now(),
+              updatedAtMs: Date.now(),
+              fechaHora: new Date().toLocaleString("es-PE"),
+              equipo: eq,
+              ot,
+              solicitante: quien,
+              usuario: usr,
+              almacenOrigen: "Taller Pacocha",
+              estado: "SOLICITADO",
+              items: domDatos.map(d => ({
+                codigo: d.codigo,
+                nombre: d.nombre,
+                almacenOrigen: "Taller Pacocha",
+                modo: "SOLICITUD",
+                cantidadSolicitada: d.cantDeseada,
+                cantidad: d.cantDeseada,
+                cantidadUsada: 0,
+                cantidadDevuelta: 0
+              }))
+            });
+          }
+        }
+
+        const topSol = state.solicitudesRepuestos[0];
+        const excedentesParaBacklog = [];
+
+        if (topSol && Array.isArray(topSol.items)) {
+          topSol.items.forEach((it, idx) => {
+            if (!it) return;
+            const deseado = domDatos[idx]
+              ? domDatos[idx].cantDeseada
+              : Math.max(1, __num244(it.cantidadSolicitada ?? it.cantidad ?? 1, 1));
+            const maxStock = Number.isFinite(Number(it.maxStock)) ? Number(it.maxStock) : null;
+            const stockAlm = obtenerStockDisponible244(it.codigo, it.nombre);
+            const disp = stockAlm !== null ? stockAlm : maxStock;
+
+            if (disp !== null && deseado > disp) {
+              const atendible = Math.max(0, disp);
+              const excedente = deseado - atendible;
+              it.cantidadSolicitada = atendible;
+              it.cantidad = atendible;
+              if (excedente > 0) {
+                excedentesParaBacklog.push({
+                  id: "REP-EXC-" + Date.now() + "-" + idx,
+                  repuesto: `${it.codigo ? it.codigo + " - " : ""}${it.nombre || "Repuesto"}`,
+                  cantidad: excedente,
+                  foto: "",
+                  fotoNombre: ""
+                });
+              }
+            } else {
+              it.cantidadSolicitada = deseado;
+              it.cantidad = deseado;
+            }
+          });
+        }
+
+        if (excedentesParaBacklog.length > 0) {
+          const bklId = "BKL-EXC-" + Date.now();
+          const hoyIso = new Date().toISOString().slice(0, 10);
+          state.backlogs.unshift({
+            id: bklId,
+            fechaIso: hoyIso,
+            fechaHora: new Date().toLocaleString("es-PE"),
+            equipo: eq,
+            ot,
+            tecnico: quien,
+            rol: (typeof obtenerEspecialidadUsuarioActual === "function") ? obtenerEspecialidadUsuarioActual() : "TECNICO",
+            motivo: `Excedente de solicitud de repuestos sin stock suficiente en almacén (${excedentesParaBacklog.map(x => `${x.repuesto} x${x.cantidad}`).join(", ")})`,
+            repuestos: excedentesParaBacklog,
+            estado: "PENDIENTE",
+            notaPlaneamiento: "Generado automáticamente por excedente de solicitud de repuestos"
+          });
+          if (typeof registrarLogAuditoria === "function") {
+            registrarLogAuditoria("GUARDADO", `Backlog automático por excedente ${bklId} en ${eq}`, "solicitud_repuestos");
+          }
+          alert(
+            `Solicitud registrada con el stock disponible.
+
+Se generó automáticamente el BACKLOG ${bklId} en Planeamiento por el excedente:
+` +
+            excedentesParaBacklog.map(x => `• ${x.repuesto}: ${x.cantidad} und.`).join("
+")
+          );
+        }
+
+        if (typeof guardarLocal === "function") guardarLocal();
+        const modal = document.getElementById("modal-consulta-repuestos");
+        if (modal) modal.classList.add("hidden");
+        if (typeof renderSolicitudRepuestos === "function") {
+          try { renderSolicitudRepuestos(); } catch (e) {}
+        }
+        if (typeof renderBacklogsPlaneamiento === "function") {
+          try { renderBacklogsPlaneamiento(); } catch (e) {}
+        }
+        if (typeof sincronizarTodoConNube === "function") {
+          try { await sincronizarTodoConNube(true); } catch (e) {}
+        }
+      };
+    })();
+  </script>
+
 </body>
