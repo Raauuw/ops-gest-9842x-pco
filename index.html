@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=CYYQCJ3_yPZkoYQy65x83a_w1fsRWkh5ExQevdmQK7FIa3Gow732nndoiTev3llDU_Op3nM4TEmu-Vk_tJKKEhpqwzUShOBdVhaLvMdK972YJ8qTynIVl7smgUG178-2-i7FNJrjXWr4T3_GNfTkYKM5jI30eZrCByGvV019scJYQJdy_UitG-jE70D_SCOzqTzf_oDjB-msuT3Cehey5oYMPkX5jKNSkuDXpC1oca4lDIV2NuDrdcCJjZzZD73RVdP5yqXbwsTG8OXyawK3B4sVv6Dt-opOJo3SJmlrW9jjG81ZPl3hQxtH8aAbTnStN4stt_PcITIoPN1e-30thk95k_dPVW1T8mzSb5OC6xY" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Bj4uuRABumA5TbwySgfC-K0Bytdj6fCQnAyAMr4cR9b15m6evmw7IF21Bv4xWL6Zkvl2235aeEm2drSbHwvZPQq0tRfFxnOQzpNdPX5F7-K7IdFBEUt0Bj8GEVGXN1Wp7QTukeQQ1ed8aayMrf5fsB7-U9FuN7VkoUmqnbq0oe0NC7gyg88y8mfxRR1mQQsYGggvzpwE4GTEStQok4WXOihpDIslDahqj_1uSwOEFmjGk9FJzjfdjQNt5pUnQfLOwZugGPnnAgDxGq7NomWS3kTMqvqopa69FYhw-xS0SR3_O2Fj-MiTwpOg_LKAJhPgNHy6XN-4mcGqc8TTBphwrHWy8UUMHT35opGXKodQjy4" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -23678,6 +23678,141 @@ Se generó automáticamente el BACKLOG ${bklId} en Planeamiento por el excedente
         document.addEventListener("DOMContentLoaded", () => setTimeout(restaurarRapido246, 50));
       } else {
         setTimeout(restaurarRapido246, 50);
+      }
+    })();
+  </script>
+
+
+  <script id="cmms-v247-preview-backlog-foto">
+    (function () {
+      function __esc247(v) {
+        return String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // 1. Resolver imagen válida para previsualizar (data:image, URL o caché local por fotoNombre/id)
+      function resolverFotoBacklog247(bkl, rep, idx) {
+        const direct = rep && (rep.foto || rep.fotoUrl || rep.imagen || rep.preview);
+        if (typeof direct === "string" && (direct.startsWith("data:image") || direct.startsWith("http") || direct.startsWith("./") || direct.startsWith("/"))) {
+          return direct;
+        }
+        const key = (rep && rep.fotoNombre) ? String(rep.fotoNombre) : `${bkl && bkl.id ? bkl.id : "BKL"}_${idx}`;
+        try {
+          const cached = localStorage.getItem("cmms_bkl_foto_" + key);
+          if (cached) return cached;
+        } catch (e) {}
+        return "";
+      }
+
+      // Cachear fotos al guardar backlog en localStorage para no perder previsualización si se limpia la nube
+      const origGuardarLocal247 = window.guardarLocal;
+      if (typeof origGuardarLocal247 === "function" && !window.__gl247) {
+        window.__gl247 = true;
+        window.guardarLocal = function () {
+          try {
+            if (typeof state !== "undefined" && Array.isArray(state.backlogs)) {
+              state.backlogs.forEach(b => {
+                if (!b || !Array.isArray(b.repuestos)) return;
+                b.repuestos.forEach((r, idx) => {
+                  if (r && typeof r.foto === "string" && r.foto.startsWith("data:image")) {
+                    const key = r.fotoNombre ? String(r.fotoNombre) : `${b.id || "BKL"}_${idx}`;
+                    try { localStorage.setItem("cmms_bkl_foto_" + key, r.foto); } catch (e) {}
+                  }
+                });
+              });
+            }
+          } catch (e) {}
+          return origGuardarLocal247.apply(this, arguments);
+        };
+      }
+
+      // 2. Mejorar renderBacklogsPlaneamiento para restaurar miniatura clickeable y botón de previsualizar
+      const origRenderBkl = window.renderBacklogsPlaneamiento;
+      window.renderBacklogsPlaneamiento = function () {
+        if (typeof origRenderBkl === "function") {
+          try { origRenderBkl.apply(this, arguments); } catch (e) {}
+        }
+        const cont = document.getElementById("plan-lista-backlogs");
+        if (!cont || typeof state === "undefined" || !Array.isArray(state.backlogs)) return;
+
+        // Reemplazar placeholders grises de nombre de archivo sin imagen por miniatura / visor interactivo
+        const cards = Array.from(cont.children || []);
+        const lista = state.backlogs;
+        cards.forEach((card, cIdx) => {
+          const bkl = lista[cIdx];
+          if (!bkl || !Array.isArray(bkl.repuestos)) return;
+          const chips = Array.from(card.querySelectorAll("span, div")).filter(el => {
+            const tx = String(el.textContent || "").trim();
+            return /\.jpe?g$|\.png$|\.webp$/i.test(tx) && !el.querySelector("img");
+          });
+          chips.forEach((ch, rIdx) => {
+            const rep = bkl.repuestos[rIdx] || bkl.repuestos[0];
+            const src = resolverFotoBacklog247(bkl, rep, rIdx);
+            const titulo = `${bkl.equipo || "EQ"} - ${rep && rep.repuesto ? rep.repuesto : "Justificación SPCC"}`;
+            if (src) {
+              ch.innerHTML = `
+                <button type="button" data-bkl-prev="1"
+                  class="inline-flex items-center gap-2 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-950 font-mono text-[10px] font-bold cursor-pointer">
+                  <img src="${src}" alt="SPCC" class="w-10 h-10 object-cover rounded border border-slate-300 shrink-0" />
+                  <span>🔍 Ver foto</span>
+                </button>
+              `;
+              const btn = ch.querySelector("button");
+              if (btn) {
+                btn.onclick = (ev) => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  if (typeof abrirModalFotoBacklogGrande === "function") {
+                    abrirModalFotoBacklogGrande(src, titulo);
+                  } else {
+                    window.open(src, "_blank");
+                  }
+                };
+              }
+            } else if (!ch.dataset.sinFoto247) {
+              ch.dataset.sinFoto247 = "1";
+              ch.insertAdjacentHTML("beforeend", ` <span class="text-[10px] text-amber-800 font-semibold">(sin imagen en nube/caché)</span>`);
+            }
+          });
+        });
+      };
+
+      // Delegación global por si el usuario hace clic en la miniatura o chip
+      document.addEventListener("click", (ev) => {
+        const img = ev.target && ev.target.closest ? ev.target.closest("#plan-lista-backlogs img") : null;
+        if (img && img.src) {
+          ev.preventDefault();
+          if (typeof abrirModalFotoBacklogGrande === "function") {
+            abrirModalFotoBacklogGrande(img.src, img.alt || "Justificación SPCC");
+          }
+        }
+      });
+    })();
+  </script>
+
+
+  <script id="cmms-v248-entrega-final">
+    (function () {
+      if (typeof window.abrirModalFotoBacklogGrande !== "function") {
+        window.abrirModalFotoBacklogGrande = function (src, titulo) {
+          const modal = document.getElementById("modal-foto-backlog-grande");
+          const img = document.getElementById("mfbg-img");
+          const tit = document.getElementById("mfbg-titulo");
+          const dl = document.getElementById("mfbg-descargar");
+          if (modal && img && src) {
+            img.src = src;
+            if (tit) tit.textContent = titulo || "Vista ampliada";
+            if (dl) { dl.href = src; }
+            modal.classList.remove("hidden");
+          }
+        };
+      }
+      if (typeof window.renderizarTodo === "function" && !window.__v248Ready) {
+        window.__v248Ready = true;
+        window.__cmmsVersion = "v248";
       }
     })();
   </script>
