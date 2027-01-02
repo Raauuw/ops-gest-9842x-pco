@@ -10,7 +10,7 @@
   <link rel="manifest" href="./Estetico/Icono%20web/site.webmanifest" />
 <title>CMMS Resersur | SPCC Ilo &#x2014; Taller Pacocha</title>
   
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=ej0zTH0p3Ry5moBclpJpq4pGbA86ZkFpkBBtYbds4tt5tGkCQPVXerTSOLkbOs4rub5diIO0r1vywz8w1tt-WCHD_ITYi5TJYXjjV2gkVRYugHPcVY6kWSWFVkV9pcLQdoCTFjTYbPK36jmdVKQD1lkofk9TBiClB6XNua0jWmyAGhzPXwXcBTLJANwWv5y99ZOky0zPZR3VbcvQFuiICTazJI6r4LCmLmfVzqXd_xRd5nh4DYvhTRIpdjBXa6lkBzBVwCVA9QGLmTmmv9w7lZlo9M5orzHRzx0qkpw6CYuAcTSUSSASuCEkjMYMivlO02cwOKz6Y-TjMwgkWqrcpKcPFsReCHoJlH2Su8eH9YY" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -2136,7 +2136,43 @@
             </div>
           </div>
         
-          <!-- Modo Asistido H-H (Prioridad 1.3 - Sin depender de celular personal) -->
+          <!-- Historial de trabajos cerrados y disponibles (Mec&#xE1;nicos / El&#xE9;ctricos: filtro solo por d&#xED;as) -->
+          <div id="trab-mec-historial-dias-panel" class="hidden bg-slate-50 border-2 border-slate-300 rounded-2xl p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <div>
+                <span class="bg-slate-900 text-amber-400 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">T&#xE9;cnico &#x2022; Historial</span>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1">Historial de Trabajos Cerrados y Disponibles</h3>
+                <p class="text-[11px] text-slate-500">Filtra &#xFA;nicamente por ventana de d&#xED;as.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="text-[10px] font-extrabold text-slate-700 uppercase">D&#xED;as:</label>
+                <select id="trab-hist-dias-sel" onchange="renderHistorialCerradosDisponiblesMec()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-xs">
+                  <option value="7">&#xDAltimos 7 d&#xED;as</option>
+                  <option value="15">&#xDAltimos 15 d&#xED;as</option>
+                  <option value="30" selected>&#xDAltimos 30 d&#xED;as</option>
+                  <option value="60">&#xDAltimos 60 d&#xED;as</option>
+                  <option value="90">&#xDAltimos 90 d&#xED;as</option>
+                </select>
+                <span id="trab-hist-dias-count" class="font-mono text-[10px] font-bold bg-white border border-slate-300 px-2.5 py-1 rounded-lg">0 registros</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Fecha</th>
+                    <th class="py-2 px-3">Tipo</th>
+                    <th class="py-2 px-3">Equipo</th>
+                    <th class="py-2 px-3">OT</th>
+                    <th class="py-2 px-3">Detalle / Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="trab-hist-dias-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+                    <!-- Modo Asistido H-H (Prioridad 1.3 - Sin depender de celular personal) -->
           </section>
 
         <!-- ==================== M&#xD3;DULO: SUPERVISI&#xD3;N & REPORTE DIARIO ==================== -->
@@ -2158,6 +2194,9 @@
               </button>
               <button type="button" onclick="copiarReporteDiarioSupervision()" class="bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer">
                 Copiar Resumen
+              </button>
+              <button type="button" id="btn-sup-hist-asignados" onclick="abrirModalHistorialAsignadosSup()" class="bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-2 rounded-xl shadow cursor-pointer">
+                &#x1F4DC; Historial Asignados
               </button>
             </div>
           </div>
@@ -2424,6 +2463,45 @@
           </div>
 
           
+
+        <!-- ==================== MODAL SUPERVISOR: HISTORIAL DE TRABAJOS ASIGNADOS ==================== -->
+        <div id="modal-sup-historial-asignados" onclick="if(event.target===this) cerrarModalHistorialAsignadosSup()" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 text-xs">
+          <div class="bg-white rounded-2xl max-w-5xl w-full p-5 shadow-2xl border-2 border-slate-900 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+              <div>
+                <span class="bg-indigo-100 text-indigo-900 text-[10px] font-black px-2.5 py-0.5 rounded uppercase">Supervisi&#xF3;n &#x2022; Trazabilidad</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Historial de Todos los Trabajos Asignados</h3>
+                <p class="text-[11px] text-slate-500">Filtra por fecha, t&#xE9;cnico o unidad.</p>
+              </div>
+              <button type="button" onclick="cerrarModalHistorialAsignadosSup()" class="text-base font-bold text-slate-500 hover:text-slate-900 cursor-pointer">&#x2715;</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 shrink-0">
+              <input type="date" id="sup-hist-asig-fecha" onchange="renderModalHistorialAsignadosSup()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono text-xs" />
+              <input type="text" id="sup-hist-asig-tec" oninput="renderModalHistorialAsignadosSup()" placeholder="Filtrar por t&#xE9;cnico..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-xs" />
+              <input type="text" id="sup-hist-asig-eq" oninput="renderModalHistorialAsignadosSup()" placeholder="Filtrar por unidad (SAP/Placa)..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold uppercase text-xs" />
+              <button type="button" onclick="limpiarFiltrosHistorialAsignadosSup()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg px-2.5 py-1.5 text-xs cursor-pointer">Limpiar filtros</button>
+            </div>
+            <div class="flex items-center justify-between text-[11px] shrink-0">
+              <span id="sup-hist-asig-count" class="font-mono font-bold text-slate-600">0 registros</span>
+            </div>
+            <div class="overflow-auto border border-slate-200 rounded-xl flex-1">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                    <th class="py-2 px-3">Fecha / Hora</th>
+                    <th class="py-2 px-3">Unidad</th>
+                    <th class="py-2 px-3">T&#xE9;cnico</th>
+                    <th class="py-2 px-3">Rol / Modo</th>
+                    <th class="py-2 px-3">OT</th>
+                    <th class="py-2 px-3">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-hist-asig-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead>
@@ -4280,13 +4358,15 @@
         { id: "trab-box-cartilla-pm", label: "Cartilla Preventiva (PM)" },
         { id: "btn-agregar-backlog-trab", label: "Botón + Agregar Backlog" },
         { id: "btn-repuestos-usados-trab", label: "Botón Repuestos Usados" },
-        { id: "btn-stt-checklists-trab", label: "Botón Checklists STT" }
+        { id: "btn-stt-checklists-trab", label: "Botón Checklists STT" },
+        { id: "trab-mec-historial-dias-panel", label: "Historial Cerrados/Disponibles (Días)" }
       ],
       supervision: [
         { id: "btn-validar-qc-v4", label: "Botón Validar QC" },
         { id: "qc-res11-v4-panel", label: "Panel QC Unificado v4" },
         { id: "sup-maestro-crud-bar", label: "Barra CRUD Maestro" },
-        { id: "sup-box-sin-ot", label: "Alertas Sin OT" }
+        { id: "sup-box-sin-ot", label: "Alertas Sin OT" },
+        { id: "btn-sup-hist-asignados", label: "Botón Historial Asignados" }
       ],
       consulta: [
         { id: "con-box-actualizar-lectura", label: "Actualizar Lectura" },
@@ -20553,6 +20633,167 @@ async function restaurarCopiaTotal(input) {
         window.addEventListener("load", () => setTimeout(ocultarLoader, 250), { once: true });
       }
       setTimeout(ocultarLoader, 4000);
+    })();
+  </script>
+
+
+  <script id="cmms-v224-historial-roles">
+    (function () {
+      function __parseFechaIso(val) {
+        if (!val) return "";
+        const s = String(val).trim();
+        const mIso = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+        if (mIso) return mIso[1];
+        const mLat = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+        if (mLat) return `${mLat[3]}-${mLat[2].padStart(2, "0")}-${mLat[1].padStart(2, "0")}`;
+        return "";
+      }
+
+      window.abrirModalHistorialAsignadosSup = function () {
+        const modal = document.getElementById("modal-sup-historial-asignados");
+        if (!modal) return;
+        modal.classList.remove("hidden");
+        window.renderModalHistorialAsignadosSup();
+      };
+
+      window.cerrarModalHistorialAsignadosSup = function () {
+        document.getElementById("modal-sup-historial-asignados")?.classList.add("hidden");
+      };
+
+      window.limpiarFiltrosHistorialAsignadosSup = function () {
+        ["sup-hist-asig-fecha", "sup-hist-asig-tec", "sup-hist-asig-eq"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        window.renderModalHistorialAsignadosSup();
+      };
+
+      window.renderModalHistorialAsignadosSup = function () {
+        const tbody = document.getElementById("sup-hist-asig-tbody");
+        const cntEl = document.getElementById("sup-hist-asig-count");
+        if (!tbody) return;
+
+        const fFecha = String(document.getElementById("sup-hist-asig-fecha")?.value || "").trim();
+        const fTec = String(document.getElementById("sup-hist-asig-tec")?.value || "").trim().toLowerCase();
+        const fEq = (typeof norm === "function")
+          ? norm(document.getElementById("sup-hist-asig-eq")?.value || "")
+          : String(document.getElementById("sup-hist-asig-eq")?.value || "").trim().toUpperCase();
+
+        const asigs = Array.isArray(state && state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+        const rows = asigs.filter(a => {
+          if (!a) return false;
+          const fechaIso = __parseFechaIso(a.fechaIso || a.fechaHora || a.fecha || "");
+          if (fFecha && fechaIso !== fFecha) return false;
+          const tecTxt = `${a.tecnicoNombre || ""} ${a.tecnico || ""} ${a.usuario || ""}`.toLowerCase();
+          if (fTec && !tecTxt.includes(fTec)) return false;
+          const eqTxt = (typeof norm === "function") ? norm(a.equipo || "") : String(a.equipo || "").toUpperCase();
+          if (fEq && !eqTxt.includes(fEq)) return false;
+          return true;
+        });
+
+        if (cntEl) cntEl.textContent = `${rows.length} registro${rows.length === 1 ? "" : "s"}`;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-400 italic">No hay trabajos asignados con esos filtros.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(a => {
+          const estado = a.cerrado ? "CERRADO" : "ASIGNADO / ACTIVO";
+          const badge = a.cerrado
+            ? "bg-emerald-100 text-emerald-900"
+            : "bg-amber-100 text-amber-950";
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-mono">${esc(a.fechaHora || a.fechaIso || "--")}</td>
+              <td class="py-2 px-3 font-mono font-bold text-blue-900">${esc(a.equipo || "--")}</td>
+              <td class="py-2 px-3 font-bold text-slate-900">${esc(a.tecnicoNombre || a.tecnico || a.usuario || "--")}</td>
+              <td class="py-2 px-3">${esc(a.rolDiario || a.especialidad || "--")}</td>
+              <td class="py-2 px-3 font-mono">${esc(a.otManual || a.ot || "--")}</td>
+              <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${badge}">${estado}</span></td>
+            </tr>
+          `;
+        }).join("");
+      };
+
+      window.renderHistorialCerradosDisponiblesMec = function () {
+        const rol = usuarioLogueado ? String(usuarioLogueado.rol || "").toUpperCase().trim() : "";
+        const panel = document.getElementById("trab-mec-historial-dias-panel");
+        const esMec = rol === "MECANICO" || rol === "ELECTRICO";
+        if (panel) panel.classList.toggle("hidden", !esMec);
+        if (!esMec) return;
+
+        const tbody = document.getElementById("trab-hist-dias-tbody");
+        const cntEl = document.getElementById("trab-hist-dias-count");
+        if (!tbody) return;
+
+        const dias = Math.max(1, parseInt(document.getElementById("trab-hist-dias-sel")?.value || "30", 10) || 30);
+        const cutoffMs = Date.now() - dias * 24 * 3600 * 1000;
+        const usrActual = String((usuarioLogueado && (usuarioLogueado.usuario || usuarioLogueado.nombre)) || "").toLowerCase();
+
+        const items = [];
+        const asigs = Array.isArray(state && state.asignacionesPersonal) ? state.asignacionesPersonal : [];
+        asigs.forEach(a => {
+          if (!a || !a.cerrado) return;
+          const quien = String(a.tecnico || a.usuario || a.tecnicoNombre || "").toLowerCase();
+          if (usrActual && quien && !quien.includes(usrActual) && !usrActual.includes(quien)) return;
+          const iso = __parseFechaIso(a.cerradoEn || a.fechaIso || a.fechaHora || "");
+          const ts = iso ? Date.parse(iso + "T12:00:00") : 0;
+          if (ts && ts < cutoffMs) return;
+          items.push({
+            fecha: iso || a.cerradoEn || a.fechaHora || "--",
+            tipo: "CERRADO",
+            equipo: a.equipo || "--",
+            ot: a.otManual || a.ot || "--",
+            detalle: a.estadoFinal || "Cerrado"
+          });
+        });
+
+        const prog = Array.isArray(state && state.programa) ? state.programa : [];
+        prog.forEach(p => {
+          if (!p) return;
+          const est = String(p.estado || "").toUpperCase();
+          if (est.includes("LIBER") || est.includes("CERR") || est.includes("DISPON")) {
+            const iso = __parseFechaIso(p.fechaIso || p.fecha || "");
+            const ts = iso ? Date.parse(iso + "T12:00:00") : 0;
+            if (ts && ts < cutoffMs) return;
+            items.push({
+              fecha: iso || p.fecha || p.dia || "--",
+              tipo: "DISPONIBLE",
+              equipo: p.equipo || "--",
+              ot: p.ordenSap || p.ot || "--",
+              detalle: p.estado || "Disponible"
+            });
+          }
+        });
+
+        if (cntEl) cntEl.textContent = `${items.length} registro${items.length === 1 ? "" : "s"} (${dias}d)`;
+
+        if (items.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400 italic">Sin trabajos cerrados ni disponibles en los &#xFAl;ltimos ${dias} d&#xED;as.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = items.map(it => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono">${esc(it.fecha)}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-extrabold text-[10px] ${it.tipo === "CERRADO" ? "bg-emerald-100 text-emerald-900" : "bg-sky-100 text-sky-900"}">${esc(it.tipo)}</span></td>
+            <td class="py-2 px-3 font-mono font-bold text-blue-900">${esc(it.equipo)}</td>
+            <td class="py-2 px-3 font-mono">${esc(it.ot)}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800">${esc(it.detalle)}</td>
+          </tr>
+        `).join("");
+      };
+
+      const prevRender = window.renderizarTodo;
+      window.renderizarTodo = function () {
+        if (typeof prevRender === "function") prevRender();
+        try { window.renderHistorialCerradosDisponiblesMec(); } catch (e) {}
+        const modalSup = document.getElementById("modal-sup-historial-asignados");
+        if (modalSup && !modalSup.classList.contains("hidden")) {
+          try { window.renderModalHistorialAsignadosSup(); } catch (e) {}
+        }
+      };
     })();
   </script>
 
