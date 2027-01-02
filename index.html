@@ -2206,7 +2206,7 @@
                       class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       &#x1F529; Repuestos
                     </button>
-                    <button type="button" id="btn-solicitar-herramientas-trab" onclick="if(typeof abrirSolicitudHerramientaDesdeTrabajo==='function'){abrirSolicitudHerramientaDesdeTrabajo();}else{abrirModulo('solicitud_herramientas');}" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">&#x1F9F0; Solicitar Herramientas</button>
+
                     <button type="button" id="btn-cerrar-registro-trab" onclick="cerrarRegistroEquipoTrabajo()"
                       class="sm:col-span-2 lg:col-span-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3.5 py-3 rounded-xl shadow cursor-pointer text-center leading-tight">
                       Guardar y Cerrar Registro
@@ -3880,14 +3880,14 @@
 
     // Permisos de pesta\u00f1as en el men\u00fa lateral izquierdo por cada rol
     const PERMISOS_MENU_POR_ROL = {
-      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "ssoma_cumplimiento", "planeamiento", "pendiente_ot", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
-      "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "solicitud_herramientas", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ROL MAESTRO": ["consulta", "historial_clinico", "recepcion_capataz", "programa", "bahias", "taller", "supervision", "guardias", "ssoma_cumplimiento", "planeamiento", "pendiente_ot", "almacen", "solicitud_herramientas", "solicitud_repuestos", "kpis", "aceite", "cliente", "usuarios_maestro"],
+      "ADMINISTRADOR": ["consulta", "historial_clinico", "programa", "bahias", "taller", "supervision", "guardias", "planeamiento", "almacen", "solicitud_herramientas", "solicitud_repuestos", "kpis", "aceite", "cliente", "usuarios_maestro"],
       "CAPATAZ": ["recepcion_capataz"],
-      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias"],
-      "PLANNER": ["consulta", "historial_clinico", "programa", "supervision", "planeamiento", "pendiente_ot", "almacen", "kpis"],
-      "LOGISTICA": ["consulta", "almacen", "solicitud_herramientas"],
-"MECANICO": ["taller", "solicitud_herramientas"],
-      "ELECTRICO": ["taller", "solicitud_herramientas"],
+      "SUPERVISION": ["consulta", "historial_clinico", "programa", "taller", "supervision", "guardias", "solicitud_repuestos"],
+      "PLANNER": ["consulta", "historial_clinico", "programa", "supervision", "planeamiento", "pendiente_ot", "almacen", "solicitud_repuestos", "kpis"],
+      "LOGISTICA": ["consulta", "almacen", "solicitud_herramientas", "solicitud_repuestos"],
+      "MECANICO": ["taller", "solicitud_herramientas", "solicitud_repuestos"],
+      "ELECTRICO": ["taller", "solicitud_herramientas", "solicitud_repuestos"],
       "CLIENTE": ["cliente"],
       "SSOMA": ["ssoma_cumplimiento", "consulta", "historial_clinico", "guardias"]
     };
@@ -4481,6 +4481,7 @@
       { id: "pendiente_ot", label: "Pendiente de OT" },
       { id: "almacen", label: "Almac\u00e9n & Log\u00edstica" },
       { id: "solicitud_herramientas", label: "Solicitud Herramientas" },
+      { id: "solicitud_repuestos", label: "Solicitud Repuestos" },
       { id: "kpis", label: "KPIs & Reportes SPCC" },
       { id: "aceite", label: "An\u00e1lisis de Aceite (Noria)" },
       { id: "cliente", label: "Vista Consulta Cliente" },
@@ -22028,6 +22029,182 @@ async function restaurarCopiaTotal(input) {
           return origCerrarTrab.apply(this, arguments);
         };
       }
+    })();
+  </script>
+
+
+  <script id="cmms-v234-fix-herramientas-y-backlog-excedente">
+    (function () {
+      function __norm234(v) {
+        return String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+      }
+
+      // 1. Ocultar cualquier botón duplicado de herramientas en la grilla inferior
+      function ocultarDuplicadoHerramientas234() {
+        const dup = document.getElementById("btn-solicitar-herramientas-trab");
+        if (dup) {
+          dup.classList.add("hidden");
+          dup.style.display = "none";
+        }
+        const topBtn = document.getElementById("btn-ir-solicitar-herramienta-trab");
+        if (!topBtn) return;
+
+        const rol = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const esTec = rol === "MECANICO" || rol === "ELECTRICO";
+        const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado.trim())
+          ? trabEquipoSeleccionado.trim()
+          : "";
+        const eqN = __norm234(eq);
+        const asigs = (typeof state !== "undefined" && Array.isArray(state.asignacionesPersonal))
+          ? state.asignacionesPersonal
+          : [];
+        const asig = eqN ? asigs.find(a => a && __norm234(a.equipo) === eqN && !a.cerrado) : null;
+        const trabajoIniciado = Boolean(asig && asig.inicioTrabajoTs);
+
+        let respondio = false;
+        try {
+          const usr = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+            ? String(usuarioLogueado.usuario || "").trim().toLowerCase()
+            : "anon";
+          const map = window.__respModalHerr231 || JSON.parse(sessionStorage.getItem("cmms_v231_resp_herr") || "{}");
+          respondio = Boolean(eqN && map[usr + "::" + eqN]);
+        } catch (e) {}
+
+        const mostrar = esTec && Boolean(asig) && trabajoIniciado && respondio;
+        topBtn.classList.toggle("hidden", !mostrar);
+        topBtn.style.display = mostrar ? "inline-flex" : "none";
+      }
+
+      // Sobrescribir actualizarBotonesHerramientasTecnico para usar la regla estricta
+      window.actualizarBotonesHerramientasTecnico = ocultarDuplicadoHerramientas234;
+
+      const origAbrir234 = window.abrirModulo;
+      if (typeof origAbrir234 === "function") {
+        window.abrirModulo = function () {
+          const r = origAbrir234.apply(this, arguments);
+          ocultarDuplicadoHerramientas234();
+          return r;
+        };
+      }
+      const origRender234 = window.renderizarTodo;
+      if (typeof origRender234 === "function") {
+        window.renderizarTodo = function () {
+          const r = origRender234.apply(this, arguments);
+          ocultarDuplicadoHerramientas234();
+          return r;
+        };
+      }
+
+      // 2. Excedente de repuestos -> ABRIR AUTOMÁTICAMENTE el menú de Backlog (#modal-agregar-backlog)
+      //    precargado con el motivo, el repuesto y la cantidad restante (en vez de crear un backlog sin foto)
+      const origEnviar234 = window.enviarSolicitudRepuestosDesdeCarrito;
+      window.enviarSolicitudRepuestosDesdeCarrito = async function () {
+        const inputs = Array.from(document.querySelectorAll("#mcr-carrito-lista input[type='number']"));
+        let primerExcedente = null;
+
+        inputs.forEach(inp => {
+          const max = Number(inp.getAttribute("max") || 0);
+          const val = Number(inp.value || 0);
+          if (max > 0 && val > max) {
+            const filaTxt = (inp.closest("div.flex")?.parentElement?.textContent || "").trim();
+            const restante = val - max;
+            if (!primerExcedente) {
+              primerExcedente = {
+                solicitado: val,
+                disponible: max,
+                restante,
+                detalle: filaTxt.replace(/\s+/g, " ").slice(0, 80)
+              };
+            }
+            inp.value = String(max);
+            inp.dispatchEvent(new Event("change"));
+          }
+        });
+
+        if (typeof origEnviar234 === "function") {
+          await origEnviar234.apply(this, arguments);
+        }
+
+        if (primerExcedente) {
+          // Cerrar modal de consulta de repuestos y abrir automáticamente el modal de Backlog
+          document.getElementById("modal-consulta-repuestos")?.classList.add("hidden");
+          const modalBkl = document.getElementById("modal-agregar-backlog");
+          if (modalBkl) {
+            const eq = (typeof trabEquipoSeleccionado === "string" && trabEquipoSeleccionado)
+              ? trabEquipoSeleccionado
+              : (document.getElementById("trab-eq-activo-lbl")?.textContent || "--");
+            const sub = document.getElementById("mb-eq-sub");
+            if (sub) sub.textContent = `Equipo: ${eq}`;
+            const mot = document.getElementById("mb-motivo");
+            if (mot) {
+              mot.value = `Excedente de repuesto no disponible en almacén (solicitado ${primerExcedente.solicitado}, disponible ${primerExcedente.disponible}, restante ${primerExcedente.restante})`;
+            }
+            const repNom = document.getElementById("mb-rep-nombre");
+            if (repNom) repNom.value = primerExcedente.detalle || "Repuesto excedente";
+            const repCant = document.getElementById("mb-rep-cant");
+            if (repCant) repCant.value = String(primerExcedente.restante);
+            modalBkl.classList.remove("hidden");
+          }
+        }
+      };
+
+      setTimeout(ocultarDuplicadoHerramientas234, 150);
+    })();
+  </script>
+
+
+  <script id="cmms-v235-fix-solicitud-repuestos-visibilidad">
+    (function () {
+      const ROLES_APROBADORES_Y_SOLICITANTES = new Set([
+        "ROL MAESTRO", "ADMINISTRADOR", "LOGISTICA", "ALMACEN",
+        "PLANNER", "SUPERVISION", "MECANICO", "ELECTRICO"
+      ]);
+
+      function asegurarVisibilidadSolicitudRepuestos235() {
+        const btn = document.querySelector('#sidebar-nav button[data-nav="solicitud_repuestos"]');
+        if (!btn) return;
+        const rolBase = (typeof usuarioLogueado !== "undefined" && usuarioLogueado)
+          ? String(usuarioLogueado.rol || "").toUpperCase().trim()
+          : "";
+        const rolAct = (typeof __maestroRolSimulado !== "undefined" && __maestroRolSimulado && rolBase === "ROL MAESTRO")
+          ? String(__maestroRolSimulado).toUpperCase().trim()
+          : rolBase;
+
+        const mostrar = ROLES_APROBADORES_Y_SOLICITANTES.has(rolAct);
+        if (mostrar) {
+          btn.classList.remove("hidden");
+          btn.style.display = "flex";
+        }
+      }
+
+      const origAplicar235 = window.aplicarPermisosMenuIzquierdo;
+      if (typeof origAplicar235 === "function") {
+        window.aplicarPermisosMenuIzquierdo = function () {
+          const r = origAplicar235.apply(this, arguments);
+          asegurarVisibilidadSolicitudRepuestos235();
+          return r;
+        };
+      }
+      const origAbrir235 = window.abrirModulo;
+      if (typeof origAbrir235 === "function") {
+        window.abrirModulo = function () {
+          const r = origAbrir235.apply(this, arguments);
+          asegurarVisibilidadSolicitudRepuestos235();
+          return r;
+        };
+      }
+      const origRender235 = window.renderizarTodo;
+      if (typeof origRender235 === "function") {
+        window.renderizarTodo = function () {
+          const r = origRender235.apply(this, arguments);
+          asegurarVisibilidadSolicitudRepuestos235();
+          return r;
+        };
+      }
+
+      setTimeout(asegurarVisibilidadSolicitudRepuestos235, 180);
     })();
   </script>
 
